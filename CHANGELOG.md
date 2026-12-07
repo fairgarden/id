@@ -1,3 +1,5 @@
 # Changelog
 
 ## 0.1.0-alpha.0
+
+- Update dependencies, among them Next 16.5, ESLint 10 and PGlite 0.6. PGlite 0.6 runs PostgreSQL 19, which cannot open the PostgreSQL 18 database an earlier version left in `.data/id`: delete that directory and the next start creates and migrates a new one ([#4](https://github.com/fairgarden/id/pull/4))
