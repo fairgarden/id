@@ -1,5 +1,7 @@
 import { createLocaleProxy } from '@fairgarden/indicators/proxy'
-import { indicators } from '@fairgarden/id/lib/indicators'
+// Relative, not `@fairgarden/id/…`: building the docs site from this workspace
+// compiles this file too, and only this app's tsconfig resolves that alias.
+import { indicators } from './lib/indicators.ts'
 
 // Negotiates the locale at the site root only; every other path is a
 // rewrite. Not mounted by a monolith, which runs its own for each app.

@@ -6,3 +6,4 @@
 - Don't install a second workspace before `pnpm run` inside a distribution ([#5](https://github.com/fairgarden/id/pull/5))
 - Sends sign-in emails through Resend's API when its Vercel integration has set `RESEND_API_KEY` and `FG_ID_SMTP_URL` is not set, from `no-reply@` its `RESEND_EMAIL_DOMAIN` ([#6](https://github.com/fairgarden/id/pull/6))
 - Commit a deduped `pnpm-lock.yaml`, so CI and releases install exactly what was resolved ([#7](https://github.com/fairgarden/id/pull/7))
+- The docs site builds from this workspace: `proxy.ts` imports its indicators relatively, which resolves without the app's path alias ([#7](https://github.com/fairgarden/id/pull/7))
