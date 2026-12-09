@@ -2,7 +2,7 @@
 
 import { createNavigation } from '@fairgarden/indicators/link'
 import { mountPrefix } from '@fairgarden/monolith/link'
-import { indicators } from '@fairgarden/id/lib/indicators'
+import { indicators } from './indicators.ts'
 
 // Use these instead of next/link, so hrefs carry the locale and, when this
 // app is served inside a monolith, its mount point.
