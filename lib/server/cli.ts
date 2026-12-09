@@ -2,13 +2,15 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
-import { and, eq, gte, like } from 'drizzle-orm'
-import { newestFirst, toEntry } from '@fairgarden/policy/drizzle'
+import { and, asc, desc, eq, gte, like } from 'drizzle-orm'
+import { toEntry } from '@fairgarden/policy/drizzle'
 import { openConnection, type Connection } from './db.ts'
 import { describeKeys, generateSigningKey, rotateNow } from './keys.ts'
 import { declaredMigrations, migrate, readMigrations, rollback, status } from '@fairgarden/distribution/migrations'
 import { getConfig, type JsonWebKeyWithKid } from './config.ts'
-import { policyDecisions } from './schema.ts'
+import { listClients, removeClient, rotateClientSecret, saveClient, generateClientSecret } from './clients.ts'
+import { policyDecisions, tenants } from './schema.ts'
+import { forgetTenants } from './site.ts'
 
 /**
  * `pnpm db:*` and `pnpm keys`, run by Node itself (it strips the types), so
@@ -48,6 +50,20 @@ const USAGE = `Usage:
   pnpm db:rollback --to TAG          roll back everything after TAG (0 for all)
   pnpm db:generate --name NAME       write the next migration from lib/server/schema.ts
 
+  Every command below works on one tenant: --tenant HOST, which defaults to
+  FG_TENANT for a deployment serving one.
+
+  pnpm tenants list                  the tenants a deployment for many serves
+  pnpm tenants add HOST [--name N]   serve a tenant, under a name of its own
+  pnpm tenants remove HOST           stop serving it; its rows stay
+
+  pnpm clients list                  services enrolled for a tenant
+  pnpm clients add ID --url URL [--name N] [--redirect-uri U...] [--logout-uri U...]
+        [--claims 'scope:claim,claim ...'] [--claims-endpoint U] [--metadata JSON] [--public]
+                                     enrol a service, printing its new secret
+  pnpm clients secret ID             a new secret; the one before keeps working until the next
+  pnpm clients remove ID
+
   pnpm keys list                     signing keys and cookie secrets in the database
   pnpm keys rotate [--retire]        sign with a new key now; --retire drops the old ones
   pnpm keys generate                 print a JWK Set for FG_ID_JWKS
@@ -56,6 +72,15 @@ const USAGE = `Usage:
   pnpm policy:log [--subject SUB] [--decision NAME] [--since 24h] [--limit N]
                                      decisions, as OPA decision log JSON lines
 `
+
+/** `--tenant`, or the one tenant `FG_TENANT` names; read once the env files are loaded. */
+const tenantOf = (given: string | undefined): string => {
+  const tenant = (given ?? process.env.FG_TENANT)?.trim().toLowerCase()
+  if (!tenant) throw new Error('Which tenant? Pass --tenant HOST, or set FG_TENANT.')
+  return tenant
+}
+
+const TENANT = { tenant: { type: 'string' } } as const
 
 const commands: Record<string, (args: string[]) => Promise<void>> = {
   async 'db status'() {
@@ -112,10 +137,12 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     }
   },
 
-  async 'keys list'() {
-    if (getConfig().keys.jwks) console.log('FG_ID_JWKS is set, so the database keys are not used for signing.')
+  async 'keys list'(args) {
+    const { values } = parseArgs({ args, options: TENANT })
+    const tenant = tenantOf(values.tenant)
+    if (getConfig().keys.jwks) console.log('FG_ID_JWKS is set, so a deployment for one tenant signs with it instead.')
     await withConnection(async ({ database }) => {
-      for (const key of await describeKeys(database)) {
+      for (const key of await describeKeys(database, tenant)) {
         const role = key.signing ? 'signing' : 'verify'
         console.log(`${key.use.padEnd(6)} ${role.padEnd(7)} ${key.kid} ${key.createdAt.toISOString()}`)
       }
@@ -125,7 +152,7 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   async 'keys rotate'(args) {
     const { values } = parseArgs({
       args,
-      options: { retire: { type: 'boolean' }, env: { type: 'boolean' } },
+      options: { retire: { type: 'boolean' }, env: { type: 'boolean' }, ...TENANT },
     })
     if (values.env) {
       // The new key signs; the two before it keep verifying what they signed.
@@ -135,8 +162,9 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
       console.error('Set FG_ID_JWKS to the line above and redeploy.')
       return
     }
+    const tenant = tenantOf(values.tenant)
     await withConnection(async ({ database }) => {
-      const { kid, retired } = await rotateNow(database, { retire: values.retire })
+      const { kid, retired } = await rotateNow(database, tenant, { retire: values.retire })
       console.log(`Signing with ${kid}`)
       if (retired.length) console.log(`Retired ${retired.join(', ')}`)
       console.log('Running instances pick it up within a minute.')
@@ -157,10 +185,13 @@ Object.assign(commands, {
         decision: { type: 'string' },
         since: { type: 'string' },
         limit: { type: 'string', default: '100' },
+        ...TENANT,
       },
     })
+    const tenant = tenantOf(values.tenant)
     await withConnection(async ({ database }) => {
       const conditions = [
+        eq(policyDecisions.tenant, tenant),
         values.subject ? eq(policyDecisions.subject, values.subject) : undefined,
         values.decision ? like(policyDecisions.path, `%/${values.decision}`) : undefined,
         values.since ? gte(policyDecisions.decidedAt, since(values.since)) : undefined,
@@ -169,10 +200,120 @@ Object.assign(commands, {
         .select()
         .from(policyDecisions)
         .where(and(...conditions))
-        .orderBy(...newestFirst(policyDecisions))
+        .orderBy(desc(policyDecisions.decidedAt), desc(policyDecisions.id))
         .limit(Number(values.limit))
       // OPA's own decision log format, one per line, oldest first.
       for (const row of rows.reverse()) console.log(JSON.stringify(toEntry(row)))
+    })
+  },
+})
+
+Object.assign(commands, {
+  async 'tenants list'() {
+    await withConnection(async ({ database }) => {
+      for (const row of await database.select().from(tenants).orderBy(asc(tenants.tenant))) {
+        console.log(`${row.tenant}${row.name ? `  ${row.name}` : ''}`)
+      }
+    })
+  },
+
+  async 'tenants add'(args: string[]) {
+    const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { name: { type: 'string' } } })
+    const tenant = positionals[0]?.trim().toLowerCase()
+    if (!tenant || !/^[a-z0-9.-]+$/.test(tenant)) throw new Error('Name the tenant by its hostname: pnpm tenants add acme.org')
+    await withConnection(async ({ database }) => {
+      await database
+        .insert(tenants)
+        .values({ tenant, name: values.name ?? null })
+        .onConflictDoUpdate({ target: tenants.tenant, set: { name: values.name ?? null } })
+      console.log(`Serving ${tenant}. Running instances notice within a minute.`)
+    })
+  },
+
+  async 'tenants remove'(args: string[]) {
+    const tenant = tenantOf(args[0])
+    await withConnection(async ({ database }) => {
+      const removed = await database.delete(tenants).where(eq(tenants.tenant, tenant)).returning()
+      forgetTenants()
+      console.log(removed.length ? `No longer serving ${tenant}; its rows are kept.` : `${tenant} was not served.`)
+    })
+  },
+
+  async 'clients list'(args: string[]) {
+    const { values } = parseArgs({ args, options: TENANT })
+    const tenant = tenantOf(values.tenant)
+    await withConnection(async ({ database }) => {
+      for (const row of await listClients(database, tenant)) {
+        const kind = row.secretHashes.length ? 'confidential' : 'public'
+        console.log(`${row.id.padEnd(16)} ${kind.padEnd(12)} ${row.name}  ${row.redirectUris.join(' ')}`)
+      }
+    })
+  },
+
+  async 'clients add'(args: string[]) {
+    const { values, positionals } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: {
+        ...TENANT,
+        url: { type: 'string' },
+        name: { type: 'string' },
+        'redirect-uri': { type: 'string', multiple: true },
+        'logout-uri': { type: 'string', multiple: true },
+        claims: { type: 'string' },
+        'claims-endpoint': { type: 'string' },
+        metadata: { type: 'string' },
+        secret: { type: 'string' },
+        public: { type: 'boolean' },
+      },
+    })
+    const tenant = tenantOf(values.tenant)
+    const id = positionals[0]
+    if (!id) throw new Error('Name the client: pnpm clients add events --url https://events.acme.org')
+    const claims = Object.fromEntries(
+      (values.claims ?? '')
+        .split(/[\s;]+/)
+        .filter(Boolean)
+        .map((group) => {
+          const [scope, names = scope] = group.split(':')
+          return [scope, names.split(',').filter(Boolean)]
+        })
+    )
+    const secret = values.public ? undefined : (values.secret ?? generateClientSecret())
+    await withConnection(async ({ database }) => {
+      await saveClient(database, tenant, {
+        id,
+        name: values.name,
+        url: values.url,
+        redirectUris: values['redirect-uri'],
+        postLogoutRedirectUris: values['logout-uri'],
+        claims,
+        claimsEndpoint: values['claims-endpoint'],
+        metadata: values.metadata ? JSON.parse(values.metadata) : undefined,
+        secret,
+      })
+      console.log(`Enrolled ${id} for ${tenant}.`)
+      if (secret && !values.secret) console.log(`Its secret, shown once: ${secret}`)
+    })
+  },
+
+  async 'clients secret'(args: string[]) {
+    const { values, positionals } = parseArgs({ args, allowPositionals: true, options: TENANT })
+    const tenant = tenantOf(values.tenant)
+    await withConnection(async ({ database }) => {
+      const secret = await rotateClientSecret(database, tenant, positionals[0] ?? '')
+      if (!secret) throw new Error(`${tenant} has no client ${positionals[0]}`)
+      console.log(`The new secret, shown once: ${secret}`)
+      console.log('The one before keeps working until the next time this runs.')
+    })
+  },
+
+  async 'clients remove'(args: string[]) {
+    const { values, positionals } = parseArgs({ args, allowPositionals: true, options: TENANT })
+    const tenant = tenantOf(values.tenant)
+    await withConnection(async ({ database }) => {
+      const removed = await removeClient(database, tenant, positionals[0] ?? '')
+      console.log(removed ? `Removed ${positionals[0]} from ${tenant}.` : `${tenant} has no client ${positionals[0]}.`)
     })
   },
 })

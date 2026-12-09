@@ -10,7 +10,7 @@ import type {
   PolicyDecisionList,
   Session,
 } from '@fairgarden/id/lib/api/schemas'
-import { call, messageOf } from '@fairgarden/id/lib/client/api'
+import { useApi, messageOf } from '@fairgarden/id/lib/client/api'
 import ThemeToggle from '@fairgarden/id/lib/theme'
 import { Panel, Section, Stack } from '@fairgarden/id/lib/ui/Panel'
 import { SignIn } from '@fairgarden/id/lib/ui/SignIn'
@@ -35,6 +35,7 @@ const DECISIONS = 'policydecisions?fieldSelector=spec.decision=release,spec.inpu
  * passkeys, and what each service they signed in to may see.
  */
 export default function AccountPage() {
+  const call = useApi()
   const [session, setSession] = useState<Session>()
   const [loaded, setLoaded] = useState<Loaded>()
   const [error, setError] = useState<string>()
@@ -64,7 +65,7 @@ export default function AccountPage() {
     return () => {
       active = false
     }
-  }, [])
+  }, [call])
 
   if (error) {
     return (

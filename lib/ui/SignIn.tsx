@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import type { Session } from '@fairgarden/id/lib/api/schemas'
-import { call, messageOf } from '@fairgarden/id/lib/client/api'
+import { messageOf, useApi } from '@fairgarden/id/lib/client/api'
 import { useHref } from '@fairgarden/id/lib/link'
 import { Note, Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
 
@@ -15,6 +15,7 @@ import { Note, Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
  */
 export function SignIn({ session: given }: { session?: Session }) {
   const toHref = useHref()
+  const call = useApi()
   const [session, setSession] = useState<Session | undefined>(given)
   const [error, setError] = useState<string>()
 
@@ -26,7 +27,7 @@ export function SignIn({ session: given }: { session?: Session }) {
         else setSession(current)
       })
       .catch((failure: unknown) => setError(messageOf(failure)))
-  }, [given, toHref])
+  }, [given, toHref, call])
 
   if (error) {
     return (

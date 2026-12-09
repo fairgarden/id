@@ -7,7 +7,7 @@ import { Field, FieldError, FieldLabel } from '@fairgarden/design/forms/field'
 import { Form, FormActions } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import type { EmailChallenge, Interaction, PasskeyChallenge } from '@fairgarden/id/lib/api/schemas'
-import { ApiFailure, call, messageOf } from '@fairgarden/id/lib/client/api'
+import { ApiFailure, useApi, messageOf } from '@fairgarden/id/lib/client/api'
 import {
   authenticate,
   autofillSupported,
@@ -35,6 +35,7 @@ export function LoginStep({
   onSent: (challenge: EmailChallenge) => Promise<void>
   notice?: ReactNode
 }) {
+  const call = useApi()
   const [busy, setBusy] = useState<'passkey' | 'email'>()
   const [error, setError] = useState<string>()
   const [errors, setErrors] = useState<Record<string, string>>({})

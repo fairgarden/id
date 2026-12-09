@@ -35,6 +35,8 @@
     "db:generate": "node lib/server/cli.ts db generate",
     "db:studio": "drizzle-kit studio",
     "keys": "node lib/server/cli.ts keys",
+    "tenants": "node lib/server/cli.ts tenants",
+    "clients": "node lib/server/cli.ts clients",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
@@ -104,6 +106,10 @@
       ]
     },
     "env": {
+      "FG_TENANT": {
+        "description": "Serve this one tenant, by its hostname, on every host, with no tenant in any path; read when building. Leave it out to serve many, each added with `pnpm tenants add`.",
+        "example": "example.org"
+      },
       "FG_ID_SMTP_URL": {
         "description": "The SMTP server sign-in codes are emailed through; without it, or Resend's Vercel integration, nobody can sign in by email.",
         "required": "deployed",

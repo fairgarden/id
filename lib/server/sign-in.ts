@@ -1,10 +1,10 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { and, count, desc, eq, gt, isNull, sql } from 'drizzle-orm'
-import { getConfig } from './config.ts'
 import type { Database } from './db.ts'
 import { sendEmail, signInEmail } from './email.ts'
 import { ApiError } from './errors.ts'
 import { emailCodes } from './schema.ts'
+import type { Site } from './site.ts'
 
 /**
  * Signing in by email, the fallback for people without a passkey here yet.
@@ -13,7 +13,9 @@ import { emailCodes } from './schema.ts'
  * that asked for them: the link only works in the browser holding that
  * sign-in's cookie, so a mail scanner opening it, or someone forwarded it,
  * gets nowhere, and the code is typed into that same sign-in. Only a hash of
- * either is stored, each is good once, and a code gets five guesses.
+ * either is stored, each is good once, and a code gets five guesses. Codes
+ * are the tenant's, like everything else: a sign-in on one site never finds
+ * another's.
  */
 
 const TTL_MINUTES = 15
@@ -29,13 +31,15 @@ const tooMany = (message: string, retryAfterSeconds: number) =>
 
 export const startEmailChallenge = async (
   database: Database,
+  site: Site,
   interactionUid: string,
   email: string
 ): Promise<{ expiresAt: Date; resendAfter: Date }> => {
+  const { tenant } = site
   const [latest] = await database
     .select({ createdAt: emailCodes.createdAt })
     .from(emailCodes)
-    .where(eq(emailCodes.interactionUid, interactionUid))
+    .where(and(eq(emailCodes.tenant, tenant), eq(emailCodes.interactionUid, interactionUid)))
     .orderBy(desc(emailCodes.createdAt))
     .limit(1)
   if (latest) {
@@ -48,6 +52,7 @@ export const startEmailChallenge = async (
     .from(emailCodes)
     .where(
       and(
+        eq(emailCodes.tenant, tenant),
         sql`lower(${emailCodes.email}) = ${email}`,
         gt(emailCodes.createdAt, sql`now() - interval '1 hour'`)
       )
@@ -65,8 +70,11 @@ export const startEmailChallenge = async (
     await tx
       .update(emailCodes)
       .set({ consumedAt: sql`now()` })
-      .where(and(eq(emailCodes.interactionUid, interactionUid), isNull(emailCodes.consumedAt)))
+      .where(
+        and(eq(emailCodes.tenant, tenant), eq(emailCodes.interactionUid, interactionUid), isNull(emailCodes.consumedAt))
+      )
     await tx.insert(emailCodes).values({
+      tenant,
       id: sha256(token),
       email,
       interactionUid,
@@ -75,17 +83,17 @@ export const startEmailChallenge = async (
     })
   })
 
-  const { issuer } = getConfig()
   // The page reads the token and proves it through the API, so the link does
   // nothing when merely fetched.
-  const link = `${issuer}/interaction/${interactionUid}?token=${token}`
-  await sendEmail(signInEmail({ to: email, code, link, minutes: TTL_MINUTES }))
+  const link = `${site.issuer}/interaction/${interactionUid}?token=${token}`
+  await sendEmail(site, signInEmail(site, { to: email, code, link, minutes: TTL_MINUTES }))
 
   return { expiresAt, resendAfter: new Date(Date.now() + RESEND_SECONDS * 1000) }
 }
 
 export const pendingEmailChallenge = async (
   database: Database,
+  tenant: string,
   interactionUid: string
 ): Promise<{ email: string; expiresAt: Date } | undefined> => {
   const [row] = await database
@@ -93,6 +101,7 @@ export const pendingEmailChallenge = async (
     .from(emailCodes)
     .where(
       and(
+        eq(emailCodes.tenant, tenant),
         eq(emailCodes.interactionUid, interactionUid),
         isNull(emailCodes.consumedAt),
         gt(emailCodes.expiresAt, sql`now()`)
@@ -107,11 +116,11 @@ const expired = () =>
   new ApiError(410, 'Expired', 'That sign-in email has expired or was already used. Send a new one.')
 
 /** Mark it used, unless something else got there first. */
-const consume = async (database: Database, id: string): Promise<string> => {
+const consume = async (database: Database, tenant: string, id: string): Promise<string> => {
   const [row] = await database
     .update(emailCodes)
     .set({ consumedAt: sql`now()` })
-    .where(and(eq(emailCodes.id, id), isNull(emailCodes.consumedAt)))
+    .where(and(eq(emailCodes.tenant, tenant), eq(emailCodes.id, id), isNull(emailCodes.consumedAt)))
     .returning({ email: emailCodes.email })
   if (!row) throw expired()
   return row.email
@@ -120,6 +129,7 @@ const consume = async (database: Database, id: string): Promise<string> => {
 /** The email address the code was sent to, once it is right. */
 export const verifyEmailCode = async (
   database: Database,
+  tenant: string,
   interactionUid: string,
   code: string
 ): Promise<string> => {
@@ -127,27 +137,31 @@ export const verifyEmailCode = async (
     .update(emailCodes)
     .set({ attempts: sql`${emailCodes.attempts} + 1` })
     .where(
-      eq(
-        emailCodes.id,
-        database
-          .select({ id: emailCodes.id })
-          .from(emailCodes)
-          .where(
-            and(
-              eq(emailCodes.interactionUid, interactionUid),
-              isNull(emailCodes.consumedAt),
-              gt(emailCodes.expiresAt, sql`now()`)
+      and(
+        eq(emailCodes.tenant, tenant),
+        eq(
+          emailCodes.id,
+          database
+            .select({ id: emailCodes.id })
+            .from(emailCodes)
+            .where(
+              and(
+                eq(emailCodes.tenant, tenant),
+                eq(emailCodes.interactionUid, interactionUid),
+                isNull(emailCodes.consumedAt),
+                gt(emailCodes.expiresAt, sql`now()`)
+              )
             )
-          )
-          .orderBy(desc(emailCodes.createdAt))
-          .limit(1)
+            .orderBy(desc(emailCodes.createdAt))
+            .limit(1)
+        )
       )
     )
     .returning()
   if (!row) throw expired()
 
   if (row.attempts > MAX_ATTEMPTS) {
-    await consume(database, row.id).catch(() => undefined)
+    await consume(database, tenant, row.id).catch(() => undefined)
     throw new ApiError(429, 'TooManyRequests', 'Too many wrong codes. Send a new email.')
   }
 
@@ -161,23 +175,24 @@ export const verifyEmailCode = async (
       causes: [{ field: 'spec.code', reason: 'FieldValueInvalid', message: 'That code is not right.' }],
     })
   }
-  return consume(database, row.id)
+  return consume(database, tenant, row.id)
 }
 
 /** The email address the link was sent to, when this is the sign-in it was for. */
 export const verifyEmailLink = async (
   database: Database,
+  tenant: string,
   interactionUid: string,
   token: string
 ): Promise<string> => {
   const [row] = await database
     .select({ id: emailCodes.id, interactionUid: emailCodes.interactionUid })
     .from(emailCodes)
-    .where(and(eq(emailCodes.id, sha256(token)), gt(emailCodes.expiresAt, sql`now()`)))
+    .where(and(eq(emailCodes.tenant, tenant), eq(emailCodes.id, sha256(token)), gt(emailCodes.expiresAt, sql`now()`)))
   if (!row) throw expired()
   if (row.interactionUid !== interactionUid) {
     throw new ApiError(403, 'Forbidden', 'That link is for a different sign-in.')
   }
-  return consume(database, row.id)
+  return consume(database, tenant, row.id)
 }
 

@@ -4,7 +4,9 @@ import { createPublicKey } from 'node:crypto'
 import { jwtVerify, type JWTHeaderParameters, type JWTPayload } from 'jose'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { ClaimsReview } from '@fairgarden/id/lib/api/schemas'
+import { parseServices } from '@fairgarden/id/lib/server/config'
 import { generateSigningKey } from '@fairgarden/id/lib/server/keys'
+import { siteFor } from '@fairgarden/id/lib/server/site'
 
 /**
  * A service that supplies the `club` scope, answering ClaimsReviews the way
@@ -62,6 +64,8 @@ describe('claims from another service', () => {
 
   const ask = async (scopes: string[], purpose: 'Release' | 'Preview' = 'Release') =>
     (await load()).fetchDelegatedClaims({
+      site: siteFor('one.test', { single: true, base: 'http://localhost:3010' }),
+      services: parseServices({ ...process.env }),
       subject: 'account-1',
       client: { id: 'events', name: 'Events' },
       scopes: new Set(scopes),

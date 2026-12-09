@@ -2,12 +2,12 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { API_VERSION } from '@fairgarden/id/lib/api/group'
-import { apiResources, openApiDocument, ROUTES } from '@fairgarden/id/lib/server/api'
+import { describeApi, resourceList, ROUTES } from '@fairgarden/id/lib/server/api'
 import { ROOT } from './helpers/database'
 
-/** `interactions/{name}/login` -> app/api/<version>/interactions/[name]/login/route.ts */
+/** `interactions/{name}/login` -> app/api/[tenant]/<version>/interactions/[name]/login/route.ts */
 const routeFile = (routePath: string) =>
-  path.join(ROOT, 'app', 'api', API_VERSION, ...routePath.replace('{name}', '[name]').split('/'), 'route.ts')
+  path.join(ROOT, 'app', 'api', '[tenant]', API_VERSION, ...routePath.replace('{name}', '[name]').split('/'), 'route.ts')
 
 describe('the REST API', () => {
   it('has a route file for every operation, exporting its method', async () => {
@@ -20,14 +20,14 @@ describe('the REST API', () => {
   })
 
   it('lists every resource in discovery, with its verbs', async () => {
-    const list = await apiResources().json()
+    const list = await resourceList().json()
     expect(list).toMatchObject({ kind: 'APIResourceList', groupVersion: `id.fairgarden.org/${API_VERSION}` })
     const interactions = list.resources.find((resource: { name: string }) => resource.name === 'interactions')
     expect(interactions).toMatchObject({ kind: 'Interaction', verbs: ['get', 'delete'] })
   })
 
   it('describes every operation in an OpenAPI document whose references all resolve', async () => {
-    const document = await openApiDocument().json()
+    const document = await describeApi({ name: 'Test', issuer: 'https://acme.org' }).json()
     expect(document.openapi).toBe('3.1.0')
     const operations = Object.values(document.paths as Record<string, Record<string, unknown>>).flatMap(Object.values)
     expect(operations).toHaveLength(ROUTES.length)

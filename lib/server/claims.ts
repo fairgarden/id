@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { importJWK, SignJWT, type CryptoKey, type KeyObject } from 'jose'
 import { GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import type { ClaimsReview } from '@fairgarden/id/lib/api/schemas'
-import { getConfig, type JsonWebKeyWithKid, type Service } from './config.ts'
+import type { JsonWebKeyWithKid, Service } from './config.ts'
+import type { Site } from './site.ts'
 
 /**
  * Claims that another service keeps, fetched when they are released.
@@ -29,6 +30,10 @@ const signingKey = (jwk: JsonWebKeyWithKid) => {
 }
 
 export interface ClaimsRequest {
+  /** The site the person is signing in on, whose issuer signs the request. */
+  site: Site
+  /** Its services: the ones that may be asked. */
+  services: Service[]
   subject: string
   client: { id: string; name: string }
   scopes: Set<string>
@@ -48,7 +53,7 @@ const NONE: DelegatedClaims = { claims: {}, reasons: {} }
 const review = async (
   service: Service,
   scopes: string[],
-  { subject, client, purpose, signingJwk }: ClaimsRequest
+  { site, subject, client, purpose, signingJwk }: ClaimsRequest
 ): Promise<DelegatedClaims> => {
   const claims = [...new Set(scopes.flatMap((scope) => service.claims[scope] ?? []))]
   const uid = randomUUID()
@@ -63,7 +68,7 @@ const review = async (
       kid: signingJwk.kid,
       typ: CLAIMS_REVIEW_JWT_TYPE,
     })
-    .setIssuer(getConfig().issuer)
+    .setIssuer(site.issuer)
     .setAudience(service.id)
     .setSubject(subject)
     .setJti(uid)
@@ -105,7 +110,7 @@ const review = async (
 /** Ask each service that owns one of these scopes for its claims. */
 export const fetchDelegatedClaims = async (request: ClaimsRequest): Promise<DelegatedClaims> => {
   const answers = await Promise.all(
-    getConfig().services.map((service) => {
+    request.services.map((service) => {
       const scopes = Object.keys(service.claims).filter((scope) => request.scopes.has(scope))
       return scopes.length > 0 && service.claimsEndpoint
         ? review(service, scopes, request)

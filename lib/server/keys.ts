@@ -17,6 +17,10 @@ import { keys } from './schema.ts'
  * deployment that wants its keys in its secret store. Then the first key or
  * secret signs, every one of them verifies, and `pnpm keys rotate --env`
  * prints the next value to set.
+ *
+ * Each tenant has keys of its own, made the first time its site is asked for
+ * them, so one site's tokens never verify on another. The environment's keys
+ * are only for a deployment serving one tenant: they would be every tenant's.
  */
 
 export interface KeySet {
@@ -72,11 +76,11 @@ const normalize = (key: JsonWebKeyWithKid): JsonWebKeyWithKid => {
   return { ...key, use: key.use ?? 'sig', ...(alg ? { alg } : {}) }
 }
 
-const listKeys = (database: Executor, use: Use): Promise<KeyRow[]> =>
+const listKeys = (database: Executor, tenant: string, use: Use): Promise<KeyRow[]> =>
   database
     .select({ kid: keys.kid, material: keys.material, createdAt: keys.createdAt })
     .from(keys)
-    .where(eq(keys.use, use))
+    .where(and(eq(keys.tenant, tenant), eq(keys.use, use)))
     .orderBy(desc(keys.createdAt), desc(keys.kid))
 
 const ageOf = (row: KeyRow, now: number): number => now - row.createdAt.getTime()
@@ -97,6 +101,7 @@ const order = (rows: KeyRow[], rotationDays: number, now: number): KeyRow[] => {
  */
 const rotate = async (
   database: Database,
+  tenant: string,
   use: Use,
   rotationDays: number,
   { force = false } = {}
@@ -105,13 +110,13 @@ const rotate = async (
   const due = (rows: KeyRow[]) =>
     force || rows.length === 0 || ageOf(rows[0], now) >= rotationDays * DAY
 
-  const rows = await listKeys(database, use)
+  const rows = await listKeys(database, tenant, use)
   if (!due(rows)) return { rows }
 
   return database.transaction(async (tx) => {
-    // Every instance may notice at once; only one should create the key.
-    await tx.execute(sql`select pg_advisory_xact_lock(${LOCK})`)
-    const current = await listKeys(tx, use)
+    // Every instance may notice at once; only one should create the tenant's key.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${tenant}, ${LOCK}))`)
+    const current = await listKeys(tx, tenant, use)
     if (!due(current)) return { rows: current }
 
     const material = (
@@ -121,41 +126,62 @@ const rotate = async (
       typeof material.kid === 'string'
         ? material.kid
         : `${timestamp()}-${randomBytes(4).toString('hex')}`
-    await tx.insert(keys).values({ kid, use, material })
+    await tx.insert(keys).values({ tenant, kid, use, material })
 
     // The new key, and the newest of the others; never the new one, whatever
     // the clock says.
     const kept = tx
       .select({ kid: keys.kid })
       .from(keys)
-      .where(and(eq(keys.use, use), ne(keys.kid, kid)))
+      .where(and(eq(keys.tenant, tenant), eq(keys.use, use), ne(keys.kid, kid)))
       .orderBy(desc(keys.createdAt), desc(keys.kid))
       .limit(KEEP - 1)
     await tx
       .delete(keys)
-      .where(and(eq(keys.use, use), ne(keys.kid, kid), notInArray(keys.kid, kept)))
-    return { rows: await listKeys(tx, use), created: kid }
+      .where(and(eq(keys.tenant, tenant), eq(keys.use, use), ne(keys.kid, kid), notInArray(keys.kid, kept)))
+    return { rows: await listKeys(tx, tenant, use), created: kid }
   })
 }
 
 const hash = (value: string): string =>
   createHash('sha256').update(value).digest('base64url').slice(0, 12)
 
-export const loadKeys = async (database: Database): Promise<KeySet> => {
+/** Whose keys: a tenant, and whether the environment's keys may be its. */
+export interface KeyOwner {
+  tenant: string
+  /** The deployment serves this tenant alone, so `FG_ID_JWKS` and `FG_ID_COOKIE_SECRETS` apply. */
+  single: boolean
+}
+
+let warned = false
+
+/** The environment's keys, for a deployment serving one tenant only. */
+const fromEnvironment = ({ single }: KeyOwner) => {
   const { keys: settings } = getConfig()
+  if (single) return { jwks: settings.jwks, cookieSecrets: settings.cookieSecrets }
+  if ((settings.jwks || settings.cookieSecrets) && !warned) {
+    warned = true
+    console.warn('[id] FG_ID_JWKS and FG_ID_COOKIE_SECRETS are ignored: this deployment serves many tenants, and each keeps its own keys')
+  }
+  return { jwks: undefined, cookieSecrets: undefined }
+}
+
+export const loadKeys = async (database: Database, owner: KeyOwner): Promise<KeySet> => {
+  const { keys: settings } = getConfig()
+  const { jwks, cookieSecrets } = fromEnvironment(owner)
+  const { tenant } = owner
   const now = Date.now()
 
-  const signing = settings.jwks
-    ? settings.jwks.keys.map(normalize)
-    : order((await rotate(database, 'sig', settings.rotationDays)).rows, settings.rotationDays, now).map(
+  const signing = jwks
+    ? jwks.keys.map(normalize)
+    : order((await rotate(database, tenant, 'sig', settings.rotationDays)).rows, settings.rotationDays, now).map(
         (row) => row.material as unknown as JsonWebKeyWithKid
       )
 
-  const cookieRows = settings.cookieSecrets
+  const cookieRows = cookieSecrets
     ? undefined
-    : order((await rotate(database, 'cookie', settings.rotationDays)).rows, settings.rotationDays, now)
-  const cookieKeys =
-    settings.cookieSecrets ?? cookieRows!.map((row) => String(row.material.secret))
+    : order((await rotate(database, tenant, 'cookie', settings.rotationDays)).rows, settings.rotationDays, now)
+  const cookieKeys = cookieSecrets ?? cookieRows!.map((row) => String(row.material.secret))
 
   return {
     jwks: { keys: signing },
@@ -174,11 +200,12 @@ export const loadKeys = async (database: Database): Promise<KeySet> => {
  */
 export const rotateNow = async (
   database: Database,
+  tenant: string,
   { retire = false }: { retire?: boolean } = {}
 ): Promise<{ kid: string; retired: string[] }> => {
   const { keys: settings } = getConfig()
-  const before = await listKeys(database, 'sig')
-  const { created } = await rotate(database, 'sig', settings.rotationDays, { force: true })
+  const before = await listKeys(database, tenant, 'sig')
+  const { created } = await rotate(database, tenant, 'sig', settings.rotationDays, { force: true })
   const kid = created!
   // Backdate it past the publishing delay so it signs straight away, and the
   // others with it so it stays the newest.
@@ -186,25 +213,28 @@ export const rotateNow = async (
     await tx
       .update(keys)
       .set({ createdAt: sql`${keys.createdAt} - interval '2 days'` })
-      .where(and(eq(keys.use, 'sig'), ne(keys.kid, kid)))
+      .where(and(eq(keys.tenant, tenant), eq(keys.use, 'sig'), ne(keys.kid, kid)))
     await tx
       .update(keys)
       .set({ createdAt: sql`now() - interval '2 days'` })
-      .where(eq(keys.kid, kid))
+      .where(and(eq(keys.tenant, tenant), eq(keys.kid, kid)))
   })
   const retired = retire ? before.map((row) => row.kid).filter((old) => old !== kid) : []
-  if (retired.length > 0) await database.delete(keys).where(inArray(keys.kid, retired))
+  if (retired.length > 0) {
+    await database.delete(keys).where(and(eq(keys.tenant, tenant), inArray(keys.kid, retired)))
+  }
   return { kid, retired }
 }
 
 export const describeKeys = async (
-  database: Database
+  database: Database,
+  tenant: string
 ): Promise<Array<{ kid: string; use: Use; createdAt: Date; signing: boolean }>> => {
   const { keys: settings } = getConfig()
   const now = Date.now()
   const result = []
   for (const use of ['sig', 'cookie'] as const) {
-    const ordered = order(await listKeys(database, use), settings.rotationDays, now)
+    const ordered = order(await listKeys(database, tenant, use), settings.rotationDays, now)
     for (const [index, row] of ordered.entries()) {
       result.push({ kid: row.kid, use, createdAt: row.createdAt, signing: index === 0 })
     }

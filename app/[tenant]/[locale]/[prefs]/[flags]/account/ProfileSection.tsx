@@ -9,7 +9,7 @@ import { Fieldset, FieldsetLegend } from '@fairgarden/design/forms/fieldset'
 import { Form, FormActions, FormRow } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import type { Account, Address } from '@fairgarden/id/lib/api/schemas'
-import { ApiFailure, call, messageOf } from '@fairgarden/id/lib/client/api'
+import { ApiFailure, useApi, messageOf } from '@fairgarden/id/lib/client/api'
 
 const ADDRESS_PARTS = ['streetAddress', 'locality', 'region', 'postalCode', 'country'] as const
 
@@ -84,6 +84,7 @@ export function ProfileSection({
   account: Account
   onSaved: (account: Account) => void
 }) {
+  const call = useApi()
   const { spec } = account
   const [sameAsMailing, setSameAsMailing] = useState(
     Boolean(spec.residentialAddress) && sameAddress(spec.mailingAddress, spec.residentialAddress)

@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import type { EmailChallenge, Interaction } from '@fairgarden/id/lib/api/schemas'
-import { ApiFailure, call, messageOf } from '@fairgarden/id/lib/client/api'
+import { ApiFailure, useApi, messageOf } from '@fairgarden/id/lib/client/api'
 import { usePasskeySupport } from '@fairgarden/id/lib/client/passkeys'
 import { Panel } from '@fairgarden/id/lib/ui/Panel'
 import { CodeStep } from './CodeStep'
@@ -21,6 +21,7 @@ import { ProfileStep } from './ProfileStep'
  * `status.returnTo` back to oidc-provider once there is nothing left to ask.
  */
 function InteractionFlow() {
+  const call = useApi()
   const uid = useParams<{ uid: string }>()?.uid ?? ''
   const search = useSearchParams()
   const [interaction, setInteraction] = useState<Interaction>()

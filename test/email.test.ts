@@ -25,7 +25,12 @@ describe('sendEmail through Resend', () => {
     process.env = { ...saved }
   })
 
-  const sendEmail = async () => (await import('@fairgarden/id/lib/server/email')).sendEmail
+  const sendEmail = async () => {
+    const { sendEmail: send } = await import('@fairgarden/id/lib/server/email')
+    const { siteFor } = await import('@fairgarden/id/lib/server/site')
+    const site = siteFor('id.example.com', { base: 'https://id.example.com' })
+    return (message: Parameters<typeof send>[1]) => send(site, message)
+  }
 
   it('sends from the domain the integration verified', async () => {
     send.mockResolvedValue({ data: { id: 'email-1' }, error: null })

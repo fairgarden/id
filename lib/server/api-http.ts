@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type * as z from 'zod'
-import { getConfig } from './config.ts'
 import { ApiError } from './errors.ts'
+import { passkeysFor, type Site } from './site.ts'
 
 /**
  * The plumbing under the REST API, which Next serves as route handlers: a
@@ -45,10 +45,11 @@ const requestHost = (request: Request) =>
  * not act on them. Browsers send `Origin` with every such request; a request
  * without one did not come from a page on another site.
  */
-export const assertSameOrigin = (request: Request): void => {
+export const assertSameOrigin = (request: Request, site: Site): void => {
   const origin = request.headers.get('origin')
   if (!origin) return
-  const { origin: issuerOrigin, passkeys } = getConfig()
+  const issuerOrigin = site.origin
+  const passkeys = passkeysFor(site)
   let sameHost = false
   try {
     sameHost = new URL(origin).host === requestHost(request)

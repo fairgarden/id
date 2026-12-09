@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import type { Interaction, Passkey, PasskeyChallenge } from '@fairgarden/id/lib/api/schemas'
-import { call, messageOf } from '@fairgarden/id/lib/client/api'
+import { useApi, messageOf } from '@fairgarden/id/lib/client/api'
 import { register, wasCancelled } from '@fairgarden/id/lib/client/passkeys'
 import { Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
 
@@ -20,6 +20,7 @@ export function PasskeyStep({
   onDone: () => Promise<void>
   onSkip: () => void
 }) {
+  const call = useApi()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
 

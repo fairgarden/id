@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import type { MockMessageList } from '@fairgarden/id/lib/api/schemas'
-import { ApiFailure, call, messageOf } from '@fairgarden/id/lib/client/api'
+import { ApiFailure, useApi, messageOf } from '@fairgarden/id/lib/client/api'
 import { Note, Panel, Section, Stack } from '@fairgarden/id/lib/ui/Panel'
 import styles from './mailbox.module.css'
 
@@ -15,6 +15,7 @@ const linkIn = (text: string) => /https?:\/\/\S+/.exec(text)?.[0]
  * on a local host without SMTP. Checks for new mail every few seconds.
  */
 export default function Mailbox() {
+  const call = useApi()
   const [messages, setMessages] = useState<MockMessageList['items']>()
   const [error, setError] = useState<{ message: string; off: boolean }>()
 
@@ -26,7 +27,7 @@ export default function Mailbox() {
     } catch (failure) {
       setError({ message: messageOf(failure), off: failure instanceof ApiFailure && failure.code === 404 })
     }
-  }, [])
+  }, [call])
 
   // Check now, then every few seconds, for mail a sign-in just sent.
   useEffect(() => {

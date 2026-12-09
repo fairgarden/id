@@ -7,8 +7,9 @@ and what have they agreed to let you know?
 
 ```
 apps/id/
-  app/                  the pages people see, and the REST API (app/api)
-  pages/api/oidc/       the OpenID Connect endpoints, served by oidc-provider
+  app/[tenant]/         the pages people see, for each site the deployment serves
+  app/api/[tenant]/     the REST API, likewise
+  pages/api/[tenant]/   the OpenID Connect endpoints, served by oidc-provider
   lib/server/           everything that runs on the server
   lib/api/              the API's schemas, shared with the pages
   drizzle/              database migrations, forward and back

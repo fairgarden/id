@@ -7,7 +7,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@fairgarden/des
 import { Form, FormActions } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import type { EmailChallenge, Interaction } from '@fairgarden/id/lib/api/schemas'
-import { ApiFailure, call, messageOf } from '@fairgarden/id/lib/client/api'
+import { ApiFailure, useApi, messageOf } from '@fairgarden/id/lib/client/api'
 import { Note, Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
 
 /** The email went out: type its code here, or open its link in this browser. */
@@ -28,6 +28,7 @@ export function CodeStep({
   onChangeEmail: () => void
   notice?: ReactNode
 }) {
+  const call = useApi()
   const challenge = interaction.status.emailChallenge!
   const [busy, setBusy] = useState<'code' | 'resend'>()
   const [error, setError] = useState<string>()

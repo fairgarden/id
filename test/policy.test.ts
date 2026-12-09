@@ -5,7 +5,7 @@ import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { asc, eq } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toEntry } from '@fairgarden/policy/drizzle'
 import type { AuthorizationInput } from '@fairgarden/id/lib/server/policy'
@@ -18,6 +18,7 @@ const passkeys = (owner?: string): AuthorizationInput['resource'] => ({
   ...(owner ? { owner } : {}),
 })
 const person = (name: string | null) => ({ name, authenticated: name !== null })
+const TENANT = 'one.test'
 
 const load = async (env: Record<string, string> = {}) => {
   vi.resetModules()
@@ -29,14 +30,14 @@ const load = async (env: Record<string, string> = {}) => {
   return import('@fairgarden/id/lib/server/policy')
 }
 
-/** What was recorded about someone, oldest first, as OPA would log it. */
-const recorded = async (subject: string) => {
+/** What was recorded about someone on a site, oldest first, as OPA would log it. */
+const recorded = async (subject: string, tenant = TENANT) => {
   const { db } = await import('@fairgarden/id/lib/server/db')
   const { policyDecisions } = await import('@fairgarden/id/lib/server/schema')
   const rows = await (await db())
     .select()
     .from(policyDecisions)
-    .where(eq(policyDecisions.subject, subject))
+    .where(and(eq(policyDecisions.tenant, tenant), eq(policyDecisions.subject, subject)))
     .orderBy(asc(policyDecisions.decidedAt))
   return rows.map(toEntry)
 }
@@ -44,20 +45,20 @@ const recorded = async (subject: string) => {
 /** The decisions every engine has to agree on: the starter policy is the built-in rules. */
 const agreesWithTheBuiltInRules = async (policy: Awaited<ReturnType<typeof load>>) => {
   expect(
-    await policy.authorize({ user: person(null), verb: 'get', resource: { ...passkeys(), resource: 'sessions' } })
+    await policy.authorize({ tenant: TENANT, user: person(null), verb: 'get', resource: { ...passkeys(), resource: 'sessions' } })
   ).toMatchObject({ allowed: true })
-  expect(await policy.authorize({ user: person(null), verb: 'list', resource: passkeys('a') })).toMatchObject({
+  expect(await policy.authorize({ tenant: TENANT, user: person(null), verb: 'list', resource: passkeys('a') })).toMatchObject({
     allowed: false,
   })
-  expect(await policy.authorize({ user: person('a'), verb: 'list', resource: passkeys('a') })).toMatchObject({
+  expect(await policy.authorize({ tenant: TENANT, user: person('a'), verb: 'list', resource: passkeys('a') })).toMatchObject({
     allowed: true,
   })
-  expect(await policy.authorize({ user: person('b'), verb: 'delete', resource: passkeys('a') })).toEqual({
+  expect(await policy.authorize({ tenant: TENANT, user: person('b'), verb: 'delete', resource: passkeys('a') })).toEqual({
     allowed: false,
     reason: 'That belongs to someone else.',
   })
   expect(
-    await policy.decideRelease({ user: { name: 'a' }, client: { id: 'x', name: 'X' }, scopes: ['openid', 'phone'], purpose: 'Consent' })
+    await policy.decideRelease({ tenant: TENANT, user: { name: 'a' }, client: { id: 'x', name: 'X' }, scopes: ['openid', 'phone'], purpose: 'Consent' })
   ).toEqual({ scopes: ['openid', 'phone'], reasons: {} })
 }
 
@@ -76,7 +77,7 @@ describe('policy decisions', () => {
       {
         decision_id: expect.any(String),
         path: 'fairgarden/id/authz',
-        input: { user: { name: 'b', authenticated: true }, verb: 'delete', resource: passkeys('a') },
+        input: { tenant: TENANT, user: { name: 'b', authenticated: true }, verb: 'delete', resource: passkeys('a') },
         result: { allow: false, reason: 'That belongs to someone else.' },
         timestamp: expect.any(String),
         labels: { service: 'id', engine: 'builtin', revision: 'builtin' },
@@ -87,6 +88,8 @@ describe('policy decisions', () => {
       'fairgarden/id/authz',
       'fairgarden/id/release',
     ])
+    // Recorded for the site they were made on, and nowhere else.
+    expect(await recorded('a', 'other.test')).toEqual([])
   })
 
   describe('from an OPA server', () => {
@@ -121,7 +124,7 @@ describe('policy decisions', () => {
     it('are asked of it, with its reasons passed on and recorded', async () => {
       const policy = await load({ FG_POLICY_OPA_URL: url })
       expect(
-        await policy.decideRelease({ user: { name: 'c' }, client: { id: 'x', name: 'X' }, scopes: ['openid', 'email', 'phone'], purpose: 'Preview' })
+        await policy.decideRelease({ tenant: TENANT, user: { name: 'c' }, client: { id: 'x', name: 'X' }, scopes: ['openid', 'email', 'phone'], purpose: 'Preview' })
       ).toEqual({ scopes: ['openid', 'email'], reasons: { phone: 'Phone numbers stay here.' } })
       const [entry] = await recorded('c')
       expect(entry).toMatchObject({
@@ -136,7 +139,7 @@ describe('policy decisions', () => {
       const policy = await load({ FG_POLICY_OPA_URL: url })
       vi.spyOn(console, 'error').mockImplementation(() => undefined)
       await expect(
-        policy.authorize({ user: person('d'), verb: 'list', resource: passkeys('d') })
+        policy.authorize({ tenant: TENANT, user: person('d'), verb: 'list', resource: passkeys('d') })
       ).rejects.toMatchObject({ code: 503 })
       const [entry] = await recorded('d')
       expect(entry.error).toBeTruthy()
@@ -187,10 +190,10 @@ describe('policy decisions', () => {
       const policy = await load({ FG_POLICY_BUNDLE: bundle, FG_POLICY_PUBLIC_KEY: organizationKey })
       const asked = ['openid', 'residential_address']
       expect(
-        await policy.decideRelease({ user: { name: 'e' }, client: { id: 'events', name: 'Events' }, scopes: asked, purpose: 'Preview' })
+        await policy.decideRelease({ tenant: TENANT, user: { name: 'e' }, client: { id: 'events', name: 'Events' }, scopes: asked, purpose: 'Preview' })
       ).toEqual({ scopes: ['openid'], reasons: { residential_address: 'Only Members may ask where you live.' } })
       expect(
-        await policy.decideRelease({ user: { name: 'e' }, client: { id: 'members', name: 'Members' }, scopes: asked, purpose: 'Preview' })
+        await policy.decideRelease({ tenant: TENANT, user: { name: 'e' }, client: { id: 'members', name: 'Members' }, scopes: asked, purpose: 'Preview' })
       ).toEqual({ scopes: asked, reasons: {} })
 
       const { disclosure } = await policy.currentPolicy()
@@ -223,7 +226,7 @@ describe('policy decisions', () => {
       const stranger = generateKeyPairSync('ec', { namedCurve: 'P-256' }).publicKey.export({ type: 'spki', format: 'pem' }).toString()
       const policy = await load({ FG_POLICY_BUNDLE: bundle, FG_POLICY_PUBLIC_KEY: stranger })
       vi.spyOn(console, 'error').mockImplementation(() => undefined)
-      await expect(policy.authorize({ user: person('f'), verb: 'list', resource: passkeys('f') })).rejects.toMatchObject({
+      await expect(policy.authorize({ tenant: TENANT, user: person('f'), verb: 'list', resource: passkeys('f') })).rejects.toMatchObject({
         code: 503,
       })
       expect(await policy.currentPolicy()).toEqual({

@@ -1,9 +1,7 @@
-import { mountPrefix } from '@fairgarden/monolith/link'
+import { useCallback } from 'react'
 import { resourcePath } from '@fairgarden/id/lib/api/group'
 import type { Status } from '@fairgarden/id/lib/api/schemas'
-
-/** Where this app is mounted in a monolith, or `''` on its own. */
-export const MOUNT = mountPrefix('@fairgarden/id')
+import { useHref } from '@fairgarden/id/lib/link'
 
 /** A request the API refused, with the `Status` it said why in. */
 export class ApiFailure extends Error {
@@ -32,11 +30,25 @@ interface CallOptions {
   merge?: boolean
 }
 
-/** Call the REST API, by path below `/api/<version>/`. */
-export const call = async <T>(path: string, { method = 'GET', body, merge }: CallOptions = {}): Promise<T> => {
+export type Call = <T>(path: string, options?: CallOptions) => Promise<T>
+
+/**
+ * A function calling the REST API, by path below `/api/<version>/`, for the
+ * site the page is on: the API's path is built the way a link's is, so it
+ * carries the mount in a monolith and, on a preview, the tenant.
+ */
+export const useApi = (): Call => {
+  const toHref = useHref()
+  return useCallback(
+    <T>(path: string, options?: CallOptions) => request<T>(toHref(resourcePath('', path)), options),
+    [toHref]
+  )
+}
+
+const request = async <T>(url: string, { method = 'GET', body, merge }: CallOptions = {}): Promise<T> => {
   let response: Response
   try {
-    response = await fetch(resourcePath(MOUNT, path), {
+    response = await fetch(url, {
       method,
       headers: {
         accept: 'application/json',

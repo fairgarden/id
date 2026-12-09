@@ -14,11 +14,14 @@ import {
 import { interactionRoutes } from './api-interactions.ts'
 import { policyRoutes } from './api-policy.ts'
 import type { Route } from './api-route.ts'
-import { getConfig } from './config.ts'
-import { getProvider } from './provider.ts'
+import { ApiError } from './errors.ts'
+import { siteProvider } from './provider.ts'
+import { requireSite, TenantNotFound, type Site } from './site.ts'
 
 /**
- * The REST API, served Kubernetes style by route files under `app/api/`:
+ * The REST API, served Kubernetes style by route files under
+ * `app/api/[tenant]/` — every site has its own, and the tenant goes after
+ * `/api` (see `@fairgarden/indicators`), so the public paths are these:
  *
  * - `/api` and `/api/v1alpha1` for discovery
  * - `/api/v1alpha1/<resource>[/<name>[/<subresource>]]` for objects
@@ -33,16 +36,29 @@ export const ROUTES: Route[] = [...interactionRoutes, ...sessionRoutes, ...polic
 
 type Params = Promise<Record<string, string | string[] | undefined> | undefined>
 
+const notFound = () => new ApiError(404, 'NotFound', 'There is no such site.')
+
+/** The site a route's params name, or a `NotFound` Status for one this deployment does not serve. */
+const siteOf = async (request: Request, params: Record<string, string | string[] | undefined>): Promise<Site> => {
+  try {
+    return await requireSite(params.tenant, request.headers)
+  } catch (error) {
+    if (error instanceof TenantNotFound) throw notFound()
+    throw error
+  }
+}
+
 /** A Next route handler for one operation. */
 export const serve =
   (route: Route) =>
   async (request: Request, { params }: { params: Params }): Promise<Response> => {
     try {
+      const { tenant, ...rest } = (await params) ?? {}
+      const site = await siteOf(request, { tenant })
       // Cookies authenticate every change, so none may come from another site.
-      if (route.method !== 'GET') assertSameOrigin(request)
+      if (route.method !== 'GET') assertSameOrigin(request, site)
       const resolved = Object.fromEntries(
-        // A route without dynamic segments has no params at all.
-        Object.entries((await params) ?? {}).map(([key, value]) => [
+        Object.entries(rest).map(([key, value]) => [
           key,
           Array.isArray(value) ? value.join('/') : (value ?? ''),
         ])
@@ -50,9 +66,9 @@ export const serve =
       const body = route.body
         ? parse(route.body, await readBody(request, route.contentTypes ?? ['application/json']))
         : undefined
-      const provider = await getProvider()
+      const { provider, services } = await siteProvider(site)
       const result = await route.handle(
-        { request, params: resolved, provider, oidc: forOidcProvider(request) },
+        { request, params: resolved, site, services, provider, oidc: forOidcProvider(request) },
         body
       )
       return 'redirect' in result ? redirect(result.redirect) : json(result.status, result.body)
@@ -83,12 +99,26 @@ const KINDS: Record<string, string> = {
 /** `interactions/{name}/login` -> `interactions/login` */
 const resourceOf = (route: Route) => route.path.replace('/{name}', '')
 
+/** A route handler that answers the same for every site this deployment serves, and 404 for any other. */
+const forSite =
+  (answer: (site: Site) => Response) =>
+  async (request: Request, { params }: { params: Params }): Promise<Response> => {
+    try {
+      return answer(await siteOf(request, (await params) ?? {}))
+    } catch (error) {
+      return errorResponse(error)
+    }
+  }
+
 /** `GET /api`: the versions served. */
-export const apiVersions = () =>
+export const apiVersions = forSite(() =>
   json(200, { apiVersion: 'v1', kind: 'APIVersions', versions: [API_VERSION] })
+)
 
 /** `GET /api/<version>`: the resources, and what can be done to each. */
-export const apiResources = () => {
+export const apiResources = forSite(() => resourceList())
+
+export const resourceList = () => {
   const verbs = new Map<string, Set<string>>()
   for (const route of ROUTES) {
     const name = resourceOf(route)
@@ -123,8 +153,11 @@ const SECURITY: Record<Route['security'], Array<Record<string, string[]>>> = {
 }
 
 /** `GET /api/openapi/v3`: the OpenAPI 3.1 document. */
-export const openApiDocument = () => {
-  const { brand, issuer } = getConfig()
+export const openApiDocument = forSite((site) => describeApi(site))
+
+export const describeApi = (site: Pick<Site, 'name' | 'issuer'>) => {
+  const brand = { name: site.name }
+  const { issuer } = site
   const { schemas } = z.toJSONSchema(registry, {
     uri: (id) => `#/components/schemas/${id}`,
     unrepresentable: 'any',
