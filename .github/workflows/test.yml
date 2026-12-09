@@ -34,14 +34,9 @@ jobs:
         with:
           node-version: 22
 
+      # The module commits a lockfile of its own.
       - name: Install
-        run: |
-          if [ -f pnpm-lock.yaml ]; then
-            pnpm install --frozen-lockfile
-          else
-            # A module developed inside a distribution keeps its lockfile there.
-            pnpm install --no-frozen-lockfile
-          fi
+        run: pnpm install --frozen-lockfile
 
       # Only for compiling and testing Rego; the service runs it without OPA.
       - uses: open-policy-agent/setup-opa@v2
