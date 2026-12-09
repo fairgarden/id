@@ -86,6 +86,8 @@ export interface Config {
   email: {
     from: string
     smtpUrl: string | undefined
+    /** Sends through Resend's API when there is no SMTP server. */
+    resendApiKey: string | undefined
     /** Messages go to the mock mailbox rather than out. */
     mock: boolean
   }
@@ -390,6 +392,10 @@ export const getConfig = (): Config => {
   const { origin, hostname } = new URL(issuer)
   const brandName = env('FG_ID_NAME') ?? 'Fair Garden'
   const smtpUrl = env('FG_ID_SMTP_URL')
+  // Resend's Vercel integration sets these, as Neon's sets DATABASE_URL: the
+  // key, and the domain it may send from.
+  const resendApiKey = smtpUrl ? undefined : env('RESEND_API_KEY')
+  const senderDomain = (resendApiKey && env('RESEND_EMAIL_DOMAIN')) || hostname
 
   const rotationDays = Number(env('FG_ID_KEY_ROTATION_DAYS') ?? 30)
   if (!Number.isFinite(rotationDays) || rotationDays <= 0) {
@@ -406,11 +412,12 @@ export const getConfig = (): Config => {
     dataDir: path.resolve(/* turbopackIgnore: true */ env('FG_ID_DATA_DIR') ?? path.join('.data', 'id')),
     embeddedDatabasePort: Number(env('FG_ID_EMBEDDED_DATABASE_PORT') ?? 54310),
     email: {
-      from: env('FG_ID_EMAIL_FROM') ?? `${brandName} <no-reply@${hostname}>`,
+      from: env('FG_ID_EMAIL_FROM') ?? `${brandName} <no-reply@${senderDomain}>`,
       smtpUrl,
+      resendApiKey,
       // Never on a public host unless asked for: anyone could read the
       // sign-in links in the mailbox.
-      mock: !smtpUrl && (isLocalHost(hostname) || env('FG_ID_MOCK_EMAIL') === 'true'),
+      mock: !smtpUrl && !resendApiKey && (isLocalHost(hostname) || env('FG_ID_MOCK_EMAIL') === 'true'),
     },
     passkeys: {
       rpId: env('FG_ID_PASSKEY_RP_ID') ?? hostname,

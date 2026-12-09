@@ -64,6 +64,7 @@
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "resend": "^6.42.0",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
@@ -104,12 +105,13 @@
     },
     "env": {
       "FG_ID_SMTP_URL": {
-        "description": "The SMTP server sign-in codes are emailed through; without it, nobody can sign in by email.",
+        "description": "The SMTP server sign-in codes are emailed through; without it, or Resend's Vercel integration, nobody can sign in by email.",
         "required": "deployed",
         "sensitive": true,
         "example": "smtps://user:password@smtp.example.com:465",
         "unless": [
-          "FG_ID_MOCK_EMAIL"
+          "FG_ID_MOCK_EMAIL",
+          "RESEND_API_KEY"
         ]
       }
     }

@@ -95,7 +95,13 @@ describe('getConfig', () => {
   beforeEach(() => {
     vi.resetModules()
     for (const key of Object.keys(process.env)) {
-      if (key.startsWith('FG_ID_') || key.startsWith('FG_POLICY_') || key.startsWith('VERCEL') || key.startsWith('MONOLITH_')) {
+      if (
+        key.startsWith('FG_ID_') ||
+        key.startsWith('FG_POLICY_') ||
+        key.startsWith('VERCEL') ||
+        key.startsWith('MONOLITH_') ||
+        key.startsWith('RESEND_')
+      ) {
         delete process.env[key]
       }
     }
@@ -171,6 +177,25 @@ describe('getConfig', () => {
     vi.resetModules()
     process.env.FG_ID_SMTP_URL = 'smtp://mail.example.com'
     expect((await load()).email.mock).toBe(false)
+  })
+
+  it("sends through Resend's Vercel integration, from its domain, unless SMTP is set", async () => {
+    process.env.FG_ID_URL = 'https://id.example.com'
+    process.env.RESEND_API_KEY = 're_test'
+    process.env.RESEND_EMAIL_DOMAIN = 'mail.example.org'
+    expect((await load()).email).toEqual({
+      from: 'Fair Garden <no-reply@mail.example.org>',
+      smtpUrl: undefined,
+      resendApiKey: 're_test',
+      mock: false,
+    })
+
+    vi.resetModules()
+    process.env.FG_ID_SMTP_URL = 'smtp://mail.example.com'
+    expect((await load()).email).toMatchObject({
+      from: 'Fair Garden <no-reply@id.example.com>',
+      resendApiKey: undefined,
+    })
   })
 
   it('reads signing keys as JSON or base64url JSON, and needs their private part', async () => {
