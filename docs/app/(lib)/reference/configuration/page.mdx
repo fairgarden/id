@@ -26,7 +26,9 @@ Locally, `.env.development` has what
 | Variable | |
 | --- | --- |
 | `FG_ID_SMTP_URL` | `smtp://` or `smtps://`, with credentials. |
-| `FG_ID_EMAIL_FROM` | Default `<FG_ID_NAME> <no-reply@<host>>`. |
+| `RESEND_API_KEY` | Set by Resend's Vercel integration; used when `FG_ID_SMTP_URL` is not. |
+| `RESEND_EMAIL_DOMAIN` | Set by the same integration: the domain Resend sends from. |
+| `FG_ID_EMAIL_FROM` | Default `<FG_ID_NAME> <no-reply@<host>>`, or `@RESEND_EMAIL_DOMAIN` through Resend. |
 | `FG_ID_MOCK_EMAIL` | `true` to use the mock mailbox on a public host. |
 
 ## Keys

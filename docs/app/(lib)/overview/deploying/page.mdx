@@ -14,10 +14,11 @@ Deploying on Vercel with Neon, white-labelling the pages, running in a monolith,
    preview build only with `FG_MIGRATE=build` (once each preview has its own
    database), and a build on Vercel with no database fails rather than
    deploying one that cannot start.
-3. Set `FG_ID_SMTP_URL`, and a group of [`FG_ID_SERVICE_*`](/overview/services)
-   per service — in a distribution, `pnpm dist env setup` adds them, generating
-   the secrets. `FG_ID_URL`, `FG_ID_NAME` and `FG_ID_EMAIL_FROM` are optional:
-   production is served at the project's production domain without them.
+3. Set `FG_ID_SMTP_URL` or connect Resend's Vercel integration, and a group
+   of [`FG_ID_SERVICE_*`](/overview/services) per service — in a distribution,
+   `pnpm dist env setup` adds them, generating the secrets. `FG_ID_URL`,
+   `FG_ID_NAME` and `FG_ID_EMAIL_FROM` are optional: production is served at
+   the project's production domain without them.
 
 Keys need nothing: they are made on first use. Preview deployments use their
 own `VERCEL_URL` as the issuer unless `FG_ID_URL` says otherwise.
@@ -40,7 +41,9 @@ models by their class names, which a bundle would minify.
 
 ## Email
 
-Sign-in emails go over SMTP, `FG_ID_SMTP_URL`. Without it, a local host uses
-the mock mailbox, and a public host sends nothing — anyone who could read the
+Sign-in emails go over SMTP, `FG_ID_SMTP_URL`, or through Resend's API when its
+Vercel integration has set `RESEND_API_KEY`, from `no-reply@` the domain it set
+in `RESEND_EMAIL_DOMAIN`. Without either, a local host uses the mock mailbox,
+and a public host sends nothing — anyone who could read the
 mock mailbox could sign in as anyone. `FG_ID_MOCK_EMAIL=true` forces it for a
 demo.

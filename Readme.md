@@ -67,7 +67,7 @@ matter most:
 | `FG_ID_URL` | The public URL. The OIDC issuer, passkey domain and email links follow from it, so this is what white-labelling changes. |
 | `FG_ID_NAME` | The name people see on every page, email and passkey prompt. |
 | `FG_ID_DATABASE_URL` | Any Postgres. Neon's Vercel integration sets `DATABASE_URL`, which is used when this is not. |
-| `FG_ID_SMTP_URL` | Where sign-in emails are sent from. |
+| `FG_ID_SMTP_URL` | Where sign-in emails are sent from. Resend's Vercel integration sets `RESEND_API_KEY`, which is used when this is not. |
 | `FG_ID_SERVICE_<NAME>_*` | A service that signs in here. |
 
 Inside a monolith the issuer is `FG_ID_URL` plus the mount point, such as
@@ -226,8 +226,8 @@ same policy: members' are in `apps/members/policies`.
 1. Connect Neon, which sets `DATABASE_URL`. The build migrates it: run
    `pnpm build && pnpm migrate`, or the distribution's own `pnpm build`, which
    does both.
-2. Set `FG_ID_URL` to the domain, `FG_ID_NAME`, `FG_ID_SMTP_URL` and
-   `FG_ID_EMAIL_FROM`, and a group of `FG_ID_SERVICE_*` per service.
+2. Set `FG_ID_URL` to the domain, `FG_ID_NAME`, `FG_ID_SMTP_URL` (or connect
+   Resend) and `FG_ID_EMAIL_FROM`, and a group of `FG_ID_SERVICE_*` per service.
 3. Keys need nothing: they are created on first use.
 
 A monolith mounting this app must list `oidc-provider` in its own

@@ -1,14 +1,16 @@
 import nodemailer, { type Transporter } from 'nodemailer'
+import { Resend } from 'resend'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
 import { mockMessages } from './schema.ts'
 
 /**
- * Sending email: over SMTP when `FG_ID_SMTP_URL` is set, and otherwise, on a
+ * Sending email: over SMTP when `FG_ID_SMTP_URL` is set, through Resend's API
+ * when its Vercel integration has set `RESEND_API_KEY`, and otherwise, on a
  * local host, into the mock mailbox — a table the dev mailbox page reads, so
  * a sign-in can be finished without a mail server. The link is logged too.
  *
- * On a public host without SMTP nothing is sent, because anyone who could
+ * On a public host with neither, nothing is sent, because anyone who could
  * read the mock mailbox could sign in as anyone. `FG_ID_MOCK_EMAIL=true`
  * overrides that for a demo.
  */
@@ -22,12 +24,13 @@ export interface Message {
 
 export class EmailNotConfigured extends Error {
   constructor() {
-    super('Email is not configured: set FG_ID_SMTP_URL')
+    super('Email is not configured: set FG_ID_SMTP_URL, or connect Resend, which sets RESEND_API_KEY')
     this.name = 'EmailNotConfigured'
   }
 }
 
 let transporter: Transporter | undefined
+let resend: Resend | undefined
 
 export const sendEmail = async (message: Message): Promise<void> => {
   const { email } = getConfig()
@@ -35,6 +38,14 @@ export const sendEmail = async (message: Message): Promise<void> => {
   if (email.smtpUrl) {
     transporter ??= nodemailer.createTransport(email.smtpUrl)
     await transporter.sendMail({ from: email.from, ...message })
+    return
+  }
+
+  if (email.resendApiKey) {
+    resend ??= new Resend(email.resendApiKey)
+    // It answers a refusal rather than throwing one.
+    const { error } = await resend.emails.send({ from: email.from, ...message })
+    if (error) throw new Error(`Resend did not send the email: ${error.message}`)
     return
   }
 
