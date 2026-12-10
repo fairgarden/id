@@ -52,7 +52,7 @@
     "@electric-sql/pglite": "^0.6.1",
     "@electric-sql/pglite-socket": "^0.3.1",
     "@fairgarden/distribution": "^0.1.0-alpha.7",
-    "@fairgarden/indicators": "^0.1.0-alpha.1",
+    "@fairgarden/indicators": "0.1.0-0.canary.7 || ^0.1.0-alpha.2",
     "@fairgarden/monolith": "^0.1.0-alpha.0",
     "@fairgarden/policy": "^0.1.0-alpha.0",
     "@simplewebauthn/browser": "^14.0.0",
