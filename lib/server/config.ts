@@ -394,7 +394,7 @@ export const mountedServiceDefaults = (
  * What a mounted app's variables may still say when the deployment serves
  * many tenants: anything but where it is, which only the request knows.
  */
-const PER_DEPLOYMENT = /^_(SECRET(_A|_B|_CURRENT)?|NAME|CLAIMS|METADATA)$/
+const PER_DEPLOYMENT = /^_(SECRET(_A|_B)?|ROTATION|NAME|CLAIMS|METADATA)$/
 
 /**
  * The environment over `defaults`, where it says anything. For a deployment
