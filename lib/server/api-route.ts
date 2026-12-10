@@ -1,7 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type Provider from 'oidc-provider'
 import type * as z from 'zod'
+import type { Service } from './config.ts'
 import type { AuthorizationInput } from './policy.ts'
+import type { Site } from './site.ts'
 
 /**
  * One operation of the REST API: enough to serve it, to list it in API
@@ -12,6 +14,11 @@ export interface RouteContext {
   request: Request
   /** Placeholders from the path: `name`, for `{name}`. */
   params: Record<string, string>
+  /** The site the request is for: its tenant is the only one whose rows it may reach. */
+  site: Site
+  /** The services that sign in with that site. */
+  services: Service[]
+  /** That site's provider. */
   provider: Provider
   /** The request, as oidc-provider reads it. */
   oidc: { req: IncomingMessage; res: ServerResponse }

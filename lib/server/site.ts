@@ -1,0 +1,226 @@
+import type { IncomingHttpHeaders } from 'node:http'
+import { decodeTenant } from '@fairgarden/indicators'
+import { eq } from 'drizzle-orm'
+// Relative, as the CLI loads this with Node, which resolves no alias.
+// eslint-disable-next-line no-relative-import-paths/no-relative-import-paths
+import { indicators } from '../indicators.ts'
+import { getConfig, isLocalHost, mountPath, publicUrl } from './config.ts'
+import { db } from './db.ts'
+import { tenants } from './schema.ts'
+
+/**
+ * The site a request is for: which tenant, and where this service is for it.
+ *
+ * Every route is under the tenant segment `@fairgarden/indicators` writes —
+ * `host~acme.org` on a tenant's own domain, `path~acme.org` on a preview,
+ * where the tenant is the first segment of the public path. So the tenant is
+ * the hostname, and the issuer follows from how the request reached it:
+ *
+ *     https://acme.org/id/...                  issuer https://acme.org/id
+ *     https://x.vercel.app/id/acme.org/...     issuer https://x.vercel.app/id/acme.org
+ *
+ * A deployment for one tenant (`FG_TENANT`) serves it on every host with
+ * nothing in the path, and its issuer is what it always was: `FG_ID_URL`, or
+ * the Vercel deployment's domain, at the mount.
+ *
+ * Loaded natively by the CLI as well, so it keeps to syntax Node can strip.
+ */
+
+export interface Site {
+  /** The tenant's hostname, lowercase: every row this service keeps is keyed by it. */
+  tenant: string
+  /** Whether the deployment serves this tenant alone, configured by its environment. */
+  single: boolean
+  /** Whether the tenant is the first segment of the public path, as on a preview. */
+  inPath: boolean
+  /**
+   * Scheme, host and port the request came to, before any mount: the
+   * tenant's own domain, a preview's, or the one tenant's public URL.
+   */
+  base: string
+  /** The OIDC issuer: this service, for this tenant. */
+  issuer: string
+  /** Scheme, host and port of the issuer. */
+  origin: string
+  /**
+   * The issuer's path, which this service's own public paths go under and
+   * its cookies are scoped to: the mount, and the tenant on a preview.
+   * `''` at the root.
+   */
+  basePath: string
+  /** What people see this site called. */
+  name: string
+}
+
+type Headers = { get(name: string): string | null } | IncomingHttpHeaders
+
+const header = (headers: Headers, name: string): string | undefined => {
+  const value =
+    typeof (headers as { get?: unknown }).get === 'function'
+      ? (headers as { get(name: string): string | null }).get(name)
+      : (headers as IncomingHttpHeaders)[name]
+  const first = Array.isArray(value) ? value[0] : value
+  return first?.split(',')[0]?.trim() || undefined
+}
+
+/** `acme.org:3000` -> `acme.org`, as Next hands a host to a rewrite. */
+const hostnameOf = (host: string): string => host.replace(/:\d+$/, '').replace(/\.$/, '').toLowerCase()
+
+/**
+ * Where an app mounted at `mount` is for this site. On a preview an app with
+ * a tenant segment has the tenant after its mount, as this one does, and one
+ * without serves every tenant at its mount alone.
+ */
+export const appUrl = (site: Pick<Site, 'base' | 'inPath' | 'tenant'>, mount: string, tenantAware = true): string =>
+  `${site.base}${mount}${site.inPath && tenantAware ? `/${site.tenant}` : ''}`
+
+/**
+ * The site a route's tenant segment and the request's headers name, or
+ * undefined for a segment the rewrites did not write. Says nothing about
+ * whether this deployment serves that tenant: see `requireSite`.
+ */
+export const resolveSite = (segment: unknown, headers: Headers, name?: string): Site | undefined => {
+  const decoded = decodeTenant(segment)
+  if (!decoded) return undefined
+  const configured = indicators.config.tenant?.single
+  if (configured !== undefined && decoded.host !== configured) return undefined
+
+  const host = header(headers, 'host')
+  const scheme = header(headers, 'x-forwarded-proto') ?? 'https'
+  const mount = mountPath()
+
+  // On a tenant's own domain the rewrite copied the host into the segment,
+  // so the two agree. When they do not, the build put one tenant on every
+  // host — FG_TENANT — whether or not this process was told so too.
+  const single = !decoded.inPath && (configured !== undefined || !host || hostnameOf(host) !== decoded.host)
+  if (decoded.inPath && !host) return undefined
+  const base = single ? publicUrl() : `${scheme}://${host}`
+
+  const issuer = appUrl({ base, inPath: decoded.inPath, tenant: decoded.host }, mount)
+  const url = new URL(issuer)
+  return {
+    tenant: decoded.host,
+    single,
+    inPath: decoded.inPath,
+    base,
+    issuer,
+    origin: url.origin,
+    basePath: url.pathname === '/' ? '' : url.pathname,
+    name: name ?? getConfig().brand.name,
+  }
+}
+
+/** A site with no tenant in the path, for the CLI and tests: the tenant's own domain. */
+export const siteFor = (
+  tenant: string,
+  { single = false, base = `https://${tenant}`, name }: { single?: boolean; base?: string; name?: string } = {}
+): Site => {
+  const issuer = `${base}${mountPath()}`
+  const url = new URL(issuer)
+  return {
+    tenant,
+    single,
+    inPath: false,
+    base,
+    issuer,
+    origin: url.origin,
+    basePath: url.pathname === '/' ? '' : url.pathname,
+    name: name ?? getConfig().brand.name,
+  }
+}
+
+export class TenantNotFound extends Error {
+  constructor(tenant?: string) {
+    super(tenant ? `${tenant} is not served here` : 'No such site')
+    this.name = 'TenantNotFound'
+  }
+}
+
+interface Known {
+  name: string | null
+  at: number
+}
+
+/** Tenants looked up recently: known for a minute, unknown for a few seconds. */
+const known = new Map<string, Known | undefined>()
+const checkedAt = new Map<string, number>()
+const KNOWN_MS = 60_000
+const UNKNOWN_MS = 5_000
+
+/**
+ * A tenant this deployment serves, and its name, or undefined. Serving many,
+ * a tenant has to be added first (`pnpm tenants add`), so nobody can make it
+ * keep keys and rows for a hostname of their choosing — a preview takes any
+ * in its path. Serving one, it is always that one.
+ */
+export const findTenant = async (tenant: string): Promise<{ name: string | null } | undefined> => {
+  const at = checkedAt.get(tenant)
+  const cached = known.get(tenant)
+  if (at !== undefined && Date.now() - at < (cached ? KNOWN_MS : UNKNOWN_MS)) return cached
+  const [row] = await (await db()).select({ name: tenants.name }).from(tenants).where(eq(tenants.tenant, tenant))
+  const found = row ? { name: row.name, at: Date.now() } : undefined
+  // Kept small: a preview can be asked for any number of hostnames.
+  if (known.size > 1000) {
+    known.clear()
+    checkedAt.clear()
+  }
+  known.set(tenant, found)
+  checkedAt.set(tenant, Date.now())
+  return found
+}
+
+/** Forget what `findTenant` remembers, for tests and the CLI. */
+export const forgetTenants = (): void => {
+  known.clear()
+  checkedAt.clear()
+}
+
+/**
+ * Whether a page's tenant segment may be served without reading the request:
+ * false only for a preview's tenant that a deployment serving many was never
+ * told of. A tenant's own domain reaches the deployment only once pointed at
+ * it; its API still refuses one nobody added.
+ */
+export const previewTenantServed = async (segment: unknown): Promise<boolean> => {
+  const decoded = decodeTenant(segment)
+  if (!decoded?.inPath || indicators.config.tenant?.single !== undefined) return true
+  return (await findTenant(decoded.host)) !== undefined
+}
+
+/**
+ * The site a request is for, once it is one this deployment serves; throws
+ * `TenantNotFound` otherwise.
+ */
+export const requireSite = async (segment: unknown, headers: Headers): Promise<Site> => {
+  const site = resolveSite(segment, headers)
+  if (!site) throw new TenantNotFound()
+  if (site.single) {
+    // Named in the database too, if anyone gave it a name there; never required.
+    const row = await findTenant(site.tenant).catch(() => undefined)
+    return row?.name ? { ...site, name: row.name } : site
+  }
+  const row = await findTenant(site.tenant)
+  if (!row) throw new TenantNotFound(site.tenant)
+  return row.name ? { ...site, name: row.name } : site
+}
+
+/** The passkey relying party for a site: its own domain, unless one tenant's environment says otherwise. */
+export const passkeysFor = (site: Site): { rpId: string; origins: string[] } => {
+  const { passkeys } = getConfig()
+  const hostname = new URL(site.origin).hostname
+  return site.single
+    ? { rpId: passkeys.rpId ?? hostname, origins: [site.origin, ...passkeys.origins] }
+    : { rpId: hostname, origins: [site.origin] }
+}
+
+/** Where a site's email comes from, and whether it goes to the mock mailbox instead. */
+export const emailFor = (site: Site): { from: string; mock: boolean } => {
+  const { email } = getConfig()
+  const hostname = new URL(site.origin).hostname
+  return {
+    from: email.from ?? `${site.name} <no-reply@${email.resendDomain ?? hostname}>`,
+    // Never on a public host unless asked for: anyone could read the
+    // sign-in links in the mailbox.
+    mock: !email.smtpUrl && !email.resendApiKey && (isLocalHost(hostname) || email.forceMock),
+  }
+}

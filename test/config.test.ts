@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ConfigError, parseServices } from '@fairgarden/id/lib/server/config'
+import {
+  ConfigError,
+  environmentOver,
+  mountedServiceDefaults,
+  parseServices,
+} from '@fairgarden/id/lib/server/config'
 
 describe('parseServices', () => {
   it('reads a rotated secret from its slots: the one in use, then the one before', () => {
@@ -90,7 +95,60 @@ describe('parseServices', () => {
   })
 })
 
-describe('getConfig', () => {
+describe('the services a site enrols from its deployment', () => {
+  const apps = {
+    '@fairgarden/id': { mount: '/id', tenant: true, fairgarden: {} },
+    '@fairgarden/members': {
+      mount: '/members',
+      tenant: true,
+      fairgarden: { idClient: { clientId: 'members', name: 'Members', claims: 'membership' } },
+    },
+  }
+  const ownDomain = (mount: string) => `https://acme.org${mount}`
+  const preview = (mount: string, tenantAware: boolean) =>
+    `http://localhost:3000${mount}${tenantAware ? '/acme.org' : ''}`
+
+  it('enrols the apps a monolith mounts beside it, at their mounts on the site', () => {
+    const [members] = parseServices(
+      environmentOver(mountedServiceDefaults(ownDomain, apps), { single: false }, { FG_ID_SERVICE_MEMBERS_SECRET: 'shared' })
+    )
+    expect(members).toMatchObject({
+      id: 'members',
+      name: 'Members',
+      url: 'https://acme.org/members',
+      secret: 'shared',
+      redirectUris: ['https://acme.org/members/auth/callback'],
+      claims: { membership: ['membership'] },
+      claimsEndpoint: 'https://acme.org/members/api/v1alpha1/claimsreviews',
+    })
+  })
+
+  it('puts the tenant after the mount on a preview, for an app with a tenant segment only', () => {
+    const [withTenant] = parseServices(mountedServiceDefaults(preview, apps))
+    expect(withTenant.redirectUris).toEqual(['http://localhost:3000/members/acme.org/auth/callback'])
+    const [without] = parseServices(
+      mountedServiceDefaults(preview, { '@fairgarden/members': { ...apps['@fairgarden/members'], tenant: false } })
+    )
+    expect(without.redirectUris).toEqual(['http://localhost:3000/members/auth/callback'])
+  })
+
+  it('lets the environment say otherwise about a mounted app, variable by variable', () => {
+    const env = { FG_ID_SERVICE_MEMBERS_NAME: 'The Club', FG_ID_SERVICE_MEMBERS_URL: 'https://elsewhere.example' }
+    const [single] = parseServices(environmentOver(mountedServiceDefaults(ownDomain, apps), { single: true }, env))
+    expect(single).toMatchObject({ name: 'The Club', url: 'https://elsewhere.example' })
+    // Serving many tenants, where it is follows the site; what it is called need not.
+    const [many] = parseServices(environmentOver(mountedServiceDefaults(ownDomain, apps), { single: false }, env))
+    expect(many).toMatchObject({ name: 'The Club', url: 'https://acme.org/members' })
+  })
+
+  it('enrols services from the environment alone only for a deployment serving one tenant', () => {
+    const env = { FG_ID_SERVICE_EVENTS_URL: 'https://events.example', FG_ID_SERVICE_EVENTS_SECRET: 's' }
+    expect(parseServices(environmentOver({}, { single: true }, env)).map((service) => service.id)).toEqual(['events'])
+    expect(parseServices(environmentOver({}, { single: false }, env))).toEqual([])
+  })
+})
+
+describe('getConfig and the site a request is for', () => {
   const saved = { ...process.env }
   beforeEach(() => {
     vi.resetModules()
@@ -100,7 +158,8 @@ describe('getConfig', () => {
         key.startsWith('FG_POLICY_') ||
         key.startsWith('VERCEL') ||
         key.startsWith('MONOLITH_') ||
-        key.startsWith('RESEND_')
+        key.startsWith('RESEND_') ||
+        key === 'FG_TENANT'
       ) {
         delete process.env[key]
       }
@@ -111,91 +170,103 @@ describe('getConfig', () => {
   })
 
   const load = async () => (await import('@fairgarden/id/lib/server/config')).getConfig()
+  const site = async (segment: string, headers: Record<string, string> = {}) =>
+    (await import('@fairgarden/id/lib/server/site')).resolveSite(segment, new Headers(headers))
+  const siteModule = () => import('@fairgarden/id/lib/server/site')
 
-  it('enrols the apps a monolith mounts beside it, at their mounts on its origin', async () => {
-    process.env.FG_ID_URL = 'https://example.com'
-    process.env.MONOLITH_MOUNTS = JSON.stringify({ '@fairgarden/id': '/id', '@fairgarden/members': '/members' })
-    process.env.MONOLITH_APPS = JSON.stringify({
-      '@fairgarden/id': { mount: '/id', fairgarden: {} },
-      '@fairgarden/members': {
-        mount: '/members',
-        fairgarden: { idClient: { clientId: 'members', name: 'Members', claims: 'membership' } },
-      },
-    })
-    process.env.FG_ID_SERVICE_MEMBERS_SECRET = 'shared'
-    const [members] = (await load()).services
-    expect(members).toMatchObject({
-      id: 'members',
-      name: 'Members',
-      url: 'https://example.com/members',
-      secret: 'shared',
-      redirectUris: ['https://example.com/members/auth/callback'],
-      claims: { membership: ['membership'] },
-      claimsEndpoint: 'https://example.com/members/api/v1alpha1/claimsreviews',
+  it("serves a tenant on its own domain, at the request's origin and the mount", async () => {
+    process.env.MONOLITH_MOUNTS = JSON.stringify({ '@fairgarden/id': '/id' })
+    expect(await site('host~acme.org', { host: 'acme.org', 'x-forwarded-proto': 'https' })).toMatchObject({
+      tenant: 'acme.org',
+      single: false,
+      inPath: false,
+      issuer: 'https://acme.org/id',
+      basePath: '/id',
     })
   })
 
-  it('lets the environment say otherwise about a mounted app, variable by variable', async () => {
-    process.env.FG_ID_URL = 'https://example.com'
-    process.env.MONOLITH_APPS = JSON.stringify({
-      '@fairgarden/members': { mount: '/members', fairgarden: { idClient: { clientId: 'members', name: 'Members' } } },
+  it('serves a tenant on a preview under its hostname, after the mount', async () => {
+    process.env.MONOLITH_MOUNTS = JSON.stringify({ '@fairgarden/id': '/id' })
+    const preview = await site('path~acme.org', { host: 'localhost:3000', 'x-forwarded-proto': 'http' })
+    expect(preview).toMatchObject({
+      tenant: 'acme.org',
+      inPath: true,
+      issuer: 'http://localhost:3000/id/acme.org',
+      origin: 'http://localhost:3000',
+      basePath: '/id/acme.org',
     })
-    process.env.FG_ID_SERVICE_MEMBERS_NAME = 'The Club'
-    const [members] = (await load()).services
-    expect(members.name).toBe('The Club')
-    expect(members.url).toBe('https://example.com/members')
+    const { appUrl } = await siteModule()
+    expect(appUrl(preview!, '/members')).toBe('http://localhost:3000/members/acme.org')
+    expect(appUrl(preview!, '/members', false)).toBe('http://localhost:3000/members')
   })
 
-  it('puts a monolith mount point into the issuer', async () => {
+  it('refuses a segment the rewrites did not write', async () => {
+    expect(await site('acme.org', { host: 'acme.org' })).toBeUndefined()
+    expect(await site('-', {})).toBeUndefined()
+    expect(await site('path~Not A Host', { host: 'localhost' })).toBeUndefined()
+  })
+
+  it('serves one tenant, FG_TENANT, at FG_ID_URL and the mount, whatever the host', async () => {
+    process.env.FG_TENANT = 'example.com'
     process.env.FG_ID_URL = 'https://example.com/'
     process.env.MONOLITH_MOUNTS = JSON.stringify({ '@fairgarden/id': '/id' })
-    const config = await load()
-    expect(config.issuer).toBe('https://example.com/id')
-    expect(config.origin).toBe('https://example.com')
-    expect(config.passkeys.rpId).toBe('example.com')
+    const one = await site('host~example.com', { host: 'my-app-git-x.vercel.app' })
+    expect(one).toMatchObject({ tenant: 'example.com', single: true, issuer: 'https://example.com/id' })
+    expect((await siteModule()).passkeysFor(one!).rpId).toBe('example.com')
+    // No other tenant is served.
+    expect(await site('host~acme.org', { host: 'acme.org' })).toBeUndefined()
+  })
+
+  it('takes a host the segment does not name for a build serving one tenant, told or not', async () => {
+    process.env.FG_ID_URL = 'https://example.com'
+    expect(await site('host~example.com', { host: 'localhost:3000' })).toMatchObject({
+      single: true,
+      issuer: 'https://example.com',
+    })
   })
 
   it('falls back to the Vercel deployment, then to localhost', async () => {
+    process.env.FG_TENANT = 'example.com'
     process.env.VERCEL_URL = 'id-abc123.vercel.app'
-    expect((await load()).issuer).toBe('https://id-abc123.vercel.app')
+    expect((await site('host~example.com'))?.issuer).toBe('https://id-abc123.vercel.app')
     vi.resetModules()
     delete process.env.VERCEL_URL
-    expect((await load()).issuer).toBe('http://localhost:3010')
+    expect((await site('host~example.com'))?.issuer).toBe('http://localhost:3010')
   })
 
   it('only mocks email on a local host, unless told to', async () => {
-    expect((await load()).email.mock).toBe(true)
+    const mock = async (segment: string, host: string) => {
+      const { emailFor } = await siteModule()
+      return emailFor((await site(segment, { host }))!).mock
+    }
+    expect(await mock('path~acme.org', 'localhost:3010')).toBe(true)
 
     vi.resetModules()
-    process.env.FG_ID_URL = 'https://id.example.com'
-    expect((await load()).email.mock).toBe(false)
+    expect(await mock('host~acme.org', 'acme.org')).toBe(false)
 
     vi.resetModules()
     process.env.FG_ID_MOCK_EMAIL = 'true'
-    expect((await load()).email.mock).toBe(true)
+    expect(await mock('host~acme.org', 'acme.org')).toBe(true)
 
     vi.resetModules()
     process.env.FG_ID_SMTP_URL = 'smtp://mail.example.com'
-    expect((await load()).email.mock).toBe(false)
+    expect(await mock('path~acme.org', 'localhost:3010')).toBe(false)
   })
 
   it("sends through Resend's Vercel integration, from its domain, unless SMTP is set", async () => {
-    process.env.FG_ID_URL = 'https://id.example.com'
     process.env.RESEND_API_KEY = 're_test'
     process.env.RESEND_EMAIL_DOMAIN = 'mail.example.org'
-    expect((await load()).email).toEqual({
-      from: 'Fair Garden <no-reply@mail.example.org>',
-      smtpUrl: undefined,
-      resendApiKey: 're_test',
-      mock: false,
-    })
+    const from = async () => {
+      const { emailFor } = await siteModule()
+      return emailFor((await site('host~acme.org', { host: 'acme.org' }))!).from
+    }
+    expect(await from()).toBe('Fair Garden <no-reply@mail.example.org>')
+    expect((await load()).email).toMatchObject({ resendApiKey: 're_test', smtpUrl: undefined })
 
     vi.resetModules()
     process.env.FG_ID_SMTP_URL = 'smtp://mail.example.com'
-    expect((await load()).email).toMatchObject({
-      from: 'Fair Garden <no-reply@id.example.com>',
-      resendApiKey: undefined,
-    })
+    expect(await from()).toBe('Fair Garden <no-reply@acme.org>')
+    expect((await load()).email.resendApiKey).toBeUndefined()
   })
 
   it('reads signing keys as JSON or base64url JSON, and needs their private part', async () => {

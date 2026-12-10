@@ -117,7 +117,18 @@ test.describe('the account page', () => {
     // The export an auditor would run, against this server's database.
     const exported = execFileSync(
       process.execPath,
-      [path.resolve(import.meta.dirname, '..', 'lib', 'server', 'cli.ts'), 'policy', 'log', '--subject', String(sub), '--decision', 'release'],
+      [
+        path.resolve(import.meta.dirname, '..', 'lib', 'server', 'cli.ts'),
+        'policy',
+        'log',
+        // The tenant the server here serves, not the one .env.development names.
+        '--tenant',
+        'localhost',
+        '--subject',
+        String(sub),
+        '--decision',
+        'release',
+      ],
       {
         cwd: path.resolve(import.meta.dirname, '..'),
         env: { ...process.env, FG_ID_DATA_DIR: 'e2e/.data', FG_ID_EMBEDDED_DATABASE_PORT: '54410' },

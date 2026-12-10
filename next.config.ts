@@ -1,9 +1,17 @@
 import type { NextConfig } from 'next'
 import { withMonolithicPortability } from '@fairgarden/monolith'
+import { TENANT_MARKERS } from '@fairgarden/indicators'
 import { withFairGardenIndicators } from '@fairgarden/indicators/withFairGardenIndicators'
 // With the extension: a monolith loads this file with Node itself, which
 // resolves a relative import only when it has one.
 import { indicators } from './lib/indicators.ts'
+
+/**
+ * The tenant segment as the indicators rewrites leave it, marked: `host~acme.org`
+ * on a tenant's own domain or a deployment for one, `path~acme.org` on a
+ * preview. Written out: a rewrite's source is a pattern, not code.
+ */
+const tenant = `:tenant((?:${Object.values(TENANT_MARKERS).join('|')})[^/]+)`
 
 const nextConfig: NextConfig = {
   // oidc-provider names its models by their class names, which a production
@@ -37,12 +45,13 @@ const nextConfig: NextConfig = {
   headers: async () => {
     // Pages where someone signs in or decides what to share: never framed,
     // and never telling another site where they came from, since a sign-in
-    // link carries its token in the URL.
+    // link carries its token in the URL. Whatever comes before them — a
+    // tenant on a preview, a locale — they are guarded the same.
     const guarded = [
-      '/interaction/:path*',
-      '/account',
-      '/sign-out',
-      '/api/v1alpha1/:path*',
+      '/:before*/interaction/:path*',
+      '/:before*/account',
+      '/:before*/sign-out',
+      '/:before*/api/v1alpha1/:path*',
     ]
     return guarded.map((source) => ({
       source,
@@ -55,27 +64,29 @@ const nextConfig: NextConfig = {
   },
   rewrites: async () => {
     return {
-      beforeFiles: [
+      beforeFiles: [],
+      // Once the tenant is in front of the path, as the indicators rewrites
+      // put it — these come after them — the OIDC endpoints go to the
+      // provider, which a Pages Router API route serves, under the tenant
+      // like every API: `/oidc/auth` on acme.org is `/api/host~acme.org/oidc/auth`.
+      // Here rather than in `beforeFiles`, which runs before the tenant is
+      // known; nothing static matches these paths first.
+      afterFiles: [
         {
-          source: '/oidc',
-          destination: '/api/oidc/[...path]',
+          source: `/${tenant}/oidc/:path+`,
+          destination: '/api/:tenant/oidc/:path+',
         },
         {
-          source: '/oidc/:path*',
-          destination: '/api/oidc/:path*',
-        },
-        {
-          source: '/\\.well-known/openid-configuration',
-          destination: '/api/oidc/.well-known/openid-configuration',
+          source: `/${tenant}/\\.well-known/openid-configuration`,
+          destination: '/api/:tenant/oidc/.well-known/openid-configuration',
         },
       ],
-      afterFiles: [],
       fallback: [],
     }
   },
 }
 
-// The locale and theme go into the path — see lib/indicators.ts — after the
-// OIDC rewrites above, and the portability check reports anything a monolith
-// could not mount.
+// The tenant, locale and theme go into the path — see lib/indicators.ts —
+// around the OIDC rewrites above, and the portability check reports anything
+// a monolith could not mount.
 export default withMonolithicPortability(withFairGardenIndicators(nextConfig, indicators))

@@ -17,10 +17,10 @@ import {
   type Account,
   type Passkey,
 } from './accounts.ts'
-import { getConfig } from './config.ts'
 import type { Executor } from './db.ts'
 import { ApiError } from './errors.ts'
 import { challenges } from './schema.ts'
+import { passkeysFor, type Site } from './site.ts'
 
 /**
  * Passkeys, through @simplewebauthn — the WebAuthn ceremony and nothing else.
@@ -28,24 +28,26 @@ import { challenges } from './schema.ts'
  * Every challenge is stored under a key naming what it is for (a sign-in, or
  * a person adding a passkey) and taken out when answered, so each can be
  * answered once. Signing in asks for a discoverable credential, so a person
- * does not have to say who they are first.
+ * does not have to say who they are first. Everything is the site's: its
+ * challenges and passkeys are its tenant's, and its own domain is the relying
+ * party, so a passkey made for one site is no use on another.
  */
 
 const CHALLENGE_TTL_SECONDS = 5 * 60
 
-const storeChallenge = async (database: Executor, key: string, challenge: string) => {
+const storeChallenge = async (database: Executor, tenant: string, key: string, challenge: string) => {
   const expiresAt = sql`now() + ${CHALLENGE_TTL_SECONDS} * interval '1 second'`
   await database
     .insert(challenges)
-    .values({ id: key, challenge, expiresAt })
-    .onConflictDoUpdate({ target: challenges.id, set: { challenge, expiresAt } })
+    .values({ tenant, id: key, challenge, expiresAt })
+    .onConflictDoUpdate({ target: [challenges.tenant, challenges.id], set: { challenge, expiresAt } })
   return new Date(Date.now() + CHALLENGE_TTL_SECONDS * 1000)
 }
 
-const takeChallenge = async (database: Executor, key: string): Promise<string> => {
+const takeChallenge = async (database: Executor, tenant: string, key: string): Promise<string> => {
   const [row] = await database
     .delete(challenges)
-    .where(and(eq(challenges.id, key), gt(challenges.expiresAt, sql`now()`)))
+    .where(and(eq(challenges.tenant, tenant), eq(challenges.id, key), gt(challenges.expiresAt, sql`now()`)))
     .returning({ challenge: challenges.challenge })
   if (!row) {
     throw new ApiError(410, 'Expired', 'That passkey request expired. Try again.')
@@ -53,28 +55,30 @@ const takeChallenge = async (database: Executor, key: string): Promise<string> =
   return row.challenge
 }
 
-const relyingParty = () => {
-  const { passkeys, brand } = getConfig()
-  return { rpID: passkeys.rpId, rpName: brand.name, origins: passkeys.origins }
+const relyingParty = (site: Site) => {
+  const { rpId, origins } = passkeysFor(site)
+  return { rpID: rpId, rpName: site.name, origins }
 }
 
 export const authenticationOptions = async (
   database: Executor,
+  site: Site,
   key: string
 ): Promise<{ options: PublicKeyCredentialRequestOptionsJSON; expiresAt: Date }> => {
-  const { rpID } = relyingParty()
+  const { rpID } = relyingParty(site)
   const options = await generateAuthenticationOptions({ rpID, userVerification: 'preferred' })
-  const expiresAt = await storeChallenge(database, key, options.challenge)
+  const expiresAt = await storeChallenge(database, site.tenant, key, options.challenge)
   return { options, expiresAt }
 }
 
 export const verifyAuthentication = async (
   database: Executor,
+  site: Site,
   key: string,
   credential: AuthenticationResponseJSON
 ): Promise<{ passkey: Passkey; userVerified: boolean }> => {
-  const expectedChallenge = await takeChallenge(database, key)
-  const passkey = await findPasskey(database, credential.id)
+  const expectedChallenge = await takeChallenge(database, site.tenant, key)
+  const passkey = await findPasskey(database, site.tenant, credential.id)
   if (!passkey) {
     throw new ApiError(404, 'NotFound', 'That passkey is not registered here. Sign in with email instead.', {
       kind: 'Passkey',
@@ -82,7 +86,7 @@ export const verifyAuthentication = async (
     })
   }
 
-  const { rpID, origins } = relyingParty()
+  const { rpID, origins } = relyingParty(site)
   let verification
   try {
     verification = await verifyAuthenticationResponse({
@@ -106,17 +110,18 @@ export const verifyAuthentication = async (
   }
 
   const { newCounter, credentialBackedUp, userVerified } = verification.authenticationInfo
-  await recordPasskeyUse(database, passkey.id, newCounter, credentialBackedUp)
+  await recordPasskeyUse(database, site.tenant, passkey.id, newCounter, credentialBackedUp)
   return { passkey, userVerified }
 }
 
 export const registrationOptions = async (
   database: Executor,
+  site: Site,
   key: string,
   account: Account
 ): Promise<{ options: PublicKeyCredentialCreationOptionsJSON; expiresAt: Date }> => {
-  const { rpID, rpName } = relyingParty()
-  const existing = await listPasskeys(database, account.id)
+  const { rpID, rpName } = relyingParty(site)
+  const existing = await listPasskeys(database, site.tenant, account.id)
   const options = await generateRegistrationOptions({
     rpID,
     rpName,
@@ -130,7 +135,7 @@ export const registrationOptions = async (
     })),
     authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
   })
-  const expiresAt = await storeChallenge(database, key, options.challenge)
+  const expiresAt = await storeChallenge(database, site.tenant, key, options.challenge)
   return { options, expiresAt }
 }
 
@@ -158,13 +163,14 @@ const nameFromUserAgent = (userAgent: string | undefined, synced: boolean): stri
 
 export const verifyRegistration = async (
   database: Executor,
+  site: Site,
   key: string,
   account: Account,
   credential: RegistrationResponseJSON,
   { displayName, userAgent }: { displayName?: string; userAgent?: string }
 ): Promise<Passkey> => {
-  const expectedChallenge = await takeChallenge(database, key)
-  const { rpID, origins } = relyingParty()
+  const expectedChallenge = await takeChallenge(database, site.tenant, key)
+  const { rpID, origins } = relyingParty(site)
   let verification
   try {
     verification = await verifyRegistrationResponse({
@@ -182,10 +188,11 @@ export const verifyRegistration = async (
   }
 
   const info = verification.registrationInfo
-  if (await findPasskey(database, info.credential.id)) {
+  if (await findPasskey(database, site.tenant, info.credential.id)) {
     throw new ApiError(409, 'AlreadyExists', 'That passkey is already registered.')
   }
   return addPasskey(database, {
+    tenant: site.tenant,
     id: info.credential.id,
     accountId: account.id,
     publicKey: Buffer.from(info.credential.publicKey).toString('base64url'),

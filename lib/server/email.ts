@@ -3,6 +3,7 @@ import { Resend } from 'resend'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
 import { mockMessages } from './schema.ts'
+import { emailFor, type Site } from './site.ts'
 
 /**
  * Sending email: over SMTP when `FG_ID_SMTP_URL` is set, through Resend's API
@@ -12,7 +13,8 @@ import { mockMessages } from './schema.ts'
  *
  * On a public host with neither, nothing is sent, because anyone who could
  * read the mock mailbox could sign in as anyone. `FG_ID_MOCK_EMAIL=true`
- * overrides that for a demo.
+ * overrides that for a demo. Each site sends from its own domain, unless the
+ * deployment names one sender for all, and its mock mail is its own.
  */
 
 export interface Message {
@@ -32,26 +34,27 @@ export class EmailNotConfigured extends Error {
 let transporter: Transporter | undefined
 let resend: Resend | undefined
 
-export const sendEmail = async (message: Message): Promise<void> => {
+export const sendEmail = async (site: Site, message: Message): Promise<void> => {
   const { email } = getConfig()
+  const { from, mock } = emailFor(site)
 
   if (email.smtpUrl) {
     transporter ??= nodemailer.createTransport(email.smtpUrl)
-    await transporter.sendMail({ from: email.from, ...message })
+    await transporter.sendMail({ from, ...message })
     return
   }
 
   if (email.resendApiKey) {
     resend ??= new Resend(email.resendApiKey)
     // It answers a refusal rather than throwing one.
-    const { error } = await resend.emails.send({ from: email.from, ...message })
+    const { error } = await resend.emails.send({ from, ...message })
     if (error) throw new Error(`Resend did not send the email: ${error.message}`)
     return
   }
 
-  if (!email.mock) throw new EmailNotConfigured()
+  if (!mock) throw new EmailNotConfigured()
   const database = await db()
-  await database.insert(mockMessages).values(message)
+  await database.insert(mockMessages).values({ tenant: site.tenant, ...message })
   const link = /https?:\/\/\S+/.exec(message.text)?.[0]
   console.info(`[id] mock email to ${message.to}: ${message.subject}${link ? `\n     ${link}` : ''}`)
 }
@@ -60,18 +63,21 @@ const escape = (value: string): string =>
   value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
 
 /** The sign-in email: a code to type, and a link for the same browser. */
-export const signInEmail = ({
-  to,
-  code,
-  link,
-  minutes,
-}: {
-  to: string
-  code: string
-  link: string
-  minutes: number
-}): Message => {
-  const { brand } = getConfig()
+export const signInEmail = (
+  site: Pick<Site, 'name'>,
+  {
+    to,
+    code,
+    link,
+    minutes,
+  }: {
+    to: string
+    code: string
+    link: string
+    minutes: number
+  }
+): Message => {
+  const brand = { name: site.name }
   const name = escape(brand.name)
   return {
     to,

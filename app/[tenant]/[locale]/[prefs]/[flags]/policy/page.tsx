@@ -8,7 +8,7 @@ import { SpecList, SpecListItem } from '@fairgarden/design/data/spec-list'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@fairgarden/design/disclosure/collapsible'
 import type from '@fairgarden/design/utils/type.module.css'
 import type { Policy } from '@fairgarden/id/lib/api/schemas'
-import { call, messageOf } from '@fairgarden/id/lib/client/api'
+import { useApi, messageOf } from '@fairgarden/id/lib/client/api'
 import { Link } from '@fairgarden/id/lib/link'
 import { Note, Panel, Section, Stack } from '@fairgarden/id/lib/ui/Panel'
 import styles from './policy.module.css'
@@ -81,6 +81,7 @@ function PackageSection({ policy, pkg }: { policy: Policy; pkg: Package }) {
  * not.
  */
 function PolicyDetails() {
+  const call = useApi()
   const revision = useSearchParams()?.get('revision') ?? undefined
   const asked = revision ?? 'current'
   // Each answer is kept with what it answers, so going from one revision to
@@ -95,7 +96,7 @@ function PolicyDetails() {
         ),
       (failure: unknown) => setAnswer({ for: asked, error: messageOf(failure) })
     )
-  }, [asked])
+  }, [asked, call])
 
   const { policy, error } = answer?.for === asked ? answer : {}
 

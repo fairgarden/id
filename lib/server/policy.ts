@@ -3,11 +3,12 @@ import {
   createPolicy,
   jsonLinesLogger,
   PolicyUnavailableError,
+  type DecisionLogger,
   type Disclosure,
   type EngineName,
   type Policy,
 } from '@fairgarden/policy'
-import { drizzleLogger, drizzleRevisions } from '@fairgarden/policy/drizzle'
+import { drizzleRevisions, toRow } from '@fairgarden/policy/drizzle'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
 import { ApiError } from './errors.ts'
@@ -30,6 +31,8 @@ import { policyDecisions, policyRevisions } from './schema.ts'
  * Kubernetes SubjectAccessReview's, so policies written for one read the same.
  */
 export interface AuthorizationInput {
+  /** The site it is asked on: a tenant's hostname. Its rows are the only ones the request may reach. */
+  tenant: string
   user: {
     /** The account ID, or null for someone not signed in. */
     name: string | null
@@ -53,6 +56,8 @@ export interface AuthorizationInput {
  * so what the policy keeps from a service is never a mystery.
  */
 export interface ReleaseInput {
+  /** The site the person is signing in on: a tenant's hostname. */
+  tenant: string
   user: { name: string }
   client: { id: string; name: string }
   scopes: string[]
@@ -100,6 +105,17 @@ const builtIn = {
 
 const revisions = drizzleRevisions(db, policyRevisions)
 
+/**
+ * The decision log, with the tenant each decision was made for, which every
+ * input here names, so a person's decisions are read back from their own
+ * site's alone.
+ */
+const decisionLog: DecisionLogger = async (entry) => {
+  const tenant = (entry.input as { tenant?: unknown } | undefined)?.tenant
+  if (typeof tenant !== 'string') throw new Error(`The ${entry.path} decision names no tenant`)
+  await (await db()).insert(policyDecisions).values({ ...toRow(entry), tenant })
+}
+
 let policy: Policy<IdDecisions> | undefined
 
 const current = (): Policy<IdDecisions> => {
@@ -109,7 +125,7 @@ const current = (): Policy<IdDecisions> => {
     package: settings.package,
     source: settings.source,
     builtIn,
-    loggers: [drizzleLogger(db, policyDecisions), ...(policyLog.stdout ? [jsonLinesLogger()] : [])],
+    loggers: [decisionLog, ...(policyLog.stdout ? [jsonLinesLogger()] : [])],
     onRevision: revisions.record,
     labels: { service: 'id' },
   })

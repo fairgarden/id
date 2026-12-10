@@ -7,7 +7,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@fairgarden/des
 import { Form, FormActions } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import type { Account, Interaction } from '@fairgarden/id/lib/api/schemas'
-import { call, messageOf } from '@fairgarden/id/lib/client/api'
+import { useApi, messageOf } from '@fairgarden/id/lib/client/api'
 import { Note, Panel } from '@fairgarden/id/lib/ui/Panel'
 
 /** A new account's name: the one thing asked of everyone. */
@@ -20,6 +20,7 @@ export function ProfileStep({
   path: (sub?: string) => string
   onSaved: () => Promise<void>
 }) {
+  const call = useApi()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [errors, setErrors] = useState<Record<string, string>>({})

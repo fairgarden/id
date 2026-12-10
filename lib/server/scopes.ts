@@ -1,5 +1,5 @@
 import type { Account } from './accounts.ts'
-import { getConfig, type Service } from './config.ts'
+import type { Service } from './config.ts'
 
 /**
  * What each scope releases, in the words a person is asked to agree to.
@@ -87,8 +87,9 @@ const titleCase = (value: string): string =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ')
 
-export const scopeCatalog = (): ScopeInfo[] => {
-  const delegated = getConfig().services.flatMap((service) =>
+/** Every scope, this service's own and those the site's `services` supply. */
+export const scopeCatalog = (services: Service[]): ScopeInfo[] => {
+  const delegated = services.flatMap((service) =>
     Object.entries(service.claims).map(
       ([name, claims]): ScopeInfo => ({
         name,
@@ -104,8 +105,8 @@ export const scopeCatalog = (): ScopeInfo[] => {
   return [...OWN.map((scope) => ({ ...scope, source: undefined })), ...delegated]
 }
 
-export const scopeInfo = (name: string): ScopeInfo =>
-  scopeCatalog().find((scope) => scope.name === name) ?? {
+export const scopeInfo = (services: Service[], name: string): ScopeInfo =>
+  scopeCatalog(services).find((scope) => scope.name === name) ?? {
     name,
     title: titleCase(name),
     description: 'Access the service asked for.',
@@ -116,9 +117,9 @@ export const scopeInfo = (name: string): ScopeInfo =>
   }
 
 /** oidc-provider's `claims` setting: which claims each scope releases. */
-export const claimsByScope = (): Record<string, string[]> =>
+export const claimsByScope = (services: Service[]): Record<string, string[]> =>
   Object.fromEntries(
-    scopeCatalog()
+    scopeCatalog(services)
       .filter((scope) => scope.name !== 'offline_access')
       .map((scope) => [scope.name, scope.claims])
   )

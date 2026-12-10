@@ -7,7 +7,6 @@ import { prefersHtml } from './api-http.ts'
 import { patchAccount, toApiAccount, toApiPasskey } from './api-resources.ts'
 import { defineRoute, type Route, type RouteContext } from './api-route.ts'
 import { fetchDelegatedClaims } from './claims.ts'
-import { getConfig } from './config.ts'
 import { db, type Database } from './db.ts'
 import { ApiError, invalid } from './errors.ts'
 import {
@@ -19,6 +18,7 @@ import {
 import { decideRelease } from './policy.ts'
 import { currentSigningKey } from './provider.ts'
 import { previewOwnScope, scopeInfo } from './scopes.ts'
+import { emailFor } from './site.ts'
 import {
   pendingEmailChallenge,
   startEmailChallenge,
@@ -84,11 +84,11 @@ const clientOf = async (provider: Provider, interaction: OidcInteraction) => {
   }
 }
 
-const accountOf = async (database: Database, interaction: OidcInteraction) => {
+const accountOf = async (database: Database, tenant: string, interaction: OidcInteraction) => {
   const accountId =
     interaction.result?.login?.accountId ??
     (interaction.prompt.name === 'consent' ? interaction.session?.accountId : undefined)
-  return accountId ? findAccount(database, accountId) : undefined
+  return accountId ? findAccount(database, tenant, accountId) : undefined
 }
 
 /** A delegated claim, as lines of text a person can read. */
@@ -125,7 +125,7 @@ const previousAnswers = async (provider: Provider, interaction: OidcInteraction)
 }
 
 const consentScopes = async (
-  provider: Provider,
+  { provider, site, services }: RouteContext,
   interaction: OidcInteraction,
   account: Account,
   client: { id: string; name: string }
@@ -133,6 +133,7 @@ const consentScopes = async (
   const missing = scopesToAsk(interaction)
   const previously = await previousAnswers(provider, interaction)
   const release = await decideRelease({
+    tenant: site.tenant,
     user: { name: account.id },
     client,
     scopes: missing,
@@ -141,19 +142,21 @@ const consentScopes = async (
   const available = new Set(release.scopes)
 
   // What the other services would share, so the person sees it before agreeing.
-  const delegatedScopes = missing.filter((scope) => available.has(scope) && scopeInfo(scope).source)
+  const delegatedScopes = missing.filter((scope) => available.has(scope) && scopeInfo(services, scope).source)
   const delegated = delegatedScopes.length
     ? await fetchDelegatedClaims({
+        site,
+        services,
         subject: account.id,
         client,
         scopes: new Set(delegatedScopes),
         purpose: 'Preview',
-        signingJwk: await currentSigningKey(),
+        signingJwk: await currentSigningKey(site),
       })
     : { claims: {}, reasons: {} }
 
   return missing.map((name) => {
-    const info = scopeInfo(name)
+    const info = scopeInfo(services, name)
     // What another service would share, and what its own policy keeps back.
     const withheld = info.source
       ? Object.entries(delegated.reasons)
@@ -180,16 +183,16 @@ const consentScopes = async (
 }
 
 const toInteraction = async (
-  provider: Provider,
+  context: RouteContext,
   interaction: OidcInteraction
 ): Promise<api.Interaction> => {
+  const { provider, site } = context
   const database = await db()
-  const config = getConfig()
   const phase = phaseOf(interaction)
   const client = await clientOf(provider, interaction)
-  const account = await accountOf(database, interaction)
+  const account = await accountOf(database, site.tenant, interaction)
   const pending =
-    phase === 'LoginRequired' ? await pendingEmailChallenge(database, interaction.uid) : undefined
+    phase === 'LoginRequired' ? await pendingEmailChallenge(database, site.tenant, interaction.uid) : undefined
 
   return {
     apiVersion: GROUP_VERSION,
@@ -200,7 +203,7 @@ const toInteraction = async (
     },
     spec: {
       prompt: interaction.prompt.name === 'consent' ? 'consent' : 'login',
-      issuer: { name: config.brand.name, url: config.issuer },
+      issuer: { name: site.name, url: site.issuer },
       client,
       loginHint: typeof interaction.params.login_hint === 'string' ? interaction.params.login_hint : null,
       scopes: String(interaction.params.scope ?? '').split(' ').filter(Boolean),
@@ -212,19 +215,19 @@ const toInteraction = async (
             name: account.id,
             email: account.email,
             displayName: account.name,
-            passkeys: (await listPasskeys(database, account.id)).length,
+            passkeys: (await listPasskeys(database, site.tenant, account.id)).length,
           }
         : null,
       emailChallenge: pending
         ? {
             email: pending.email,
             expiresTimestamp: pending.expiresAt.toISOString(),
-            mockMailbox: config.email.mock ? `${config.mount}/dev/mailbox` : null,
+            mockMailbox: emailFor(site).mock ? `${site.basePath}/dev/mailbox` : null,
           }
         : null,
       consent:
         phase === 'ConsentRequired' && account
-          ? { scopes: await consentScopes(provider, interaction, account, client) }
+          ? { scopes: await consentScopes(context, interaction, account, client) }
           : null,
       returnTo: ['Authenticated', 'Completed', 'Aborted'].includes(phase)
         ? interaction.returnTo
@@ -243,26 +246,23 @@ const requirePhase = (interaction: OidcInteraction, ...phases: api.InteractionPh
   }
 }
 
-const authenticatedAccount = async (interaction: OidcInteraction): Promise<Account> => {
+const authenticatedAccount = async ({ site }: RouteContext, interaction: OidcInteraction): Promise<Account> => {
   requirePhase(interaction, 'Authenticated')
-  const account = await findAccount(await db(), interaction.result!.login!.accountId)
+  const account = await findAccount(await db(), site.tenant, interaction.result!.login!.accountId)
   if (!account) throw new ApiError(410, 'Gone', 'That account no longer exists.')
   return account
 }
 
 /** Record who signed in; the page then offers the rest of setting up. */
-const signIn = async (
-  { oidc, provider }: RouteContext,
-  accountId: string,
-  amr: string[]
-): Promise<api.Interaction> => {
+const signIn = async (context: RouteContext, accountId: string, amr: string[]): Promise<api.Interaction> => {
+  const { oidc, provider } = context
   await provider.interactionResult(
     oidc.req,
     oidc.res,
     { login: { accountId, amr, remember: true } },
     { mergeWithLastSubmission: false }
   )
-  return toInteraction(provider, await provider.interactionDetails(oidc.req, oidc.res))
+  return toInteraction(context, await provider.interactionDetails(oidc.req, oidc.res))
 }
 
 const interactionResponses = {
@@ -280,9 +280,9 @@ export const readInteraction = defineRoute({
   responses: { ...interactionResponses, 303: { description: 'To the sign-in page' } },
   async handle(context) {
     if (prefersHtml(context.request)) {
-      return { redirect: `${getConfig().mount}/interaction/${context.params.name}` }
+      return { redirect: `${context.site.basePath}/interaction/${context.params.name}` }
     }
-    return { status: 200, body: await toInteraction(context.provider, await load(context)) }
+    return { status: 200, body: await toInteraction(context, await load(context)) }
   },
 })
 
@@ -306,7 +306,7 @@ export const deleteInteraction = defineRoute({
     )
     return {
       status: 200,
-      body: await toInteraction(provider, await provider.interactionDetails(oidc.req, oidc.res)),
+      body: await toInteraction(context, await provider.interactionDetails(oidc.req, oidc.res)),
     }
   },
 })
@@ -330,7 +330,7 @@ export const createInteractionEmailChallenge = defineRoute({
     requirePhase(interaction, 'LoginRequired')
     const email = normalizeEmail(body.spec.email)
     if (!email) throw invalid('spec.email', 'Enter an email address, like name@example.com.')
-    const { expiresAt, resendAfter } = await startEmailChallenge(await db(), interaction.uid, email)
+    const { expiresAt, resendAfter } = await startEmailChallenge(await db(), context.site, interaction.uid, email)
     const challenge: api.EmailChallenge = {
       apiVersion: GROUP_VERSION,
       kind: 'EmailChallenge',
@@ -364,9 +364,9 @@ export const createInteractionPasskeyChallenge = defineRoute({
     let result
     if (purpose === 'Authenticate') {
       requirePhase(interaction, 'LoginRequired')
-      result = await authenticationOptions(database, key)
+      result = await authenticationOptions(database, context.site, key)
     } else {
-      result = await registrationOptions(database, key, await authenticatedAccount(interaction))
+      result = await registrationOptions(database, context.site, key, await authenticatedAccount(context, interaction))
     }
     const challenge: api.PasskeyChallenge = {
       apiVersion: GROUP_VERSION,
@@ -402,6 +402,7 @@ export const createInteractionLogin = defineRoute({
     if (spec.method === 'Passkey') {
       const { passkey, userVerified } = await verifyAuthentication(
         database,
+        context.site,
         `interaction:${interaction.uid}:authenticate`,
         spec.credential as unknown as AuthenticationResponseJSON
       )
@@ -409,11 +410,12 @@ export const createInteractionLogin = defineRoute({
       return { status: 200, body: await signIn(context, passkey.accountId, amr) }
     }
 
+    const { tenant } = context.site
     const email =
       spec.method === 'EmailCode'
-        ? await verifyEmailCode(database, interaction.uid, spec.code)
-        : await verifyEmailLink(database, interaction.uid, spec.token)
-    const { account } = await findOrCreateAccountByEmail(database, email)
+        ? await verifyEmailCode(database, tenant, interaction.uid, spec.code)
+        : await verifyEmailLink(database, tenant, interaction.uid, spec.token)
+    const { account } = await findOrCreateAccountByEmail(database, tenant, email)
     return { status: 200, body: await signIn(context, account.id, ['otp']) }
   },
 })
@@ -427,7 +429,7 @@ export const readInteractionAccount = defineRoute({
   security: 'interaction',
   responses: { 200: { description: 'The account', schema: api.Account } },
   async handle(context) {
-    const account = await authenticatedAccount(await load(context))
+    const account = await authenticatedAccount(context, await load(context))
     return { status: 200, body: toApiAccount(account) }
   },
 })
@@ -443,7 +445,7 @@ export const patchInteractionAccount = defineRoute({
   contentTypes: ['application/merge-patch+json', 'application/json'],
   responses: { 200: { description: 'The account', schema: api.Account } },
   async handle(context, body) {
-    const account = await authenticatedAccount(await load(context))
+    const account = await authenticatedAccount(context, await load(context))
     return { status: 200, body: await patchAccount(await db(), account, body) }
   },
 })
@@ -459,9 +461,10 @@ export const createInteractionPasskey = defineRoute({
   responses: { 201: { description: 'The passkey', schema: api.Passkey } },
   async handle(context, body) {
     const interaction = await load(context)
-    const account = await authenticatedAccount(interaction)
+    const account = await authenticatedAccount(context, interaction)
     const passkey = await verifyRegistration(
       await db(),
+      context.site,
       `interaction:${interaction.uid}:register`,
       account,
       body.spec.credential as unknown as RegistrationResponseJSON,
@@ -486,7 +489,7 @@ export const createInteractionConsent = defineRoute({
   body: api.ConsentCreate,
   responses: interactionResponses,
   async handle(context, body) {
-    const { oidc, provider } = context
+    const { oidc, provider, site, services } = context
     const interaction = await load(context)
     requirePhase(interaction, 'ConsentRequired')
     const accountId = interaction.session!.accountId!
@@ -494,11 +497,19 @@ export const createInteractionConsent = defineRoute({
 
     const missing = scopesToAsk(interaction)
     const available = new Set(
-      (await decideRelease({ user: { name: accountId }, client, scopes: missing, purpose: 'Consent' })).scopes
+      (
+        await decideRelease({
+          tenant: site.tenant,
+          user: { name: accountId },
+          client,
+          scopes: missing,
+          purpose: 'Consent',
+        })
+      ).scopes
     )
     const chosen = new Set(body.spec.scopes)
     const granted = missing.filter(
-      (scope) => scopeInfo(scope).required || (available.has(scope) && chosen.has(scope))
+      (scope) => scopeInfo(services, scope).required || (available.has(scope) && chosen.has(scope))
     )
     const refused = missing.filter((scope) => !granted.includes(scope))
 
@@ -525,7 +536,7 @@ export const createInteractionConsent = defineRoute({
     )
     return {
       status: 200,
-      body: await toInteraction(provider, await provider.interactionDetails(oidc.req, oidc.res)),
+      body: await toInteraction(context, await provider.interactionDetails(oidc.req, oidc.res)),
     }
   },
 })

@@ -55,6 +55,12 @@ export interface Service {
    * working until the next rotation drops them (`_SECRET="new old"`).
    */
   previousSecrets: string[]
+  /**
+   * SHA-256 digests (base64url) of the secrets of a service enrolled in the
+   * database, which keeps no secret itself; empty for one from the
+   * environment.
+   */
+  secretHashes: string[]
   redirectUris: string[]
   postLogoutRedirectUris: string[]
   /**
@@ -70,12 +76,9 @@ export interface Service {
 }
 
 export interface Config {
-  /** The OIDC issuer: the public URL plus wherever a monolith mounted this app. */
-  issuer: string
-  /** Scheme, host and port of the issuer. */
-  origin: string
   /** The monolith mount point, or `''` when running on its own. */
   mount: string
+  /** The name people see, unless a tenant has one of its own. */
   brand: { name: string }
   /** Postgres connection string. Absent, an embedded database is used. */
   databaseUrl: string | undefined
@@ -84,22 +87,31 @@ export interface Config {
   /** The local port the embedded database is served on. */
   embeddedDatabasePort: number
   email: {
-    from: string
+    /** `FG_ID_EMAIL_FROM`; otherwise each site sends from its own domain. */
+    from: string | undefined
     smtpUrl: string | undefined
     /** Sends through Resend's API when there is no SMTP server. */
     resendApiKey: string | undefined
-    /** Messages go to the mock mailbox rather than out. */
-    mock: boolean
+    /** The domain Resend may send from, which a site's address then uses. */
+    resendDomain: string | undefined
+    /** `FG_ID_MOCK_EMAIL=true`: the mock mailbox even on a public host. */
+    forceMock: boolean
   }
-  passkeys: { rpId: string; origins: string[] }
+  /**
+   * `FG_ID_PASSKEY_RP_ID` and `FG_ID_PASSKEY_ORIGINS`, which only a
+   * deployment for one tenant uses: every other site is its own domain.
+   */
+  passkeys: { rpId: string | undefined; origins: string[] }
   keys: {
-    /** Signing keys from the environment, which turns automatic rotation off. */
+    /**
+     * Signing keys from the environment, which turns automatic rotation off.
+     * Only for a deployment serving one tenant: they would be every tenant's.
+     */
     jwks: { keys: JsonWebKeyWithKid[] } | undefined
-    /** Cookie secrets from the environment, newest first. */
+    /** Cookie secrets from the environment, newest first; likewise one tenant's. */
     cookieSecrets: string[] | undefined
     rotationDays: number
   }
-  services: Service[]
   /**
    * The organization's policy (`FG_POLICY_*`, shared by every service), or
    * undefined for the built-in rules; and the Rego package holding this
@@ -154,7 +166,7 @@ export const mountPath = (): string => {
  * `FG_ID_URL` is what a white-label deployment sets. Without it, a Vercel
  * deployment uses its own domain and anything else is local development.
  */
-const publicUrl = (): string => {
+export const publicUrl = (): string => {
   const configured = env('FG_ID_URL')
   if (configured) {
     let url: URL
@@ -172,7 +184,7 @@ const publicUrl = (): string => {
   return `http://localhost:${env('PORT') ?? '3010'}`
 }
 
-const isLocalHost = (hostname: string): boolean =>
+export const isLocalHost = (hostname: string): boolean =>
   hostname === 'localhost' ||
   hostname.endsWith('.localhost') ||
   hostname === '127.0.0.1' ||
@@ -273,6 +285,7 @@ export const parseServices = (
       url,
       secret,
       previousSecrets,
+      secretHashes: [],
       redirectUris,
       postLogoutRedirectUris,
       claims,
@@ -281,6 +294,14 @@ export const parseServices = (
     })
   }
 
+  return validateServices(services)
+}
+
+/**
+ * Refuse services that cannot be served together: two supplying one scope,
+ * which would leave it unclear whom to ask, or two with one client ID.
+ */
+export const validateServices = (services: Service[]): Service[] => {
   const seen = new Map<string, number>()
   for (const scope of services.flatMap((service) => Object.keys(service.claims))) {
     seen.set(scope, (seen.get(scope) ?? 0) + 1)
@@ -292,8 +313,22 @@ export const parseServices = (
   if (new Set(ids).size !== ids.length || ids.includes(ACCOUNT_CLIENT_ID)) {
     throw new ConfigError('Two services share a client ID, or one uses a reserved ID')
   }
-
   return services
+}
+
+/** The checks a scope a service supplies claims for has to pass, for a service enrolled any way. */
+export const checkClaims = (service: string, claims: Record<string, string[]>): void => {
+  for (const [scope, names] of Object.entries(claims)) {
+    if (!/^[a-z0-9_.-]+$/i.test(scope)) throw new ConfigError(`${service} has an invalid scope "${scope}"`)
+    if ((OWN_SCOPES as readonly string[]).includes(scope)) {
+      throw new ConfigError(`${service} claims the "${scope}" scope, which this service answers for itself`)
+    }
+    for (const claim of names) {
+      if ((OWN_CLAIMS as readonly string[]).includes(claim)) {
+        throw new ConfigError(`${service} supplies the "${claim}" claim, which this service issues itself`)
+      }
+    }
+  }
 }
 
 /** What an app mounted beside this one declares, to be signed in to it. */
@@ -303,12 +338,20 @@ interface IdClientDeclaration {
   claims?: string
 }
 
+/** One app a monolith mounts, as `MONOLITH_APPS` describes it. */
+export interface MountedApp {
+  mount: string
+  /** Whether its routes sit under a tenant segment, so a preview has the tenant after its mount. */
+  tenant?: boolean
+  fairgarden?: { idClient?: IdClientDeclaration }
+}
+
 /**
- * The apps a monolith mounts beside this one: each one's mount, and the
- * `fairgarden` part of its package.json. Written out in full for the same
- * reason as `MONOLITH_MOUNTS`.
+ * The apps a monolith mounts beside this one: each one's mount, whether it
+ * serves many tenants, and the `fairgarden` part of its package.json.
+ * Written out in full for the same reason as `MONOLITH_MOUNTS`.
  */
-const mountedApps = (): Record<string, { mount: string; fairgarden?: { idClient?: IdClientDeclaration } }> => {
+export const mountedApps = (): Record<string, MountedApp> => {
   try {
     return JSON.parse(process.env.MONOLITH_APPS ?? '{}')
   } catch {
@@ -316,22 +359,30 @@ const mountedApps = (): Record<string, { mount: string; fairgarden?: { idClient?
   }
 }
 
+/** The variable prefix of a service: `members` -> `FG_ID_SERVICE_MEMBERS`. */
+export const servicePrefix = (id: string): string => `FG_ID_SERVICE_${id.toUpperCase().replace(/-/g, '_')}`
+
 /**
  * Defaults for `FG_ID_SERVICE_*`: every app mounted alongside that declares
  * itself a client of this service (`fairgarden.idClient`), at its mount on
- * this origin. So a monolith enrols its own apps, and follows them to any
- * domain — a preview's too. The environment still wins, variable by variable,
- * and the secret is always the environment's.
+ * this site — `appUrl` says where that is, which for an app with a tenant
+ * segment is after its mount on a preview. So a monolith enrols its own apps,
+ * and follows them to any domain, a preview's too, and to every tenant. The
+ * environment still says otherwise variable by variable (see
+ * `environmentOver`), and the secret is always the environment's.
  */
-export const mountedServiceDefaults = (base: string, apps = mountedApps()): Record<string, string> => {
+export const mountedServiceDefaults = (
+  appUrl: (mount: string, tenantAware: boolean) => string,
+  apps = mountedApps()
+): Record<string, string> => {
   const defaults: Record<string, string> = {}
-  for (const [pkg, { mount, fairgarden }] of Object.entries(apps)) {
+  for (const [pkg, { mount, tenant, fairgarden }] of Object.entries(apps)) {
     const client = fairgarden?.idClient
     if (!client || pkg === PACKAGE_NAME) continue
     const id = client.clientId ?? mount.replace(/^\//, '')
     if (!id) continue
-    const prefix = `FG_ID_SERVICE_${id.toUpperCase().replace(/-/g, '_')}`
-    defaults[`${prefix}_URL`] = `${base}${mount}`
+    const prefix = servicePrefix(id)
+    defaults[`${prefix}_URL`] = appUrl(mount, tenant === true)
     defaults[`${prefix}_ID`] = id
     if (client.name) defaults[`${prefix}_NAME`] = client.name
     if (client.claims) defaults[`${prefix}_CLAIMS`] = client.claims
@@ -339,10 +390,33 @@ export const mountedServiceDefaults = (base: string, apps = mountedApps()): Reco
   return defaults
 }
 
-/** The environment over `defaults`, where it says anything. */
-const overDefaults = (defaults: Record<string, string>): Record<string, string | undefined> => {
+/**
+ * What a mounted app's variables may still say when the deployment serves
+ * many tenants: anything but where it is, which only the request knows.
+ */
+const PER_DEPLOYMENT = /^_(SECRET(_A|_B|_CURRENT)?|NAME|CLAIMS|METADATA)$/
+
+/**
+ * The environment over `defaults`, where it says anything. For a deployment
+ * serving many tenants, only about the apps it mounts, and not where they
+ * are: a service enrolled by the environment alone would be every tenant's,
+ * which is what `pnpm clients add` is for instead.
+ */
+export const environmentOver = (
+  defaults: Record<string, string>,
+  { single }: { single: boolean },
+  source: Record<string, string | undefined> = process.env
+): Record<string, string | undefined> => {
   const merged: Record<string, string | undefined> = { ...defaults }
-  for (const [key, value] of Object.entries(process.env)) if (value?.trim()) merged[key] = value
+  const mounted = [...new Set(Object.keys(defaults).map((key) => key.replace(/_[A-Z]+$/, '')))]
+  for (const [key, value] of Object.entries(source)) {
+    if (!value?.trim()) continue
+    if (!single) {
+      const prefix = mounted.find((candidate) => key.startsWith(`${candidate}_`))
+      if (!prefix || !PER_DEPLOYMENT.test(key.slice(prefix.length))) continue
+    }
+    merged[key] = value
+  }
   return merged
 }
 
@@ -383,19 +457,18 @@ const policySettings = (): Config['policy'] => {
 
 let cached: Config | undefined
 
+/**
+ * What the whole deployment is told, whichever site a request is for. Where
+ * a site is — its issuer, its passkey domain, the address its email comes
+ * from — is the request's: see `site.ts`.
+ */
 export const getConfig = (): Config => {
   if (cached) return cached
 
-  const mount = mountPath()
-  const base = publicUrl()
-  const issuer = `${base}${mount}`
-  const { origin, hostname } = new URL(issuer)
-  const brandName = env('FG_ID_NAME') ?? 'Fair Garden'
   const smtpUrl = env('FG_ID_SMTP_URL')
   // Resend's Vercel integration sets these, as Neon's sets DATABASE_URL: the
   // key, and the domain it may send from.
   const resendApiKey = smtpUrl ? undefined : env('RESEND_API_KEY')
-  const senderDomain = (resendApiKey && env('RESEND_EMAIL_DOMAIN')) || hostname
 
   const rotationDays = Number(env('FG_ID_KEY_ROTATION_DAYS') ?? 30)
   if (!Number.isFinite(rotationDays) || rotationDays <= 0) {
@@ -403,32 +476,28 @@ export const getConfig = (): Config => {
   }
 
   cached = {
-    issuer,
-    origin,
-    mount,
-    brand: { name: brandName },
+    mount: mountPath(),
+    brand: { name: env('FG_ID_NAME') ?? 'Fair Garden' },
     databaseUrl: env('FG_ID_DATABASE_URL') ?? env('DATABASE_URL') ?? env('POSTGRES_URL'),
     // Only for the embedded development database; not traced into a build.
     dataDir: path.resolve(/* turbopackIgnore: true */ env('FG_ID_DATA_DIR') ?? path.join('.data', 'id')),
     embeddedDatabasePort: Number(env('FG_ID_EMBEDDED_DATABASE_PORT') ?? 54310),
     email: {
-      from: env('FG_ID_EMAIL_FROM') ?? `${brandName} <no-reply@${senderDomain}>`,
+      from: env('FG_ID_EMAIL_FROM'),
       smtpUrl,
       resendApiKey,
-      // Never on a public host unless asked for: anyone could read the
-      // sign-in links in the mailbox.
-      mock: !smtpUrl && !resendApiKey && (isLocalHost(hostname) || env('FG_ID_MOCK_EMAIL') === 'true'),
+      resendDomain: resendApiKey ? env('RESEND_EMAIL_DOMAIN') : undefined,
+      forceMock: env('FG_ID_MOCK_EMAIL') === 'true',
     },
     passkeys: {
-      rpId: env('FG_ID_PASSKEY_RP_ID') ?? hostname,
-      origins: [origin, ...list(env('FG_ID_PASSKEY_ORIGINS'))],
+      rpId: env('FG_ID_PASSKEY_RP_ID'),
+      origins: list(env('FG_ID_PASSKEY_ORIGINS')),
     },
     keys: {
       jwks: parseJwks(env('FG_ID_JWKS')),
       cookieSecrets: env('FG_ID_COOKIE_SECRETS') ? list(env('FG_ID_COOKIE_SECRETS')) : undefined,
       rotationDays,
     },
-    services: parseServices(overDefaults(mountedServiceDefaults(base))),
     policy: policySettings(),
     policyLog: {
       retentionDays: Number(env('FG_ID_POLICY_LOG_RETENTION_DAYS') ?? 400),

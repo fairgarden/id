@@ -107,7 +107,7 @@ export const patchAccount = async (
     { displayName: null, phoneNumber: null, mailingAddress: null, residentialAddress: null, ...merged },
     'spec'
   )
-  return toApiAccount(await updateProfile(database, account.id, toProfileUpdate(spec)))
+  return toApiAccount(await updateProfile(database, account.tenant, account.id, toProfileUpdate(spec)))
 }
 
 export const list = <K extends string, T>(kind: K, items: T[]) => ({

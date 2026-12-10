@@ -6,15 +6,19 @@ import { challenges, emailCodes, mockMessages, oidc, policyDecisions } from './s
 
 /**
  * oidc-provider's storage: sessions, grants, codes, tokens and interactions,
- * one row each in `id_oidc`, told apart by `type` (the model name).
+ * one row each in `id_oidc`, told apart by `type` (the model name), for one
+ * tenant: each tenant's provider gets adapters of its own (`adapterFor`), and
+ * every query names the tenant, so no provider can find another's rows.
  *
  * Tokens that belong to a grant carry its ID, so revoking a grant — signing
  * out of a service, or the person removing its access — is one delete.
  */
 export class PostgresAdapter implements Adapter {
+  private readonly tenant: string
   private readonly type: string
 
-  constructor(type: string) {
+  constructor(tenant: string, type: string) {
+    this.tenant = tenant
     this.type = type
   }
 
@@ -31,8 +35,8 @@ export class PostgresAdapter implements Adapter {
     }
     await database
       .insert(oidc)
-      .values({ type: this.type, id, ...row })
-      .onConflictDoUpdate({ target: [oidc.type, oidc.id], set: row })
+      .values({ tenant: this.tenant, type: this.type, id, ...row })
+      .onConflictDoUpdate({ target: [oidc.tenant, oidc.type, oidc.id], set: row })
     maybeSweep(database)
   }
 
@@ -43,6 +47,7 @@ export class PostgresAdapter implements Adapter {
       .from(oidc)
       .where(
         and(
+          eq(oidc.tenant, this.tenant),
           eq(oidc.type, this.type),
           eq(oidc[column], value),
           or(isNull(oidc.expiresAt), gt(oidc.expiresAt, sql`now()`))
@@ -71,26 +76,35 @@ export class PostgresAdapter implements Adapter {
       .set({
         payload: sql`${oidc.payload} || jsonb_build_object('consumed', extract(epoch from now())::integer)`,
       })
-      .where(and(eq(oidc.type, this.type), eq(oidc.id, id)))
+      .where(and(eq(oidc.tenant, this.tenant), eq(oidc.type, this.type), eq(oidc.id, id)))
   }
 
   async destroy(id: string): Promise<void> {
     const database = await db()
-    await database.delete(oidc).where(and(eq(oidc.type, this.type), eq(oidc.id, id)))
+    await database
+      .delete(oidc)
+      .where(and(eq(oidc.tenant, this.tenant), eq(oidc.type, this.type), eq(oidc.id, id)))
   }
 
   async revokeByGrantId(grantId: string): Promise<void> {
     const database = await db()
-    await database.delete(oidc).where(and(eq(oidc.type, this.type), eq(oidc.grantId, grantId)))
+    await database
+      .delete(oidc)
+      .where(and(eq(oidc.tenant, this.tenant), eq(oidc.type, this.type), eq(oidc.grantId, grantId)))
   }
 }
 
+/** oidc-provider's `adapter` for one tenant's provider: a factory, given each model's name. */
+export const adapterFor = (tenant: string) => (type: string) => new PostgresAdapter(tenant, type)
+
 /** Remove a grant and every token issued under it, whatever the model. */
-export const revokeGrant = async (grantId: string): Promise<void> => {
+export const revokeGrant = async (tenant: string, grantId: string): Promise<void> => {
   const database = await db()
   await database
     .delete(oidc)
-    .where(or(eq(oidc.grantId, grantId), and(eq(oidc.type, 'Grant'), eq(oidc.id, grantId))))
+    .where(
+      and(eq(oidc.tenant, tenant), or(eq(oidc.grantId, grantId), and(eq(oidc.type, 'Grant'), eq(oidc.id, grantId))))
+    )
 }
 
 /**
@@ -98,13 +112,18 @@ export const revokeGrant = async (grantId: string): Promise<void> => {
  * only looks in the current session, which would ask again on every new
  * device and leave a grant behind for each.
  */
-export const findGrantId = async (accountId: string, clientId: string): Promise<string | undefined> => {
+export const findGrantId = async (
+  tenant: string,
+  accountId: string,
+  clientId: string
+): Promise<string | undefined> => {
   const database = await db()
   const [row] = await database
     .select({ id: oidc.id })
     .from(oidc)
     .where(
       and(
+        eq(oidc.tenant, tenant),
         eq(oidc.type, 'Grant'),
         sql`${oidc.payload} ->> 'accountId' = ${accountId}`,
         sql`${oidc.payload} ->> 'clientId' = ${clientId}`,
@@ -125,13 +144,14 @@ export interface StoredGrant {
 }
 
 /** The grants a person has given, for the account page. */
-export const listGrants = async (accountId: string): Promise<StoredGrant[]> => {
+export const listGrants = async (tenant: string, accountId: string): Promise<StoredGrant[]> => {
   const database = await db()
   const rows = await database
     .select({ id: oidc.id, payload: oidc.payload })
     .from(oidc)
     .where(
       and(
+        eq(oidc.tenant, tenant),
         eq(oidc.type, 'Grant'),
         sql`${oidc.payload} ->> 'accountId' = ${accountId}`,
         or(isNull(oidc.expiresAt), gt(oidc.expiresAt, sql`now()`))
@@ -151,7 +171,7 @@ export const listGrants = async (accountId: string): Promise<StoredGrant[]> => {
   })
 }
 
-/** Remove rows nothing will ask for again. */
+/** Remove rows nothing will ask for again, whichever tenant they belong to. */
 export const sweepExpired = async (database: Executor): Promise<void> => {
   const hourAgo = sql`now() - interval '1 hour'`
   await database.delete(oidc).where(lt(oidc.expiresAt, hourAgo))

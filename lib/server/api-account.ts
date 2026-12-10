@@ -1,7 +1,7 @@
 import type Provider from 'oidc-provider'
 import type { RegistrationResponseJSON } from '@simplewebauthn/server'
 import { and, desc, eq, like, sql } from 'drizzle-orm'
-import { newestFirst, type DecisionLogRow } from '@fairgarden/policy/drizzle'
+import type { DecisionLogRow } from '@fairgarden/policy/drizzle'
 import { API_GROUP, API_VERSION, GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import * as api from '@fairgarden/id/lib/api/schemas'
 import { listGrants as grantsOf, revokeGrant } from './adapter.ts'
@@ -20,18 +20,19 @@ import {
   toApiPasskey,
 } from './api-resources.ts'
 import { defineRoute, type Route, type RouteContext } from './api-route.ts'
-import { ACCOUNT_CLIENT_ID, getConfig } from './config.ts'
+import { ACCOUNT_CLIENT_ID, type Service } from './config.ts'
 import { db } from './db.ts'
 import { ApiError } from './errors.ts'
 import { registrationOptions, verifyRegistration } from './passkeys.ts'
 import { authorize, type AuthorizationInput, type ReleaseInput } from './policy.ts'
 import { mockMessages, policyDecisions } from './schema.ts'
-import { scopeInfo } from './scopes.ts'
+import { scopeInfo as scopeOf } from './scopes.ts'
+import { emailFor, type Site } from './site.ts'
 
 /**
  * What a signed-in person can see and change about themselves, through the
  * session this service keeps in its own cookie. Every request is put to
- * policy first.
+ * policy first, and reaches the rows of the site it was made on alone.
  */
 
 const sessionOf = async ({ oidc, provider }: RouteContext) => {
@@ -50,8 +51,9 @@ const authorized = async (
   { name, owner }: { name?: string; owner?: (account: Account) => Promise<string | undefined> | string | undefined } = {}
 ): Promise<{ account: Account; sessionUid: string }> => {
   const session = await sessionOf(context)
-  const account = session ? await findAccount(await db(), session.accountId!) : undefined
+  const account = session ? await findAccount(await db(), context.site.tenant, session.accountId!) : undefined
   const decision = await authorize({
+    tenant: context.site.tenant,
     user: { name: account?.id ?? null, authenticated: Boolean(account) },
     verb,
     resource: {
@@ -70,8 +72,7 @@ const authorized = async (
 /** `me` names whoever is signed in. */
 const accountName = (name: string, account: Account) => (name === 'me' ? account.id : name)
 
-const signInUrl = () => {
-  const { issuer } = getConfig()
+const signInUrl = ({ issuer }: Site) => {
   const params = new URLSearchParams({
     client_id: ACCOUNT_CLIENT_ID,
     response_type: 'none',
@@ -81,8 +82,7 @@ const signInUrl = () => {
   return `${issuer}/oidc/auth?${params}`
 }
 
-const signOutUrl = () => {
-  const { issuer } = getConfig()
+const signOutUrl = ({ issuer }: Site) => {
   const params = new URLSearchParams({
     client_id: ACCOUNT_CLIENT_ID,
     post_logout_redirect_uri: `${issuer}/account`,
@@ -92,6 +92,7 @@ const signOutUrl = () => {
 
 const toApiGrant = async (
   provider: Provider,
+  services: Service[],
   grant: Awaited<ReturnType<typeof grantsOf>>[number]
 ): Promise<api.Grant> => {
   const client = await provider.Client.find(grant.clientId)
@@ -114,7 +115,7 @@ const toApiGrant = async (
         name: client?.clientName ?? grant.clientId,
         uri: client?.clientUri ?? null,
       },
-      shared: scopes(grant.scope).map((name) => ({ name, title: scopeInfo(name).title })),
+      shared: scopes(grant.scope).map((name) => ({ name, title: scopeOf(services, name).title })),
     },
   }
 }
@@ -132,9 +133,9 @@ export const readSession = defineRoute({
     if (context.params.name !== 'current') {
       throw new ApiError(404, 'NotFound', 'The only session is `current`.')
     }
+    const { site } = context
     const session = await sessionOf(context)
-    const account = session ? await findAccount(await db(), session.accountId!) : undefined
-    const { brand, issuer } = getConfig()
+    const account = session ? await findAccount(await db(), site.tenant, session.accountId!) : undefined
     const body: api.Session = {
       apiVersion: GROUP_VERSION,
       kind: 'Session',
@@ -144,9 +145,9 @@ export const readSession = defineRoute({
         account: account
           ? { name: account.id, email: account.email, displayName: account.name }
           : null,
-        issuer: { name: brand.name, url: issuer },
-        signInUrl: signInUrl(),
-        signOutUrl: account ? signOutUrl() : null,
+        issuer: { name: site.name, url: site.issuer },
+        signInUrl: signInUrl(site),
+        signOutUrl: account ? signOutUrl(site) : null,
       },
     }
     return { status: 200, body }
@@ -205,7 +206,7 @@ export const listPasskeys = defineRoute({
   responses: { 200: { description: 'Their passkeys', schema: api.PasskeyList } },
   async handle(context) {
     const { account } = await authorized(context, 'list', 'passkeys', { owner: (me) => me.id })
-    const passkeys = await passkeysOf(await db(), account.id)
+    const passkeys = await passkeysOf(await db(), context.site.tenant, account.id)
     return { status: 200, body: list('PasskeyList', passkeys.map(toApiPasskey)) }
   },
 })
@@ -228,7 +229,7 @@ export const createPasskeyChallenge = defineRoute({
       throw new ApiError(422, 'Invalid', 'Only Register challenges are made here.')
     }
     const key = `session:${sessionUid}:register`
-    const { options, expiresAt } = await registrationOptions(await db(), key, account)
+    const { options, expiresAt } = await registrationOptions(await db(), context.site, key, account)
     const challenge: api.PasskeyChallenge = {
       apiVersion: GROUP_VERSION,
       kind: 'PasskeyChallenge',
@@ -259,6 +260,7 @@ export const createPasskey = defineRoute({
     })
     const passkey = await verifyRegistration(
       await db(),
+      context.site,
       `session:${sessionUid}:register`,
       account,
       body.spec.credential as unknown as RegistrationResponseJSON,
@@ -286,7 +288,13 @@ export const patchPasskey = defineRoute({
       name: context.params.name,
       owner: (me) => me.id,
     })
-    const passkey = await renamePasskey(await db(), account.id, context.params.name, body.spec.displayName)
+    const passkey = await renamePasskey(
+      await db(),
+      context.site.tenant,
+      account.id,
+      context.params.name,
+      body.spec.displayName
+    )
     if (!passkey) throw new ApiError(404, 'NotFound', 'No such passkey.')
     return { status: 200, body: toApiPasskey(passkey) }
   },
@@ -305,7 +313,7 @@ export const deletePasskey = defineRoute({
       name: context.params.name,
       owner: (me) => me.id,
     })
-    if (!(await removePasskey(await db(), account.id, context.params.name))) {
+    if (!(await removePasskey(await db(), context.site.tenant, account.id, context.params.name))) {
       throw new ApiError(404, 'NotFound', 'No such passkey.')
     }
     return {
@@ -325,10 +333,12 @@ export const listGrants = defineRoute({
   responses: { 200: { description: 'Their grants', schema: api.GrantList } },
   async handle(context) {
     const { account } = await authorized(context, 'list', 'grants', { owner: (me) => me.id })
-    const grants = (await grantsOf(account.id)).filter(
+    const grants = (await grantsOf(context.site.tenant, account.id)).filter(
       (grant) => grant.clientId !== ACCOUNT_CLIENT_ID
     )
-    const items = await Promise.all(grants.map((grant) => toApiGrant(context.provider, grant)))
+    const items = await Promise.all(
+      grants.map((grant) => toApiGrant(context.provider, context.services, grant))
+    )
     return { status: 200, body: list('GrantList', items) }
   },
 })
@@ -350,7 +360,7 @@ export const deleteGrant = defineRoute({
       owner: () => grant?.accountId,
     })
     if (!grant) throw new ApiError(404, 'NotFound', 'No such grant.')
-    await revokeGrant(context.params.name)
+    await revokeGrant(context.site.tenant, context.params.name)
     return {
       status: 200,
       body: success(`Removed access for ${grant.clientId}.`, { kind: 'grants', name: context.params.name }),
@@ -359,7 +369,8 @@ export const deleteGrant = defineRoute({
 })
 
 /** What a recorded decision said, in words the person reading it follows. */
-const summarize = (row: DecisionLogRow): string => {
+const summarize = (services: Service[], row: DecisionLogRow): string => {
+  const scopeInfo = (name: string) => scopeOf(services, name)
   const decision = row.path.split('/').pop()
   if (row.error) return 'Could not be decided, so the answer was no.'
   if (decision === 'release') {
@@ -384,7 +395,7 @@ const summarize = (row: DecisionLogRow): string => {
   return `${allowed ? 'Allowed' : 'Refused'}: ${input.verb} ${target}${reason ? ` — ${reason}` : ''}`
 }
 
-const toApiDecision = (row: DecisionLogRow): api.PolicyDecision => ({
+const toApiDecision = (services: Service[], row: DecisionLogRow): api.PolicyDecision => ({
   apiVersion: GROUP_VERSION,
   kind: 'PolicyDecision',
   metadata: { name: row.id, creationTimestamp: row.decidedAt.toISOString() },
@@ -393,7 +404,7 @@ const toApiDecision = (row: DecisionLogRow): api.PolicyDecision => ({
     result: row.result ?? undefined,
     // What went wrong stays in the audit log: it can name private paths and URLs.
     error: row.error ? 'The policy could not be evaluated.' : null,
-    summary: summarize(row),
+    summary: summarize(services, row),
     engine: row.labels.engine ?? 'unknown',
     revision: row.labels.revision ?? 'unknown',
     erased: row.erased ?? [],
@@ -428,14 +439,21 @@ export const listPolicyDecisions = defineRoute({
       .from(policyDecisions)
       .where(
         and(
+          eq(policyDecisions.tenant, context.site.tenant),
           eq(policyDecisions.subject, account.id),
           decision ? like(policyDecisions.path, `%/${decision}`) : undefined,
           purpose ? sql`${policyDecisions.input} ->> 'purpose' = ${purpose}` : undefined
         )
       )
-      .orderBy(...newestFirst(policyDecisions))
+      .orderBy(desc(policyDecisions.decidedAt), desc(policyDecisions.id))
       .limit(limit)
-    return { status: 200, body: list('PolicyDecisionList', rows.map(toApiDecision)) }
+    return {
+      status: 200,
+      body: list(
+        'PolicyDecisionList',
+        rows.map((row) => toApiDecision(context.services, row))
+      ),
+    }
   },
 })
 
@@ -462,11 +480,12 @@ export const listMockMessages = defineRoute({
   description: 'Only when email is mocked, which is only on a local host unless forced.',
   security: 'none',
   responses: { 200: { description: 'Newest first', schema: api.MockMessageList } },
-  async handle() {
-    if (!getConfig().email.mock) throw new ApiError(404, 'NotFound', 'Email is not mocked here.')
+  async handle({ site }) {
+    if (!emailFor(site).mock) throw new ApiError(404, 'NotFound', 'Email is not mocked here.')
     const rows = await (await db())
       .select()
       .from(mockMessages)
+      .where(eq(mockMessages.tenant, site.tenant))
       .orderBy(desc(mockMessages.id))
       .limit(50)
     const items: api.MockMessage[] = rows.map((row) => ({
@@ -487,9 +506,9 @@ export const deleteMockMessages = defineRoute({
   summary: 'Empty the mock mailbox',
   security: 'none',
   responses: { 200: { description: 'Emptied', schema: api.Status } },
-  async handle() {
-    if (!getConfig().email.mock) throw new ApiError(404, 'NotFound', 'Email is not mocked here.')
-    await (await db()).delete(mockMessages)
+  async handle({ site }) {
+    if (!emailFor(site).mock) throw new ApiError(404, 'NotFound', 'Email is not mocked here.')
+    await (await db()).delete(mockMessages).where(eq(mockMessages.tenant, site.tenant))
     return { status: 200, body: success('Emptied the mock mailbox.') }
   },
 })

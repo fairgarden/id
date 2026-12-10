@@ -57,10 +57,32 @@ both an ordinary OIDC client and a service supplying the `club` scope's
 claims; passkeys use Chromium's virtual authenticator. `.github/workflows/test.yml`
 runs all three.
 
+## Tenants
+
+One deployment serves many sites, each a tenant named by its hostname, through
+the tenant segment of `@fairgarden/indicators`: every page is under
+`app/[tenant]/`, the REST API under `app/api/[tenant]/` and OIDC under
+`pages/api/[tenant]/oidc/`. On a tenant's own domain the issuer is
+`https://<tenant>` plus any mount point (`https://acme.org/id`); a preview
+serves it under its hostname instead (`https://<preview>/id/acme.org`). Every
+row is the tenant's, and each tenant has its own keys, sessions, accounts and
+services, and its own provider.
+
+A deployment serving many tenants serves only those added to it, and enrols
+each one's services in the database:
+
+```bash
+pnpm tenants add acme.org --name "Acme"
+pnpm clients add events --tenant acme.org --url https://events.acme.org --claims tickets
+```
+
+Set `FG_TENANT=acme.org` when building to serve one tenant on every host
+instead, with no tenant in any path, configured by the environment as below.
+
 ## Configuration
 
 Every variable is described in [.env.example](.env.example). The ones that
-matter most:
+matter most, for a deployment serving one tenant:
 
 | Variable | |
 | --- | --- |
@@ -71,11 +93,15 @@ matter most:
 | `FG_ID_SERVICE_<NAME>_*` | A service that signs in here. |
 
 Inside a monolith the issuer is `FG_ID_URL` plus the mount point, such as
-`https://example.com/id`.
+`https://example.com/id`. Serving many tenants, it is each tenant's domain
+plus the mount point, and `FG_ID_URL` is not used.
 
 ## Services
 
-Each service is a group of variables; the name becomes its client ID.
+Serving many tenants, each tenant's services are enrolled with `pnpm clients
+add` (only a digest of the secret is kept); a monolith enrols the apps it
+mounts beside this one for every tenant by itself. Serving one, each service
+can instead be a group of variables; the name becomes its client ID.
 
 ```bash
 FG_ID_SERVICE_EVENTS_URL=https://events.example.com
@@ -126,7 +152,7 @@ OpenAPI document's `webhooks`; `apps/members` implements it.
 ## REST API
 
 The pages call a Kubernetes-style API, one route file per resource under
-`app/api/`:
+`app/api/[tenant]/`, at these public paths on each site:
 
 - `/api` and `/api/v1alpha1` list the versions and resources
 - `/api/v1alpha1/<resource>[/<name>[/<subresource>]]` serves them

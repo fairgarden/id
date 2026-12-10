@@ -6,6 +6,9 @@ import { accounts, passkeys, type StoredAddress } from './schema.ts'
 /**
  * People, and the little this service knows about them.
  *
+ * Each belongs to one tenant: the same person on two sites is two accounts,
+ * and every function here takes the tenant whose rows it may touch.
+ *
  * This holds what is sensitive or has to be verified — the email address,
  * phone number and addresses — so each person decides, service by service,
  * who sees it. Everything else about them belongs to the services
@@ -25,20 +28,25 @@ export const normalizeEmail = (value: unknown): string | undefined => {
 
 export const findAccount = async (
   database: Executor,
+  tenant: string,
   id: string
 ): Promise<Account | undefined> => {
-  const [account] = await database.select().from(accounts).where(eq(accounts.id, id))
+  const [account] = await database
+    .select()
+    .from(accounts)
+    .where(and(eq(accounts.tenant, tenant), eq(accounts.id, id)))
   return account
 }
 
 /** Proving an email address is how an account comes to exist. */
 export const findOrCreateAccountByEmail = async (
   database: Executor,
+  tenant: string,
   email: string
 ): Promise<{ account: Account; created: boolean }> => {
   const [created] = await database
     .insert(accounts)
-    .values({ id: randomUUID(), email, emailVerified: true })
+    .values({ tenant, id: randomUUID(), email, emailVerified: true })
     .onConflictDoNothing()
     .returning()
   if (created) return { account: created, created: true }
@@ -46,7 +54,7 @@ export const findOrCreateAccountByEmail = async (
   const [account] = await database
     .update(accounts)
     .set({ emailVerified: true })
-    .where(sql`lower(${accounts.email}) = lower(${email})`)
+    .where(and(eq(accounts.tenant, tenant), sql`lower(${accounts.email}) = lower(${email})`))
     .returning()
   return { account, created: false }
 }
@@ -60,13 +68,14 @@ export interface ProfileUpdate {
 
 export const updateProfile = async (
   database: Executor,
+  tenant: string,
   id: string,
   update: ProfileUpdate
 ): Promise<Account> => {
   const [account] = await database
     .update(accounts)
     .set({ ...update, updatedAt: sql`now()` })
-    .where(eq(accounts.id, id))
+    .where(and(eq(accounts.tenant, tenant), eq(accounts.id, id)))
     .returning()
   return account
 }
@@ -96,18 +105,22 @@ export const accountClaims = (account: Account): { sub: string; [claim: string]:
   ...(account.residentialAddress ? { residential_address: account.residentialAddress } : {}),
 })
 
-export const listPasskeys = (database: Executor, accountId: string): Promise<Passkey[]> =>
+export const listPasskeys = (database: Executor, tenant: string, accountId: string): Promise<Passkey[]> =>
   database
     .select()
     .from(passkeys)
-    .where(eq(passkeys.accountId, accountId))
+    .where(and(eq(passkeys.tenant, tenant), eq(passkeys.accountId, accountId)))
     .orderBy(asc(passkeys.createdAt))
 
 export const findPasskey = async (
   database: Executor,
+  tenant: string,
   id: string
 ): Promise<Passkey | undefined> => {
-  const [passkey] = await database.select().from(passkeys).where(eq(passkeys.id, id))
+  const [passkey] = await database
+    .select()
+    .from(passkeys)
+    .where(and(eq(passkeys.tenant, tenant), eq(passkeys.id, id)))
   return passkey
 }
 
@@ -121,6 +134,7 @@ export const addPasskey = async (
 
 export const recordPasskeyUse = async (
   database: Executor,
+  tenant: string,
   id: string,
   counter: number,
   backedUp: boolean
@@ -128,11 +142,12 @@ export const recordPasskeyUse = async (
   await database
     .update(passkeys)
     .set({ counter, backedUp, lastUsedAt: sql`now()` })
-    .where(eq(passkeys.id, id))
+    .where(and(eq(passkeys.tenant, tenant), eq(passkeys.id, id)))
 }
 
 export const renamePasskey = async (
   database: Executor,
+  tenant: string,
   accountId: string,
   id: string,
   name: string
@@ -140,19 +155,20 @@ export const renamePasskey = async (
   const [passkey] = await database
     .update(passkeys)
     .set({ name })
-    .where(and(eq(passkeys.id, id), eq(passkeys.accountId, accountId)))
+    .where(and(eq(passkeys.tenant, tenant), eq(passkeys.id, id), eq(passkeys.accountId, accountId)))
     .returning()
   return passkey
 }
 
 export const deletePasskey = async (
   database: Executor,
+  tenant: string,
   accountId: string,
   id: string
 ): Promise<boolean> => {
   const deleted = await database
     .delete(passkeys)
-    .where(and(eq(passkeys.id, id), eq(passkeys.accountId, accountId)))
+    .where(and(eq(passkeys.tenant, tenant), eq(passkeys.id, id), eq(passkeys.accountId, accountId)))
     .returning({ id: passkeys.id })
   return deleted.length > 0
 }

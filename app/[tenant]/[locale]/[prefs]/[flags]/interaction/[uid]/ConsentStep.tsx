@@ -6,7 +6,7 @@ import { Button } from '@fairgarden/design/actions/button'
 import { Checkbox } from '@fairgarden/design/forms/checkbox'
 import { Tag } from '@fairgarden/design/feedback/tag'
 import type { Interaction, ScopeRequest } from '@fairgarden/id/lib/api/schemas'
-import { call, messageOf } from '@fairgarden/id/lib/client/api'
+import { useApi, messageOf } from '@fairgarden/id/lib/client/api'
 import { Link } from '@fairgarden/id/lib/link'
 import { Note, Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
 import styles from './consent.module.css'
@@ -24,6 +24,7 @@ export function ConsentStep({
   path: (sub?: string) => string
   onDecided: (interaction: Interaction) => void
 }) {
+  const call = useApi()
   const scopes = interaction.status.consent?.scopes ?? []
   const [chosen, setChosen] = useState<Set<string>>(
     () =>

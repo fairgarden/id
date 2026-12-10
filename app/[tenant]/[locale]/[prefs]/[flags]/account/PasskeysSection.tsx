@@ -8,7 +8,7 @@ import { Form } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import { Tag } from '@fairgarden/design/feedback/tag'
 import type { Passkey, PasskeyChallenge } from '@fairgarden/id/lib/api/schemas'
-import { call, messageOf } from '@fairgarden/id/lib/client/api'
+import { useApi, messageOf } from '@fairgarden/id/lib/client/api'
 import { register, usePasskeySupport, wasCancelled } from '@fairgarden/id/lib/client/passkeys'
 import { Note, Stack } from '@fairgarden/id/lib/ui/Panel'
 import styles from './account.module.css'
@@ -17,6 +17,7 @@ const date = (value: string | null | undefined) =>
   value ? new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' }) : undefined
 
 function PasskeyRow({ passkey, onChanged }: { passkey: Passkey; onChanged: () => Promise<void> }) {
+  const call = useApi()
   const [renaming, setRenaming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
@@ -99,6 +100,7 @@ export function PasskeysSection({
   passkeys: Passkey[]
   onChanged: () => Promise<void>
 }) {
+  const call = useApi()
   const supported = usePasskeySupport()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()

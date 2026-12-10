@@ -38,6 +38,9 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       env: {
         ID_PORT: '3110',
+        // One tenant, so the mock services enrol through the environment and
+        // nothing has a tenant in its path.
+        FG_TENANT: 'localhost',
         FG_ID_URL: ID,
         FG_ID_NAME: 'Test Garden',
         FG_ID_DATA_DIR: 'e2e/.data',

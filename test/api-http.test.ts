@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
 import { assertSameOrigin, mergePatch, parse, readBody } from '@fairgarden/id/lib/server/api-http'
 import { ApiError } from '@fairgarden/id/lib/server/errors'
+import { siteFor } from '@fairgarden/id/lib/server/site'
 
 describe('mergePatch', () => {
   // The examples from RFC 7386, appendix A.
@@ -57,6 +58,7 @@ describe('readBody', () => {
 })
 
 describe('assertSameOrigin', () => {
+  const site = siteFor('one.test', { base: 'http://localhost:3010' })
   const from = (origin?: string) =>
     new Request('http://localhost:3010/api/v1alpha1/accounts/me', {
       method: 'PATCH',
@@ -64,11 +66,11 @@ describe('assertSameOrigin', () => {
     })
 
   it('lets through the same origin, and requests without one', () => {
-    expect(() => assertSameOrigin(from('http://localhost:3010'))).not.toThrow()
-    expect(() => assertSameOrigin(from())).not.toThrow()
+    expect(() => assertSameOrigin(from('http://localhost:3010'), site)).not.toThrow()
+    expect(() => assertSameOrigin(from(), site)).not.toThrow()
   })
 
   it('refuses another site', () => {
-    expect(() => assertSameOrigin(from('https://evil.example'))).toThrow(/Cross-site/)
+    expect(() => assertSameOrigin(from('https://evil.example'), site)).toThrow(/Cross-site/)
   })
 })

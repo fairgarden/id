@@ -8,6 +8,8 @@ export default defineConfig({
   },
   test: {
     include: ['test/**/*.test.ts'],
+    // Never the development database, whatever a test gets wrong.
+    setupFiles: ['test/helpers/isolate.ts'],
     environment: 'node',
     // Each file gets its own process, so its own database and config.
     pool: 'forks',
