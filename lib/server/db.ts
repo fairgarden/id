@@ -49,6 +49,47 @@ export const connection = (): Promise<Connection> => {
 
 export const db = async (): Promise<Database> => (await connection()).database
 
+/** Postgres's codes for a table, and a column, that is not there. */
+const MISSING = new Set(['42P01', '42703'])
+
+/**
+ * Say once, beside the error, when a query fails because the database is
+ * behind this release: a deployment whose build did not migrate it — a
+ * preview, unless told to — otherwise fails with only Postgres's word for it.
+ * Each client's queries are watched as the pool makes it; what they reject
+ * with still reaches whoever asked.
+ */
+const explainMissing = (pool: pg.Pool): void => {
+  let said = false
+  const explain = (error: unknown) => {
+    const code = (error as { code?: unknown } | undefined)?.code
+    if (said || typeof code !== 'string' || !MISSING.has(code)) return
+    said = true
+    console.error(
+      `[id] The database has no table or column this release uses (Postgres ${code}): it has not been migrated ` +
+        'to this release. Run its migrations (`pnpm dist migrate`, or `pnpm db:migrate` in the app). A preview build ' +
+        'runs them only with FG_MIGRATE=build, which `pnpm dist env preview-migrations on` sets once each preview has ' +
+        'a database of its own.'
+    )
+  }
+  pool.on('connect', (client) => {
+    const query = client.query.bind(client) as (...args: unknown[]) => unknown
+    client.query = ((...args: unknown[]) => {
+      // The pool's own query passes a callback; drizzle's transactions await.
+      const callback = args.at(-1)
+      if (typeof callback === 'function') {
+        args[args.length - 1] = (error: unknown, ...rest: unknown[]) => {
+          if (error) explain(error)
+          return callback(error, ...rest)
+        }
+      }
+      const result = query(...args)
+      if (typeof (result as Promise<unknown> | undefined)?.then === 'function') (result as Promise<unknown>).then(undefined, explain)
+      return result
+    }) as unknown as typeof client.query
+  })
+}
+
 /**
  * Connect, starting the embedded database when there is no other.
  *
@@ -79,6 +120,7 @@ export const openConnection = async ({
     connectionTimeoutMillis: 15_000,
   })
   pool.on('error', (error) => console.error('[id] idle database client failed', error))
+  explainMissing(pool)
 
   if (embedded && autoMigrate) {
     const migrations = findMigrations()
