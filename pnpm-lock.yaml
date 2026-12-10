@@ -173,8 +173,8 @@ importers:
         specifier: ^0.3.1
         version: 0.3.2(@electric-sql/pglite-age@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pg_hashids@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pg_ivm@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pg_textsearch@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pg_uuidv7@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pgtap@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pgvector@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite@0.6.2)
       '@fairgarden/distribution':
-        specifier: ^0.1.0-alpha.7
-        version: 0.1.0-alpha.7
+        specifier: 0.1.0-0.canary.17 || ^0.1.0-alpha.8
+        version: 0.1.0-0.canary.17
       '@fairgarden/indicators':
         specifier: 0.1.0-0.canary.7 || ^0.1.0-alpha.2
         version: 0.1.0-0.canary.7(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -383,9 +383,17 @@ packages:
     resolution: {integrity: sha512-iY5lvqFhfgMXp4o4zWads4NvQZXizBxzCoADPOgFMcMwk1XefAdBJbc9i1y94aflY57lokjOjRTa3AOOW9R7BQ==}
     engines: {node: '>=6.9.0'}
 
+  '@babel/helper-string-parser@8.1.5':
+    resolution: {integrity: sha512-Bum324sUteUXxK0d5sAEyeuXxevfBamn+SmZL6PCD9dn7qq7kjItMBIPl4Eh2lrg/Geuzncz/VSb4gAh5EmDVA==}
+    engines: {node: ^22.18.0 || >=24.11.0}
+
   '@babel/helper-validator-identifier@7.29.17':
     resolution: {integrity: sha512-AG+olLB+teKhkQ2WYJeaZqJwNLjtWTz1waQIP/tEYITzVzpdHLP7IXx2c/bH2JTsNCgvWlkqdCv91xcb8lul8Q==}
     engines: {node: '>=6.9.0'}
+
+  '@babel/helper-validator-identifier@8.1.5':
+    resolution: {integrity: sha512-NRlPW1cWEuh3BRjDsro0vFFjKyqRKP4Xkan1CDcYu5igr4mXgnQ3xjWRTBl7gXyEX3UUvZl1MBbPPdqsTvPflg==}
+    engines: {node: ^22.18.0 || >=24.11.0}
 
   '@babel/helper-validator-option@7.29.17':
     resolution: {integrity: sha512-Pr+bjfbd4TYVax16KyHVyElTnid5nbWQWQvA/dPlESoKVZ8B4eTAUhoqug/mtD9hWAEgIQIOyvjUBMI9HjdrGw==}
@@ -398,6 +406,11 @@ packages:
   '@babel/parser@7.29.17':
     resolution: {integrity: sha512-I+0olVqWMm9bimQJc/5B3jn1nivNDXtnMtDVs07XdHzZLcWa2N/mlCTPmAsQg95QcKoXSuFD2Yz4fwdtoyk7DQ==}
     engines: {node: '>=6.0.0'}
+    hasBin: true
+
+  '@babel/parser@8.1.6':
+    resolution: {integrity: sha512-ewaBwtMMn8yE9QWL1HFqeLuUYn+x99czIYeK+zy0Be6RvVsSLbXf8T9/MO4u9WUHBtmAfjLbIBNbQUvPuDRE/Q==}
+    engines: {node: ^22.18.0 || >=24.11.0}
     hasBin: true
 
   '@babel/runtime@7.29.17':
@@ -418,6 +431,10 @@ packages:
   '@babel/types@7.29.17':
     resolution: {integrity: sha512-kzo3lZUbI0gARA4QvhmOTH/aws2SrZ880ECQRIjPPSrdfBM0bZCkj1U7UN2fB0GNeXayqCiLVXa2+1jAhn377Q==}
     engines: {node: '>=6.9.0'}
+
+  '@babel/types@8.1.6':
+    resolution: {integrity: sha512-lEAb30uuZWs3Ws32qKeh6nWBFz5j9z+Ek8U64bNGkK1VDfd262tjPEFd6c11N9nHFvFGEnAEDTgYcM5VV+AQdA==}
+    engines: {node: ^22.18.0 || >=24.11.0}
 
   '@base-ui/react@1.9.0':
     resolution: {integrity: sha512-S8CSYosASBKtpL8SWUfS78rFElfLijiCgA7oHOK22jCJ95FULsYyKwBNFOgudt0RA+/7yNc7F81bOvQnRgbBiQ==}
@@ -1077,6 +1094,10 @@ packages:
         optional: true
       pmtiles:
         optional: true
+
+  '@fairgarden/distribution@0.1.0-0.canary.17':
+    resolution: {integrity: sha512-WhtYokZrF4b8QZ0zpwfyrr1QTS7bvnHzsvaGUGSxGa13svZNbWfQwsEldB6IZqeVt0AH+tSIGRgxwisI8l0GOg==}
+    hasBin: true
 
   '@fairgarden/distribution@0.1.0-alpha.7':
     resolution: {integrity: sha512-pV7JGLNQzcL7Q8oPHYm0SmZ5CXA6u+Q2CaNWN4EOAgCr8+ZeOS54eLM1jB5pM5eSD71Rxzy3WeriYmcHMBbJUg==}
@@ -4793,7 +4814,11 @@ snapshots:
 
   '@babel/helper-string-parser@7.29.17': {}
 
+  '@babel/helper-string-parser@8.1.5': {}
+
   '@babel/helper-validator-identifier@7.29.17': {}
+
+  '@babel/helper-validator-identifier@8.1.5': {}
 
   '@babel/helper-validator-option@7.29.17': {}
 
@@ -4805,6 +4830,10 @@ snapshots:
   '@babel/parser@7.29.17':
     dependencies:
       '@babel/types': 7.29.17
+
+  '@babel/parser@8.1.6':
+    dependencies:
+      '@babel/types': 8.1.6
 
   '@babel/runtime@7.29.17': {}
 
@@ -4832,6 +4861,11 @@ snapshots:
     dependencies:
       '@babel/helper-string-parser': 7.29.17
       '@babel/helper-validator-identifier': 7.29.17
+
+  '@babel/types@8.1.6':
+    dependencies:
+      '@babel/helper-string-parser': 8.1.5
+      '@babel/helper-validator-identifier': 8.1.5
 
   '@base-ui/react@1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -5255,6 +5289,17 @@ snapshots:
       - '@types/react'
       - react-is
       - redux
+
+  '@fairgarden/distribution@0.1.0-0.canary.17':
+    dependencies:
+      '@babel/parser': 8.1.6
+      '@next/env': 16.5.1
+      mdast-util-from-markdown: 2.1.0
+      pg: 8.23.1
+      semver: 7.8.6
+    transitivePeerDependencies:
+      - pg-native
+      - supports-color
 
   '@fairgarden/distribution@0.1.0-alpha.7':
     dependencies:

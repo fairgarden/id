@@ -17,7 +17,7 @@ is a confidential client `event-tickets`, redirecting to
 | Variable | Default |
 | --- | --- |
 | `_URL` | — where the service lives |
-| `_SECRET` | none: a public client. Rotated, it is `_SECRET_A` and `_SECRET_B`, with `_SECRET_CURRENT` saying which |
+| `_SECRET` | none: a public client. Rotated, it is `_SECRET_A` and `_SECRET_B`, with `_ROTATION` saying which |
 | `_ID` | the name, lowercased |
 | `_NAME` | the name, in title case: shown on the consent screen |
 | `_REDIRECT_URIS` | `<URL>/auth/callback` |
@@ -49,7 +49,8 @@ worked out.
 
 A secret is never read back once it is set, so rotating one cannot keep the
 old value by reading it. It has two slots instead: `_SECRET_A` and `_SECRET_B`,
-with `_SECRET_CURRENT` — `A` or `B`, no secret — naming the one in use. A
+with `_ROTATION` — `A` or `B`, no secret, so named for none — naming the one in
+use. A
 service may sign in with either. Rotating —
 [`pnpm dist env rotate`](https://github.com/fairgarden/distribution/blob/main/docs/app/commands/env/page.mdx)
 — writes a new value into the other slot and points at it, so a sign-in the

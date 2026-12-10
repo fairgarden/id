@@ -2,6 +2,7 @@
 
 ## 0.1.0-alpha.0
 
+- **Breaking:** A service's rotated secret is pointed at by `FG_ID_SERVICE_<NAME>_ROTATION`, not `_SECRET_CURRENT`, which Vercel flagged as a readable secret; needs `@fairgarden/distribution` 0.1.0-alpha.8 ([#9](https://github.com/fairgarden/id/pull/9))
 - Update dependencies, among them Next 16.5, ESLint 10 and PGlite 0.6. PGlite 0.6 runs PostgreSQL 19, which cannot open the PostgreSQL 18 database an earlier version left in `.data/id`: delete that directory and the next start creates and migrates a new one ([#4](https://github.com/fairgarden/id/pull/4))
 - Don't install a second workspace before `pnpm run` inside a distribution ([#5](https://github.com/fairgarden/id/pull/5))
 - Sends sign-in emails through Resend's API when its Vercel integration has set `RESEND_API_KEY` and `FG_ID_SMTP_URL` is not set, from `no-reply@` its `RESEND_EMAIL_DOMAIN` ([#6](https://github.com/fairgarden/id/pull/6))

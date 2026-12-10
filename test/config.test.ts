@@ -12,7 +12,7 @@ describe('parseServices', () => {
       FG_ID_SERVICE_MEMBERS_URL: 'https://members.example.com',
       FG_ID_SERVICE_MEMBERS_SECRET_A: 'before',
       FG_ID_SERVICE_MEMBERS_SECRET_B: 'now',
-      FG_ID_SERVICE_MEMBERS_SECRET_CURRENT: 'B',
+      FG_ID_SERVICE_MEMBERS_ROTATION: 'B',
     })
     expect(service.secret).toBe('now')
     expect(service.previousSecrets).toEqual(['before'])
