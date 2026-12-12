@@ -8,12 +8,10 @@ import styles from './page.module.css'
  * frame's: see `Frame.tsx`.
  */
 export function Page({
-  eyebrow,
   title,
   lede,
   children,
 }: {
-  eyebrow?: ReactNode
   title: ReactNode
   lede?: ReactNode
   children?: ReactNode
@@ -21,7 +19,6 @@ export function Page({
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        {eyebrow ? <p className={type.typeEyebrow}>{eyebrow}</p> : null}
         <h1 className={type.typeH2}>{title}</h1>
         {lede ? <p className={type.typeLead}>{lede}</p> : null}
       </header>

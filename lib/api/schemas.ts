@@ -350,6 +350,7 @@ export const Session = define(
           email: z.string(),
           emailVerified: z.boolean(),
           displayName: z.string().nullable(),
+          passkeys: z.number().int().describe('How many they have, so a page can tell what is missing before it asks for more'),
         })
         .nullable(),
       issuer: Issuer,

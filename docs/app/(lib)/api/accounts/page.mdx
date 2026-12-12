@@ -25,6 +25,10 @@ service, asking for no token at all (`response_type=none`). It comes back to
 the first page; set its `redirect_uri` to come back to another of the
 account's, such as `<issuer>/account/passkeys`.
 
+Signed in, `account` has the `name`, `email`, `emailVerified` and
+`displayName` of whoever it is, and how many `passkeys` they have: enough for a
+page to keep room for the rest before it asks for it.
+
 ## `accounts/<name>`
 
 `GET` and `PATCH`; `me` is whoever is signed in, and nobody may read or change

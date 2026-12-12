@@ -3,6 +3,7 @@
 import { Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Button } from '@fairgarden/design/actions/button'
+import { Skeleton } from '@fairgarden/design/feedback/skeleton'
 import { useHref, useIndicators } from '@fairgarden/id/lib/link'
 import { Page, Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
@@ -39,7 +40,8 @@ function Confirm() {
 
 export default function SignOut() {
   return (
-    <Suspense>
+    // Until the browser has read the address: what is the same whatever it says.
+    <Suspense fallback={<Page title={<Locale.SignOutTitle />} lede={<Skeleton width="24ch" />} />}>
       <Confirm />
     </Suspense>
   )

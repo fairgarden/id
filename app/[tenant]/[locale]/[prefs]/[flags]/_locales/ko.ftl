@@ -7,6 +7,7 @@ status-information = 안내
 load-failed = 불러오지 못했습니다.
 save-failed = 저장하지 못했습니다.
 saving = 저장 중…
+loading = 불러오는 중…
 optional = (선택 사항)
 cancel = 취소
 go-to-account = 내 계정으로 이동

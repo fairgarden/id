@@ -7,6 +7,7 @@ status-information = Informazione
 load-failed = Caricamento non riuscito.
 save-failed = Salvataggio non riuscito.
 saving = Salvataggio…
+loading = Caricamento…
 optional = (facoltativo)
 cancel = Annulla
 go-to-account = Vai all’account

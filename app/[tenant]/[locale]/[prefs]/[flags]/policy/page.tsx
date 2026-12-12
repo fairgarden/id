@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Alert } from '@fairgarden/design/feedback/alert'
+import { Skeleton, SkeletonText } from '@fairgarden/design/feedback/skeleton'
 import { Tag } from '@fairgarden/design/feedback/tag'
 import { SpecList, SpecListItem } from '@fairgarden/design/data/spec-list'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@fairgarden/design/disclosure/collapsible'
@@ -11,6 +12,7 @@ import type { Policy } from '@fairgarden/id/lib/api/schemas'
 import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { localTime } from '@fairgarden/id/lib/client/time'
 import { Link } from '@fairgarden/id/lib/link'
+import { Loading } from '@fairgarden/id/lib/ui/Loading'
 import { Note, Page, Section, Stack } from '@fairgarden/id/lib/ui/Page'
 import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
@@ -85,6 +87,50 @@ function PackageSection({ policy, pkg }: { policy: Policy; pkg: Package }) {
   )
 }
 
+/** The policy as it usually is: what it is for, and what it decides. */
+function PolicySkeleton() {
+  return (
+    <Page
+      title={<Locale.Policy />}
+      // One of three sentences, all about as long as this one: it takes their lines, at any width.
+      lede={
+        <SkeletonText>
+          <LocalePolicy.PolicyUnnamedLede />
+        </SkeletonText>
+      }
+    >
+      <Loading>
+        {/* Which version it is, what it was built from and where it is kept, as `fg-dist policy build` says of each. */}
+        <SpecList>
+          {['9ch', '10ch', '7ch'].map((width) => (
+            <SpecListItem key={width} label={<Skeleton width={width} />}>
+              <Skeleton width="24ch" />
+            </SpecListItem>
+          ))}
+        </SpecList>
+        <Section title={<Skeleton width="16ch" />}>
+          <p>
+            <Skeleton />
+          </p>
+          <ul className={styles.list}>
+            {['20ch', '26ch'].map((title) => (
+              <li key={title} className={styles.decision}>
+                <strong>
+                  <Skeleton width={title} />
+                </strong>
+                <Skeleton width="80%" />
+                <span className={type.typeData}>
+                  <Skeleton width="22ch" />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      </Loading>
+    </Page>
+  )
+}
+
 /**
  * The policy in force, for everyone it governs: what each decision is for,
  * in the organization's words, the rules themselves, and where they came
@@ -123,7 +169,7 @@ function PolicyDetails() {
       </Page>
     )
   }
-  if (!policy) return <Page title={<Locale.Policy />} />
+  if (!policy) return <PolicySkeleton />
 
   const { spec, status } = policy
   const organization = text(spec.organization.organization)
@@ -132,7 +178,6 @@ function PolicyDetails() {
 
   return (
     <Page
-      eyebrow={organization}
       title={<Locale.Policy />}
       lede={
         spec.engine === 'builtin' ? (
@@ -236,7 +281,7 @@ function PolicyDetails() {
 
 export default function PolicyPage() {
   return (
-    <Suspense>
+    <Suspense fallback={<PolicySkeleton />}>
       <PolicyDetails />
     </Suspense>
   )

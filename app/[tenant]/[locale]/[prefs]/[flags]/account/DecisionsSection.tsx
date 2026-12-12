@@ -1,11 +1,34 @@
 'use client'
 
+import { Skeleton } from '@fairgarden/design/feedback/skeleton'
 import type { PolicyDecision } from '@fairgarden/id/lib/api/schemas'
 import { Link } from '@fairgarden/id/lib/link'
 import { localTime } from '@fairgarden/id/lib/client/time'
+import { Loading } from '@fairgarden/id/lib/ui/Loading'
 import { Note } from '@fairgarden/id/lib/ui/Page'
 import { LocaleAccount } from './_locales'
 import styles from './account.module.css'
+
+export function DecisionsSkeleton() {
+  return (
+    <Loading>
+      <ul className={styles.list}>
+        {['38ch', '30ch', '34ch'].map((width) => (
+          <li key={width} className={styles.row}>
+            <div className={styles.rowBody}>
+              <span>
+                <Skeleton width={width} />
+              </span>
+              <span className={styles.muted}>
+                <Skeleton width="24ch" />
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Loading>
+  )
+}
 
 /**
  * What policy decided each time a service asked for something about this

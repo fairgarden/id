@@ -1,6 +1,18 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ACCOUNT_PAGES } from '@fairgarden/id/lib/pages'
-import { emailFor, inEnglish, mockClaims, signUp, uniqueEmail } from './fixtures'
+import {
+  emailFor,
+  expectSignInPage,
+  giveEmail,
+  inEnglish,
+  mockClaims,
+  signUp,
+  skipPasskey,
+  startSignIn,
+  uniqueEmail,
+  verifyEmail,
+  VirtualAuthenticator,
+} from './fixtures'
 
 /** What holds for every page of the account, so that a new one is held to it too. */
 
@@ -64,6 +76,277 @@ test.describe('on a phone', () => {
     await menu.getByRole('link', { name: 'Test Garden Account home' }).click()
     await expect(page).toHaveURL('/')
     await expect(menu).toHaveCount(0)
+  })
+})
+
+test.describe('while a page loads', () => {
+  /** Keep back what a page asks for once it knows who is signed in, or that as well, until told to let go. */
+  const holdBack = async (page: Page, everything = false) => {
+    let letGo = () => {}
+    const held = new Promise<void>((resolve) => (letGo = resolve))
+    const asked = everything
+      ? /\/api\/v1alpha1\//
+      : /\/api\/v1alpha1\/(accounts|passkeys|grants|policydecisions|policies)\b/
+    await page.route(asked, async (route) => {
+      await held
+      await route.continue()
+    })
+    return letGo
+  }
+
+  /** Where each part of the page is, down it. */
+  const places = (page: Page, parts: string) =>
+    page
+      .getByRole('main')
+      .locator(parts)
+      .evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().top)))
+
+  const parts: Record<(typeof ACCOUNT_PAGES)[number], string> = {
+    '/': 'h1, h1 + p, [role=status], li, li h2',
+    '/account': 'h1, h1 + p, label, legend, input:not([type=radio], [aria-hidden=true]), textarea',
+    '/account/passkeys': 'h1, li',
+    '/account/sharing': 'h1, li:first-child, li:first-child strong',
+    '/account/decisions': 'h1, li:first-child',
+    '/account/appearance': 'h1, label',
+  }
+
+  for (const width of [1280, 390]) {
+    test(`nothing on it moves, at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await signedUp(page, `still-${width}`)
+      for (const path of ACCOUNT_PAGES) {
+        const letGo = await holdBack(page)
+        const session = page.waitForResponse('**/sessions/current')
+        await page.goto(path)
+        if (path !== '/account/appearance') {
+          await session
+          await expect(page.locator('main [aria-busy=true]'), path).toHaveCount(path === '/account/passkeys' ? 0 : 1)
+        }
+        await page.evaluate(() => document.fonts.ready)
+        const before = await places(page, parts[path])
+        letGo()
+        await expect(page.locator('main [aria-busy=true]'), path).toHaveCount(0)
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        const after = await places(page, parts[path])
+        // More of it may have come, but what was there is where it was.
+        const both = Math.min(before.length, after.length)
+        expect(both, path).toBeGreaterThan(0)
+        expect(after.slice(0, both), path).toEqual(before.slice(0, both))
+        await page.unrouteAll({ behavior: 'wait' })
+      }
+    })
+  }
+
+  test('nothing moves from the first paint on, for an account with nothing missing', async ({ page, request }) => {
+    const email = await signedUp(page, 'whole')
+    await verifyEmail(page, request, email)
+    await VirtualAuthenticator.attach(page)
+    await page.goto('/')
+    await expect(page.getByRole('main').getByRole('link', { name: 'Mock Service' })).toBeVisible()
+    const told = page.waitForResponse('**/sessions/current')
+    await page.getByRole('button', { name: 'Add a Passkey' }).click()
+    await told
+
+    for (const path of ACCOUNT_PAGES) {
+      const letGo = await holdBack(page, true)
+      await page.goto(path)
+      await page.evaluate(() => document.fonts.ready)
+      const before = await places(page, parts[path])
+      letGo()
+      await expect(page.locator('main [aria-busy=true]'), path).toHaveCount(0)
+      const after = await places(page, parts[path])
+      const both = Math.min(before.length, after.length)
+      expect(both, path).toBeGreaterThan(1)
+      expect(after.slice(0, both), path).toEqual(before.slice(0, both))
+      await page.unrouteAll({ behavior: 'wait' })
+    }
+  })
+
+  test('the notices an account needs are there before its services are', async ({ page }) => {
+    await signedUp(page, 'notices')
+    const letGo = await holdBack(page)
+    await page.goto('/')
+    await expect(page.getByText('Verify your email address', { exact: false }).first()).toBeVisible()
+    await page.getByRole('button', { name: 'Use a Different Address' }).click()
+    await page.getByLabel('Email Address').fill('half@typed')
+    letGo()
+    await expect(page.getByRole('main').getByRole('link', { name: 'Mock Service' })).toBeVisible()
+    await expect(page.getByLabel('Email Address')).toHaveValue('half@typed')
+  })
+
+  test('there is a row for each passkey someone has, as tall as it will be', async ({ page }) => {
+    await signedUp(page, 'rows')
+    await VirtualAuthenticator.attach(page)
+    await page.goto('/')
+    await expect(page.getByRole('main').getByRole('link', { name: 'Mock Service' })).toBeVisible()
+    const told = page.waitForResponse('**/sessions/current')
+    await page.getByRole('button', { name: 'Add a Passkey' }).click()
+    await expect(page.getByRole('button', { name: 'Add a Passkey' })).toHaveCount(0)
+    await told
+
+    const rows = () =>
+      page
+        .locator('main li')
+        .evaluateAll((elements) =>
+          elements.map((element) => element.getBoundingClientRect()).map(({ top, height }) => [top, height].map(Math.round))
+        )
+    const letGo = await holdBack(page)
+    // By the sidebar, so the next page goes by what the first was told.
+    await sidebar(page).getByRole('link', { name: 'Passkeys' }).click()
+    await expect(page.locator('main [aria-busy=true]')).toHaveCount(1)
+    const before = await rows()
+    expect(before).toHaveLength(1)
+    letGo()
+    await expect(page.getByRole('button', { name: 'Rename' })).toBeVisible()
+    expect(await rows()).toEqual(before)
+  })
+
+  test('a passkey added by then is not forgotten when the rest has loaded', async ({ page }) => {
+    await signedUp(page, 'early')
+    await VirtualAuthenticator.attach(page)
+    // What it asked for first, from when there was none.
+    let letGo = () => {}
+    const held = new Promise<void>((resolve) => (letGo = resolve))
+    await page.route('**/api/v1alpha1/grants', async (route) => {
+      const answer = await route.fetch()
+      await held
+      await route.fulfill({ response: answer })
+    })
+    await page.goto('/')
+    await expect(page.getByRole('button', { name: 'Add a Passkey' })).toBeVisible()
+    // Nor is it waited for: the session still says there is none.
+    await page.route('**/sessions/current', async (route) => {
+      await held
+      await route.continue()
+    })
+    const notice = page.getByText('Sign in with your fingerprint, face or screen lock', { exact: false })
+    await expect(notice).toBeVisible()
+    await page.getByRole('button', { name: 'Add a Passkey' }).click()
+    // The notice, not its button, which says something else while one is added.
+    await expect(notice).toHaveCount(0)
+    letGo()
+    await expect(page.getByRole('main').getByRole('link', { name: 'Mock Service' })).toBeVisible()
+    await expect(notice).toHaveCount(0)
+  })
+
+  for (const width of [1280, 390]) {
+    test(`the policy loads without moving, as far as its first rules, at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await inEnglish(page)
+      const letGo = await holdBack(page)
+      await page.goto('/policy')
+      await expect(page.locator('main [aria-busy=true]')).toHaveCount(1)
+      await page.evaluate(() => document.fonts.ready)
+      const top = async () => (await places(page, 'h1, h1 + p, dt, section:first-of-type h2')).join()
+      const before = await top()
+      letGo()
+      await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
+      await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible()
+      expect(await top()).toBe(before)
+    })
+  }
+
+  test('someone who proves their address on the way in is not asked to again', async ({ page, context, request }) => {
+    const email = await signedUp(page, 'proving')
+    // By passkey, which proves nothing of the address: a code sent to it would have.
+    await VirtualAuthenticator.attach(page)
+    await page.goto('/')
+    await expect(page.getByRole('main').getByRole('link', { name: 'Mock Service' })).toBeVisible()
+    await page.getByRole('button', { name: 'Add a Passkey' }).click()
+    await expect(page.getByRole('button', { name: 'Add a Passkey' })).toHaveCount(0)
+    const { link } = await emailFor(request, email, 'verify')
+    await context.clearCookies({ name: /^fg_id_session/ })
+    await page.goto(link)
+    await expect(page.getByRole('link', { name: 'Sign In' })).toBeVisible()
+
+    // Whether they were ever asked, however briefly.
+    await page.evaluate(() => sessionStorage.removeItem('asked'))
+    await page.addInitScript(() => {
+      const look = () => {
+        if (document.querySelector('main')?.textContent?.includes('Verify your email address.')) {
+          sessionStorage.setItem('asked', location.pathname)
+        }
+      }
+      new MutationObserver(look).observe(document, { childList: true, subtree: true, characterData: true })
+    })
+    await page.getByRole('link', { name: 'Sign In' }).click()
+    // A virtual authenticator may take the offer in the email field by itself; otherwise the address is enough.
+    await expect(async () => {
+      if (new URL(page.url()).pathname === '/account') return
+      await page.getByLabel('Email Address').fill(email, { timeout: 1_000 })
+      await page.getByRole('button', { name: 'Continue' }).click({ timeout: 1_000 })
+    }).toPass()
+    await expect(page.getByLabel('Phone Number')).toBeVisible()
+    for (const name of ['Your services', 'Your details']) {
+      await sidebar(page).getByRole('link', { name }).click()
+      await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+      await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
+    }
+    expect(await page.evaluate(() => sessionStorage.getItem('asked'))).toBeNull()
+  })
+
+  test('nothing is shown before it has loaded', async ({ page }) => {
+    const email = uniqueEmail('guess')
+    await startSignIn(page)
+    await expectSignInPage(page)
+    await giveEmail(page, email)
+    await skipPasskey(page)
+    await page.getByLabel('Your Name').fill('Test Person')
+    await page.getByRole('radio', { name: 'Other', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Pronouns' }).fill('ze / zir / zir / zirself')
+    // Its list of suggestions is over the rest of the page until it is closed.
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.getByRole('button', { name: 'Allow' }).click()
+    await mockClaims(page)
+
+    const letGo = await holdBack(page)
+    await page.goto('/account')
+    await expect(page.locator('main [aria-busy=true]')).toHaveCount(1)
+    await expect(page.getByLabel('Pronouns')).toBeHidden()
+    await expect(page.getByText('Same as my mailing address')).toBeHidden()
+    letGo()
+    await expect(page.getByRole('combobox', { name: 'Pronouns' })).toHaveValue('ze / zir / zir / zirself')
+    await expect(page.getByText('Same as my mailing address')).toBeVisible()
+  })
+
+  test('someone with no passkey is told so as soon as that is known', async ({ page }) => {
+    await signedUp(page, 'none')
+    await holdBack(page)
+    await page.goto('/account/passkeys')
+    await expect(page.getByText('No passkeys yet.', { exact: false })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Add a Passkey' })).toBeVisible()
+    await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
+  })
+
+  test('the account menu does not wait for an address that is not coming', async ({ page }) => {
+    await inEnglish(page)
+    let giveUp = () => {}
+    const held = new Promise<void>((resolve) => (giveUp = resolve))
+    await page.route('**/sessions/current', async (route) => {
+      await held
+      await route.abort()
+    })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Account', exact: true }).click()
+    const marks = page.getByRole('menu').locator('[style*="--skeleton-width"]')
+    await expect(marks).toHaveCount(1)
+    giveUp()
+    await expect(marks).toHaveCount(0)
+    await expect(page.getByRole('menuitem', { name: 'Your details' })).toBeVisible()
+  })
+
+  test('a page read from its address has its title before that', async ({ request }) => {
+    for (const [path, title] of Object.entries({
+      '/en/policy': 'Policy',
+      '/en/sign-out': 'Sign out',
+      '/en/signed-out': 'You are signed out',
+      '/en/error': 'Something went wrong',
+      '/en/verify-email': 'Verifying',
+    })) {
+      const html = await (await request.get(path)).text()
+      expect(/<h1[^>]*>(.*?)<\/h1>/.exec(html)?.[1], path).toContain(title)
+    }
   })
 })
 

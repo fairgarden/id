@@ -154,7 +154,8 @@ export const readSession = defineRoute({
     }
     const { site } = context
     const session = await sessionOf(context)
-    const account = session ? await findAccount(await db(), site.tenant, session.accountId!) : undefined
+    const database = await db()
+    const account = session ? await findAccount(database, site.tenant, session.accountId!) : undefined
     const body: api.Session = {
       apiVersion: GROUP_VERSION,
       kind: 'Session',
@@ -167,6 +168,7 @@ export const readSession = defineRoute({
               email: account.email,
               emailVerified: account.emailVerified,
               displayName: account.name,
+              passkeys: (await passkeysOf(database, site.tenant, account.id)).length,
             }
           : null,
         issuer: { name: nameIn(site, context.locale), url: site.issuer },

@@ -17,10 +17,10 @@ import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_lo
  * address they mistyped.
  */
 export function VerifySection({
-  account,
+  address,
   onChanged,
 }: {
-  account: Account
+  address: string
   onChanged: (account: Account) => void
 }) {
   const call = useApi()
@@ -57,7 +57,7 @@ export function VerifySection({
   return (
     <Stack tight>
       <Alert status="warning" statusLabel={<Locale.StatusWarning />} title={<Locale.VerifyTitle />}>
-        <Locale.VerifyNote email={account.status.email} />
+        <Locale.VerifyNote email={address} />
       </Alert>
       {error ? (
         <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.VerifyFailed />}>
@@ -76,7 +76,7 @@ export function VerifySection({
             <FieldLabel>
               <Locale.EmailAddress />
             </FieldLabel>
-            <Input type="email" dir="ltr" defaultValue={account.status.email} autoComplete="email" autoFocus required />
+            <Input type="email" dir="ltr" defaultValue={address} autoComplete="email" autoFocus required />
             <FieldError />
           </Field>
           <Stack row>

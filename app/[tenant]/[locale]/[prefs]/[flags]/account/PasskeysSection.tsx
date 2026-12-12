@@ -6,12 +6,14 @@ import { Button } from '@fairgarden/design/actions/button'
 import { Field, FieldLabel } from '@fairgarden/design/forms/field'
 import { Form } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
+import { Skeleton } from '@fairgarden/design/feedback/skeleton'
 import { Tag } from '@fairgarden/design/feedback/tag'
 import type { Passkey } from '@fairgarden/id/lib/api/schemas'
 import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { useAddPasskey } from '@fairgarden/id/lib/client/add-passkey'
 import { usePasskeySupport } from '@fairgarden/id/lib/client/passkeys'
 import { localTime } from '@fairgarden/id/lib/client/time'
+import { Loading } from '@fairgarden/id/lib/ui/Loading'
 import { Note, Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleAccount } from './_locales'
@@ -116,6 +118,41 @@ function PasskeyRow({ passkey, onChanged }: { passkey: Passkey; onChanged: () =>
         </Alert>
       ) : null}
     </li>
+  )
+}
+
+/** A row for each passkey they have. */
+export function PasskeysSkeleton({ count }: { count: number }) {
+  return (
+    <Loading>
+      <ul className={styles.list}>
+        {Array.from({ length: count }, (_, index) => (
+          <li key={index} className={styles.row}>
+            <div className={styles.rowBody}>
+              <strong>
+                <Skeleton width="14ch" />
+              </strong>
+              <span className={styles.muted}>
+                <Skeleton width="32ch" />
+              </span>
+              <span>
+                <Tag>
+                  <Skeleton width="10ch" />
+                </Tag>
+              </span>
+            </div>
+            <Stack row>
+              <Button variant="text" size="sm">
+                <Skeleton width="6ch" />
+              </Button>
+              <Button variant="text" size="sm">
+                <Skeleton width="6ch" />
+              </Button>
+            </Stack>
+          </li>
+        ))}
+      </ul>
+    </Loading>
   )
 }
 

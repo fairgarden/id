@@ -19,6 +19,7 @@ status-information = Information
 load-failed = Couldn't load.
 save-failed = Couldn't save.
 saving = Saving…
+loading = Loading…
 optional = (optional)
 cancel = Cancel
 go-to-account = Go to Your Account

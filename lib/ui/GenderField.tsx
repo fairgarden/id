@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type KeyboardEvent } from 'react'
+import { Skeleton } from '@fairgarden/design/feedback/skeleton'
 import { Autocomplete } from '@fairgarden/design/forms/autocomplete'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@fairgarden/design/forms/field'
 import { Fieldset, FieldsetLegend } from '@fairgarden/design/forms/fieldset'
@@ -66,13 +67,37 @@ const keepArrows = (event: KeyboardEvent) => {
 export function GenderField({
   field: { chosen, setChosen, typed, setTyped },
   onChange,
+  cover = false,
 }: {
   field: ReturnType<typeof useGender>
   /** Something changed, so what was wrong with it may not be any more. */
   onChange?: () => void
+  /**
+   * Covers the pronouns, while they are not known: which of the answers it is
+   * the browser was told, but never those.
+   */
+  cover?: boolean
 }) {
   const label = useText(Locale.Gender)
   const none = useText(Locale.PronounsNone)
+  const pronouns = (
+    <Autocomplete
+      items={SUGGESTIONS}
+      // One from the list is a choice made, not a search for another: show
+      // them all. What they type themselves narrows it.
+      filter={PRONOUN_SUGGESTIONS.includes(typed) ? null : undefined}
+      value={typed}
+      onValueChange={(value) => {
+        setTyped(value)
+        onChange?.()
+      }}
+      openOnInputClick
+      showTrigger
+      triggerLabel={<Locale.PronounsShow />}
+      clearLabel={<Locale.PronounsClear />}
+      emptyText={none}
+    />
+  )
   return (
     <Fieldset>
       <div className={styles.legend}>
@@ -121,22 +146,7 @@ export function GenderField({
               </FieldLabel>
               {/* English, so left to right whatever the page is. */}
               <div dir="ltr">
-                <Autocomplete
-                  items={SUGGESTIONS}
-                  // One from the list is a choice made, not a search for another: show
-                  // them all. What they type themselves narrows it.
-                  filter={PRONOUN_SUGGESTIONS.includes(typed) ? null : undefined}
-                  value={typed}
-                  onValueChange={(value) => {
-                    setTyped(value)
-                    onChange?.()
-                  }}
-                  openOnInputClick
-                  showTrigger
-                  triggerLabel={<Locale.PronounsShow />}
-                  clearLabel={<Locale.PronounsClear />}
-                  emptyText={none}
-                />
+                {cover ? <Skeleton>{pronouns}</Skeleton> : pronouns}
               </div>
               <FieldDescription>
                 <Locale.PronounsNote />

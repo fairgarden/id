@@ -7,9 +7,9 @@ import { dropToken, keptToken } from '@fairgarden/id/lib/client/verification'
 import { SignedIn } from '@fairgarden/id/lib/ui/SignedIn'
 import { VerifySection } from '@fairgarden/id/lib/ui/VerifySection'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
-import { ProfileSection } from './ProfileSection'
+import { ProfileSection, ProfileSkeleton } from './ProfileSection'
 
-const load = async (call: Call) => {
+const load = async (call: Call, refresh: () => Promise<void>) => {
   // A verification link opened before signing in. If it is for another
   // account, or is too old, the page still says what is left to do; if
   // there was no answer, it is there to try again.
@@ -19,7 +19,9 @@ const load = async (call: Call) => {
       () => true,
       (failure: unknown) => failure instanceof ApiFailure && (failure.code === 403 || failure.code === 410)
     )
-    if (answered) dropToken()
+    // The session was asked for before that, and every page goes by it. The
+    // token stays until it has been told: see `loading` below.
+    if (answered) void refresh().finally(dropToken)
   }
   return { account: await call<Account>('accounts/me') }
 }
@@ -31,14 +33,29 @@ export default function DetailsPage() {
     <SignedIn
       page="/account"
       title={<Locale.YourDetails />}
-      lede={({ account }) => <span dir="auto">{account.status.email}</span>}
+      lede={({ email }) => <span dir="auto">{email}</span>}
       load={load}
+      loading={(account, update, changes) => (
+        <>
+          {/* Not while `load` is proving it with the link they opened: what the session says is about to be wrong. */}
+          {account && !(changes.account?.status ?? account).emailVerified && !keptToken() ? (
+            <VerifySection
+              address={(changes.account?.status ?? account).email}
+              onChanged={(changed) => {
+                update({ account: changed })
+                void refresh()
+              }}
+            />
+          ) : null}
+          <ProfileSkeleton />
+        </>
+      )}
     >
       {({ account }, update) => (
         <>
           {account.status.emailVerified ? null : (
             <VerifySection
-              account={account}
+              address={account.status.email}
               onChanged={(changed) => {
                 update({ account: changed })
                 // The menu says the address too.

@@ -33,7 +33,8 @@ function ErrorDetails() {
 
 export default function ErrorPage() {
   return (
-    <Suspense>
+    // Until the browser has read the address: what is the same whatever it says.
+    <Suspense fallback={<Page title={<Locale.SomethingWentWrong />} lede={<Locale.ErrorLede />} />}>
       <ErrorDetails />
     </Suspense>
   )
