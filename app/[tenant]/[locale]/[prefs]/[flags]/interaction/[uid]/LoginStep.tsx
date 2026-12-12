@@ -12,7 +12,7 @@ import { rememberPicked } from '@fairgarden/id/lib/client/language'
 import { cancelPasskeyRequest, passkeyWasHere, wasCancelled } from '@fairgarden/id/lib/client/passkeys'
 import { useLocale, useSetLocale } from '@fairgarden/id/lib/link'
 import { LanguageSelect } from '@fairgarden/id/lib/ui/LanguageSelect'
-import { Note, Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Note, Page, Stack } from '@fairgarden/id/lib/ui/Page'
 import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleInteraction } from './_locales'
@@ -163,8 +163,7 @@ export function LoginStep({
 
   if (wanted) {
     return (
-      <Panel
-        eyebrow={issuer.name}
+      <Page
         title={<LocaleInteraction.PasskeyWantedTitle />}
         lede={<LocaleInteraction.PasskeyWantedLede email={wanted} />}
       >
@@ -188,13 +187,12 @@ export function LoginStep({
             <LocaleInteraction.UseDifferentEmail />
           </Button>
         </Stack>
-      </Panel>
+      </Page>
     )
   }
 
   return (
-    <Panel
-      eyebrow={issuer.name}
+    <Page
       title={<LocaleInteraction.LoginTitle client={client.name} />}
       lede={<LocaleInteraction.LoginLede issuer={issuer.name} />}
     >
@@ -244,6 +242,6 @@ export function LoginStep({
           setLocale(next)
         }}
       />
-    </Panel>
+    </Page>
   )
 }

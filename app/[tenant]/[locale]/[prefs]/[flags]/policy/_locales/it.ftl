@@ -1,4 +1,3 @@
-policy = Regolamento
 policy-none = Questo regolamento non esiste.
 policy-builtin-lede = Stabilisce chi può vedere e modificare che cosa, e che cosa può chiederle ogni servizio.
 policy-lede = Le regole di { $organization } per i suoi servizi: chi può vedere e modificare che cosa, e che cosa può chiederle ogni servizio.

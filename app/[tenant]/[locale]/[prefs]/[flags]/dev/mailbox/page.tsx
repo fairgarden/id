@@ -6,7 +6,7 @@ import { Button } from '@fairgarden/design/actions/button'
 import type { MockMessageList } from '@fairgarden/id/lib/api/schemas'
 import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { localTime } from '@fairgarden/id/lib/client/time'
-import { Note, Panel, Section, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Note, Page, Section, Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleDevMailbox } from './_locales'
 import styles from './mailbox.module.css'
@@ -50,16 +50,16 @@ export default function Mailbox() {
 
   if (error?.off) {
     return (
-      <Panel title={<LocaleDevMailbox.Mailbox />} lede={<LocaleDevMailbox.MailboxOffLede />}>
+      <Page title={<LocaleDevMailbox.Mailbox />} lede={<LocaleDevMailbox.MailboxOffLede />}>
         <Note>
           <LocaleDevMailbox.MailboxOffNote />
         </Note>
-      </Panel>
+      </Page>
     )
   }
 
   return (
-    <Panel wide title={<LocaleDevMailbox.Mailbox />} lede={<LocaleDevMailbox.MailboxLede />}>
+    <Page title={<LocaleDevMailbox.Mailbox />} lede={<LocaleDevMailbox.MailboxLede />}>
       {error ? (
         <Alert status="danger" statusLabel={<Locale.StatusError />}>
           {error.message}
@@ -96,6 +96,6 @@ export default function Mailbox() {
           </Section>
         )
       })}
-    </Panel>
+    </Page>
   )
 }

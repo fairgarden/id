@@ -1,0 +1,99 @@
+# Name and logos
+
+What a site is called and the logos on it, kept here for every app that signs in with id.
+
+## A deployment's own
+
+Both are files in the repository that deploys the service, in `brand/` at its
+root. Every app of a distribution shows them, built on its own or in a
+monolith:
+
+```
+brand/
+  brand.json            the site's name: { "name": "Acme" }
+  logo.svg              its logo
+  logo-dark.svg         for dark pages, if the first does not do there
+  id/logo.svg           this service's, in place of the site's
+  members/logo.svg      another service's, by its client ID
+```
+
+`FG_ID_NAME` sets the name instead, for one deployment of several. Each logo is
+an SVG with a `viewBox`, or a PNG with a transparent background
+(`logo.png`). They ship with the build, so showing one asks no database and no
+store. A deployment serving one tenant needs nothing else. One that cannot be
+used fails the build.
+
+Turbo has to know that id's build reads them, or it answers with an older one
+from its cache. In a distribution's `turbo.json`, for the app that is built —
+`@fairgarden/id#build`, or the monolith's:
+
+```json
+"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/brand/**"],
+"env": ["FG_ID_NAME"]
+```
+
+A logo up to twice as wide as it is tall is taken for a mark, and the name is
+set beside it. A wider one has the name in it already. On dark pages a logo
+with no `logo-dark` is set on a light plate.
+
+## In other languages
+
+A name is the same in every language unless it is given another in some. Anywhere
+a name goes, it can be each language's instead, with English for the rest:
+
+```json
+{ "name": { "en": "Acme", "es": "Acme Mundial" } }
+```
+
+`FG_ID_NAME`, `FG_ID_SERVICE_<NAME>_NAME` and `--name` take the same as JSON.
+Pages, emails and the other apps on the site then use the reader's; what is
+recorded for audits keeps to the one name.
+
+A service names itself. One mounted beside id in a monolith says what it is
+called in its `package.json`, as `fairgarden.idClient.name`; members is
+"Mitglieder" to someone reading German, in id's list as in its own pages.
+
+## A tenant's
+
+A deployment serving many tenants keeps each one's name and logos:
+
+```bash
+pnpm tenants add acme.org --name "Acme"
+pnpm tenants add acme.org --name '{"en": "Acme", "es": "Acme Mundial"}'
+pnpm tenants logo acme.org logo.svg --dark logo-dark.svg
+pnpm tenants logo acme.org members.svg --service members
+pnpm tenants logo acme.org --remove --service members
+```
+
+A tenant without one shows the deployment's. Pages show a new logo within a
+minute, and the other apps on the site within five.
+
+## Where they are kept
+
+| | |
+| --- | --- |
+| On Vercel | A [Vercel Blob](https://vercel.com/docs/vercel-blob) store, once one is connected to the project. Make it a private one. |
+| Elsewhere, or without one | Any S3: AWS, R2, MinIO. Set `FG_ID_S3_BUCKET` and its keys. |
+| In development | An S3 of id's own on a local port, with its files in `.data/id/s3`. Nothing to set up. |
+
+Every file is private, and reaches a browser through id at
+`/brand/<digest>.svg`. The name is the file's own digest, so it is kept for
+good, and another logo is another URL. A page from before a logo changed is
+given the new one at the old URL, and told not to keep it. Opened by itself an SVG runs nothing:
+it is served with a `Content-Security-Policy` that allows it nothing.
+
+## In another app
+
+An app that signs in with id asks it, with its client ID:
+[`GET brands/members`](/api/brands). That is the site's name, with the app's
+logo or else the site's. It sends the page's language as `Accept-Language`.
+
+An app at another origin than id draws the logo from its own, so a page opens
+no second connection for it. It passes `/brand/<digest>.svg` on to id with a
+rewrite in its `next.config`, as members' `lib/brand-proxy.ts` does:
+
+```ts
+{ source: '/brand/:file([0-9a-f]{32}\\.(?:svg|png))', destination: `${idUrl}/brand/:file` }
+```
+
+In a monolith the two share an origin already, and need none.

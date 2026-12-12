@@ -6,7 +6,7 @@ import { Button } from '@fairgarden/design/actions/button'
 import type { Interaction } from '@fairgarden/id/lib/api/schemas'
 import { useAddPasskey } from '@fairgarden/id/lib/client/add-passkey'
 import { deviceKeepsPasskeys } from '@fairgarden/id/lib/client/passkeys'
-import { Note, Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Note, Page, Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleInteraction } from './_locales'
 
@@ -54,8 +54,7 @@ export function PasskeyStep({
   }, [])
 
   return (
-    <Panel
-      eyebrow={interaction.spec.issuer.name}
+    <Page
       title={removed ? <LocaleInteraction.PasskeyRemovedTitle /> : <LocaleInteraction.PasskeyTitle />}
       lede={removed ? <LocaleInteraction.PasskeyRemovedLede /> : <LocaleInteraction.PasskeyLede />}
     >
@@ -75,6 +74,6 @@ export function PasskeyStep({
       <Note>
         <LocaleInteraction.PasskeyOwnDevice />
       </Note>
-    </Panel>
+    </Page>
   )
 }

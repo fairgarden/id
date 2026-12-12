@@ -6,12 +6,6 @@ import type { DateValue, LocaleMessages, Message } from '@fairgarden/localizatio
 export interface Messages {
   /**
    * ```ftl
-   * policy = Policy
-   * ```
-   */
-  Policy: Message<Record<never, never>>
-  /**
-   * ```ftl
    * policy-none = There is no such policy.
    * ```
    */

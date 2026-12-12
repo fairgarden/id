@@ -92,7 +92,7 @@ In `id_policy_decisions`, in OPA's own decision log format: the input, the
 result or the error, when, and the revision of the policy that answered —
 `builtin`, or the organization's, such as `2026.10.01+3f9a2c1e4b5d`. Every
 revision id runs is kept whole in `id_policy_revisions`, so each decision can
-be read beside the rules that made it: the account page links each decision
+be read beside the rules that made it: the page at `/account/decisions` links each decision
 the organization's policy made to `/policy?revision=…`. Decisions are kept
 `FG_ID_POLICY_LOG_RETENTION_DAYS` (400), and also written to standard output,
 for a log drain, with `FG_ID_POLICY_LOG_STDOUT=true`.

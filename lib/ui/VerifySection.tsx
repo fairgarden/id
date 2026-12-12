@@ -8,9 +8,8 @@ import { Form } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import type { Account, EmailChallenge } from '@fairgarden/id/lib/api/schemas'
 import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
-import { Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
-import { LocaleAccount } from './_locales'
 
 /**
  * What is left to do for someone who started without proving their email
@@ -56,33 +55,33 @@ export function VerifySection({
   }
 
   return (
-    <>
-      <Alert status="warning" statusLabel={<LocaleAccount.StatusWarning />} title={<LocaleAccount.VerifyTitle />}>
-        <LocaleAccount.VerifyNote email={account.status.email} />
+    <Stack tight>
+      <Alert status="warning" statusLabel={<Locale.StatusWarning />} title={<Locale.VerifyTitle />}>
+        <Locale.VerifyNote email={account.status.email} />
       </Alert>
       {error ? (
-        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocaleAccount.VerifyFailed />}>
+        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.VerifyFailed />}>
           {error}
         </Alert>
       ) : null}
       {sentTo ? (
         // The first word beside the glyph says it.
         <Alert status="success" statusLabel={null}>
-          <LocaleAccount.VerifySent email={sentTo} />
+          <Locale.VerifySent email={sentTo} />
         </Alert>
       ) : null}
       {changing ? (
         <Form errors={errors} onFormSubmit={(values) => send(String(values.email ?? '').trim())} busy={busy}>
           <Field name="email">
             <FieldLabel>
-              <LocaleAccount.EmailAddress />
+              <Locale.EmailAddress />
             </FieldLabel>
             <Input type="email" dir="ltr" defaultValue={account.status.email} autoComplete="email" autoFocus required />
             <FieldError />
           </Field>
           <Stack row>
             <Button type="submit" variant="solid" disabled={busy} aria-busy={busy || undefined}>
-              <LocaleAccount.SendLink />
+              <Locale.SendLink />
             </Button>
             <Button variant="text" onClick={() => setChanging(false)} disabled={busy}>
               <Locale.Cancel />
@@ -92,13 +91,13 @@ export function VerifySection({
       ) : (
         <Stack row>
           <Button onClick={() => send()} disabled={busy} aria-busy={busy || undefined}>
-            <LocaleAccount.VerifyAgain />
+            <Locale.VerifyAgain />
           </Button>
           <Button variant="text" onClick={() => setChanging(true)} disabled={busy}>
-            <LocaleAccount.VerifyChange />
+            <Locale.VerifyChange />
           </Button>
         </Stack>
       )}
-    </>
+    </Stack>
   )
 }

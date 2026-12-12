@@ -1,31 +1,7 @@
 # The account page: details, passkeys, services, and what policy decided.
 
-your-account = Your account
-
-## Until they prove their email address
-
-status-warning = Warning
-verify-title = Verify your email address.
-# Variables:
-#   $email (String)
-verify-note = Open the link we sent to { $email }. Until you do, services are not told your address, and some may ask you to verify it first.
-verify-again = Send the Link Again
-# Variables:
-#   $email (String)
-verify-sent = Sent to { $email }.
-verify-failed = Couldn't send it.
-verify-change = Use a Different Address
-email-address = Email Address
-send-link = Send Me a Link
-
-## While they have no passkey
-
-passkey-missing-title = Add a passkey.
-passkey-missing-note = Sign in with your fingerprint, face or screen lock, instead of waiting for an email every time.
-
 ## Their details
 
-your-details = Your details
 name = Name
 language-note = What we write to you in, and what services you share your profile with can greet you in.
 phone-number = Phone Number
@@ -44,7 +20,6 @@ saved = Saved.
 
 ## Passkeys
 
-passkeys = Passkeys
 passkey-name = Passkey Name
 save-name = Save Name
 rename = Rename
@@ -63,8 +38,6 @@ passkeys-unsupported = This browser cannot make passkeys.
 
 ## Connected services
 
-connected-services = Connected services
-services-none = You have not signed in to any services yet.
 # Variables:
 #   $count (Number) - How many things they kept from the service.
 services-declined = { $count ->
@@ -76,7 +49,6 @@ services-note = To share something you declined, remove the service’s access a
 
 ## What policy decided
 
-decisions = What policy decided
 decisions-none = No service has asked for anything yet. Policy decides what each may have.
 decisions-note = Every decision is recorded, and kept for audits.
 read-the-policy = Read the policy
@@ -90,7 +62,6 @@ policy-revision = Policy { $revision }
 
 ## Appearance
 
-appearance = Appearance
 theme = Theme
 theme-system = Match This Device
 theme-light = Light

@@ -14,6 +14,12 @@ import { indicators } from './lib/indicators.ts'
  */
 const tenant = `:tenant((?:${Object.values(TENANT_MARKERS).join('|')})[^/]+)`
 
+/**
+ * What may be framed: the OIDC endpoints, which a service's page can frame to
+ * renew a sign-in, and files. On a preview the tenant comes before them.
+ */
+const UNGUARDED = '(?:[^/]+/)?(?:oidc|brand|_next|\\.well-known)(?:/|$)'
+
 const nextConfig: NextConfig = {
   // oidc-provider names its models by their class names, which a production
   // bundle minifies; loaded by Node instead, every route shares one copy and
@@ -44,18 +50,11 @@ const nextConfig: NextConfig = {
     ]
   },
   headers: async () => {
-    // Pages where someone signs in or decides what to share: never framed,
-    // and never telling another site where they came from, since a sign-in
-    // link carries its token in the URL. Whatever comes before them — a
-    // tenant on a preview, a locale — they are guarded the same.
-    const guarded = [
-      '/:before*/interaction/:path*',
-      '/:before*/account',
-      '/:before*/verify-email',
-      '/:before*/sign-out',
-      '/:before*/api/v1alpha1/:path*',
-    ]
-    return guarded.map((source) => ({
+    // Everything here is about someone's account, or signs them in to it: never
+    // framed, and never telling another site where they came from, since a
+    // sign-in link carries its token in the URL. Every page, so that a new one
+    // is too, and the API.
+    return ['/', `/:path((?!${UNGUARDED}).*)`].map((source) => ({
       source,
       headers: [
         { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },

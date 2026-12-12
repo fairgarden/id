@@ -1,22 +1,29 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { ClientProvider } from '@fairgarden/design/utils/ClientProvider'
+// Before any component: it says which of their cascade layers comes first.
 import '@fairgarden/design/utils/global.css'
 import '@fairgarden/design/utils/fonts'
+import { Ground } from '@fairgarden/design/foundations/ground'
+import { ClientProvider } from '@fairgarden/design/utils/ClientProvider'
 import { indicators } from '@fairgarden/id/lib/indicators'
+import { pageBrand } from '@fairgarden/id/lib/server/brand'
 import { previewTenantServed } from '@fairgarden/id/lib/server/site'
+import { Frame } from '@fairgarden/id/lib/ui/Frame'
 
 import { Locale, LocaleProvider } from './_locales'
 import './icons.css'
-import styles from './layout.module.css'
 
-// Read when the pages are built, so a white-label deployment names itself by
-// setting FG_ID_NAME before its build.
-const name = process.env.FG_ID_NAME ?? 'FairGarden'
-
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ tenant: string; locale: string }>
+}): Promise<Metadata> {
+  const { tenant, locale } = await params
+  const { name } = await pageBrand(tenant, locale)
+  const title = `${name} ${await Locale.Account.text()}`
   return {
-    title: { default: name, template: `%s · ${name}` },
+    // Each page under it says which it is: see `lib/titled.ts`.
+    title: { default: title, template: `%s · ${title}` },
     description: await Locale.SiteDescription.text({ name }),
     robots: { index: false, follow: false },
   }
@@ -44,6 +51,9 @@ const served = async (segment: unknown): Promise<void> => {
   if (!(await previewTenantServed(segment))) notFound()
 }
 
+/** Every page is on this one: what tells this app from the others on its site. */
+const GROUND = 'rose'
+
 /**
  * The root layout sits below all three indicator segments so the theme can
  * go on <html>, where the design system reads it: `data-theme` forces a
@@ -52,10 +62,14 @@ const served = async (segment: unknown): Promise<void> => {
 export default indicators.layout(async ({ children, params, locale, prefs }) => {
   await served(params.tenant)
   return (
-    <LocaleProvider.Html locale={locale} data-theme={prefs.theme}>
-      <body className={styles.body}>
-        <ClientProvider locale={locale}>{children}</ClientProvider>
-      </body>
+    // The ground is on <html> too, for what is outside the body: the gutter
+    // the scrollbar has to itself, and past the end of the page.
+    <LocaleProvider.Html locale={locale} data-theme={prefs.theme} data-ground={GROUND} data-scroll-behavior="smooth">
+      <Ground preset={GROUND} render={<body />}>
+        <ClientProvider locale={locale}>
+          <Frame brand={await pageBrand(params.tenant, locale)}>{children}</Frame>
+        </ClientProvider>
+      </Ground>
     </LocaleProvider.Html>
   )
 })

@@ -11,7 +11,7 @@ import type { Policy } from '@fairgarden/id/lib/api/schemas'
 import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { localTime } from '@fairgarden/id/lib/client/time'
 import { Link } from '@fairgarden/id/lib/link'
-import { Note, Panel, Section, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Note, Page, Section, Stack } from '@fairgarden/id/lib/ui/Page'
 import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocalePolicy } from './_locales'
@@ -116,14 +116,14 @@ function PolicyDetails() {
 
   if (error) {
     return (
-      <Panel title={<LocalePolicy.Policy />}>
+      <Page title={<Locale.Policy />}>
         <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.LoadFailed />}>
           {error}
         </Alert>
-      </Panel>
+      </Page>
     )
   }
-  if (!policy) return <Panel title={<LocalePolicy.Policy />} wide />
+  if (!policy) return <Page title={<Locale.Policy />} />
 
   const { spec, status } = policy
   const organization = text(spec.organization.organization)
@@ -131,10 +131,9 @@ function PolicyDetails() {
   const settings = spec.settings && typeof spec.settings === 'object' && Object.keys(spec.settings).length > 0
 
   return (
-    <Panel
-      wide
+    <Page
       eyebrow={organization}
-      title={<LocalePolicy.Policy />}
+      title={<Locale.Policy />}
       lede={
         spec.engine === 'builtin' ? (
           <LocalePolicy.PolicyBuiltinLede />
@@ -231,7 +230,7 @@ function PolicyDetails() {
           <LocalePolicy.PolicyRecorded />
         </Note>
       </Stack>
-    </Panel>
+    </Page>
   )
 }
 

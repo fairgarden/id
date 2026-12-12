@@ -1,0 +1,30 @@
+# Brands
+
+The [name and logo](/overview/branding) every app on a site shows, for anyone to read.
+
+`GET` only.
+
+| | |
+| --- | --- |
+| `GET brands/current` | the site itself |
+| `GET brands/<client ID>` | a service on it: its own logo, or else the site's; `id` for this one |
+
+```json
+{
+  "kind": "Brand",
+  "metadata": { "name": "members" },
+  "spec": {
+    "displayName": "FairGarden",
+    "logo": {
+      "light": { "url": "http://localhost:3010/brand/95c514bff1b44c1e094cfe68645545b1.svg", "width": 400, "height": 400 },
+      "dark": null
+    }
+  }
+}
+```
+
+`displayName` is the site's, whichever is asked for, in the language
+`Accept-Language` asks for where the site has a name in it. `logo` is `null` where
+there is none, and the name is shown alone. `width` and `height` are the
+logo's proportions, for the room it takes before it loads. A URL names what is
+in it, so it can be kept for good.

@@ -99,6 +99,7 @@ each one's services in the database:
 
 ```bash
 pnpm tenants add acme.org --name "Acme"
+pnpm tenants logo acme.org logo.svg
 pnpm clients add events --tenant acme.org --url https://events.acme.org --claims tickets
 ```
 
@@ -113,7 +114,7 @@ matter most, for a deployment serving one tenant:
 | Variable | |
 | --- | --- |
 | `FG_ID_URL` | The public URL. The OIDC issuer, passkey domain and email links follow from it, so this is what white-labelling changes. |
-| `FG_ID_NAME` | The name people see on every page, email and passkey prompt. |
+| `FG_ID_NAME` | The name people see on every page, email and passkey prompt, instead of the one in `brand/brand.json`, at the root of the repository it is deployed from. The logos are there too: `brand/logo.svg`, and `brand/<service>/logo.svg`. |
 | `FG_ID_DATABASE_URL` | Any Postgres. Neon's Vercel integration sets `DATABASE_URL`, which is used when this is not. |
 | `FG_ID_SMTP_URL` | Where sign-in emails are sent from. Resend's Vercel integration sets `RESEND_API_KEY`, which is used when this is not. |
 | `FG_ID_SERVICE_<NAME>_*` | A service that signs in here. |
@@ -145,7 +146,7 @@ The first time a service asks for something, the person sees each scope with
 what it would share, and chooses. `openid` is always shared; `email` and
 `profile` start ticked; `phone`, `address`, `residential_address` and anything
 from another service start unticked, so sharing them is always a choice. What
-they refuse is remembered, and the account page at `/account` lists every
+they refuse is remembered, and the page at `/account/sharing` lists every
 service with what it can see and a way to remove its access, which revokes its
 tokens at once.
 
@@ -269,7 +270,7 @@ drain.
 Policy is meant to be seen. Every reason `release` gives for withholding a
 scope is shown on the consent screen, and so is every reason another service's
 own policy gives for what it keeps back (`ClaimsReview.response.reasons`).
-People can read the decisions made about them on the account page, or at
+People can read the decisions made about them at `/account/decisions`, or at
 `/api/v1alpha1/policydecisions`. Each service asks its own questions of the
 same policy: members' are in `apps/members/policies`.
 

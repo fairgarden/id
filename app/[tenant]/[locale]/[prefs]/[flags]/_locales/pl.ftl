@@ -14,6 +14,47 @@ something-went-wrong = Coś poszło nie tak
 error-unreachable = Brak połączenia z serwerem. Sprawdź połączenie z internetem i spróbuj ponownie.
 error-unknown = Coś poszło nie tak. Spróbuj ponownie.
 
+## The bar over every page, and the sidebar beside an account's
+
+skip-to-content = Przejdź do głównej treści
+menu = Menu
+close = Zamknij
+account = Konto
+site-home = Strona główna { $name }
+
+your-account = Twoje konto
+your-services = Twoje usługi
+your-details = Twoje dane
+passkeys = Klucze dostępu
+appearance = Wygląd
+privacy = Prywatność
+what-you-share = Co udostępniasz
+decisions = Decyzje na podstawie zasad
+policy = Zasady
+
+## The first page: the services someone has signed in to
+
+your-services-lede = Wszystkie usługi, do których logujesz się tym kontem.
+services-none = Na razie nie logujesz się do żadnych usług.
+services-none-note = Gdy jakaś usługa skieruje Cię tutaj do logowania, pojawi się na tej stronie.
+
+## Until they prove their email address
+
+status-warning = Uwaga
+verify-title = Potwierdź swój adres e-mail.
+verify-note = Otwórz link, który wysłaliśmy na { $email }. Do tego czasu usługi nie zobaczą Twojego adresu, a niektóre mogą poprosić, żeby najpierw go potwierdzić.
+verify-again = Wyślij link ponownie
+verify-sent = Wysłano na { $email }.
+verify-failed = Nie udało się wysłać.
+verify-change = Użyj innego adresu
+email-address = Adres e-mail
+send-link = Wyślij mi link
+
+## While they have no passkey
+
+passkey-missing-title = Dodaj klucz dostępu.
+passkey-missing-note = Loguj się odciskiem palca, twarzą lub blokadą ekranu, bez czekania za każdym razem na e-mail.
+
 ## When the API refuses, in a language it does not speak
 
 error-too-many = Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.
@@ -62,13 +103,6 @@ scope-offline-access = Stały dostęp
 add-passkey = Dodaj klucz dostępu
 adding = Dodawanie…
 add-failed = Nie udało się dodać.
-
-## The first page
-
-home-title = Jedno konto do wszystkich usług
-home-lede = Loguj się do usług { $name } kluczem dostępu albo przez e-mail i decyduj, co każda z nich może widzieć.
-manage-account = Zarządzaj swoim kontem
-home-note = Usługi same skierują Cię tutaj do logowania. Nie musisz zaczynać od tej strony.
 
 ## Signing in to the account itself
 

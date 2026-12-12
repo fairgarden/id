@@ -1,0 +1,1 @@
+ALTER TABLE "id_tenants" ADD COLUMN "logos" jsonb DEFAULT '{}'::jsonb NOT NULL;

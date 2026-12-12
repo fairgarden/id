@@ -14,6 +14,47 @@ something-went-wrong = 出了点问题
 error-unreachable = 无法连接到服务器。请检查您的网络连接，然后重试。
 error-unknown = 出了点问题。请重试。
 
+## The bar over every page, and the sidebar beside an account's
+
+skip-to-content = 跳转到主要内容
+menu = 菜单
+close = 关闭
+account = 账户
+site-home = { $name } 首页
+
+your-account = 您的账户
+your-services = 您的服务
+your-details = 您的个人信息
+passkeys = 通行密钥
+appearance = 显示设置
+privacy = 隐私
+what-you-share = 您分享的信息
+decisions = 根据政策作出的决定
+policy = 政策
+
+## The first page: the services someone has signed in to
+
+your-services-lede = 您使用此账户登录过的所有服务。
+services-none = 您还没有登录过任何服务。
+services-none-note = 当某项服务带您来这里登录后，它就会显示在此页面上。
+
+## Until they prove their email address
+
+status-warning = 注意
+verify-title = 请验证您的电子邮箱地址。
+verify-note = 请打开我们发送到 { $email } 的链接。在您完成验证之前，各项服务不会得知您的电子邮箱地址，有些服务可能会要求您先完成验证。
+verify-again = 重新发送链接
+verify-sent = 已发送到 { $email }。
+verify-failed = 无法发送。
+verify-change = 使用其他地址
+email-address = 电子邮箱地址
+send-link = 给我发送链接
+
+## While they have no passkey
+
+passkey-missing-title = 请添加通行密钥。
+passkey-missing-note = 您可以用指纹、面容或屏幕锁登录，不必每次都等待邮件。
+
 ## When the API refuses, in a language it does not speak
 
 error-too-many = 尝试次数过多。请稍等一会儿再试。
@@ -62,13 +103,6 @@ scope-offline-access = 保持连接
 add-passkey = 添加通行密钥
 adding = 正在添加……
 add-failed = 无法添加。
-
-## The first page
-
-home-title = 一个账户，使用所有服务
-home-lede = 使用通行密钥或电子邮箱登录 { $name } 的各项服务，并决定每项服务可以看到哪些信息。
-manage-account = 管理您的账户
-home-note = 需要登录时，各项服务会带您来到这里，您不必从此页面开始。
 
 ## Signing in to the account itself
 

@@ -1,25 +1,5 @@
-your-account = Il suo account
-
-## Until they prove their email address
-
-status-warning = Attenzione
-verify-title = Confermi il suo indirizzo email.
-verify-note = Apra il link che abbiamo inviato a { $email }. Fino ad allora i servizi non vedranno il suo indirizzo, e alcuni potrebbero chiederle di confermarlo prima.
-verify-again = Invia di nuovo il link
-verify-sent = Inviato a { $email }.
-verify-failed = Invio non riuscito.
-verify-change = Usa un altro indirizzo
-email-address = Indirizzo email
-send-link = Invia il link
-
-## While they have no passkey
-
-passkey-missing-title = Aggiunga una passkey.
-passkey-missing-note = Acceda con l’impronta digitale, il volto o il blocco schermo, invece di aspettare un’email ogni volta.
-
 ## Their details
 
-your-details = I suoi dati
 name = Nome
 language-note = È la lingua in cui le scriviamo e in cui possono salutarla i servizi con cui condivide il profilo.
 phone-number = Numero di telefono
@@ -38,7 +18,6 @@ saved = Salvato.
 
 ## Passkeys
 
-passkeys = Passkey
 passkey-name = Nome della passkey
 save-name = Salva il nome
 rename = Rinomina
@@ -52,8 +31,6 @@ passkeys-unsupported = Questo browser non può creare passkey.
 
 ## Connected services
 
-connected-services = Servizi collegati
-services-none = Non ha ancora effettuato l’accesso a nessun servizio.
 services-declined = { $count ->
     [one] Ha scelto di non condividere uno dei dati richiesti.
    *[other] Ha scelto di non condividere { $count } dei dati richiesti.
@@ -63,7 +40,6 @@ services-note = Per condividere qualcosa che aveva rifiutato, rimuova l’access
 
 ## What policy decided
 
-decisions = Che cosa ha deciso il regolamento
 decisions-none = Nessun servizio ha ancora chiesto nulla. Il regolamento stabilisce che cosa può avere ciascuno.
 decisions-note = Ogni decisione viene registrata e conservata per i controlli.
 read-the-policy = Leggi il regolamento
@@ -72,7 +48,6 @@ policy-revision = Regolamento { $revision }
 
 ## Appearance
 
-appearance = Aspetto
 theme = Tema
 theme-system = Come questo dispositivo
 theme-light = Chiaro

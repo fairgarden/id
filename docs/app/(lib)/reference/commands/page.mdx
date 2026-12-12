@@ -33,6 +33,23 @@ pnpm keys generate                 # a JWK Set for FG_ID_JWKS
 pnpm keys rotate --env             # the next FG_ID_JWKS
 ```
 
+## Tenants and services
+
+For a deployment serving many tenants. `--tenant HOST` defaults to `FG_TENANT`.
+
+```bash
+pnpm tenants list
+pnpm tenants add HOST [--name N]
+pnpm tenants remove HOST           # stop serving it; its rows stay
+pnpm tenants logo HOST FILE [--dark FILE] [--service ID]
+pnpm tenants logo HOST --remove [--service ID]
+
+pnpm clients list
+pnpm clients add ID --url URL [--name N] [--claims 'scope:claim,claim ...']
+pnpm clients secret ID             # a new secret; the one before works until the next
+pnpm clients remove ID
+```
+
 ## Policy
 
 ```bash

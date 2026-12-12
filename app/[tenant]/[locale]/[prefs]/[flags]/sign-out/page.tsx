@@ -4,7 +4,7 @@ import { Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Button } from '@fairgarden/design/actions/button'
 import { useHref, useIndicators } from '@fairgarden/id/lib/link'
-import { Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Page, Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 
 // oidc-provider asks here before ending a session: a service can send someone
@@ -18,7 +18,7 @@ function Confirm() {
   const client = params?.get('client')
 
   return (
-    <Panel
+    <Page
       title={<Locale.SignOutTitle />}
       lede={client ? <Locale.SignOutAskedLede client={client} /> : <Locale.SignOutLede />}
     >
@@ -33,7 +33,7 @@ function Confirm() {
           </Button>
         </Stack>
       </form>
-    </Panel>
+    </Page>
   )
 }
 

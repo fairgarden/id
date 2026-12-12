@@ -14,6 +14,47 @@ something-went-wrong = 문제가 발생했습니다
 error-unreachable = 서버에 연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.
 error-unknown = 문제가 발생했습니다. 다시 시도해 주세요.
 
+## The bar over every page, and the sidebar beside an account's
+
+skip-to-content = 본문으로 바로가기
+menu = 메뉴
+close = 닫기
+account = 계정
+site-home = { $name } 홈
+
+your-account = 내 계정
+your-services = 내 서비스
+your-details = 내 정보
+passkeys = 패스키
+appearance = 화면 설정
+privacy = 개인정보 보호
+what-you-share = 공유하는 정보
+decisions = 정책에 따른 결정
+policy = 정책
+
+## The first page: the services someone has signed in to
+
+your-services-lede = 이 계정으로 로그인하신 모든 서비스입니다.
+services-none = 아직 로그인하신 서비스가 없습니다.
+services-none-note = 로그인이 필요한 서비스에서 이곳으로 안내해 드리면, 그 서비스가 이 페이지에 표시됩니다.
+
+## Until they prove their email address
+
+status-warning = 주의
+verify-title = 이메일 주소를 인증해 주세요.
+verify-note = { $email } 주소로 보내 드린 링크를 열어 주세요. 인증하시기 전에는 서비스에 이메일 주소를 알려 주지 않습니다. 일부 서비스는 먼저 인증해 달라고 할 수 있습니다.
+verify-again = 링크 다시 보내기
+verify-sent = { $email } 주소로 보냈습니다.
+verify-failed = 보내지 못했습니다.
+verify-change = 다른 주소 사용
+email-address = 이메일 주소
+send-link = 링크 받기
+
+## While they have no passkey
+
+passkey-missing-title = 패스키를 추가해 주세요.
+passkey-missing-note = 매번 이메일을 기다리지 않고 지문, 얼굴 또는 화면 잠금으로 로그인하실 수 있습니다.
+
 ## When the API refuses, in a language it does not speak
 
 error-too-many = 시도 횟수가 너무 많습니다. 잠시 기다렸다가 다시 시도해 주세요.
@@ -62,13 +103,6 @@ scope-offline-access = 연결 유지
 add-passkey = 패스키 추가
 adding = 추가 중…
 add-failed = 추가하지 못했습니다.
-
-## The first page
-
-home-title = 계정 하나로 모든 서비스를 이용하세요
-home-lede = 패스키나 이메일로 { $name } 서비스에 로그인하고, 각 서비스에서 볼 수 있는 정보를 직접 정하세요.
-manage-account = 내 계정 관리
-home-note = 로그인이 필요할 때 서비스에서 이 페이지로 안내해 드립니다. 여기에서 시작하지 않으셔도 됩니다.
 
 ## Signing in to the account itself
 

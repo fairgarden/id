@@ -1,4 +1,3 @@
-policy = Zasady
 policy-none = Nie ma takich zasad.
 policy-builtin-lede = Te zasady określają, kto i co może tu widzieć i zmieniać oraz o co może Cię poprosić każda usługa.
 policy-lede = Zasady, które { $organization } stosuje w swoich usługach: kto i co może widzieć i zmieniać oraz o co może Cię poprosić każda usługa.

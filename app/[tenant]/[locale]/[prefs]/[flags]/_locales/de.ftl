@@ -14,6 +14,47 @@ something-went-wrong = Etwas ist schiefgegangen
 error-unreachable = Der Server ist nicht erreichbar. Prüfen Sie Ihre Internetverbindung und versuchen Sie es noch einmal.
 error-unknown = Etwas ist schiefgegangen. Versuchen Sie es noch einmal.
 
+## The bar over every page, and the sidebar beside an account's
+
+skip-to-content = Zum Hauptinhalt springen
+menu = Menü
+close = Schließen
+account = Konto
+site-home = Startseite von { $name }
+
+your-account = Ihr Konto
+your-services = Ihre Dienste
+your-details = Ihre Daten
+passkeys = Passkeys
+appearance = Darstellung
+privacy = Datenschutz
+what-you-share = Was Sie teilen
+decisions = Entscheidungen nach den Regeln
+policy = Regeln
+
+## The first page: the services someone has signed in to
+
+your-services-lede = Alle Dienste, bei denen Sie sich mit diesem Konto angemeldet haben.
+services-none = Sie haben sich noch bei keinem Dienst angemeldet.
+services-none-note = Wenn ein Dienst Sie zum Anmelden hierher schickt, erscheint er auf dieser Seite.
+
+## Until they prove their email address
+
+status-warning = Achtung
+verify-title = Bestätigen Sie Ihre E-Mail-Adresse.
+verify-note = Öffnen Sie den Link, den wir an { $email } geschickt haben. Bis dahin geben wir Ihre Adresse nicht an Dienste weiter. Manche Dienste bitten Sie vielleicht, sie zuerst zu bestätigen.
+verify-again = Link erneut senden
+verify-sent = An { $email } gesendet.
+verify-failed = Das Senden hat nicht geklappt.
+verify-change = Andere Adresse
+email-address = E-Mail-Adresse
+send-link = Link senden
+
+## While they have no passkey
+
+passkey-missing-title = Fügen Sie einen Passkey hinzu.
+passkey-missing-note = Melden Sie sich mit Fingerabdruck, Gesicht oder Bildschirmsperre an, statt jedes Mal auf eine E-Mail zu warten.
+
 ## When the API refuses, in a language it does not speak
 
 error-too-many = Zu viele Versuche. Warten Sie eine Weile und versuchen Sie es dann noch einmal.
@@ -62,13 +103,6 @@ scope-offline-access = Verbunden bleiben
 add-passkey = Passkey hinzufügen
 adding = Wird hinzugefügt …
 add-failed = Das Hinzufügen hat nicht geklappt.
-
-## The first page
-
-home-title = Ein Konto für alle Dienste
-home-lede = Melden Sie sich mit einem Passkey oder Ihrer E-Mail-Adresse bei den Diensten von { $name } an. Sie entscheiden, was jeder Dienst sehen darf.
-manage-account = Konto verwalten
-home-note = Die Dienste schicken Sie zum Anmelden hierher. Sie müssen nicht auf dieser Seite anfangen.
 
 ## Signing in to the account itself
 

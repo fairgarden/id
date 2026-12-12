@@ -95,6 +95,35 @@ export const Issuer = define(
   z.object({ name: z.string(), url: z.string() })
 )
 
+export const BrandImage = define(
+  'BrandImage',
+  'One picture of a logo, and its size, for the room it takes to be known before it loads.',
+  z.object({ url: z.string(), width: z.number(), height: z.number() })
+)
+
+export const BrandLogo = define(
+  'BrandLogo',
+  'A logo, as a page shows it.',
+  z.object({
+    light: BrandImage,
+    dark: BrandImage.nullable().describe('For dark pages, where the light one does not do'),
+  })
+)
+
+export const Brand = define(
+  'Brand',
+  'How a site presents itself, or a service on it.',
+  z.object({
+    apiVersion,
+    kind: z.literal('Brand'),
+    metadata: ObjectMeta,
+    spec: z.object({
+      displayName: z.string().describe('What the site is called'),
+      logo: BrandLogo.nullable().describe('Null where there is none, and the name is shown alone'),
+    }),
+  })
+)
+
 const text = (max: number) => z.string().trim().min(1).max(max)
 
 export const Address = define(
@@ -271,7 +300,12 @@ export const PasskeyChallenge = define(
 export const ClientInfo = define(
   'ClientInfo',
   'A service that signs people in with this one.',
-  z.object({ id: z.string(), name: z.string(), uri: z.string().nullable() })
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    uri: z.string().nullable(),
+    logo: BrandLogo.nullable().optional().describe('Its own, in a list of them; null for one that has none'),
+  })
 )
 
 export const Grant = define(
@@ -651,6 +685,9 @@ export const ClaimsReview = define(
 export type Status = z.infer<typeof Status>
 export type StatusReason = z.infer<typeof StatusReason>
 export type Address = z.infer<typeof Address>
+export type Brand = z.infer<typeof Brand>
+export type BrandImage = z.infer<typeof BrandImage>
+export type BrandLogo = z.infer<typeof BrandLogo>
 export type AccountSpec = z.infer<typeof AccountSpec>
 export type Account = z.infer<typeof Account>
 export type Passkey = z.infer<typeof Passkey>

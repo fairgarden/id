@@ -3,6 +3,7 @@ import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simp
 import { GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import * as api from '@fairgarden/id/lib/api/schemas'
 import type { LanguageTag } from '@fairgarden/id/lib/languages'
+import { nameIn } from '@fairgarden/id/lib/names'
 import {
   createAccount,
   findAccount,
@@ -19,6 +20,7 @@ import { prefersHtml } from './api-http.ts'
 import { patchAccount, toApiAccount, toApiPasskey } from './api-resources.ts'
 import { defineRoute, type Route, type RouteContext } from './api-route.ts'
 import { fetchDelegatedClaims } from './claims.ts'
+import { clientNameIn } from './clients.ts'
 import { db, type Database } from './db.ts'
 import { ApiError, invalid } from './errors.ts'
 import {
@@ -141,7 +143,7 @@ const previousAnswers = async (provider: Provider, interaction: OidcInteraction)
 }
 
 const consentScopes = async (
-  { provider, site, services }: RouteContext,
+  { provider, site, services, locale }: RouteContext,
   interaction: OidcInteraction,
   account: Account,
   client: { id: string; name: string }
@@ -189,7 +191,7 @@ const consentScopes = async (
       claims: info.claims,
       sensitive: info.sensitive,
       required: info.required,
-      source: info.source?.name ?? null,
+      source: info.source ? nameIn(info.source, locale) : null,
       available: available.has(name),
       reason: available.has(name) ? null : (release.reasons[name] ?? null),
       preview,
@@ -225,8 +227,9 @@ const toInteraction = async (
     },
     spec: {
       prompt: interaction.prompt.name === 'consent' ? 'consent' : 'login',
-      issuer: { name: site.name, url: site.issuer },
-      client,
+      issuer: { name: nameIn(site, context.locale), url: site.issuer },
+      // Named for the person; what is decided and recorded below goes by the one name.
+      client: { ...client, name: clientNameIn(context, client.id) },
       loginHint: typeof interaction.params.login_hint === 'string' ? interaction.params.login_hint : null,
       scopes: String(interaction.params.scope ?? '').split(' ').filter(Boolean),
     },

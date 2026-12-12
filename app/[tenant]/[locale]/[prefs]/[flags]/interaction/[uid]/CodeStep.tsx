@@ -10,7 +10,7 @@ import type { EmailChallenge, Interaction } from '@fairgarden/id/lib/api/schemas
 import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { plainDigits } from '@fairgarden/id/lib/client/digits'
 import { pickedIn } from '@fairgarden/id/lib/client/language'
-import { Note, Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Note, Page, Stack } from '@fairgarden/id/lib/ui/Page'
 import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleInteraction } from './_locales'
@@ -94,8 +94,7 @@ export function CodeStep({
   }
 
   return (
-    <Panel
-      eyebrow={interaction.spec.issuer.name}
+    <Page
       title={<LocaleInteraction.CodeTitle />}
       lede={<LocaleInteraction.CodeLede email={challenge.email} />}
     >
@@ -164,6 +163,6 @@ export function CodeStep({
       <Note>
         <LocaleInteraction.CodeMissingNote />
       </Note>
-    </Panel>
+    </Page>
   )
 }

@@ -14,6 +14,47 @@ something-went-wrong = Algo salió mal
 error-unreachable = No pudimos conectar con el servidor. Revise su conexión a internet e inténtelo de nuevo.
 error-unknown = Algo salió mal. Inténtelo de nuevo.
 
+## The bar over every page, and the sidebar beside an account's
+
+skip-to-content = Saltar al contenido principal
+menu = Menú
+close = Cerrar
+account = Cuenta
+site-home = Inicio de { $name }
+
+your-account = Su cuenta
+your-services = Sus servicios
+your-details = Sus datos
+passkeys = Llaves de acceso
+appearance = Apariencia
+privacy = Privacidad
+what-you-share = Lo que comparte
+decisions = Lo que decidió el reglamento
+policy = Reglamento
+
+## The first page: the services someone has signed in to
+
+your-services-lede = Todos los servicios en los que ha iniciado sesión con esta cuenta.
+services-none = Todavía no ha iniciado sesión en ningún servicio.
+services-none-note = Cuando un servicio abra esta página para que inicie sesión, aparecerá aquí.
+
+## Until they prove their email address
+
+status-warning = Advertencia
+verify-title = Confirme su correo electrónico.
+verify-note = Abra el enlace que enviamos a { $email }. Hasta que lo haga, no daremos su dirección a los servicios, y es posible que algunos le pidan confirmarla primero.
+verify-again = Enviar el enlace de nuevo
+verify-sent = Enviado a { $email }.
+verify-failed = No se pudo enviar.
+verify-change = Usar otra dirección
+email-address = Correo electrónico
+send-link = Enviarme un enlace
+
+## While they have no passkey
+
+passkey-missing-title = Agregue una llave de acceso.
+passkey-missing-note = Inicie sesión con su huella digital, su rostro o el bloqueo de pantalla, sin esperar un correo cada vez.
+
 ## When the API refuses, in a language it does not speak
 
 error-too-many = Demasiados intentos. Espere un rato e inténtelo de nuevo.
@@ -62,13 +103,6 @@ scope-offline-access = Mantener la conexión
 add-passkey = Agregar una llave de acceso
 adding = Agregando…
 add-failed = No se pudo agregar.
-
-## The first page
-
-home-title = Una sola cuenta para todos los servicios
-home-lede = Inicie sesión en los servicios de { $name } con una llave de acceso o con su correo electrónico, y decida qué puede ver cada uno.
-manage-account = Administrar su cuenta
-home-note = Cuando haga falta iniciar sesión, cada servicio abrirá esta página. No necesita empezar por aquí.
 
 ## Signing in to the account itself
 

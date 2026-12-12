@@ -6,7 +6,7 @@ import { Button } from '@fairgarden/design/actions/button'
 import { Tag } from '@fairgarden/design/feedback/tag'
 import type { Grant } from '@fairgarden/id/lib/api/schemas'
 import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
-import { Note, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Note, Stack } from '@fairgarden/id/lib/ui/Page'
 import { scopeTitle } from '@fairgarden/id/lib/ui/scopes'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleAccount } from './_locales'
@@ -69,7 +69,7 @@ export function ServicesSection({ grants, onChanged }: { grants: Grant[]; onChan
   if (grants.length === 0) {
     return (
       <Note>
-        <LocaleAccount.ServicesNone />
+        <Locale.ServicesNone />
       </Note>
     )
   }

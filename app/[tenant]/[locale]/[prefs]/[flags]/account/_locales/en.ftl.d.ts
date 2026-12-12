@@ -6,94 +6,6 @@ import type { DateValue, LocaleMessages, Message, NumberValue } from '@fairgarde
 export interface Messages {
   /**
    * ```ftl
-   * your-account = Your account
-   * ```
-   */
-  YourAccount: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * status-warning = Warning
-   * ```
-   */
-  StatusWarning: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * verify-title = Verify your email address.
-   * ```
-   */
-  VerifyTitle: Message<Record<never, never>>
-  /**
-   * Variables:
-   *   $email (String)
-   *
-   * ```ftl
-   * verify-note = Open the link we sent to { $email }. Until you do, services are not told your address, and some may ask you to verify it first.
-   * ```
-   */
-  VerifyNote: Message<{
-    email: string
-  }>
-  /**
-   * ```ftl
-   * verify-again = Send the Link Again
-   * ```
-   */
-  VerifyAgain: Message<Record<never, never>>
-  /**
-   * Variables:
-   *   $email (String)
-   *
-   * ```ftl
-   * verify-sent = Sent to { $email }.
-   * ```
-   */
-  VerifySent: Message<{
-    email: string
-  }>
-  /**
-   * ```ftl
-   * verify-failed = Couldn't send it.
-   * ```
-   */
-  VerifyFailed: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * verify-change = Use a Different Address
-   * ```
-   */
-  VerifyChange: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * email-address = Email Address
-   * ```
-   */
-  EmailAddress: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * send-link = Send Me a Link
-   * ```
-   */
-  SendLink: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * passkey-missing-title = Add a passkey.
-   * ```
-   */
-  PasskeyMissingTitle: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * passkey-missing-note = Sign in with your fingerprint, face or screen lock, instead of waiting for an email every time.
-   * ```
-   */
-  PasskeyMissingNote: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * your-details = Your details
-   * ```
-   */
-  YourDetails: Message<Record<never, never>>
-  /**
-   * ```ftl
    * name = Name
    * ```
    */
@@ -184,12 +96,6 @@ export interface Messages {
   Saved: Message<Record<never, never>>
   /**
    * ```ftl
-   * passkeys = Passkeys
-   * ```
-   */
-  Passkeys: Message<Record<never, never>>
-  /**
-   * ```ftl
    * passkey-name = Passkey Name
    * ```
    */
@@ -270,18 +176,6 @@ export interface Messages {
    */
   PasskeysUnsupported: Message<Record<never, never>>
   /**
-   * ```ftl
-   * connected-services = Connected services
-   * ```
-   */
-  ConnectedServices: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * services-none = You have not signed in to any services yet.
-   * ```
-   */
-  ServicesNone: Message<Record<never, never>>
-  /**
    * Variables:
    *   $count (Number) - How many things they kept from the service.
    *
@@ -310,12 +204,6 @@ export interface Messages {
    * ```
    */
   ServicesNote: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * decisions = What policy decided
-   * ```
-   */
-  Decisions: Message<Record<never, never>>
   /**
    * ```ftl
    * decisions-none = No service has asked for anything yet. Policy decides what each may have.
@@ -363,12 +251,6 @@ export interface Messages {
      */
     revision: string
   }>
-  /**
-   * ```ftl
-   * appearance = Appearance
-   * ```
-   */
-  Appearance: Message<Record<never, never>>
   /**
    * ```ftl
    * theme = Theme

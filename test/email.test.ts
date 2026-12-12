@@ -19,7 +19,7 @@ describe('sendEmail through Resend', () => {
     process.env.RESEND_EMAIL_DOMAIN = 'mail.example.org'
     delete process.env.FG_ID_SMTP_URL
     delete process.env.FG_ID_EMAIL_FROM
-    delete process.env.FG_ID_NAME
+    process.env.FG_ID_NAME = 'FairGarden'
   })
   afterEach(() => {
     process.env = { ...saved }

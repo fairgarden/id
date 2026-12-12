@@ -1,0 +1,10 @@
+/* An address is not a heading, for all that it heads the menu: as it is written. */
+.who {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* A menu's items are links by where they are; the underline every link has says nothing more here. */
+.link {
+  text-decoration-line: none;
+}

@@ -1,25 +1,5 @@
-your-account = حسابك
-
-## Until they prove their email address
-
-status-warning = تنبيه
-verify-title = يرجى تأكيد عنوان بريدك الإلكتروني.
-verify-note = يرجى فتح الرابط الذي أرسلناه إلى { $email }. إلى أن يتم التأكيد، لن نعطي عنوان بريدك للخدمات، وقد يطلب منك بعضها تأكيده أولًا.
-verify-again = إعادة إرسال الرابط
-verify-sent = تم الإرسال إلى { $email }.
-verify-failed = تعذّر الإرسال.
-verify-change = استخدام بريد إلكتروني آخر
-email-address = عنوان البريد الإلكتروني
-send-link = إرسال رابط إلى بريدي الإلكتروني
-
-## While they have no passkey
-
-passkey-missing-title = إضافة مفتاح مرور.
-passkey-missing-note = يمكنك تسجيل الدخول ببصمة إصبعك أو وجهك أو قفل الشاشة، بدلًا من انتظار رسالة في كل مرة.
-
 ## Their details
 
-your-details = بياناتك
 name = الاسم
 language-note = نراسلك بهذه اللغة، ويمكن للخدمات التي اخترت مشاركة ملفك الشخصي معها أن تخاطبك بها.
 phone-number = رقم الهاتف
@@ -38,7 +18,6 @@ saved = تم الحفظ.
 
 ## Passkeys
 
-passkeys = مفاتيح المرور
 passkey-name = اسم مفتاح المرور
 save-name = حفظ الاسم
 rename = تغيير الاسم
@@ -52,8 +31,6 @@ passkeys-unsupported = لا يمكن إنشاء مفاتيح مرور في هذ�
 
 ## Connected services
 
-connected-services = الخدمات المرتبطة بحسابك
-services-none = لم يتم تسجيل الدخول إلى أي خدمة بعد.
 services-declined = { $count ->
     [zero] لا يوجد شيء طلبته الخدمة ورفضت مشاركته.
     [one] رفضت مشاركة شيء واحد طلبته الخدمة.
@@ -67,7 +44,6 @@ services-note = لمشاركة شيء رفضته من قبل، يمكنك إلغ
 
 ## What policy decided
 
-decisions = القرارات بحسب القواعد
 decisions-none = لم تطلب أي خدمة شيئًا بعد. القواعد هي التي تحدد ما يمكن أن تحصل عليه كل خدمة.
 decisions-note = يتم تسجيل كل قرار وحفظه لأغراض المراجعة.
 read-the-policy = قراءة القواعد
@@ -76,7 +52,6 @@ policy-revision = القواعد، الإصدار { $revision }
 
 ## Appearance
 
-appearance = المظهر
 theme = نمط العرض
 theme-system = مثل إعداد هذا الجهاز
 theme-light = فاتح

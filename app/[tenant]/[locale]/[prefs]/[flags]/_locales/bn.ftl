@@ -14,6 +14,47 @@ something-went-wrong = কোনো একটি সমস্যা হয়ে
 error-unreachable = সার্ভারের সঙ্গে যোগাযোগ করা যায়নি। আপনার ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।
 error-unknown = কোনো একটি সমস্যা হয়েছে। আবার চেষ্টা করুন।
 
+## The bar over every page, and the sidebar beside an account's
+
+skip-to-content = মূল অংশে যান
+menu = মেনু
+close = বন্ধ করুন
+account = অ্যাকাউন্ট
+site-home = { $name } হোম পেজ
+
+your-account = আপনার অ্যাকাউন্ট
+your-services = আপনার সেবাগুলো
+your-details = আপনার তথ্য
+passkeys = পাসকি
+appearance = ডিসপ্লে
+privacy = গোপনীয়তা
+what-you-share = আপনি যা শেয়ার করেন
+decisions = নীতিমালা অনুযায়ী সিদ্ধান্ত
+policy = নীতিমালা
+
+## The first page: the services someone has signed in to
+
+your-services-lede = এই অ্যাকাউন্ট দিয়ে আপনি যেসব সেবায় সাইন ইন করেছেন।
+services-none = আপনি এখনো কোনো সেবায় সাইন ইন করেননি।
+services-none-note = কোনো সেবা আপনাকে সাইন ইন করতে এখানে পাঠালে সেটি এই পেজে দেখা যাবে।
+
+## Until they prove their email address
+
+status-warning = সতর্কতা
+verify-title = আপনার ইমেইল ঠিকানা যাচাই করুন।
+verify-note = { $email } ঠিকানায় পাঠানো লিংকটি খুলুন। তার আগে পর্যন্ত কোনো সেবাকে আপনার ঠিকানা জানানো হবে না, আর কোনো কোনো সেবা আগে এটি যাচাই করতে বলতে পারে।
+verify-again = লিংকটি আবার পাঠান
+verify-sent = { $email } ঠিকানায় পাঠানো হয়েছে।
+verify-failed = পাঠানো যায়নি।
+verify-change = অন্য ঠিকানা ব্যবহার করুন
+email-address = ইমেইল ঠিকানা
+send-link = আমাকে লিংক পাঠান
+
+## While they have no passkey
+
+passkey-missing-title = একটি পাসকি যোগ করুন।
+passkey-missing-note = প্রতিবার ইমেইলের জন্য অপেক্ষা না করে আঙুলের ছাপ, মুখ বা স্ক্রিন লক দিয়ে সাইন ইন করুন।
+
 ## When the API refuses, in a language it does not speak
 
 error-too-many = অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ অপেক্ষা করে আবার চেষ্টা করুন।
@@ -62,13 +103,6 @@ scope-offline-access = যুক্ত থাকা
 add-passkey = পাসকি যোগ করুন
 adding = যোগ করা হচ্ছে…
 add-failed = যোগ করা যায়নি।
-
-## The first page
-
-home-title = সব সেবার জন্য একটিই অ্যাকাউন্ট
-home-lede = পাসকি বা ইমেইল দিয়ে { $name }-এর সেবাগুলোতে সাইন ইন করুন, আর কোন সেবা কী দেখতে পাবে তা ঠিক করুন।
-manage-account = আপনার অ্যাকাউন্ট পরিচালনা করুন
-home-note = সাইন ইন করার জন্য সেবাগুলোই আপনাকে এখানে পাঠায়। এই পেজ থেকে শুরু করার দরকার নেই।
 
 ## Signing in to the account itself
 

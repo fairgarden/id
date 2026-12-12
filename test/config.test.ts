@@ -256,6 +256,7 @@ describe('getConfig and the site a request is for', () => {
   it("sends through Resend's Vercel integration, from its domain, unless SMTP is set", async () => {
     process.env.RESEND_API_KEY = 're_test'
     process.env.RESEND_EMAIL_DOMAIN = 'mail.example.org'
+    process.env.FG_ID_NAME = 'FairGarden'
     const from = async () => {
       const { emailFor } = await siteModule()
       return emailFor((await site('host~acme.org', { host: 'acme.org' }))!).from
