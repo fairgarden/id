@@ -1,6 +1,8 @@
 import { GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import { AccountPatch, AccountSpec } from '@fairgarden/id/lib/api/schemas'
 import type * as api from '@fairgarden/id/lib/api/schemas'
+import { genderOf } from '@fairgarden/id/lib/gender'
+import { languageOf } from '@fairgarden/id/lib/languages'
 import {
   formatAddress,
   updateProfile,
@@ -55,6 +57,9 @@ export const toApiAccount = (account: Account): api.Account => ({
   },
   spec: {
     displayName: account.name,
+    gender: genderOf(account.gender) ?? null,
+    pronouns: account.pronouns,
+    locale: languageOf(account.locale)?.locale ?? null,
     phoneNumber: account.phoneNumber,
     mailingAddress: toApiAddress(account.address),
     residentialAddress: toApiAddress(account.residentialAddress),
@@ -64,6 +69,10 @@ export const toApiAccount = (account: Account): api.Account => ({
 
 export const toProfileUpdate = (spec: api.AccountSpec): ProfileUpdate => ({
   name: spec.displayName,
+  gender: spec.gender,
+  // Anyone else's go with their gender, so none are left behind when it changes.
+  pronouns: spec.gender === 'other' ? spec.pronouns : null,
+  locale: spec.locale,
   phoneNumber: spec.phoneNumber,
   address: toStoredAddress(spec.mailingAddress),
   residentialAddress: toStoredAddress(spec.residentialAddress),
@@ -90,7 +99,7 @@ export const patchAccount = async (
   database: Executor,
   account: Account,
   body: unknown
-): Promise<api.Account> => {
+): Promise<Account> => {
   const patch = parse(AccountPatch, body)
   const version = patch.metadata?.resourceVersion
   if (version && version !== String(account.updatedAt.getTime())) {
@@ -104,10 +113,19 @@ export const patchAccount = async (
   }
   const spec = parse(
     AccountSpec,
-    { displayName: null, phoneNumber: null, mailingAddress: null, residentialAddress: null, ...merged },
+    {
+      displayName: null,
+      gender: null,
+      pronouns: null,
+      locale: null,
+      phoneNumber: null,
+      mailingAddress: null,
+      residentialAddress: null,
+      ...merged,
+    },
     'spec'
   )
-  return toApiAccount(await updateProfile(database, account.tenant, account.id, toProfileUpdate(spec)))
+  return updateProfile(database, account.tenant, account.id, toProfileUpdate(spec))
 }
 
 export const list = <K extends string, T>(kind: K, items: T[]) => ({

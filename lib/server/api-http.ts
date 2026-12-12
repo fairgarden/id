@@ -68,8 +68,16 @@ export const prefersHtml = (request: Request): boolean => {
 
 const NO_STORE = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
 
-export const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
-  Response.json(body, { status, headers: { ...NO_STORE, ...headers } })
+export const json = (
+  status: number,
+  body: unknown,
+  headers: Record<string, string> = {},
+  cookies: string[] = []
+) => {
+  const response = Response.json(body, { status, headers: { ...NO_STORE, ...headers } })
+  for (const cookie of cookies) response.headers.append('Set-Cookie', cookie)
+  return response
+}
 
 export const redirect = (location: string) =>
   new Response(null, { status: 303, headers: { Location: location, 'Cache-Control': 'no-store' } })

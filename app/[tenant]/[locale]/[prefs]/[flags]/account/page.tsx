@@ -10,16 +10,20 @@ import type {
   PolicyDecisionList,
   Session,
 } from '@fairgarden/id/lib/api/schemas'
-import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { useFollowChosenLocale } from '@fairgarden/id/lib/client/language'
+import { dropToken, keptToken } from '@fairgarden/id/lib/client/verification'
 import ThemeToggle from '@fairgarden/id/lib/theme'
 import { Panel, Section, Stack } from '@fairgarden/id/lib/ui/Panel'
 import { SignIn } from '@fairgarden/id/lib/ui/SignIn'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleAccount } from './_locales'
 import { DecisionsSection } from './DecisionsSection'
+import { PasskeyAlert } from './PasskeyAlert'
 import { PasskeysSection } from './PasskeysSection'
 import { ProfileSection } from './ProfileSection'
 import { ServicesSection } from './ServicesSection'
+import { VerifySection } from './VerifySection'
 
 interface Loaded {
   session: Session
@@ -42,6 +46,9 @@ export default function AccountPage() {
   const [session, setSession] = useState<Session>()
   const [loaded, setLoaded] = useState<Loaded>()
   const [error, setError] = useState<string>()
+  // Signing in comes back to this page's one address, whatever language was
+  // picked on the way.
+  useFollowChosenLocale('/account')
 
   useEffect(() => {
     let active = true
@@ -51,6 +58,17 @@ export default function AccountPage() {
         if (!current.status.authenticated) {
           if (active) setSession(current)
           return
+        }
+        // A verification link opened before signing in. If it is for another
+        // account, or is too old, the page still says what is left to do; if
+        // there was no answer, it is there to try again.
+        const token = keptToken()
+        if (token) {
+          const answered = await call('accounts/me/emailproof', { method: 'POST', body: { spec: { token } } }).then(
+            () => true,
+            (failure: unknown) => failure instanceof ApiFailure && (failure.code === 403 || failure.code === 410)
+          )
+          if (answered) dropToken()
         }
         const [account, passkeys, grants, decisions] = await Promise.all([
           call<Account>('accounts/me'),
@@ -83,10 +101,21 @@ export default function AccountPage() {
   if (!loaded) return <Panel title={<LocaleAccount.YourAccount />} />
 
   const { account, passkeys, grants, decisions } = loaded
+  const reloadPasskeys = async () => {
+    const current = await call<PasskeyList>('passkeys')
+    setLoaded((before) => before && { ...before, passkeys: current })
+  }
   const name = account.spec.displayName ?? account.status.email
 
   return (
     <Panel wide eyebrow={loaded.session.status.issuer.name} title={name} lede={account.status.email}>
+      {account.status.emailVerified ? null : (
+        <VerifySection
+          account={account}
+          onChanged={(updated) => setLoaded((before) => before && { ...before, account: updated })}
+        />
+      )}
+      {passkeys.items.length === 0 ? <PasskeyAlert onAdded={reloadPasskeys} /> : null}
       <Section title={<LocaleAccount.YourDetails />}>
         <ProfileSection
           account={account}
@@ -96,7 +125,7 @@ export default function AccountPage() {
       <Section title={<LocaleAccount.Passkeys />}>
         <PasskeysSection
           passkeys={passkeys.items}
-          onChanged={async () => setLoaded({ ...loaded, passkeys: await call<PasskeyList>('passkeys') })}
+          onChanged={reloadPasskeys}
         />
       </Section>
       <Section title={<LocaleAccount.ConnectedServices />}>

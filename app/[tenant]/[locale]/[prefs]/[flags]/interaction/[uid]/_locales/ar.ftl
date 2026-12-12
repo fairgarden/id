@@ -1,0 +1,87 @@
+continue = متابعة
+checking = جارٍ التحقق…
+sign-in-failed = تعذّر تسجيل الدخول.
+status-warning = تنبيه
+
+## While it loads, and once it is over
+
+signing-in = جارٍ تسجيل الدخول…
+signed-in = تم تسجيل الدخول
+cancelled = تم الإلغاء
+returning = جارٍ إعادتك إلى { $client }…
+link-failed = لم يعمل هذا الرابط.
+other-browser = المتابعة في متصفحك الآخر
+other-browser-lede = بدأ تسجيل الدخول هذا في متصفح آخر. يرجى العودة إلى ذلك المتصفح، ثم فتح الرابط الموجود في الرسالة أو كتابة الرمز الموجود فيها.
+ended = لم يعد تسجيل الدخول هذا متاحًا
+ended-lede = انتهت مهلته، أو تم إكماله من قبل. يرجى العودة إلى الصفحة التي بدأت منها والبدء من جديد.
+
+## Which language to go on in
+
+prefer-language = أفضّل التواصل باللغة العربية
+
+## Who is signing in
+
+login-title = تسجيل الدخول إلى { $client }
+login-lede = يرجى إدخال عنوان بريدك الإلكتروني لاستخدام حسابك في { $issuer }. أول مرة هنا؟ سننشئ لك حسابًا.
+login-note = ستطلب خدمة { $client } إذنك قبل الاطلاع على أي شيء عنك.
+use-passkey = تسجيل الدخول بمفتاح مرور
+email-address = عنوان البريد الإلكتروني
+    .placeholder = name@example.com
+email-missing = يرجى إدخال عنوان بريدك الإلكتروني.
+
+## Their account has a passkey, and the browser did not give it
+
+passkey-wanted-title = يرجى استخدام مفتاح المرور
+passkey-wanted-lede = يوجد مفتاح مرور لحساب { $email }. قد يكون على هذا الجهاز، أو على هاتفك.
+email-code = إرسال رمز إلى بريدي الإلكتروني بدلًا من ذلك
+sending = جارٍ الإرسال…
+
+## The code from the email
+
+code-title = يرجى تفقّد بريدك الإلكتروني
+code-lede = أرسلنا رمزًا إلى { $email }. يرجى كتابته هنا، أو فتح الرابط الموجود في الرسالة في هذا المتصفح.
+code = الرمز
+code-note = ستة أرقام. يعمل الرمز لمدة 15 دقيقة.
+code-malformed = يرجى إدخال الأرقام الستة الموجودة في الرسالة.
+code-resent = تم الإرسال. الرمز الموجود في الرسالة الجديدة يحل محل الرمز القديم.
+send-again = إعادة الإرسال
+send-again-in = إعادة الإرسال بعد { $seconds } ث
+use-different-email = استخدام بريد إلكتروني آخر
+code-missing-note = لم يصلك الرمز؟ يرجى البحث في مجلد الرسائل غير المرغوب فيها، أو إعادة الإرسال.
+mock-mailbox-title = تطوير محلي.
+mock-mailbox-note = لا يتم إرسال البريد الإلكتروني من هنا.
+mock-mailbox-link = قراءة الرسالة في صندوق البريد التجريبي
+
+## A new account's name and gender
+
+profile-title = مرحبًا بك
+profile-lede = كيف نخاطبك؟
+your-name = اسمك
+your-name-note = ستراه الخدمات التي اخترت مشاركة اسمك معها.
+your-name-missing = يرجى إدخال الاسم الذي يناديك به الناس.
+profile-note = يمكنك تغيير هذه المعلومات في حسابك. ولا تتم مشاركتها إلا بموافقتك.
+
+## A passkey, offered to a new account, and after signing in by email
+
+passkey-title = تسجيل دخول أسرع في المرة القادمة
+passkey-lede = بعد إضافة مفتاح مرور، يمكنك تسجيل الدخول ببصمة إصبعك أو وجهك أو قفل الشاشة، بدلًا من انتظار رسالة على بريدك الإلكتروني.
+not-now = ليس الآن
+passkey-own-device = يرجى إضافته على جهازك الخاص فقط، وليس على جهاز مشترك أو مستعار.
+passkey-removed-title = إضافة مفتاح مرور جديد
+passkey-removed-lede = بعد تأكيد عنوان بريدك الإلكتروني، أزلنا مفاتيح المرور التي أُضيفت من قبل. يمكنك إضافة مفتاح جديد لتسجيل الدخول دون انتظار رسالة.
+
+## What the service may see
+
+consent-title = مشاركة معلوماتك مع { $client }؟
+consent-lede = يمكنك اختيار ما تراه خدمة { $client }. ويمكنك تغيير ذلك لاحقًا من حسابك.
+consent-failed = تعذّر حفظ اختيارك.
+allow = السماح
+consent-policy = القواعد هي التي تحدد ما يمكن أن تحصل عليه خدمة { $client }.
+read-the-policy = قراءة القواعد
+signed-in-as = تم تسجيل الدخول باسم { $email }.
+scope-empty = لم تتم إضافة شيء بعد.
+scope-unverified = لن تتم المشاركة قبل فتح الرابط الذي أرسلناه إلى { $email }.
+scope-required = مشاركة دائمة
+scope-sensitive = معلومات حساسة
+scope-source = من { $source }
+scope-unavailable = غير متاح لخدمة { $client }

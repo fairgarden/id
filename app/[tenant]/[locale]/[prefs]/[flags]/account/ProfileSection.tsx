@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import { Checkbox } from '@fairgarden/design/forms/checkbox'
@@ -10,6 +11,11 @@ import { Form, FormActions, FormRow } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import type { Account, Address } from '@fairgarden/id/lib/api/schemas'
 import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { plainDigits } from '@fairgarden/id/lib/client/digits'
+import { DEFAULT_LANGUAGE, type LanguageTag } from '@fairgarden/id/lib/languages'
+import { useLocale, useSetLocale } from '@fairgarden/id/lib/link'
+import { GenderField, useGender } from '@fairgarden/id/lib/ui/GenderField'
+import { LanguageSelect } from '@fairgarden/id/lib/ui/LanguageSelect'
 import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleAccount } from './_locales'
@@ -44,7 +50,7 @@ function AddressFields({ prefix, address }: { prefix: string; address: Address |
   return (
     <>
       <Field name={`${prefix}.streetAddress`}>
-        <FieldLabel marker={<LocaleAccount.Optional />}>
+        <FieldLabel marker={<Locale.Optional />}>
           <LocaleAccount.StreetAddress />
         </FieldLabel>
         <Input multiline rows={3} defaultValue={address?.streetAddress ?? ''} autoComplete={`${prefix === 'mailing' ? 'shipping' : 'home'} street-address`} />
@@ -52,14 +58,14 @@ function AddressFields({ prefix, address }: { prefix: string; address: Address |
       </Field>
       <FormRow>
         <Field name={`${prefix}.locality`}>
-          <FieldLabel marker={<LocaleAccount.Optional />}>
+          <FieldLabel marker={<Locale.Optional />}>
             <LocaleAccount.Locality />
           </FieldLabel>
           <Input defaultValue={address?.locality ?? ''} autoComplete="address-level2" />
           <FieldError />
         </Field>
         <Field name={`${prefix}.region`}>
-          <FieldLabel marker={<LocaleAccount.Optional />}>
+          <FieldLabel marker={<Locale.Optional />}>
             <LocaleAccount.Region />
           </FieldLabel>
           <Input defaultValue={address?.region ?? ''} autoComplete="address-level1" />
@@ -68,14 +74,14 @@ function AddressFields({ prefix, address }: { prefix: string; address: Address |
       </FormRow>
       <FormRow>
         <Field name={`${prefix}.postalCode`}>
-          <FieldLabel marker={<LocaleAccount.Optional />}>
+          <FieldLabel marker={<Locale.Optional />}>
             <LocaleAccount.PostalCode />
           </FieldLabel>
           <Input defaultValue={address?.postalCode ?? ''} autoComplete="postal-code" style={{ width: '12ch' }} />
           <FieldError />
         </Field>
         <Field name={`${prefix}.country`}>
-          <FieldLabel marker={<LocaleAccount.Optional />}>
+          <FieldLabel marker={<Locale.Optional />}>
             <LocaleAccount.Country />
           </FieldLabel>
           <Input defaultValue={address?.country ?? ''} autoComplete="country-name" />
@@ -87,7 +93,7 @@ function AddressFields({ prefix, address }: { prefix: string; address: Address |
 }
 
 /**
- * Name, phone number and addresses. Only a service the person agreed to
+ * Name, gender, language, phone number and addresses. Only a service the person agreed to
  * share them with ever sees them.
  */
 export function ProfileSection({
@@ -100,7 +106,12 @@ export function ProfileSection({
   const call = useApi()
   const messageOf = useMessageOf()
   const checkThis = useText(LocaleAccount.CheckThis)
+  const page = useLocale()
+  const setPageLocale = useSetLocale()
+  const router = useRouter()
   const { spec } = account
+  const [locale, setLocale] = useState<LanguageTag>(spec.locale ?? page)
+  const gender = useGender(spec, { answered: true })
   const [sameAsMailing, setSameAsMailing] = useState(
     Boolean(spec.residentialAddress) && sameAddress(spec.mailingAddress, spec.residentialAddress)
   )
@@ -114,6 +125,11 @@ export function ProfileSection({
     setError(undefined)
     setErrors({})
     setSaved(false)
+    if (Object.keys(gender.errors).length > 0) {
+      setErrors(gender.errors)
+      setBusy(false)
+      return
+    }
     const mailingAddress = addressFrom(values, 'mailing')
     const residentialAddress = sameAsMailing ? mailingAddress : addressFrom(values, 'residential')
     try {
@@ -125,7 +141,9 @@ export function ProfileSection({
           metadata: { resourceVersion: account.metadata.resourceVersion },
           spec: {
             displayName: String(values.displayName ?? '').trim() || null,
-            phoneNumber: String(values.phoneNumber ?? '').trim() || null,
+            ...gender.answer,
+            locale,
+            phoneNumber: plainDigits(String(values.phoneNumber ?? '')).trim() || null,
             mailingAddress: addressPatch(mailingAddress),
             residentialAddress: addressPatch(residentialAddress),
           },
@@ -133,13 +151,17 @@ export function ProfileSection({
       })
       onSaved(updated)
       setSaved(true)
+      // The answer brought the cookies; this page is the one thing still in
+      // the old language, or agreeing with the old gender.
+      if (locale !== page) setPageLocale(locale)
+      else router.refresh()
     } catch (failure) {
       if (failure instanceof ApiFailure && failure.status.details?.causes?.length) {
         setErrors(
           Object.fromEntries(
             failure.status.details.causes.map((cause) => [
               formField(cause.field ?? ''),
-              cause.message ?? checkThis,
+              (page === DEFAULT_LANGUAGE ? cause.message : undefined) ?? checkThis,
             ])
           )
         )
@@ -170,11 +192,16 @@ export function ProfileSection({
         <Input defaultValue={spec.displayName ?? ''} autoComplete="name" />
         <FieldError />
       </Field>
+      <GenderField
+        field={gender}
+        onChange={() => setErrors(({ gender: _answered, pronouns: _changed, ...rest }) => rest)}
+      />
+      <LanguageSelect value={locale} onChange={setLocale} description={<LocaleAccount.LanguageNote />} />
       <Field name="phoneNumber">
-        <FieldLabel marker={<LocaleAccount.Optional />}>
+        <FieldLabel marker={<Locale.Optional />}>
           <LocaleAccount.PhoneNumber />
         </FieldLabel>
-        <Input type="tel" defaultValue={spec.phoneNumber ?? ''} autoComplete="tel" />
+        <Input type="tel" dir="ltr" defaultValue={spec.phoneNumber ?? ''} autoComplete="tel" />
         <FieldDescription>
           <LocaleAccount.PhoneNumberNote />
         </FieldDescription>

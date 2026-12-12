@@ -6,7 +6,5 @@ import { indicators } from './indicators.ts'
 
 // Use these instead of next/link, so hrefs carry the locale and, when this
 // app is served inside a monolith, its mount point.
-export const { Link, useHref, useIndicators, useLocale, usePref } = createNavigation(
-  indicators,
-  { mount: mountPrefix('@fairgarden/id') }
-)
+export const { Link, useChosenLocale, useHref, useIndicators, useLocale, usePref, useSetLocale } =
+  createNavigation(indicators, { mount: mountPrefix('@fairgarden/id') })

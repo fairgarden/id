@@ -1,0 +1,87 @@
+continue = Weiter
+checking = Wird geprüft …
+sign-in-failed = Die Anmeldung hat nicht geklappt.
+status-warning = Achtung
+
+## While it loads, and once it is over
+
+signing-in = Sie werden angemeldet …
+signed-in = Sie sind angemeldet
+cancelled = Abgebrochen
+returning = Wir bringen Sie zurück zu { $client } …
+link-failed = Dieser Link hat nicht funktioniert.
+other-browser = Machen Sie in Ihrem anderen Browser weiter
+other-browser-lede = Diese Anmeldung wurde in einem anderen Browser begonnen. Öffnen Sie dort den Link aus der E-Mail oder geben Sie dort den Code aus der E-Mail ein.
+ended = Diese Anmeldung ist beendet
+ended-lede = Sie ist abgelaufen oder war schon abgeschlossen. Gehen Sie dorthin zurück, wo Sie sich anmelden wollten, und fangen Sie neu an.
+
+## Which language to go on in
+
+prefer-language = Ich kommuniziere lieber auf Deutsch
+
+## Who is signing in
+
+login-title = Bei { $client } anmelden
+login-lede = Geben Sie Ihre E-Mail-Adresse ein, um Ihr Konto bei { $issuer } zu benutzen. Neu hier? Dann richten wir ein Konto für Sie ein.
+login-note = Bevor { $client } etwas über Sie sieht, werden Sie gefragt.
+use-passkey = Mit Passkey anmelden
+email-address = E-Mail-Adresse
+    .placeholder = name@example.com
+email-missing = Geben Sie Ihre E-Mail-Adresse ein.
+
+## Their account has a passkey, and the browser did not give it
+
+passkey-wanted-title = Benutzen Sie Ihren Passkey
+passkey-wanted-lede = Das Konto für { $email } hat einen Passkey. Er ist vielleicht auf diesem Gerät oder auf Ihrem Handy.
+email-code = Code per E-Mail senden
+sending = Wird gesendet …
+
+## The code from the email
+
+code-title = Sehen Sie in Ihren E-Mails nach
+code-lede = Wir haben einen Code an { $email } geschickt. Geben Sie ihn hier ein oder öffnen Sie den Link aus der E-Mail in diesem Browser.
+code = Code
+code-note = Sechs Ziffern. Der Code ist 15 Minuten gültig.
+code-malformed = Geben Sie die sechs Ziffern aus der E-Mail ein.
+code-resent = Gesendet. Der Code in der neuen E-Mail ersetzt den alten.
+send-again = Erneut senden
+send-again-in = Erneut senden in { $seconds } s
+use-different-email = Andere E-Mail-Adresse
+code-missing-note = Nichts bekommen? Sehen Sie in Ihrem Spam-Ordner nach oder lassen Sie sich den Code erneut senden.
+mock-mailbox-title = Lokale Entwicklung.
+mock-mailbox-note = Von hier werden keine E-Mails verschickt.
+mock-mailbox-link = Im Test-Postfach lesen
+
+## A new account's name and gender
+
+profile-title = Willkommen
+profile-lede = Wie dürfen wir Sie ansprechen?
+your-name = Ihr Name
+your-name-note = Dienste, mit denen Sie Ihren Namen teilen, können ihn sehen.
+your-name-missing = Geben Sie den Namen ein, mit dem man Sie anspricht.
+profile-note = Sie können diese Angaben in Ihrem Konto ändern. Wir teilen sie nur, wenn Sie zustimmen.
+
+## A passkey, offered to a new account, and after signing in by email
+
+passkey-title = Nächstes Mal schneller anmelden
+passkey-lede = Fügen Sie einen Passkey hinzu. Dann melden Sie sich mit Fingerabdruck, Gesicht oder Bildschirmsperre an und müssen nicht auf eine E-Mail warten.
+not-now = Nicht jetzt
+passkey-own-device = Fügen Sie einen Passkey nur auf Ihrem eigenen Gerät hinzu, nicht auf einem, das Sie mit anderen teilen oder geliehen haben.
+passkey-removed-title = Fügen Sie einen neuen Passkey hinzu
+passkey-removed-lede = Ihre E-Mail-Adresse ist jetzt bestätigt. Deshalb haben wir die Passkeys entfernt, die vorher hinzugefügt wurden. Fügen Sie einen neuen hinzu, damit Sie beim Anmelden nicht auf eine E-Mail warten müssen.
+
+## What the service may see
+
+consent-title = Mit { $client } teilen?
+consent-lede = Wählen Sie, was { $client } sehen darf. Sie können das später in Ihrem Konto ändern.
+consent-failed = Das Speichern hat nicht geklappt.
+allow = Erlauben
+consent-policy = Die Regeln der Organisation legen fest, welche Daten { $client } bekommen darf.
+read-the-policy = Regeln lesen
+signed-in-as = Angemeldet als { $email }.
+scope-empty = Noch nichts eingetragen.
+scope-unverified = Wird erst geteilt, wenn Sie den Link öffnen, den wir an { $email } geschickt haben.
+scope-required = Wird immer geteilt
+scope-sensitive = Sensible Daten
+scope-source = Von { $source }
+scope-unavailable = Nicht verfügbar für { $client }

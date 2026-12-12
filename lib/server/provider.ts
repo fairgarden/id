@@ -8,6 +8,7 @@ import { servicesFor } from './clients.ts'
 import { ACCOUNT_CLIENT_ID, type Service } from './config.ts'
 import { db } from './db.ts'
 import { loadKeys, type KeySet } from './keys.ts'
+import { chosenLocale, forgetGender, localePath } from './remember.ts'
 import { claimsByScope } from './scopes.ts'
 import type { Site } from './site.ts'
 
@@ -121,12 +122,13 @@ const accountClient = (site: Site): ClientMetadata => ({
   response_types: ['none'],
 })
 
-/** Pages rendered by the app rather than by oidc-provider, so they share its design. */
-const page = (site: Site, path: string, params: Record<string, string | undefined>) => {
+/** Pages rendered by the app rather than by oidc-provider, so they share its design, in the language chosen. */
+const page = (ctx: KoaContextWithOIDC, site: Site, path: string, params: Record<string, string | undefined>) => {
+  const locale = chosenLocale(ctx.get('cookie'))
   const search = new URLSearchParams(
     Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1]))
   )
-  return `${site.basePath}${path}${search.size ? `?${search}` : ''}`
+  return `${site.basePath}${localePath(locale, path)}${search.size ? `?${search}` : ''}`
 }
 
 const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
@@ -161,7 +163,7 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
         async logoutSource(ctx, _form) {
           const client = ctx.oidc.client
           ctx.redirect(
-            page(site, '/sign-out', {
+            page(ctx, site, '/sign-out', {
               xsrf: ctx.oidc.session?.state?.secret as string | undefined,
               client: client?.clientName ?? client?.clientId,
             })
@@ -169,7 +171,7 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
         },
         async postLogoutSuccessSource(ctx) {
           const client = ctx.oidc.client
-          ctx.redirect(page(site, '/signed-out', { client: client?.clientName ?? client?.clientId }))
+          ctx.redirect(page(ctx, site, '/signed-out', { client: client?.clientName ?? client?.clientId }))
         },
       },
     },
@@ -180,7 +182,7 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
       url: (_ctx, interaction) => resourcePath(site.basePath, `interactions/${interaction.uid}`),
     },
     async renderError(ctx, out) {
-      ctx.redirect(page(site, '/error', { error: out.error, description: out.error_description }))
+      ctx.redirect(page(ctx, site, '/error', { error: out.error, description: out.error_description }))
     },
     async findAccount(ctx: KoaContextWithOIDC, sub: string) {
       const account = await findAccount(await db(), tenant, sub)
@@ -243,6 +245,10 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
   // host come from X-Forwarded-*.
   provider.proxy = true
   acceptPreviousSecrets(provider, services)
+  provider.on('end_session.success', (ctx) => {
+    // Told of both answers to "Sign out?"; staying signed in changes nothing.
+    if (ctx.oidc.params?.logout) ctx.append('Set-Cookie', forgetGender(site))
+  })
   provider.on('server_error', (_ctx, error) => console.error(`[id] oidc-provider error (${tenant})`, error))
   return provider
 }

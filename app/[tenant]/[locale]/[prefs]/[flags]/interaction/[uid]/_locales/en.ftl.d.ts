@@ -35,11 +35,19 @@ export interface Messages {
    */
   SigningIn: Message<Record<never, never>>
   /**
+   * Variables:
+   *   $gender (String) - Who signed in.
+   *
    * ```ftl
    * signed-in = Signed in
    * ```
    */
-  SignedIn: Message<Record<never, never>>
+  SignedIn: Message<{
+    /**
+     * Only fr and ur use it, but every locale takes it.
+     */
+    gender: 'female' | 'male' | 'other' | (string & {})
+  }>
   /**
    * ```ftl
    * cancelled = Cancelled
@@ -88,6 +96,16 @@ export interface Messages {
    */
   EndedLede: Message<Record<never, never>>
   /**
+   * A button, in the language it names: every language's is on the same page,
+   * so each has to say this in itself. Write it as someone would say it of
+   * themselves, whatever their gender.
+   *
+   * ```ftl
+   * prefer-language = I prefer to communicate in English
+   * ```
+   */
+  PreferLanguage: Message<Record<never, never>>
+  /**
    * Variables:
    *   $client (String)
    *
@@ -103,7 +121,7 @@ export interface Messages {
    *   $issuer (String)
    *
    * ```ftl
-   * login-lede = Use your { $issuer } account. New here? Enter your email and we will set one up.
+   * login-lede = Enter your email address to use your { $issuer } account. New here? We will set one up for you.
    * ```
    */
   LoginLede: Message<{
@@ -149,7 +167,24 @@ export interface Messages {
   EmailMissing: Message<Record<never, never>>
   /**
    * ```ftl
-   * email-code = Email Me a Code
+   * passkey-wanted-title = Use your passkey
+   * ```
+   */
+  PasskeyWantedTitle: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $email (String)
+   *
+   * ```ftl
+   * passkey-wanted-lede = The account for { $email } has a passkey. It may be on this device, or on your phone.
+   * ```
+   */
+  PasskeyWantedLede: Message<{
+    email: string
+  }>
+  /**
+   * ```ftl
+   * email-code = Email Me a Code Instead
    * ```
    */
   EmailCode: Message<Record<never, never>>
@@ -260,7 +295,7 @@ export interface Messages {
   ProfileTitle: Message<Record<never, never>>
   /**
    * ```ftl
-   * profile-lede = What should we call you?
+   * profile-lede = How should we address you?
    * ```
    */
   ProfileLede: Message<Record<never, never>>
@@ -284,7 +319,7 @@ export interface Messages {
   YourNameMissing: Message<Record<never, never>>
   /**
    * ```ftl
-   * profile-note = Your phone number and addresses can be added from your account, and are only shared when you say so.
+   * profile-note = You can change these in your account. They are only shared when you say so.
    * ```
    */
   ProfileNote: Message<Record<never, never>>
@@ -306,6 +341,29 @@ export interface Messages {
    * ```
    */
   NotNow: Message<Record<never, never>>
+  /**
+   * Beside the button, as someone may be signing in on a computer that is not theirs.
+   *
+   * ```ftl
+   * passkey-own-device = Add one only on your own device, not on one you share or have borrowed.
+   * ```
+   */
+  PasskeyOwnDevice: Message<Record<never, never>>
+  /**
+   * In place of the two above, when proving the address just now took away the
+   * passkeys the account had, as whoever added them never proved it.
+   *
+   * ```ftl
+   * passkey-removed-title = Add a new passkey
+   * ```
+   */
+  PasskeyRemovedTitle: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * passkey-removed-lede = Now that your email address is verified, we removed the passkeys added before. Add a new one to sign in without waiting for an email.
+   * ```
+   */
+  PasskeyRemovedLede: Message<Record<never, never>>
   /**
    * Variables:
    *   $client (String)
@@ -360,6 +418,7 @@ export interface Messages {
   /**
    * Variables:
    *   $email (String)
+   *   $gender (String) - Who signed in.
    *
    * ```ftl
    * signed-in-as = Signed in as { $email }.
@@ -367,6 +426,10 @@ export interface Messages {
    */
   SignedInAs: Message<{
     email: string
+    /**
+     * Only fr uses it, but every locale takes it.
+     */
+    gender: 'female' | 'male' | 'other' | (string & {})
   }>
   /**
    * ```ftl
@@ -374,6 +437,17 @@ export interface Messages {
    * ```
    */
   ScopeEmpty: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $email (String)
+   *
+   * ```ftl
+   * scope-unverified = Not shared until you open the link we sent to { $email }.
+   * ```
+   */
+  ScopeUnverified: Message<{
+    email: string
+  }>
   /**
    * ```ftl
    * scope-required = Always Shared

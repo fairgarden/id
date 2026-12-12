@@ -7,8 +7,12 @@ import { Checkbox } from '@fairgarden/design/forms/checkbox'
 import { Tag } from '@fairgarden/design/feedback/tag'
 import type { Interaction, ScopeRequest } from '@fairgarden/id/lib/api/schemas'
 import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { useText } from '@fairgarden/localization/locale'
+import { pronounsOf } from '@fairgarden/id/lib/gender'
+import { languageOf } from '@fairgarden/id/lib/languages'
 import { Link } from '@fairgarden/id/lib/link'
 import { Note, Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { scopeDescription, scopeTitle } from '@fairgarden/id/lib/ui/scopes'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleInteraction } from './_locales'
 import styles from './consent.module.css'
@@ -93,9 +97,9 @@ export function ConsentStep({
             checked={chosen.has(scope.name)}
             disabled={scope.required || !scope.available || busy !== undefined}
             onCheckedChange={(checked) => toggle(scope.name, checked === true)}
-            description={<ScopeDetails scope={scope} client={client.name} />}
+            description={<ScopeDetails scope={scope} client={client.name} account={account} />}
           >
-            {scope.title}
+            {scope.source ? scope.title : scopeTitle(scope)}
           </Checkbox>
         ))}
       </div>
@@ -121,24 +125,51 @@ export function ConsentStep({
       </Note>
       {account ? (
         <Note>
-          <LocaleInteraction.SignedInAs email={account.email} />
+          <LocaleInteraction.SignedInAs email={account.email} gender={account.gender ?? 'other'} />
         </Note>
       ) : null}
     </Panel>
   )
 }
 
-function ScopeDetails({ scope, client }: { scope: ScopeRequest; client: string }) {
+/** What sharing a scope would share, in the page's language where it is ours to say. */
+const previewOf = (scope: ScopeRequest, account: InteractionAccount, gender: string | undefined) =>
+  scope.name === 'profile' && !scope.source && account
+    ? [account.displayName, languageOf(account.locale)?.name, gender, pronounsOf(account)].filter((line) => line != null)
+    : scope.preview
+
+type InteractionAccount = Interaction['status']['account']
+
+function ScopeDetails({
+  scope,
+  client,
+  account,
+}: {
+  scope: ScopeRequest
+  client: string
+  account: InteractionAccount
+}) {
+  const genders = {
+    male: useText(Locale.GenderMale),
+    female: useText(Locale.GenderFemale),
+    other: useText(Locale.GenderOther),
+  }
+  const preview = previewOf(scope, account, account?.gender ? genders[account.gender] : undefined)
+  const unverified = scope.name === 'email' && !scope.source && account && !account.emailVerified
   return (
     <span className={styles.details}>
-      <span>{scope.description}</span>
-      {scope.preview && scope.preview.length > 0 ? (
+      <span>{scope.source ? scope.description : scopeDescription(scope)}</span>
+      {unverified ? (
+        <span className={styles.missing}>
+          <LocaleInteraction.ScopeUnverified email={account.email} />
+        </span>
+      ) : preview && preview.length > 0 ? (
         <span className={styles.preview}>
-          {scope.preview.map((line, index) => (
+          {preview.map((line, index) => (
             <span key={index}>{line}</span>
           ))}
         </span>
-      ) : scope.preview ? (
+      ) : preview ? (
         <span className={styles.missing}>
           <LocaleInteraction.ScopeEmpty />
         </span>

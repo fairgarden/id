@@ -1,0 +1,10 @@
+verifying = Potwierdzamy Twój adres e-mail…
+verified-title = Twój adres e-mail jest potwierdzony
+verified-lede = To był ostatni krok. Twoje konto jest w pełni gotowe.
+verify-sign-in-title = Zaloguj się, żeby dokończyć
+verify-sign-in-lede = Ten link działa tylko dla konta, którego dotyczy. Zaloguj się na to konto, a potwierdzimy Twój adres e-mail.
+verify-sign-in-note = Nie wiesz, skąd ta wiadomość? Ktoś mógł podać Twój adres przez pomyłkę. Możesz zamknąć tę stronę i nic się nie stanie.
+verify-other-title = Ten link dotyczy innego konta
+verify-other-lede = Używasz teraz innego konta. Wyloguj się, ponownie otwórz link i zaloguj się na konto, którego dotyczy.
+verify-failed-title = Nie udało się potwierdzić Twojego adresu
+verify-failed-note = Nowy link możesz wysłać ze swojego konta.

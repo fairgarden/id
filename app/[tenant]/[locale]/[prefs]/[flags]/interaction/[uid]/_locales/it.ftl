@@ -1,0 +1,87 @@
+continue = Continua
+checking = Verifica…
+sign-in-failed = Accesso non riuscito.
+status-warning = Attenzione
+
+## While it loads, and once it is over
+
+signing-in = Accesso in corso…
+signed-in = Accesso effettuato
+cancelled = Annullato
+returning = La riportiamo a { $client }…
+link-failed = Il link non ha funzionato.
+other-browser = Continui nell’altro browser
+other-browser-lede = Ha iniziato questo accesso in un altro browser. Apra lì il link ricevuto per email, oppure scriva lì il codice dell’email.
+ended = Questo accesso è terminato
+ended-lede = È scaduto o era già stato completato. Torni al servizio a cui voleva accedere e ricominci.
+
+## Which language to go on in
+
+prefer-language = Preferisco comunicare in italiano
+
+## Who is signing in
+
+login-title = Acceda a { $client }
+login-lede = Scriva il suo indirizzo email per usare il suo account { $issuer }. È la prima volta? Ne creeremo uno per lei.
+login-note = { $client } le chiederà il permesso prima di vedere qualsiasi informazione su di lei.
+use-passkey = Accedi con una passkey
+email-address = Indirizzo email
+    .placeholder = name@example.com
+email-missing = Scriva il suo indirizzo email.
+
+## Their account has a passkey, and the browser did not give it
+
+passkey-wanted-title = Usi la sua passkey
+passkey-wanted-lede = L’account di { $email } ha una passkey. Può essere su questo dispositivo o sul suo telefono.
+email-code = Ricevi un codice per email
+sending = Invio…
+
+## The code from the email
+
+code-title = Controlli la sua email
+code-lede = Abbiamo inviato un codice a { $email }. Lo scriva qui, oppure apra il link dell’email in questo browser.
+code = Codice
+code-note = Sei cifre. Vale per 15 minuti.
+code-malformed = Scriva le sei cifre ricevute per email.
+code-resent = Inviato. Il codice della nuova email sostituisce quello precedente.
+send-again = Invia di nuovo
+send-again-in = Invia di nuovo tra { $seconds } s
+use-different-email = Usa un’altra email
+code-missing-note = Non è arrivato? Controlli la cartella dello spam, oppure lo invii di nuovo.
+mock-mailbox-title = Sviluppo locale.
+mock-mailbox-note = Da qui non vengono inviate email.
+mock-mailbox-link = La legga nella casella di prova
+
+## A new account's name and gender
+
+profile-title = Le diamo il benvenuto
+profile-lede = Come dobbiamo rivolgerci a lei?
+your-name = Il suo nome
+your-name-note = Lo vedranno i servizi con cui sceglie di condividerlo.
+your-name-missing = Scriva il nome che usa.
+profile-note = Può cambiare questi dati nel suo account. Li condividiamo solo con il suo consenso.
+
+## A passkey, offered to a new account, and after signing in by email
+
+passkey-title = La prossima volta acceda più in fretta
+passkey-lede = Aggiunga una passkey per accedere con l’impronta digitale, il volto o il blocco schermo, senza aspettare un’email.
+not-now = Non ora
+passkey-own-device = La aggiunga solo su un dispositivo suo, non su uno condiviso o in prestito.
+passkey-removed-title = Aggiunga una nuova passkey
+passkey-removed-lede = Ora che il suo indirizzo email è confermato, abbiamo rimosso le passkey aggiunte in precedenza. Ne aggiunga una nuova per accedere senza aspettare un’email.
+
+## What the service may see
+
+consent-title = Condividere con { $client }?
+consent-lede = Scelga che cosa può vedere { $client }. Potrà cambiare idea in seguito, dal suo account.
+consent-failed = Salvataggio non riuscito.
+allow = Consenti
+consent-policy = Il regolamento stabilisce che cosa può chiedere { $client }.
+read-the-policy = Leggi il regolamento
+signed-in-as = Accesso effettuato come { $email }.
+scope-empty = Non c’è ancora nulla.
+scope-unverified = Non verrà condiviso finché non apre il link inviato a { $email }.
+scope-required = Sempre condiviso
+scope-sensitive = Dato sensibile
+scope-source = Da { $source }
+scope-unavailable = Non disponibile per { $client }

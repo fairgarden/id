@@ -3,14 +3,19 @@
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import { Alert } from '@fairgarden/design/feedback/alert'
-import type { EmailChallenge, Interaction } from '@fairgarden/id/lib/api/schemas'
+import type { Interaction } from '@fairgarden/id/lib/api/schemas'
 import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { pickedIn } from '@fairgarden/id/lib/client/language'
 import { usePasskeySupport } from '@fairgarden/id/lib/client/passkeys'
+import { genderOf } from '@fairgarden/id/lib/gender'
+import type { LanguageTag } from '@fairgarden/id/lib/languages'
+import { useChosenLocale } from '@fairgarden/id/lib/link'
 import { Panel } from '@fairgarden/id/lib/ui/Panel'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleInteraction } from './_locales'
 import { CodeStep } from './CodeStep'
 import { ConsentStep } from './ConsentStep'
+import { LanguageStep } from './LanguageStep'
 import { LoginStep } from './LoginStep'
 import { PasskeyStep } from './PasskeyStep'
 import { ProfileStep } from './ProfileStep'
@@ -21,6 +26,11 @@ import { ProfileStep } from './ProfileStep'
  * Everything here is the `Interaction` resource and its subresources: the
  * page shows whichever step its phase calls for, and follows
  * `status.returnTo` back to oidc-provider once there is nothing left to ask.
+ *
+ * Before any of it, a browser that was never told which language to use is
+ * asked. A new account then needs only an address: it gets a passkey, a name
+ * and a gender to address them by, and the address is proven when they get to
+ * the email, sent once they are done.
  */
 function InteractionFlow() {
   const call = useApi()
@@ -30,10 +40,13 @@ function InteractionFlow() {
   const [interaction, setInteraction] = useState<Interaction>()
   const [failure, setFailure] = useState<unknown>()
   const [notice, setNotice] = useState<string>()
-  const [sent, setSent] = useState<EmailChallenge>()
+  const [resendAfter, setResendAfter] = useState<string>()
+  const [justSetUp, setJustSetUp] = useState(false)
   const [changingEmail, setChangingEmail] = useState(false)
-  const [skippedPasskey, setSkippedPasskey] = useState(false)
+  const [passkeyAnswered, setPasskeyAnswered] = useState(false)
   const canUsePasskeys = usePasskeySupport()
+  const chosenLocale = useChosenLocale()
+  const [moving, setMoving] = useState(false)
 
   const path = useCallback((sub?: string) => `interactions/${uid}${sub ? `/${sub}` : ''}`, [uid])
 
@@ -46,7 +59,7 @@ function InteractionFlow() {
         try {
           const signedIn = await call<Interaction>(path('login'), {
             method: 'POST',
-            body: { spec: { method: 'EmailLink', token } },
+            body: { spec: { method: 'EmailLink', token, locale: pickedIn(uid) } },
           })
           setInteraction(signedIn)
           return
@@ -67,19 +80,19 @@ function InteractionFlow() {
 
   const phase = interaction?.status.phase
   const account = interaction?.status.account
+  // Offered after any sign-in without one, whatever the account has elsewhere.
+  const passkeySettled = account?.signedInWith === 'Passkey' || passkeyAnswered || !canUsePasskeys
   const leaving =
     phase === 'Completed' ||
     phase === 'Aborted' ||
-    (phase === 'Authenticated' &&
-      Boolean(account?.displayName) &&
-      (Boolean(account?.passkeys) || skippedPasskey || !canUsePasskeys))
+    (phase === 'Authenticated' && Boolean(account?.displayName) && passkeySettled)
 
   useEffect(() => {
     if (leaving && interaction?.status.returnTo) window.location.assign(interaction.status.returnTo)
   }, [leaving, interaction])
 
   if (failure) return <Failed failure={failure} />
-  if (!interaction) return <Panel title={<LocaleInteraction.SigningIn />} />
+  if (!interaction || chosenLocale === undefined) return <Panel title={<LocaleInteraction.SigningIn />} />
 
   const client = interaction.spec.client.name
   const issuer = interaction.spec.issuer.name
@@ -89,12 +102,45 @@ function InteractionFlow() {
   }
   const reload = async () => update(await call<Interaction>(path()))
 
+  /**
+   * Signing in takes the language picked on the way to it. Someone in their
+   * account already has no sign-in to take it, so it is kept there and then,
+   * before any service is told which they prefer.
+   */
+  const keepLocale = async (locale: LanguageTag) => {
+    if (!account) return
+    await call(phase === 'Authenticated' ? path('account') : 'accounts/me', {
+      method: 'PATCH',
+      merge: true,
+      body: { spec: { locale } },
+    }).catch(() => undefined)
+  }
+
   if (leaving) {
     return (
       <Panel
         eyebrow={issuer}
-        title={phase === 'Aborted' ? <LocaleInteraction.Cancelled /> : <LocaleInteraction.SignedIn />}
+        title={
+          phase === 'Aborted' ? (
+            <LocaleInteraction.Cancelled />
+          ) : (
+            <LocaleInteraction.SignedIn gender={genderOf(account?.gender) ?? 'other'} />
+          )
+        }
         lede={<LocaleInteraction.Returning client={client} />}
+      />
+    )
+  }
+
+  // Still there once they have chosen, until the page in that language is: the
+  // next step must not begin on a page about to be left.
+  if (chosenLocale === null || moving) {
+    return (
+      <LanguageStep
+        uid={uid}
+        title={issuer}
+        onMove={() => setMoving(true)}
+        onChosen={keepLocale}
       />
     )
   }
@@ -117,8 +163,8 @@ function InteractionFlow() {
           <CodeStep
             interaction={interaction}
             path={path}
-            sent={sent}
-            onSent={setSent}
+            resendAfter={resendAfter}
+            onSent={(challenge) => setResendAfter(challenge.status.resendAfterTimestamp)}
             onSignedIn={update}
             onChangeEmail={() => setChangingEmail(true)}
             notice={alert}
@@ -131,9 +177,13 @@ function InteractionFlow() {
           path={path}
           canUsePasskeys={canUsePasskeys}
           onSignedIn={update}
-          onSent={async (challenge) => {
-            setSent(challenge)
+          onCodeSent={async (after) => {
+            setResendAfter(after)
             setChangingEmail(false)
+            await reload()
+          }}
+          onSetUp={async () => {
+            setJustSetUp(true)
             await reload()
           }}
           notice={alert}
@@ -141,17 +191,22 @@ function InteractionFlow() {
       )
     }
     case 'Authenticated':
-      if (!account?.displayName) {
-        return <ProfileStep interaction={interaction} path={path} onSaved={reload} />
+      // A way back in first: whatever else goes wrong, they have an account.
+      if (!passkeySettled) {
+        return (
+          <PasskeyStep
+            interaction={interaction}
+            path={path}
+            onDone={async () => {
+              await reload()
+              setPasskeyAnswered(true)
+            }}
+            onSkip={() => setPasskeyAnswered(true)}
+            prompt={justSetUp}
+          />
+        )
       }
-      return (
-        <PasskeyStep
-          interaction={interaction}
-          path={path}
-          onDone={reload}
-          onSkip={() => setSkippedPasskey(true)}
-        />
-      )
+      return <ProfileStep interaction={interaction} path={path} onSaved={reload} />
     case 'ConsentRequired':
       return <ConsentStep interaction={interaction} path={path} onDecided={update} />
     default:

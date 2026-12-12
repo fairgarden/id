@@ -1,8 +1,8 @@
-import { and, desc, eq, gt, isNull, lt, or, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import type { Adapter, AdapterPayload } from 'oidc-provider'
 import { db, type Executor } from './db.ts'
 import { getConfig } from './config.ts'
-import { challenges, emailCodes, mockMessages, oidc, policyDecisions } from './schema.ts'
+import { challenges, emailCodes, emailVerifications, mockMessages, oidc, policyDecisions } from './schema.ts'
 
 /**
  * oidc-provider's storage: sessions, grants, codes, tokens and interactions,
@@ -108,6 +108,26 @@ export const revokeGrant = async (tenant: string, grantId: string): Promise<void
 }
 
 /**
+ * Put everyone out of an account: every session, code and token, and every
+ * sign-in to it still in progress, which could otherwise be finished, or add
+ * a passkey, for an hour. What it let each service have (its grants) stays:
+ * that is the account's, not whoever is signed in to it. Runs in the
+ * caller's transaction, with whatever else it changes about the account.
+ */
+export const signOutEverywhere = async (database: Executor, tenant: string, accountId: string): Promise<void> => {
+  const names = (path: string) => sql`${oidc.payload} #>> ${path}::text[] = ${accountId}`
+  await database.delete(oidc).where(
+    and(
+      eq(oidc.tenant, tenant),
+      ne(oidc.type, 'Grant'),
+      // Where a session or token says whose it is, then where an interaction
+      // does: who just signed in, or whose session it began in.
+      or(names('{accountId}'), names('{result,login,accountId}'), names('{session,accountId}'))
+    )
+  )
+}
+
+/**
  * The grant a person already gave a service, from any session. oidc-provider
  * only looks in the current session, which would ask again on every new
  * device and leave a grant behind for each.
@@ -176,6 +196,7 @@ export const sweepExpired = async (database: Executor): Promise<void> => {
   const hourAgo = sql`now() - interval '1 hour'`
   await database.delete(oidc).where(lt(oidc.expiresAt, hourAgo))
   await database.delete(emailCodes).where(lt(emailCodes.expiresAt, sql`now() - interval '1 day'`))
+  await database.delete(emailVerifications).where(lt(emailVerifications.expiresAt, sql`now() - interval '1 day'`))
   await database.delete(challenges).where(lt(challenges.expiresAt, sql`now()`))
   await database
     .delete(mockMessages)

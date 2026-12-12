@@ -1,4 +1,5 @@
-import { expect, type APIRequestContext, type CDPSession, type Page } from '@playwright/test'
+import pg from 'pg'
+import { expect, type APIRequestContext, type Browser, type CDPSession, type Page } from '@playwright/test'
 import type { MockMessageList } from '@fairgarden/id/lib/api/schemas'
 
 /** The mock service the tests sign in to; see mock-service.ts. */
@@ -9,24 +10,39 @@ let count = 0
 export const uniqueEmail = (label: string) =>
   `${label}-${Date.now().toString(36)}-${process.pid}-${(count += 1)}@example.com`
 
-/** The newest email to `to` in the mock mailbox, once it has arrived. */
-export const emailFor = async (request: APIRequestContext, to: string) => {
+/** The newest email to `to` in the mock mailbox, once it has arrived: a sign-in code, or the link to verify an address. */
+export const emailFor = async (request: APIRequestContext, to: string, kind: 'code' | 'verify' = 'code') => {
+  const subject = kind === 'code' ? /\d{6}/ : /^Verify/
   let found: MockMessageList['items'][number] | undefined
   await expect
     .poll(async () => {
       const list = (await (await request.get('/api/v1alpha1/mockmessages')).json()) as MockMessageList
-      found = list.items.find((message) => message.spec.to === to)
+      found = list.items.find((message) => message.spec.to === to && subject.test(message.spec.subject))
       return Boolean(found)
     })
     .toBe(true)
   return {
-    code: /(\d{6})/.exec(found!.spec.subject)![1],
+    code: /(\d{6})/.exec(found!.spec.subject)?.[1] ?? '',
     link: /https?:\/\/\S+/.exec(found!.spec.text)![0],
   }
 }
 
+/** How many emails of any kind an address has been sent. */
+export const emailsTo = async (request: APIRequestContext, to: string) => {
+  const list = (await (await request.get('/api/v1alpha1/mockmessages')).json()) as MockMessageList
+  return list.items.filter((message) => message.spec.to === to).length
+}
+
+/** Have a browser that has been told its language already, so it is not asked. */
+export const inEnglish = async (page: Page) => {
+  const context = page.context()
+  if ((await context.cookies()).some(({ name }) => name === 'locale')) return
+  await context.addCookies([{ name: 'locale', value: 'en', domain: 'localhost', path: '/' }])
+}
+
 /** Ask the mock service to sign in, and land on the id service's sign-in page. */
 export const startSignIn = async (page: Page, scope = 'openid email profile') => {
+  await inEnglish(page)
   await page.goto(`${MOCK}/login?scope=${encodeURIComponent(scope)}`)
 }
 
@@ -34,36 +50,67 @@ export const expectSignInPage = async (page: Page) => {
   await expect(page.getByRole('heading', { name: 'Sign in to Mock Service' })).toBeVisible()
 }
 
-/** From the sign-in page: email a code, and type it in. */
-export const signInWithEmail = async (page: Page, request: APIRequestContext, email: string) => {
+/** On the sign-in page: say who it is. */
+export const giveEmail = async (page: Page, email: string) => {
   await page.getByLabel('Email Address').fill(email)
-  await page.getByRole('button', { name: 'Email Me a Code' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+}
+
+/** With a code on its way: type it in. */
+export const giveCode = async (page: Page, request: APIRequestContext, email: string) => {
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible()
   const { code } = await emailFor(request, email)
   await page.getByLabel('Code').fill(code)
   await page.getByRole('button', { name: 'Continue' }).click()
 }
 
-/** A new account's name, then no passkey for now. */
-export const finishSettingUp = async (page: Page, name: string) => {
-  await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible()
-  await page.getByLabel('Your Name').fill(name)
-  await page.getByRole('button', { name: 'Continue' }).click()
+/** No passkey for now. */
+export const skipPasskey = async (page: Page) => {
   await expect(page.getByRole('heading', { name: 'Sign in faster next time' })).toBeVisible()
   await page.getByRole('button', { name: 'Not Now' }).click()
 }
 
-/** Sign up through the mock service, as far as the consent screen. */
+/** A new account's name, and how to address them. */
+export const introduce = async (page: Page, name: string, gender = 'I prefer not to share') => {
+  await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible()
+  await page.getByLabel('Your Name').fill(name)
+  await page.getByRole('radio', { name: gender, exact: true }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+}
+
+/** Sign up through the mock service, as far as the consent screen. The address is not proven. */
 export const signUp = async (
   page: Page,
-  request: APIRequestContext,
-  { email, name = 'Test Person', scope }: { email: string; name?: string; scope?: string }
+  { email, name = 'Test Person', gender, scope }: { email: string; name?: string; gender?: string; scope?: string }
 ) => {
   await startSignIn(page, scope)
   await expectSignInPage(page)
-  await signInWithEmail(page, request, email)
-  await finishSettingUp(page, name)
+  await giveEmail(page, email)
+  await skipPasskey(page)
+  await introduce(page, name, gender)
   await expect(page.getByRole('heading', { name: 'Share with Mock Service?' })).toBeVisible()
+}
+
+/** Open the link asking to verify an address, in the browser signed in to its account. */
+export const verifyEmail = async (page: Page, request: APIRequestContext, email: string) => {
+  const { link } = await emailFor(request, email, 'verify')
+  await page.goto(link)
+  await expect(page.getByRole('heading', { name: 'Your email address is verified' })).toBeVisible()
+}
+
+/** Someone who already has an account with no passkey, made and proven in another browser. */
+export const existingPerson = async (
+  browser: Browser,
+  request: APIRequestContext,
+  { email, name }: { email: string; name?: string }
+) => {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await signUp(page, { email, name })
+  await page.getByRole('button', { name: 'Allow' }).click()
+  await mockClaims(page)
+  await verifyEmail(page, request, email)
+  await context.close()
 }
 
 /** A consent screen checkbox, by the scope's title. */
@@ -74,6 +121,35 @@ export const scope = (page: Page, title: string) =>
 export const mockClaims = async (page: Page) => {
   await expect(page.locator('#signed-in')).toBeVisible()
   return JSON.parse((await page.locator('#claims').textContent())!) as Record<string, unknown>
+}
+
+/** What this browser was told is not a passkey of ours any more, across every page it opens. */
+export const unknownPasskeys = async (page: Page): Promise<string[]> => {
+  const told: string[] = []
+  await page.exposeFunction('toldUnknown', (id: string) => told.push(id))
+  await page.addInitScript(() => {
+    Object.defineProperty(PublicKeyCredential, 'signalUnknownCredential', {
+      configurable: true,
+      value: async ({ credentialId }: { credentialId: string }) =>
+        (window as unknown as { toldUnknown(id: string): void }).toldUnknown(credentialId),
+    })
+  })
+  return told
+}
+
+/** Let the challenge a sign-in is waiting on run out, as it does in five minutes. */
+export const expireChallenge = async (interaction: string) => {
+  const client = new pg.Client('postgres://postgres:postgres@127.0.0.1:54410/postgres?sslmode=disable')
+  await client.connect()
+  try {
+    // Without parameters: the embedded database is one session, shared with the server.
+    const { rowCount } = await client.query(
+      `update id_challenges set expires_at = now() - interval '1 minute' where id = 'interaction:${interaction}:authenticate'`
+    )
+    expect(rowCount).toBe(1)
+  } finally {
+    await client.end()
+  }
 }
 
 interface Credential {

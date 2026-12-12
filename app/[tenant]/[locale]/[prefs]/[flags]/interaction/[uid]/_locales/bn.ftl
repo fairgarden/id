@@ -1,0 +1,87 @@
+continue = এগিয়ে যান
+checking = যাচাই করা হচ্ছে…
+sign-in-failed = সাইন ইন করা যায়নি।
+status-warning = সতর্কতা
+
+## While it loads, and once it is over
+
+signing-in = সাইন ইন হচ্ছে…
+signed-in = সাইন ইন হয়েছে
+cancelled = বাতিল হয়েছে
+returning = আপনাকে { $client }-এ ফিরিয়ে নেওয়া হচ্ছে…
+link-failed = লিংকটি কাজ করেনি।
+other-browser = আপনার অন্য ব্রাউজারে গিয়ে শেষ করুন
+other-browser-lede = এই সাইন ইন অন্য একটি ব্রাউজারে শুরু হয়েছিল। ইমেইলের লিংকটি সেই ব্রাউজারে খুলুন, অথবা ইমেইলের কোডটি সেখানে লিখুন।
+ended = এই সাইন ইন আর চালু নেই
+ended-lede = এটির মেয়াদ শেষ হয়ে গেছে, অথবা সাইন ইন আগেই হয়ে গেছে। যেখান থেকে সাইন ইন করছিলেন, সেখানে ফিরে গিয়ে আবার শুরু করুন।
+
+## Which language to go on in
+
+prefer-language = আমি বাংলায় যোগাযোগ করতে পছন্দ করি
+
+## Who is signing in
+
+login-title = { $client }-এ সাইন ইন করুন
+login-lede = আপনার { $issuer } অ্যাকাউন্ট ব্যবহার করতে আপনার ইমেইল ঠিকানা লিখুন। এখানে নতুন? আমরা আপনার জন্য একটি অ্যাকাউন্ট খুলে দেব।
+login-note = আপনার কোনো তথ্য দেখার আগে { $client } আপনার অনুমতি চাইবে।
+use-passkey = পাসকি দিয়ে সাইন ইন করুন
+email-address = ইমেইল ঠিকানা
+    .placeholder = name@example.com
+email-missing = আপনার ইমেইল ঠিকানা লিখুন।
+
+## Their account has a passkey, and the browser did not give it
+
+passkey-wanted-title = আপনার পাসকি ব্যবহার করুন
+passkey-wanted-lede = { $email } অ্যাকাউন্টের একটি পাসকি আছে। সেটি এই ডিভাইসে বা আপনার ফোনে থাকতে পারে।
+email-code = এর বদলে ইমেইলে কোড পাঠান
+sending = পাঠানো হচ্ছে…
+
+## The code from the email
+
+code-title = আপনার ইমেইল দেখুন
+code-lede = আমরা { $email } ঠিকানায় একটি কোড পাঠিয়েছি। কোডটি এখানে লিখুন, অথবা ইমেইলের লিংকটি এই ব্রাউজারে খুলুন।
+code = কোড
+code-note = ৬ সংখ্যার কোড। এটি ১৫ মিনিট কাজ করবে।
+code-malformed = ইমেইলে পাওয়া ৬ সংখ্যার কোডটি লিখুন।
+code-resent = পাঠানো হয়েছে। নতুন ইমেইলের কোডটি লিখুন, আগের কোড আর কাজ করবে না।
+send-again = আবার পাঠান
+send-again-in = { $seconds } সেকেন্ড পর আবার পাঠান
+use-different-email = অন্য ইমেইল ব্যবহার করুন
+code-missing-note = কোড পাননি? স্প্যাম ফোল্ডার দেখুন, অথবা আবার পাঠান।
+mock-mailbox-title = লোকাল ডেভেলপমেন্ট।
+mock-mailbox-note = এখান থেকে ইমেইল পাঠানো হয় না।
+mock-mailbox-link = পরীক্ষামূলক মেইলবক্সে পড়ুন
+
+## A new account's name and gender
+
+profile-title = স্বাগতম
+profile-lede = আমরা আপনাকে কীভাবে সম্বোধন করব?
+your-name = আপনার নাম
+your-name-note = আপনি যেসব সেবার সঙ্গে নাম শেয়ার করবেন, সেগুলো এটি দেখতে পাবে।
+your-name-missing = আপনাকে সবাই যে নামে ডাকে, সেটি লিখুন।
+profile-note = এগুলো আপনি আপনার অ্যাকাউন্টে বদলাতে পারবেন। আপনি অনুমতি দিলে তবেই এগুলো শেয়ার করা হয়।
+
+## A passkey, offered to a new account, and after signing in by email
+
+passkey-title = পরের বার আরও সহজে সাইন ইন করুন
+passkey-lede = একটি পাসকি যোগ করুন। তাহলে ইমেইলের জন্য অপেক্ষা না করে আঙুলের ছাপ, মুখ বা স্ক্রিন লক দিয়ে সাইন ইন করতে পারবেন।
+not-now = এখন নয়
+passkey-own-device = শুধু আপনার নিজের ডিভাইসে পাসকি যোগ করুন, অন্যের বা সবাই মিলে ব্যবহার করা ডিভাইসে নয়।
+passkey-removed-title = নতুন পাসকি যোগ করুন
+passkey-removed-lede = আপনার ইমেইল ঠিকানা এখন যাচাই হয়েছে, তাই আগে যোগ করা পাসকিগুলো আমরা সরিয়ে দিয়েছি। ইমেইলের জন্য অপেক্ষা না করে সাইন ইন করতে নতুন একটি যোগ করুন।
+
+## What the service may see
+
+consent-title = { $client }-এর সঙ্গে শেয়ার করবেন?
+consent-lede = { $client } কী কী দেখতে পাবে তা বেছে নিন। পরে আপনার অ্যাকাউন্টে এটি বদলাতে পারবেন।
+consent-failed = আপনার পছন্দ সেভ করা যায়নি।
+allow = অনুমতি দিন
+consent-policy = { $client }-এর সঙ্গে কী কী শেয়ার করা যাবে, তা নীতিমালায় ঠিক করা আছে।
+read-the-policy = নীতিমালা পড়ুন
+signed-in-as = আপনি { $email } হিসেবে সাইন ইন করেছেন।
+scope-empty = এখনো কিছু যোগ করা হয়নি।
+scope-unverified = { $email } ঠিকানায় পাঠানো লিংকটি আপনি না খোলা পর্যন্ত এটি শেয়ার করা হবে না।
+scope-required = সব সময় শেয়ার করা হয়
+scope-sensitive = সংবেদনশীল
+scope-source = { $source } থেকে
+scope-unavailable = { $client } এটি পাবে না

@@ -9,6 +9,8 @@ status-warning = Warning
 ## While it loads, and once it is over
 
 signing-in = Signing in…
+# Variables:
+#   $gender (String) - Who signed in.
 signed-in = Signed in
 cancelled = Cancelled
 # Variables:
@@ -20,6 +22,13 @@ other-browser-lede = This sign-in was started in a different browser. Open the l
 ended = This sign-in has ended
 ended-lede = It expired, or was already finished. Go back to where you were signing in and start again.
 
+## Which language to go on in
+
+# A button, in the language it names: every language's is on the same page,
+# so each has to say this in itself. Write it as someone would say it of
+# themselves, whatever their gender.
+prefer-language = I prefer to communicate in English
+
 ## Who is signing in
 
 # Variables:
@@ -27,7 +36,7 @@ ended-lede = It expired, or was already finished. Go back to where you were sign
 login-title = Sign in to { $client }
 # Variables:
 #   $issuer (String)
-login-lede = Use your { $issuer } account. New here? Enter your email and we will set one up.
+login-lede = Enter your email address to use your { $issuer } account. New here? We will set one up for you.
 # Variables:
 #   $client (String)
 login-note = { $client } will ask before it sees anything about you.
@@ -35,7 +44,14 @@ use-passkey = Sign In With a Passkey
 email-address = Email Address
     .placeholder = name@example.com
 email-missing = Enter your email address.
-email-code = Email Me a Code
+
+## Their account has a passkey, and the browser did not give it
+
+passkey-wanted-title = Use your passkey
+# Variables:
+#   $email (String)
+passkey-wanted-lede = The account for { $email } has a passkey. It may be on this device, or on your phone.
+email-code = Email Me a Code Instead
 sending = Sending…
 
 ## The code from the email
@@ -59,20 +75,26 @@ mock-mailbox-title = Local development.
 mock-mailbox-note = Email is not sent from here.
 mock-mailbox-link = Read it in the mock mailbox
 
-## A new account's name
+## A new account's name and gender
 
 profile-title = Welcome
-profile-lede = What should we call you?
+profile-lede = How should we address you?
 your-name = Your Name
 your-name-note = Services you choose to share your name with will see it.
 your-name-missing = Enter the name you go by.
-profile-note = Your phone number and addresses can be added from your account, and are only shared when you say so.
+profile-note = You can change these in your account. They are only shared when you say so.
 
-## A passkey, offered after signing in by email
+## A passkey, offered to a new account, and after signing in by email
 
 passkey-title = Sign in faster next time
 passkey-lede = Add a passkey to sign in with your fingerprint, face or screen lock instead of waiting for an email.
 not-now = Not Now
+# Beside the button, as someone may be signing in on a computer that is not theirs.
+passkey-own-device = Add one only on your own device, not on one you share or have borrowed.
+# In place of the two above, when proving the address just now took away the
+# passkeys the account had, as whoever added them never proved it.
+passkey-removed-title = Add a new passkey
+passkey-removed-lede = Now that your email address is verified, we removed the passkeys added before. Add a new one to sign in without waiting for an email.
 
 ## What the service may see
 
@@ -90,8 +112,12 @@ consent-policy = What { $client } may be offered is set by policy.
 read-the-policy = Read the policy
 # Variables:
 #   $email (String)
+#   $gender (String) - Who signed in.
 signed-in-as = Signed in as { $email }.
 scope-empty = Nothing added yet.
+# Variables:
+#   $email (String)
+scope-unverified = Not shared until you open the link we sent to { $email }.
 scope-required = Always Shared
 scope-sensitive = Sensitive
 # Variables:

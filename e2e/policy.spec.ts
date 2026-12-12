@@ -48,7 +48,7 @@ test.describe("the organization's policy", () => {
   })
 
   test('keeps what it withholds from a service off the consent screen, and says why', async ({ page, request }) => {
-    await signUp(page, request, { email: uniqueEmail('where'), scope: 'openid residential_address' })
+    await signUp(page, { email: uniqueEmail('where'), scope: 'openid residential_address' })
     await expect(scope(page, 'Residential address')).toBeDisabled()
     await expect(page.getByText('Only Members may ask where you live.')).toBeVisible()
     await expect(page.getByText('Not Available to Mock Service')).toBeVisible()

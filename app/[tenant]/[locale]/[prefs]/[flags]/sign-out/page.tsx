@@ -3,7 +3,7 @@
 import { Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Button } from '@fairgarden/design/actions/button'
-import { useHref } from '@fairgarden/id/lib/link'
+import { useHref, useIndicators } from '@fairgarden/id/lib/link'
 import { Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 
@@ -12,6 +12,7 @@ import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_lo
 // given back to oidc-provider.
 function Confirm() {
   const toHref = useHref()
+  const gender = useIndicators().prefs.gender ?? 'other'
   const params = useSearchParams()
   const xsrf = params?.get('xsrf') ?? ''
   const client = params?.get('client')
@@ -28,7 +29,7 @@ function Confirm() {
             <Locale.SignOut />
           </Button>
           <Button type="submit" size="lg">
-            <Locale.StaySignedIn />
+            <Locale.StaySignedIn gender={gender} />
           </Button>
         </Stack>
       </form>

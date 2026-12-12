@@ -7,6 +7,7 @@ import { Tag } from '@fairgarden/design/feedback/tag'
 import type { Grant } from '@fairgarden/id/lib/api/schemas'
 import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { Note, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { scopeTitle } from '@fairgarden/id/lib/ui/scopes'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleAccount } from './_locales'
 import styles from './account.module.css'
@@ -37,7 +38,7 @@ function GrantRow({ grant, onChanged }: { grant: Grant; onChanged: () => Promise
         <strong>{client.uri ? <a href={client.uri}>{client.name}</a> : client.name}</strong>
         <span className={styles.tags}>
           {shared.map((scope) => (
-            <Tag key={scope.name}>{scope.title}</Tag>
+            <Tag key={scope.name}>{scopeTitle(scope)}</Tag>
           ))}
         </span>
         {grant.spec.rejectedScopes.length > 0 ? (

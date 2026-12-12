@@ -7,9 +7,10 @@ import { Field, FieldLabel } from '@fairgarden/design/forms/field'
 import { Form } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import { Tag } from '@fairgarden/design/feedback/tag'
-import type { Passkey, PasskeyChallenge } from '@fairgarden/id/lib/api/schemas'
+import type { Passkey } from '@fairgarden/id/lib/api/schemas'
 import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
-import { register, usePasskeySupport, wasCancelled } from '@fairgarden/id/lib/client/passkeys'
+import { useAddPasskey } from '@fairgarden/id/lib/client/add-passkey'
+import { usePasskeySupport } from '@fairgarden/id/lib/client/passkeys'
 import { localTime } from '@fairgarden/id/lib/client/time'
 import { Note, Stack } from '@fairgarden/id/lib/ui/Panel'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
@@ -125,29 +126,8 @@ export function PasskeysSection({
   passkeys: Passkey[]
   onChanged: () => Promise<void>
 }) {
-  const call = useApi()
-  const messageOf = useMessageOf()
   const supported = usePasskeySupport()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string>()
-
-  const add = async () => {
-    setBusy(true)
-    setError(undefined)
-    try {
-      const challenge = await call<PasskeyChallenge>('passkeychallenges', {
-        method: 'POST',
-        body: { spec: { purpose: 'Register' } },
-      })
-      const credential = await register(challenge.status.options)
-      await call<Passkey>('passkeys', { method: 'POST', body: { spec: { credential } } })
-      await onChanged()
-    } catch (failure) {
-      if (!wasCancelled(failure)) setError(messageOf(failure))
-    } finally {
-      setBusy(false)
-    }
-  }
+  const { add, busy, error } = useAddPasskey({ challenge: 'passkeychallenges', passkeys: 'passkeys' }, onChanged)
 
   return (
     <>

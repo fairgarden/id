@@ -34,6 +34,9 @@ anyone else's.
   "metadata": { "name": "d4618cea-…", "resourceVersion": "1790268749134" },
   "spec": {
     "displayName": "Ada Gardener",
+    "gender": "other",
+    "pronouns": "ze / zir / zir / zirself",
+    "locale": "es",
     "phoneNumber": "+64 21 555 0100",
     "mailingAddress": { "streetAddress": "1 Garden Way", "locality": "Leafton", "country": "NZ", "formatted": "1 Garden Way\nLeafton\nNZ" },
     "residentialAddress": null
@@ -42,5 +45,26 @@ anyone else's.
 }
 ```
 
+`gender` is `male`, `female`, `other`, or `null` when they prefer not to share
+it. `pronouns` are four forms in English, with ` / ` between them, and kept only
+with `other`. `locale` is the language they prefer. Changing their gender or
+language sets the cookies [every app goes
+by](/overview/signing-in#name-language-and-gender).
+
 The email address is `status`: it is proven, not set. `formatted` is derived
 and ignored when sent.
+
+## Proving the address
+
+An account made without proving its address has `status.emailVerified` false.
+
+| | |
+| --- | --- |
+| `POST accounts/<name>/emailchallenge` | email a link that proves it: `{ "spec": {} }`, or with an `email` to correct the address first |
+| `POST accounts/<name>/emailproof` | prove it, with the link's token: `{ "spec": { "token": "…" } }` |
+
+The address can be corrected only until one is proven; after that, or when
+another account has it, the answer is `409`. Too soon or too often is `429`, and
+then the address is as it was. A link lasts a week, and works only
+for the account it was sent for, signed in to: for any other it is `403`, and
+once used or too old, `410`.

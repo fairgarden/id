@@ -1,0 +1,87 @@
+continue = 계속
+checking = 확인 중…
+sign-in-failed = 로그인하지 못했습니다.
+status-warning = 주의
+
+## While it loads, and once it is over
+
+signing-in = 로그인 중…
+signed-in = 로그인되었습니다
+cancelled = 취소되었습니다
+returning = { $client } 서비스로 돌아가는 중…
+link-failed = 이 링크는 사용할 수 없습니다.
+other-browser = 다른 브라우저에서 계속해 주세요
+other-browser-lede = 로그인을 다른 브라우저에서 시작하셨습니다. 그 브라우저에서 이메일에 있는 링크를 열거나, 이메일에 있는 인증번호를 입력해 주세요.
+ended = 이 로그인은 종료되었습니다
+ended-lede = 시간이 지나 만료되었거나 이미 완료되었습니다. 로그인하시던 곳으로 돌아가 다시 시작해 주세요.
+
+## Which language to go on in
+
+prefer-language = 한국어로 소통하고 싶습니다
+
+## Who is signing in
+
+login-title = { $client }에 로그인
+login-lede = { $issuer } 계정을 사용하려면 이메일 주소를 입력하세요. 처음이신가요? 계정을 만들어 드리겠습니다.
+login-note = { $client }에서는 개인 정보를 보기 전에 항상 먼저 동의를 구합니다.
+use-passkey = 패스키로 로그인
+email-address = 이메일 주소
+    .placeholder = name@example.com
+email-missing = 이메일 주소를 입력해 주세요.
+
+## Their account has a passkey, and the browser did not give it
+
+passkey-wanted-title = 패스키를 사용하세요
+passkey-wanted-lede = { $email } 계정에는 패스키가 있습니다. 패스키는 이 기기나 휴대전화에 있을 수 있습니다.
+email-code = 대신 이메일로 인증번호 받기
+sending = 보내는 중…
+
+## The code from the email
+
+code-title = 이메일을 확인해 주세요
+code-lede = { $email } 주소로 인증번호를 보냈습니다. 여기에 인증번호를 입력하시거나, 이 브라우저에서 이메일에 있는 링크를 여세요.
+code = 인증번호
+code-note = 숫자 6자리입니다. 15분 동안 사용할 수 있습니다.
+code-malformed = 이메일에 있는 숫자 6자리를 입력해 주세요.
+code-resent = 보냈습니다. 이전 인증번호 대신 새 이메일에 있는 인증번호를 사용해 주세요.
+send-again = 다시 보내기
+send-again-in = { $seconds }초 후 다시 보내기
+use-different-email = 다른 이메일 사용
+code-missing-note = 받지 못하셨나요? 스팸함을 확인하시거나 다시 보내 보세요.
+mock-mailbox-title = 로컬 개발 환경입니다.
+mock-mailbox-note = 여기에서는 이메일이 실제로 발송되지 않습니다.
+mock-mailbox-link = 테스트용 메일함에서 보기
+
+## A new account's name and gender
+
+profile-title = 환영합니다
+profile-lede = 어떻게 불러 드리면 될까요?
+your-name = 이름
+your-name-note = 이름을 공유하기로 선택하신 서비스에서만 볼 수 있습니다.
+your-name-missing = 평소에 쓰시는 이름을 입력해 주세요.
+profile-note = 계정에서 언제든지 바꾸실 수 있습니다. 동의하실 때에만 공유됩니다.
+
+## A passkey, offered to a new account, and after signing in by email
+
+passkey-title = 다음에는 더 빠르게 로그인하세요
+passkey-lede = 패스키를 추가하시면 이메일을 기다리지 않고 지문, 얼굴 또는 화면 잠금으로 로그인하실 수 있습니다.
+not-now = 나중에
+passkey-own-device = 본인의 기기에서만 추가해 주세요. 함께 쓰거나 빌린 기기에서는 추가하지 마세요.
+passkey-removed-title = 새 패스키를 추가하세요
+passkey-removed-lede = 이메일 주소가 인증되어, 이전에 추가된 패스키를 삭제했습니다. 이메일을 기다리지 않고 로그인하시려면 새 패스키를 추가해 주세요.
+
+## What the service may see
+
+consent-title = { $client }에 정보를 공유하시겠습니까?
+consent-lede = { $client }에서 볼 수 있는 정보를 선택하세요. 나중에 계정에서 바꾸실 수 있습니다.
+consent-failed = 선택하신 내용을 저장하지 못했습니다.
+allow = 허용
+consent-policy = { $client }에 제공할 수 있는 정보는 정책에 따라 정해집니다.
+read-the-policy = 정책 보기
+signed-in-as = 로그인한 계정: { $email }
+scope-empty = 아직 추가된 정보가 없습니다.
+scope-unverified = { $email } 주소로 보내 드린 링크를 여셔야 공유됩니다.
+scope-required = 항상 공유
+scope-sensitive = 민감한 정보
+scope-source = { $source }에서 제공
+scope-unavailable = { $client }에 제공할 수 없음

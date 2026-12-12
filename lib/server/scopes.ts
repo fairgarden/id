@@ -1,3 +1,5 @@
+import { pronounsOf } from '@fairgarden/id/lib/gender'
+import { languageOf } from '@fairgarden/id/lib/languages'
 import type { Account } from './accounts.ts'
 import type { Service } from './config.ts'
 
@@ -34,16 +36,16 @@ const OWN: Array<Omit<ScopeInfo, 'source'>> = [
   {
     name: 'email',
     title: 'Email address',
-    description: 'Your verified email address.',
+    description: 'Your email address, once you have verified it.',
     claims: ['email', 'email_verified'],
     sensitive: false,
     required: false,
   },
   {
     name: 'profile',
-    title: 'Name',
-    description: 'The name you gave us.',
-    claims: ['name', 'updated_at'],
+    title: 'Profile',
+    description: 'Your name, and how to address you: your language, gender and pronouns.',
+    claims: ['name', 'locale', 'gender', 'pronouns', 'updated_at'],
     sensitive: false,
     required: false,
   },
@@ -128,9 +130,11 @@ export const claimsByScope = (services: Service[]): Record<string, string[]> =>
 export const previewOwnScope = (scope: string, account: Account): string[] | undefined => {
   switch (scope) {
     case 'email':
-      return [account.email]
+      return account.emailVerified ? [account.email] : []
     case 'profile':
-      return account.name ? [account.name] : []
+      return [account.name, languageOf(account.locale)?.name, account.gender, pronounsOf(account)].filter(
+        (line) => line != null
+      )
     case 'phone':
       return account.phoneNumber ? [account.phoneNumber] : []
     case 'address':

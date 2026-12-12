@@ -1,5 +1,7 @@
 import nodemailer, { type Transporter } from 'nodemailer'
 import { Resend } from 'resend'
+import { LocaleApi } from '@fairgarden/id/app/api/_locales'
+import { DEFAULT_LANGUAGE, languageOf, type LanguageTag } from '@fairgarden/id/lib/languages'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
 import { mockMessages } from './schema.ts'
@@ -62,43 +64,76 @@ export const sendEmail = async (site: Site, message: Message): Promise<void> => 
 const escape = (value: string): string =>
   value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
 
+const INK = 'margin: 0 0 1rem;'
+const SMALL = 'color: #555; font-size: 0.875rem; margin: 0;'
+
+/** An email's HTML, in the direction its language is read. */
+const page = (locale: LanguageTag, parts: string[]): string => `<!doctype html>
+<html lang="${locale}" dir="${languageOf(locale)!.direction}">
+  <body style="font-family: system-ui, sans-serif; line-height: 1.5; color: #1a1a1a; max-width: 32rem; margin: 0 auto; padding: 2rem 1rem;">
+${parts.map((part) => `    ${part}`).join('\n')}
+  </body>
+</html>`
+
+const button = (link: string, label: string): string =>
+  `<p style="margin: 0 0 1.5rem;"><a href="${escape(link)}" style="display: inline-block; padding: 0.75rem 1.25rem; background: #1f6f43; color: #fff; text-decoration: none; border-radius: 0.5rem;">${escape(label)}</a></p>`
+
 /** The sign-in email: a code to type, and a link for the same browser. */
-export const signInEmail = (
+export const signInEmail = async (
   site: Pick<Site, 'name'>,
   {
     to,
     code,
     link,
     minutes,
-  }: {
-    to: string
-    code: string
-    link: string
-    minutes: number
-  }
-): Message => {
-  const brand = { name: site.name }
-  const name = escape(brand.name)
+    locale = DEFAULT_LANGUAGE,
+  }: { to: string; code: string; link: string; minutes: number; locale?: LanguageTag }
+): Promise<Message> => {
+  const { name } = site
+  const [subject, intro, note, label, ignore] = await Promise.all([
+    LocaleApi.SignInSubject.text({ code, name }, { locale }),
+    LocaleApi.SignInCode.text({ name }, { locale }),
+    LocaleApi.SignInLinkNote.text(undefined, { locale }),
+    LocaleApi.SignInLink.text({ name }, { locale }),
+    LocaleApi.SignInIgnore.text({ minutes }, { locale }),
+  ])
   return {
     to,
-    subject: `${code} is your ${brand.name} sign-in code`,
-    text: [
-      `Your ${brand.name} sign-in code is ${code}.`,
-      '',
-      'Or open this link in the browser where you started signing in:',
-      link,
-      '',
-      `Both expire in ${minutes} minutes. If you did not try to sign in, you can ignore this email.`,
-    ].join('\n'),
-    html: `<!doctype html>
-<html>
-  <body style="font-family: system-ui, sans-serif; line-height: 1.5; color: #1a1a1a; max-width: 32rem; margin: 0 auto; padding: 2rem 1rem;">
-    <p style="margin: 0 0 1rem;">Your ${name} sign-in code is</p>
-    <p style="font-size: 2rem; font-weight: 700; letter-spacing: 0.3em; margin: 0 0 1.5rem;">${escape(code)}</p>
-    <p style="margin: 0 0 1rem;">Or sign in with this link, in the browser where you started:</p>
-    <p style="margin: 0 0 1.5rem;"><a href="${escape(link)}" style="display: inline-block; padding: 0.75rem 1.25rem; background: #1f6f43; color: #fff; text-decoration: none; border-radius: 0.5rem;">Sign in to ${name}</a></p>
-    <p style="color: #555; font-size: 0.875rem; margin: 0;">Both expire in ${minutes} minutes. If you did not try to sign in, you can ignore this email.</p>
-  </body>
-</html>`,
+    subject,
+    text: [intro, code, '', note, link, '', ignore].join('\n'),
+    html: page(locale, [
+      `<p style="${INK}">${escape(intro)}</p>`,
+      // Read left to right in any language, or its digits are typed backwards.
+      `<p dir="ltr" style="font-size: 2rem; font-weight: 700; letter-spacing: 0.3em; margin: 0 0 1.5rem;">${escape(code)}</p>`,
+      `<p style="${INK}">${escape(note)}</p>`,
+      button(link, label),
+      `<p style="${SMALL}">${escape(ignore)}</p>`,
+    ]),
+  }
+}
+
+/** Asks a new person to prove their address, once they are done setting up. */
+export const verificationEmail = async (
+  site: Pick<Site, 'name'>,
+  { to, link, days, locale = DEFAULT_LANGUAGE }: { to: string; link: string; days: number; locale?: LanguageTag }
+): Promise<Message> => {
+  const { name } = site
+  const [subject, intro, why, label, ignore] = await Promise.all([
+    LocaleApi.VerifySubject.text({ name }, { locale }),
+    LocaleApi.VerifyIntro.text({ name }, { locale }),
+    LocaleApi.VerifyWhy.text(undefined, { locale }),
+    LocaleApi.VerifyLink.text(undefined, { locale }),
+    LocaleApi.VerifyIgnore.text({ days }, { locale }),
+  ])
+  return {
+    to,
+    subject,
+    text: [intro, '', why, '', label, link, '', ignore].join('\n'),
+    html: page(locale, [
+      `<p style="${INK}">${escape(intro)}</p>`,
+      `<p style="${INK}">${escape(why)}</p>`,
+      button(link, label),
+      `<p style="${SMALL}">${escape(ignore)}</p>`,
+    ]),
   }
 }

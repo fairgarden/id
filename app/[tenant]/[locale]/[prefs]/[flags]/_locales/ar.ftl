@@ -1,0 +1,96 @@
+site-description = تسجيل الدخول إلى { $name }، واختيار ما يمكن لكل خدمة رؤيته.
+
+## Said on more than one page
+
+status-error = خطأ
+status-information = معلومات
+load-failed = تعذّر التحميل.
+save-failed = تعذّر الحفظ.
+saving = جارٍ الحفظ…
+optional = (اختياري)
+cancel = إلغاء
+go-to-account = الانتقال إلى حسابك
+something-went-wrong = حدث خطأ ما
+error-unreachable = تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت ثم المحاولة مرة أخرى.
+error-unknown = حدث خطأ ما. يرجى المحاولة مرة أخرى.
+
+## When the API refuses, in a language it does not speak
+
+error-too-many = محاولات كثيرة. يرجى الانتظار قليلًا ثم المحاولة مرة أخرى.
+error-expired = انتهت الصلاحية، أو تم الاستخدام من قبل. يرجى البدء من جديد.
+error-invalid = هناك معلومة غير صحيحة. يرجى مراجعتها ثم المحاولة مرة أخرى.
+error-refused = لم ينجح ذلك. يرجى المحاولة مرة أخرى، أو تجربة طريقة أخرى.
+error-conflict = تغيّر شيء ما منذ فتح هذه الصفحة. يرجى إعادة تحميلها ثم المحاولة مرة أخرى.
+
+## How to address someone, asked as they set up and kept in their account
+
+language = اللغة
+gender = الجنس
+gender-male = ذكر
+gender-female = أنثى
+gender-other = غير ذلك
+gender-unshared = أفضّل عدم الإفصاح
+gender-missing = يرجى اختيار إجابة.
+gender-why = لماذا نسأل عن الجنس
+gender-why-note = في لغات كثيرة، ومنها العربية، تتغيّر الكلمات بحسب جنس الشخص. إجابتك تساعدنا، وتساعد الخدمات التي اخترت مشاركة ملفك الشخصي معها، على مخاطبتك بالصيغة الصحيحة.
+pronouns = ضمائرك بالإنجليزية
+pronouns-note = للكتابة عنك بالإنجليزية، مثل { "“They already did the chores.”" } يمكنك اختيار مجموعة أو كتابة ضمائرك.
+pronouns-invalid = يرجى كتابة أربع صيغ تفصل بينها العلامة { "/" }، مثل { "they / them / their / themself" }
+pronouns-show = عرض الاقتراحات
+pronouns-clear = مسح
+pronouns-none = ليست في قائمتنا، ويمكنك استخدام ضمائرك الخاصة.
+
+## What a service may ask for
+
+scope-openid = معرّف حسابك
+    .description = يساعد الخدمة على التعرّف عليك عند عودتك.
+scope-email = عنوان البريد الإلكتروني
+    .description = عنوان بريدك الإلكتروني، بعد تأكيده.
+scope-profile = الملف الشخصي
+    .description = اسمك، وكيفية مخاطبتك: لغتك وجنسك وضمائرك.
+scope-phone = رقم الهاتف
+    .description = رقم هاتفك.
+scope-address = العنوان البريدي
+    .description = العنوان الذي يصلك عليه البريد.
+scope-residential-address = عنوان السكن
+    .description = مكان سكنك.
+scope-offline-access = البقاء على اتصال
+    .description = يستمر إذن الوصول حتى في غير أوقات استخدامك للخدمة، إلى أن يتم إلغاؤه من حسابك.
+
+## Passkeys, from the account page and from signing in
+
+add-passkey = إضافة مفتاح مرور
+adding = جارٍ الإضافة…
+add-failed = تعذّرت الإضافة.
+
+## The first page
+
+home-title = حساب واحد لكل الخدمات
+home-lede = يمكنك تسجيل الدخول إلى خدمات { $name } بمفتاح مرور أو ببريدك الإلكتروني، وتحديد ما يمكن لكل خدمة رؤيته.
+manage-account = إدارة حسابك
+home-note = تنقلك الخدمات إلى هنا عند تسجيل الدخول، فلا حاجة إلى البدء من هذه الصفحة.
+
+## Signing in to the account itself
+
+sign-in = تسجيل الدخول
+sign-in-loading = تسجيل الدخول
+sign-in-title = تسجيل الدخول إلى حسابك
+sign-in-lede = هنا يمكنك معرفة ما شاركته مع كل خدمة، وإدارة مفاتيح المرور وبياناتك.
+sign-in-note = بمفتاح مرور، أو برمز نرسله إلى بريدك الإلكتروني. أول مرة هنا؟ سننشئ لك حسابًا.
+
+## An error the provider could not hand back to the service
+
+error-lede = طلبت الخدمة التي أرسلتك إلى هنا شيئًا لم نتمكن من تنفيذه.
+error-no-detail = لا توجد تفاصيل أخرى.
+
+## Signing out
+
+sign-out = تسجيل الخروج
+sign-out-title = تسجيل الخروج؟
+sign-out-lede = سيتم تسجيل خروجك على هذا الجهاز.
+sign-out-asked-lede = طلبت خدمة { $client } تسجيل خروجك. سيتم تسجيل خروجك على هذا الجهاز.
+stay-signed-in = البقاء في الحساب
+signed-out-title = تم تسجيل الخروج
+signed-out-lede = لقد سجّلت الخروج على هذا الجهاز.
+signed-out-of-lede = لقد سجّلت الخروج من { $client } ومن هذا الحساب على هذا الجهاز.
+sign-in-again = تسجيل الدخول مرة أخرى

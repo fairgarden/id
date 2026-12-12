@@ -1,0 +1,10 @@
+verifying = 正在验证您的电子邮箱地址……
+verified-title = 您的电子邮箱地址已通过验证
+verified-lede = 这是最后一步。您的账户已全部设置好了。
+verify-sign-in-title = 请登录以完成验证
+verify-sign-in-lede = 此链接只能用于收到它的账户。请登录该账户，我们就会验证您的电子邮箱地址。
+verify-sign-in-note = 不清楚为什么会看到此页面？可能是有人误填了您的地址。您可以关闭此页面，不会有任何影响。
+verify-other-title = 此链接属于另一个账户
+verify-other-lede = 您现在登录的是其他账户。请先退出登录，再重新打开链接，并登录收到此链接的账户。
+verify-failed-title = 我们无法验证您的地址
+verify-failed-note = 您可以在账户中重新发送链接。

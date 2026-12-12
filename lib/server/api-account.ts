@@ -9,6 +9,7 @@ import {
   deletePasskey as removePasskey,
   findAccount,
   listPasskeys as passkeysOf,
+  normalizeEmail,
   renamePasskey,
   type Account,
 } from './accounts.ts'
@@ -22,11 +23,13 @@ import {
 import { defineRoute, type Route, type RouteContext } from './api-route.ts'
 import { ACCOUNT_CLIENT_ID, type Service } from './config.ts'
 import { db } from './db.ts'
-import { ApiError } from './errors.ts'
+import { ApiError, invalid } from './errors.ts'
 import { registrationOptions, verifyRegistration } from './passkeys.ts'
 import { authorize, type AuthorizationInput, type ReleaseInput } from './policy.ts'
+import { chosenLocale, rememberAccount } from './remember.ts'
 import { mockMessages, policyDecisions } from './schema.ts'
 import { scopeInfo as scopeOf } from './scopes.ts'
+import { finishEmailVerification, startEmailVerification } from './sign-in.ts'
 import { emailFor, type Site } from './site.ts'
 
 /**
@@ -48,7 +51,15 @@ const authorized = async (
   context: RouteContext,
   verb: AuthorizationInput['verb'],
   resource: string,
-  { name, owner }: { name?: string; owner?: (account: Account) => Promise<string | undefined> | string | undefined } = {}
+  {
+    name,
+    subresource,
+    owner,
+  }: {
+    name?: string
+    subresource?: string
+    owner?: (account: Account) => Promise<string | undefined> | string | undefined
+  } = {}
 ): Promise<{ account: Account; sessionUid: string }> => {
   const session = await sessionOf(context)
   const account = session ? await findAccount(await db(), context.site.tenant, session.accountId!) : undefined
@@ -60,6 +71,7 @@ const authorized = async (
       group: API_GROUP,
       version: API_VERSION,
       resource,
+      ...(subresource ? { subresource } : {}),
       ...(name ? { name } : {}),
       ...(owner && account ? { owner: await owner(account) } : {}),
     },
@@ -143,7 +155,12 @@ export const readSession = defineRoute({
       status: {
         authenticated: Boolean(account),
         account: account
-          ? { name: account.id, email: account.email, displayName: account.name }
+          ? {
+              name: account.id,
+              email: account.email,
+              emailVerified: account.emailVerified,
+              displayName: account.name,
+            }
           : null,
         issuer: { name: site.name, url: site.issuer },
         signInUrl: signInUrl(site),
@@ -192,7 +209,81 @@ export const patchAccount = defineRoute({
       name: context.params.name,
       owner: (me) => accountName(context.params.name, me),
     })
-    return { status: 200, body: await applyAccountPatch(await db(), account, body) }
+    const updated = await applyAccountPatch(await db(), account, body)
+    // Naming a language here is choosing it, so this browser goes by it too.
+    const chosen = body.spec && 'locale' in body.spec ? updated.locale : undefined
+    return {
+      status: 200,
+      body: toApiAccount(updated),
+      cookies: rememberAccount(context.site, context.request, updated, { locale: chosen }),
+    }
+  },
+})
+
+export const createAccountEmailChallenge = defineRoute({
+  method: 'POST',
+  path: 'accounts/{name}/emailchallenge',
+  verb: 'create',
+  operationId: 'createAccountEmailChallenge',
+  summary: "Email a link that proves the account's address",
+  description:
+    'The link lasts a week. Give `spec.email` to correct the address, which an account can do until it proves one; it changes only if a link can be sent to it.',
+  security: 'session',
+  body: api.EmailVerificationCreate,
+  responses: {
+    201: { description: 'Sent', schema: api.EmailChallenge },
+    409: { description: 'Already proven, or the address is another account’s', schema: api.Status },
+    429: { description: 'Sent too recently, or too often', schema: api.Status },
+  },
+  async handle(context, body) {
+    const { account } = await authorized(context, 'create', 'accounts', {
+      name: context.params.name,
+      subresource: 'emailchallenge',
+      owner: (me) => accountName(context.params.name, me),
+    })
+    const { site, request } = context
+    const given = body.spec.email === undefined ? undefined : normalizeEmail(body.spec.email)
+    if (body.spec.email !== undefined && !given) {
+      throw invalid('spec.email', 'Enter an email address, like name@example.com.')
+    }
+    const { email, expiresAt, resendAfter } = await startEmailVerification(await db(), site, account.id, {
+      email: given,
+      locale: chosenLocale(request.headers.get('cookie')),
+    })
+    const challenge: api.EmailChallenge = {
+      apiVersion: GROUP_VERSION,
+      kind: 'EmailChallenge',
+      metadata: { name: account.id, creationTimestamp: new Date().toISOString() },
+      spec: { email },
+      status: { expiresTimestamp: expiresAt.toISOString(), resendAfterTimestamp: resendAfter.toISOString() },
+    }
+    return { status: 201, body: challenge }
+  },
+})
+
+export const createAccountEmailProof = defineRoute({
+  method: 'POST',
+  path: 'accounts/{name}/emailproof',
+  verb: 'create',
+  operationId: 'createAccountEmailProof',
+  summary: "Prove the account's address",
+  description:
+    'With the token from the emailed link, which works only for the account it was sent for, signed in to.',
+  security: 'session',
+  body: api.EmailProofCreate,
+  responses: {
+    201: { description: 'The account, its address proven', schema: api.Account },
+    403: { description: 'The link is for another account', schema: api.Status },
+    410: { description: 'The link expired, or was used', schema: api.Status },
+  },
+  async handle(context, body) {
+    const { account } = await authorized(context, 'create', 'accounts', {
+      name: context.params.name,
+      subresource: 'emailproof',
+      owner: (me) => accountName(context.params.name, me),
+    })
+    const proven = await finishEmailVerification(await db(), context.site.tenant, account.id, body.spec.token)
+    return { status: 201, body: toApiAccount(proven) }
   },
 })
 
@@ -267,6 +358,7 @@ export const createPasskey = defineRoute({
       {
         displayName: body.spec.displayName,
         userAgent: context.request.headers.get('user-agent') ?? undefined,
+        by: { type: 'Session', uid: sessionUid },
       }
     )
     return { status: 201, body: toApiPasskey(passkey) }
@@ -461,6 +553,8 @@ export const accountRoutes: Route[] = [
   readSession,
   readAccount,
   patchAccount,
+  createAccountEmailChallenge,
+  createAccountEmailProof,
   listPasskeys,
   createPasskeyChallenge,
   createPasskey,

@@ -51,6 +51,7 @@ const nextConfig: NextConfig = {
     const guarded = [
       '/:before*/interaction/:path*',
       '/:before*/account',
+      '/:before*/verify-email',
       '/:before*/sign-out',
       '/:before*/api/v1alpha1/:path*',
     ]

@@ -1,0 +1,10 @@
+.legend {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--fgd-space-stack) / 3);
+}
+
+/* Under the words of the option it belongs to, past its 20 px circle and the gap. */
+.pronouns {
+  padding-inline-start: 2rem;
+}

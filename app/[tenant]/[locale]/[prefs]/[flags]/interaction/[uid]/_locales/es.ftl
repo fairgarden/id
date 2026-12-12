@@ -1,0 +1,87 @@
+continue = Continuar
+checking = Verificando…
+sign-in-failed = No se pudo iniciar sesión.
+status-warning = Advertencia
+
+## While it loads, and once it is over
+
+signing-in = Iniciando sesión…
+signed-in = Sesión iniciada
+cancelled = Inicio de sesión cancelado
+returning = Volviendo a { $client }…
+link-failed = Ese enlace no funcionó.
+other-browser = Continúe en el otro navegador
+other-browser-lede = Usted empezó a iniciar sesión en otro navegador. Abra allí el enlace que le enviamos por correo, o escriba allí el código del correo.
+ended = Este inicio de sesión ya no es válido
+ended-lede = Venció o ya se completó. Vuelva al lugar donde estaba iniciando sesión y empiece de nuevo.
+
+## Which language to go on in
+
+prefer-language = Prefiero comunicarme en español
+
+## Who is signing in
+
+login-title = Inicie sesión en { $client }
+login-lede = Escriba su correo electrónico para usar su cuenta de { $issuer }. ¿Es su primera vez aquí? Le crearemos una cuenta.
+login-note = { $client } le pedirá permiso antes de ver cualquier dato suyo.
+use-passkey = Iniciar sesión con una llave de acceso
+email-address = Correo electrónico
+    .placeholder = name@example.com
+email-missing = Escriba su correo electrónico.
+
+## Their account has a passkey, and the browser did not give it
+
+passkey-wanted-title = Use su llave de acceso
+passkey-wanted-lede = La cuenta de { $email } tiene una llave de acceso. Puede estar en este dispositivo o en su teléfono.
+email-code = Prefiero recibir un código por correo
+sending = Enviando…
+
+## The code from the email
+
+code-title = Revise su correo electrónico
+code-lede = Enviamos un código a { $email }. Escríbalo aquí, o abra el enlace del correo en este navegador.
+code = Código
+code-note = Son seis dígitos. Funciona durante 15 minutos.
+code-malformed = Escriba los seis dígitos que aparecen en el correo.
+code-resent = Enviado. El código del correo nuevo reemplaza al anterior.
+send-again = Enviar de nuevo
+send-again-in = Enviar de nuevo en { $seconds } s
+use-different-email = Usar otro correo electrónico
+code-missing-note = ¿No lo recibió? Revise la carpeta de correo no deseado (spam) o pida que se lo enviemos de nuevo.
+mock-mailbox-title = Desarrollo local.
+mock-mailbox-note = Desde aquí no se envían correos.
+mock-mailbox-link = Leerlo en el buzón de prueba
+
+## A new account's name and gender
+
+profile-title = Le damos la bienvenida
+profile-lede = ¿Cómo quiere que le llamemos?
+your-name = Su nombre
+your-name-note = Lo verán los servicios con los que usted decida compartirlo.
+your-name-missing = Escriba el nombre que usa.
+profile-note = Puede cambiar estos datos en su cuenta. Solo se comparten cuando usted lo autoriza.
+
+## A passkey, offered to a new account, and after signing in by email
+
+passkey-title = Inicie sesión más rápido la próxima vez
+passkey-lede = Agregue una llave de acceso para iniciar sesión con su huella digital, su rostro o el bloqueo de pantalla, sin tener que esperar un correo.
+not-now = Ahora no
+passkey-own-device = Agréguela solo en un dispositivo suyo, no en uno compartido o prestado.
+passkey-removed-title = Agregue una nueva llave de acceso
+passkey-removed-lede = Ahora que su correo electrónico está confirmado, quitamos las llaves de acceso que se habían agregado antes. Agregue una nueva para iniciar sesión sin esperar un correo.
+
+## What the service may see
+
+consent-title = ¿Compartir con { $client }?
+consent-lede = Elija qué puede ver { $client }. Puede cambiarlo más adelante en su cuenta.
+consent-failed = No se pudo guardar.
+allow = Permitir
+consent-policy = El reglamento establece qué datos se pueden ofrecer a { $client }.
+read-the-policy = Leer el reglamento
+signed-in-as = Sesión iniciada como { $email }.
+scope-empty = Todavía no ha agregado nada.
+scope-unverified = No se compartirá hasta que abra el enlace que enviamos a { $email }.
+scope-required = Siempre se comparte
+scope-sensitive = Dato sensible
+scope-source = Viene de { $source }
+scope-unavailable = No disponible para { $client }

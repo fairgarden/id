@@ -8,6 +8,8 @@ import { Form, FormActions } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import type { EmailChallenge, Interaction } from '@fairgarden/id/lib/api/schemas'
 import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { plainDigits } from '@fairgarden/id/lib/client/digits'
+import { pickedIn } from '@fairgarden/id/lib/client/language'
 import { Note, Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
 import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
@@ -17,7 +19,7 @@ import { LocaleInteraction } from './_locales'
 export function CodeStep({
   interaction,
   path,
-  sent,
+  resendAfter,
   onSent,
   onSignedIn,
   onChangeEmail,
@@ -25,7 +27,8 @@ export function CodeStep({
 }: {
   interaction: Interaction
   path: (sub?: string) => string
-  sent?: EmailChallenge
+  /** When another can be sent, where one was sent from this page. */
+  resendAfter?: string
   onSent: (challenge: EmailChallenge) => void
   onSignedIn: (interaction: Interaction) => void
   onChangeEmail: () => void
@@ -41,7 +44,7 @@ export function CodeStep({
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [now, setNow] = useState(() => Date.now())
 
-  const resendAt = sent ? new Date(sent.status.resendAfterTimestamp).getTime() : 0
+  const resendAt = resendAfter ? new Date(resendAfter).getTime() : 0
   const wait = Math.max(0, Math.ceil((resendAt - now) / 1000))
   useEffect(() => {
     if (wait === 0) return
@@ -52,14 +55,14 @@ export function CodeStep({
   const submit = async (values: Record<string, unknown>) => {
     setError(undefined)
     setErrors({})
-    const code = String(values.code ?? '').replace(/\D/g, '')
+    const code = plainDigits(String(values.code ?? '')).replace(/\D/g, '')
     if (code.length !== 6) return setErrors({ code: malformed })
     setBusy('code')
     try {
       onSignedIn(
         await call<Interaction>(path('login'), {
           method: 'POST',
-          body: { spec: { method: 'EmailCode', code } },
+          body: { spec: { method: 'EmailCode', code, locale: pickedIn(interaction.metadata.name) } },
         })
       )
     } catch (failure) {
@@ -127,6 +130,8 @@ export function CodeStep({
           </FieldLabel>
           <Input
             inputMode="numeric"
+            // Read left to right in any language.
+            dir="ltr"
             autoComplete="one-time-code"
             maxLength={7}
             style={{ width: '10ch' }}

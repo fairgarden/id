@@ -7,8 +7,8 @@ phone number — and chooses.
 | Scope | Claims | Ticked to start |
 | --- | --- | --- |
 | `openid` | `sub`, `amr` | always, and cannot be unticked |
-| `email` | `email`, `email_verified` | yes |
-| `profile` | `name`, `updated_at` | yes |
+| `email` | `email`, `email_verified`; the address is `null` until it is verified | yes |
+| `profile` | `name`, `locale`, `gender`, `pronouns`, `updated_at` | yes |
 | `phone` | `phone_number`, `phone_number_verified` | no — sensitive |
 | `address` | `address` (mailing) | no — sensitive |
 | `residential_address` | `residential_address` | no — sensitive |

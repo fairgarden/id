@@ -1,0 +1,10 @@
+verifying = N ap konfime adrès imèl ou…
+verified-title = Adrès imèl ou konfime
+verified-lede = Se te dènye etap la. Kont ou pare.
+verify-sign-in-title = Konekte pou w fini
+verify-sign-in-lede = Lyen sa a mache sèlman pou kont nou te voye l pou li a. Konekte sou kont sa a, epi n ap konfime adrès imèl ou.
+verify-sign-in-note = Ou pa t ap tann sa? Petèt yon moun te tape adrès ou pa erè. Ou mèt fèmen paj sa a, anyen p ap rive.
+verify-other-title = Lyen sa a se pou yon lòt kont
+verify-other-lede = Ou konekte sou yon kont ki diferan. Dekonekte, louvri lyen an ankò, epi konekte sou kont nou te voye l pou li a.
+verify-failed-title = Nou pa rive konfime adrès ou
+verify-failed-note = Ou ka voye yon nouvo lyen apati kont ou.

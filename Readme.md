@@ -7,13 +7,14 @@ Version **0.1.0-alpha.0**
 <!-- /fg:version -->
 
 An OpenID Connect provider for FairGarden services, built on
-[oidc-provider](https://github.com/panva/node-oidc-provider). People sign in
-with a passkey, or with a code or link sent to their email, and decide
-service by service what each one can see.
+[oidc-provider](https://github.com/panva/node-oidc-provider). People pick
+their language, then sign in with a passkey, or with a code or link sent to
+their email, and decide service by service what each one can see. A new person
+needs only to type an email address, and proves it later.
 
-It keeps only what is sensitive or has to be verified: email address, name,
-phone number, mailing and residential addresses. Everything else about a
-person belongs to the services; the members service is where a profile is
+It keeps only what is sensitive, has to be verified or every service has to
+agree on: email address, name, language, gender, pronouns, phone number, mailing and
+residential addresses. Everything else about a person belongs to the services; the members service is where a profile is
 filled in, and it can hand its own claims to other services through this one
 (see [Claims from other services](#claims-from-other-services)).
 
@@ -63,10 +64,19 @@ Everything the pages say is in `.ftl` files, one per language, in the
 `_locales/` folder beside the pages that say it, and used as components,
 `<Locale.SignIn />`, through
 [`@fairgarden/localization`](https://github.com/fairgarden/localization).
-There is only English so far, and what the API answers with, the names of what
-a service asks for and the emails still come from the server in English alone.
-To add a language, add its `.ftl` beside each `en.ftl` and its locale to
-`lib/indicators.ts`.
+The emails' are in `app/api/_locales/`.
+
+They are in English and New York City's designated citywide languages under
+Local Law 30: Arabic, Bengali, Chinese (Simplified and Traditional), French,
+Haitian Creole, Korean, Polish, Russian, Spanish and Urdu; and in Italian and
+German. They are listed in
+`lib/languages.ts`. What the API answers with and the reasons the policy gives
+are in English alone; in another language a page says what went wrong itself,
+less exactly. To add a language, add its `.ftl` beside each `en.ftl` and a line
+to `lib/languages.ts`.
+
+A message a language would agree with the reader takes `$gender`: `male`,
+`female` or `other`.
 
 ```bash
 pnpm locales         # writes each _locales/index.ts and .ftl.d.ts, as next dev does
@@ -142,8 +152,8 @@ tokens at once.
 | Scope | Claims |
 | --- | --- |
 | `openid` | `sub`, `amr` |
-| `email` | `email`, `email_verified` |
-| `profile` | `name`, `updated_at` |
+| `email` | `email`, `email_verified`; the address is `null` until it is verified |
+| `profile` | `name`, `locale`, `gender`, `pronouns`, `updated_at` |
 | `phone` | `phone_number`, `phone_number_verified` |
 | `address` | `address` (mailing) |
 | `residential_address` | `residential_address` |
@@ -285,8 +295,10 @@ oidc-provider sends people to. `/` is a short introduction.
 
 `/en/…` redirects to the same path without the prefix. A `theme` cookie of
 `light` or `dark` selects a variant of every page rendered with that theme on
-`<html>`, and every variant is prerendered. The locale, theme and flags are
-declared in `lib/indicators.ts` and put into the path by
+`<html>`, and every variant is prerendered. `locale` and `gender` cookies, kept
+for the whole site, hold the language this browser shows and the form a message
+agrees with; see [Signing in](docs/app/(lib)/overview/signing-in/page.mdx). The
+locale, preferences and flags are declared in `lib/indicators.ts` and put into the path by
 `@fairgarden/indicators`; link with the `Link` from `lib/link.ts` rather than
 `next/link`.
 

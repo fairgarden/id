@@ -1,0 +1,96 @@
+site-description = 登入 { $name }，並選擇每項服務可以看到哪些資料。
+
+## Said on more than one page
+
+status-error = 錯誤
+status-information = 提示
+load-failed = 無法載入。
+save-failed = 無法儲存。
+saving = 正在儲存……
+optional = （選填）
+cancel = 取消
+go-to-account = 前往您的帳戶
+something-went-wrong = 發生問題
+error-unreachable = 無法連接伺服器。請檢查您的網路連線，然後再試一次。
+error-unknown = 發生問題。請再試一次。
+
+## When the API refuses, in a language it does not speak
+
+error-too-many = 嘗試次數過多。請稍等一會兒再試。
+error-expired = 已過期，或已經使用過。請重新開始。
+error-invalid = 填寫的內容有誤。請檢查後再試一次。
+error-refused = 操作沒有成功。請再試一次，或換一種方式。
+error-conflict = 這個頁面開啟後，有些內容已經變更。請重新整理頁面，然後再試一次。
+
+## How to address someone, asked as they set up and kept in their account
+
+language = 語言
+gender = 性別
+gender-male = 男
+gender-female = 女
+gender-other = 其他
+gender-unshared = 我不想透露
+gender-missing = 請選擇一項。
+gender-why = 為什麼要詢問您的性別
+gender-why-note = 許多語言會依照一個人的性別使用不同的詞語。知道您的性別後，我們和您選擇分享個人檔案的服務，就能在這些語言中正確地稱呼您。
+pronouns = 您的英文代名詞
+pronouns-note = 用於在英文中提到您，例如「They already did the chores」。請選擇一組，或輸入您自己的代名詞。
+pronouns-invalid = 請寫出四種形式，中間用「 / 」隔開，例如 they / them / their / themself。
+pronouns-show = 顯示建議
+pronouns-clear = 清除
+pronouns-none = 我們的清單裡沒有，您可以使用自己的代名詞。
+
+## What a service may ask for
+
+scope-openid = 您的帳戶編號
+    .description = 讓該服務在您再次使用時認得您。
+scope-email = 電子郵件地址
+    .description = 您的電子郵件地址，驗證後才會分享。
+scope-profile = 個人檔案
+    .description = 您的姓名，以及如何稱呼您：您的語言、性別和代名詞。
+scope-phone = 電話號碼
+    .description = 您的電話號碼。
+scope-address = 郵寄地址
+    .description = 您收取信件和包裹的地址。
+scope-residential-address = 居住地址
+    .description = 您居住的地方。
+scope-offline-access = 保持連接
+    .description = 您沒有使用該服務時，它仍然可以查看您的資料，直到您取消授權。
+
+## Passkeys, from the account page and from signing in
+
+add-passkey = 新增通行密鑰
+adding = 正在新增……
+add-failed = 無法新增。
+
+## The first page
+
+home-title = 一個帳戶，使用所有服務
+home-lede = 使用通行密鑰或電子郵件登入 { $name } 的各項服務，並決定每項服務可以看到哪些資料。
+manage-account = 管理您的帳戶
+home-note = 需要登入時，各項服務會帶您來到這裡，您不必從這個頁面開始。
+
+## Signing in to the account itself
+
+sign-in = 登入
+sign-in-loading = 登入
+sign-in-title = 登入您的帳戶
+sign-in-lede = 查看您與每項服務分享了哪些資料，並管理您的通行密鑰和個人資料。
+sign-in-note = 您可以使用通行密鑰登入，也可以使用寄到您電子郵件信箱的驗證碼登入。第一次使用嗎？我們會為您建立帳戶。
+
+## An error the provider could not hand back to the service
+
+error-lede = 帶您來到這裡的服務提出了一項我們無法完成的要求。
+error-no-detail = 沒有更多詳細說明。
+
+## Signing out
+
+sign-out = 登出
+sign-out-title = 要登出嗎？
+sign-out-lede = 您將在這部裝置上登出。
+sign-out-asked-lede = { $client } 要求讓您登出。您將在這部裝置上登出。
+stay-signed-in = 保持登入
+signed-out-title = 您已登出
+signed-out-lede = 您已在這部裝置上登出。
+signed-out-of-lede = 您已在這部裝置上登出 { $client } 和這個帳戶。
+sign-in-again = 重新登入

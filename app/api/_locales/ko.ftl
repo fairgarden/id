@@ -1,0 +1,15 @@
+## A code to sign in with
+
+sign-in-subject = { $code }: { $name } 로그인 인증번호입니다
+sign-in-code = { $name } 로그인 인증번호:
+sign-in-link-note = 또는 로그인을 시작한 브라우저에서 아래 링크를 열어 로그인하세요.
+sign-in-link = { $name }에 로그인
+sign-in-ignore = 인증번호와 링크는 모두 { $minutes }분 후에 만료됩니다. 로그인을 시도하지 않으셨다면 이 이메일은 무시하셔도 됩니다.
+
+## Asking a new person to verify their address
+
+verify-subject = { $name }: 이메일 주소를 인증해 주세요
+verify-intro = { $name }에 오신 것을 환영합니다. 계정은 지금 바로 사용하실 수 있습니다. 한 가지만 남았습니다. 시간이 되실 때 본인의 이메일 주소가 맞는지 인증해 주세요.
+verify-why = 인증하시기 전에는 로그인하시는 서비스에 이메일 주소를 알려 주지 않습니다. 일부 서비스는 먼저 인증해 달라고 할 수 있습니다.
+verify-link = 내 이메일 주소 인증하기
+verify-ignore = 이 링크는 { $days }일 동안 사용할 수 있습니다. 이 계정을 만들지 않으셨다면 이 이메일은 무시하셔도 됩니다. 인증하지 않으면 아무도 이 이메일 주소를 사용할 수 없습니다.

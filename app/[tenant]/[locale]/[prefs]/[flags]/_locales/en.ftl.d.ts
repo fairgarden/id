@@ -50,6 +50,12 @@ export interface Messages {
   Saving: Message<Record<never, never>>
   /**
    * ```ftl
+   * optional = (optional)
+   * ```
+   */
+  Optional: Message<Record<never, never>>
+  /**
+   * ```ftl
    * cancel = Cancel
    * ```
    */
@@ -80,6 +86,236 @@ export interface Messages {
    * ```
    */
   ErrorUnknown: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * error-too-many = Too many tries. Wait a while, then try again.
+   * ```
+   */
+  ErrorTooMany: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * error-expired = That has expired, or was used already. Start again.
+   * ```
+   */
+  ErrorExpired: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * error-invalid = Something there is not right. Check it, and try again.
+   * ```
+   */
+  ErrorInvalid: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * error-refused = That did not work. Try again, or try another way.
+   * ```
+   */
+  ErrorRefused: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * error-conflict = Something changed since this page opened. Reload it, and try again.
+   * ```
+   */
+  ErrorConflict: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * language = Language
+   * ```
+   */
+  Language: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * gender = Gender
+   * ```
+   */
+  Gender: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * gender-male = Male
+   * ```
+   */
+  GenderMale: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * gender-female = Female
+   * ```
+   */
+  GenderFemale: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * gender-other = Other
+   * ```
+   */
+  GenderOther: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * gender-unshared = I prefer not to share
+   * ```
+   */
+  GenderUnshared: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * gender-missing = Choose one.
+   * ```
+   */
+  GenderMissing: Message<Record<never, never>>
+  /**
+   * The name of a button with a question mark, beside "Gender".
+   *
+   * ```ftl
+   * gender-why = Why we ask for your gender
+   * ```
+   */
+  GenderWhy: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * gender-why-note = Many languages change their words to agree with a person’s gender. Yours lets us, and the services you share your profile with, address you correctly in them.
+   * ```
+   */
+  GenderWhyNote: Message<Record<never, never>>
+  /**
+   * Asked of someone who answers “Other”. In another language, say they are for
+   * English: “Your pronouns in English”. Leave the English example as it is.
+   *
+   * ```ftl
+   * pronouns = Your Pronouns
+   * ```
+   */
+  Pronouns: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * pronouns-note = For writing about you in English, as in “They already did the chores.” Pick a set, or type your own.
+   * ```
+   */
+  PronounsNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * pronouns-invalid = Write four forms with “ / ” between them, like they / them / their / themself.
+   * ```
+   */
+  PronounsInvalid: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * pronouns-show = Show suggestions
+   * ```
+   */
+  PronounsShow: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * pronouns-clear = Clear
+   * ```
+   */
+  PronounsClear: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * pronouns-none = Not on our list, and that is fine: yours are welcome.
+   * ```
+   */
+  PronounsNone: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * scope-openid = Your account ID
+   *     .description = Lets it recognise you when you come back.
+   * ```
+   */
+  ScopeOpenid: Message<Record<never, never>> & {
+    /**
+     * ```ftl
+     * scope-openid = Your account ID
+     *     .description = Lets it recognise you when you come back.
+     * ```
+     */
+    Description: Message<Record<never, never>>
+  }
+  /**
+   * ```ftl
+   * scope-email = Email address
+   *     .description = Your email address, once you have verified it.
+   * ```
+   */
+  ScopeEmail: Message<Record<never, never>> & {
+    /**
+     * ```ftl
+     * scope-email = Email address
+     *     .description = Your email address, once you have verified it.
+     * ```
+     */
+    Description: Message<Record<never, never>>
+  }
+  /**
+   * ```ftl
+   * scope-profile = Profile
+   *     .description = Your name, and how to address you: your language, gender and pronouns.
+   * ```
+   */
+  ScopeProfile: Message<Record<never, never>> & {
+    /**
+     * ```ftl
+     * scope-profile = Profile
+     *     .description = Your name, and how to address you: your language, gender and pronouns.
+     * ```
+     */
+    Description: Message<Record<never, never>>
+  }
+  /**
+   * ```ftl
+   * scope-phone = Phone number
+   *     .description = Your phone number.
+   * ```
+   */
+  ScopePhone: Message<Record<never, never>> & {
+    /**
+     * ```ftl
+     * scope-phone = Phone number
+     *     .description = Your phone number.
+     * ```
+     */
+    Description: Message<Record<never, never>>
+  }
+  /**
+   * ```ftl
+   * scope-address = Mailing address
+   *     .description = Where you receive post.
+   * ```
+   */
+  ScopeAddress: Message<Record<never, never>> & {
+    /**
+     * ```ftl
+     * scope-address = Mailing address
+     *     .description = Where you receive post.
+     * ```
+     */
+    Description: Message<Record<never, never>>
+  }
+  /**
+   * ```ftl
+   * scope-residential-address = Residential address
+   *     .description = Where you live.
+   * ```
+   */
+  ScopeResidentialAddress: Message<Record<never, never>> & {
+    /**
+     * ```ftl
+     * scope-residential-address = Residential address
+     *     .description = Where you live.
+     * ```
+     */
+    Description: Message<Record<never, never>>
+  }
+  /**
+   * ```ftl
+   * scope-offline-access = Stay connected
+   *     .description = Keep access while you are not using it, until you remove it.
+   * ```
+   */
+  ScopeOfflineAccess: Message<Record<never, never>> & {
+    /**
+     * ```ftl
+     * scope-offline-access = Stay connected
+     *     .description = Keep access while you are not using it, until you remove it.
+     * ```
+     */
+    Description: Message<Record<never, never>>
+  }
   /**
    * ```ftl
    * add-passkey = Add a Passkey
@@ -156,7 +392,7 @@ export interface Messages {
   SignInLede: Message<Record<never, never>>
   /**
    * ```ftl
-   * sign-in-note = With a passkey, or a code sent to your email.
+   * sign-in-note = With a passkey, or a code sent to your email. New here? We will set up an account for you.
    * ```
    */
   SignInNote: Message<Record<never, never>>
@@ -205,17 +441,33 @@ export interface Messages {
     client: string
   }>
   /**
+   * Variables:
+   *   $gender (String) - Who it is said to.
+   *
    * ```ftl
    * stay-signed-in = Stay Signed In
    * ```
    */
-  StaySignedIn: Message<Record<never, never>>
+  StaySignedIn: Message<{
+    /**
+     * Only fr uses it, but every locale takes it.
+     */
+    gender: 'female' | 'male' | 'other' | (string & {})
+  }>
   /**
+   * Variables:
+   *   $gender (String) - Who it is said to.
+   *
    * ```ftl
    * signed-out-title = You are signed out
    * ```
    */
-  SignedOutTitle: Message<Record<never, never>>
+  SignedOutTitle: Message<{
+    /**
+     * Only fr and ur use it, but every locale takes it.
+     */
+    gender: 'female' | 'male' | 'other' | (string & {})
+  }>
   /**
    * ```ftl
    * signed-out-lede = You signed out on this device.

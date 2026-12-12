@@ -1,7 +1,8 @@
 import { useCallback } from 'react'
 import { resourcePath } from '@fairgarden/id/lib/api/group'
 import type { Status } from '@fairgarden/id/lib/api/schemas'
-import { useHref } from '@fairgarden/id/lib/link'
+import { DEFAULT_LANGUAGE } from '@fairgarden/id/lib/languages'
+import { useHref, useLocale } from '@fairgarden/id/lib/link'
 import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 
@@ -88,20 +89,45 @@ const request = async <T>(url: string, { method = 'GET', body, merge }: CallOpti
   return json as T
 }
 
+/** What each reason the API refuses with comes to, where its own words are in another language. */
+const REASONS: Partial<Record<NonNullable<Status['reason']>, 'TooMany' | 'Expired' | 'Invalid' | 'Refused' | 'Conflict'>> = {
+  TooManyRequests: 'TooMany',
+  Expired: 'Expired',
+  Gone: 'Expired',
+  Invalid: 'Invalid',
+  BadRequest: 'Invalid',
+  Unauthorized: 'Refused',
+  Forbidden: 'Refused',
+  NotFound: 'Refused',
+  Conflict: 'Conflict',
+  AlreadyExists: 'Conflict',
+}
+
 /**
  * A function giving a message fit to show, whatever was thrown: the API's
- * own, or the page's where the API never answered or gave no reason.
+ * own, which is in English, or the page's in another language, and where the
+ * API never answered or gave no reason.
  */
 export const useMessageOf = (): ((error: unknown) => string) => {
+  const locale = useLocale()
   const unreachable = useText(Locale.ErrorUnreachable)
   const unknown = useText(Locale.ErrorUnknown)
+  const tooMany = useText(Locale.ErrorTooMany)
+  const expired = useText(Locale.ErrorExpired)
+  const invalid = useText(Locale.ErrorInvalid)
+  const refused = useText(Locale.ErrorRefused)
+  const conflict = useText(Locale.ErrorConflict)
   return useCallback(
     (error) => {
       if (error instanceof ApiFailure) {
-        return error.status.message ?? (error.code === 0 ? unreachable : unknown)
+        if (error.code === 0) return unreachable
+        if (locale === DEFAULT_LANGUAGE) return error.status.message ?? unknown
+        const kind = error.status.reason && REASONS[error.status.reason]
+        const said = { TooMany: tooMany, Expired: expired, Invalid: invalid, Refused: refused, Conflict: conflict }
+        return kind ? said[kind] : unknown
       }
-      return error instanceof Error ? error.message : unknown
+      return error instanceof Error && locale === DEFAULT_LANGUAGE ? error.message : unknown
     },
-    [unreachable, unknown]
+    [locale, unreachable, unknown, tooMany, expired, invalid, refused, conflict]
   )
 }

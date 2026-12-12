@@ -1,0 +1,19 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--fgd-space-stack) / 2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A sentence rather than a label, so on a narrow phone it wraps: Russian's does. */
+.choice {
+  width: 100%;
+  block-size: auto;
+  min-block-size: var(--button-height);
+  padding-block: calc(var(--fgd-space-stack) / 3);
+  line-height: 1.35;
+  white-space: normal;
+  text-wrap: balance;
+}

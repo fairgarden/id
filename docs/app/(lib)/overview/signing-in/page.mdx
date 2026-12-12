@@ -10,23 +10,105 @@ The browser lands on `/interaction/<uid>`, a page that shows whatever the
 interaction's `status.phase` calls for, and follows `status.returnTo` back to
 oidc-provider when there is nothing left to ask.
 
+## Which language
+
+A browser that has never been told which language to use is asked first,
+before anything that has to be read: a button in each of them saying "I prefer
+to communicate in" it. They are English, New York City's ten designated
+citywide languages under Local Law 30 of 2017, with Chinese in both its
+scripts, Italian and German. English is first, unless the browser asks for another of them before
+it, which is then ahead of English. What a browser asks for may only be what it
+came with, so it decides what is offered first and nothing more.
+
+The answer is kept in the `locale` cookie, for the whole site: every app on the
+domain, or on a subdomain of it, can go by it. It is kept in the account too,
+as the language the person prefers, which the [`profile`
+scope](/overview/consent) shares. The sign-in page can still change it, for
+whoever picked one they cannot read.
+
+## An address, and what comes of it
+
+Next is the email address, and it decides the rest:
+
+| The address has | Then |
+| --- | --- |
+| an account with a passkey | the browser is asked for it, and no email is sent unless that fails |
+| an account without one | a code is sent, as [below](#with-an-email) |
+| no account | one is made there and then, its address not proven yet |
+
+So a new person never waits for an email. Where their device can keep a passkey
+it offers to make one at once; then they say how to address them, a name and a
+gender, and go on to the service. Someone who would rather type nothing can use
+a passkey from the email field's autofill, or with a button, which comes first
+in a browser one was used in before.
+
+Saying what an address has tells anyone who types it whether it has an account
+here. That is the price of asking for the right thing; what it has signed in
+to, and who it belongs to, is never said.
+
+## Proving the address later
+
+Once someone new is done, they are sent one email asking them to verify the
+address, and can open it any time that week, or have another from their account.
+Until they do:
+
+- a service they share their address with is told `null`, with
+  `email_verified: false`. A service never hears an address nobody has vouched for
+- their account says what is left to do, and lets them put a mistyped address right
+
+The link works only for someone signed in to that account. Whoever the address
+really belongs to may open the link without having made the account, and must not
+prove it for whoever did. Signing in with an emailed code proves it as well.
+
+An account can be sent five of these an hour, and one every 30 seconds, whatever
+address it gives; and so can an address, whichever accounts ask. A new address
+is the account's only once a link to it can be sent.
+
+An account belongs to whoever proves its address. Most often that is the person
+who made it, back without the passkey they started with; but it may have been
+somebody else, with an address that was never theirs. So when someone proves it
+by signing in with a code, and is not in the account already:
+
+- **What is in it stays**: its ID, name, language, gender, phone number,
+  addresses, and what it lets each service have. A guest may have given
+  something, and the address it is accounted for under must not be lost.
+- **Every way back in goes**: its passkeys, sessions and tokens, sign-ins left
+  half done, and verification links still in the mail. They are told their
+  passkeys were removed, and asked to add another.
+
+The cost is that someone who mistypes their address leaves what they wrote to
+whoever reads that mailbox. A service keeps a session of its own, and forgets
+the old one when that runs out: twelve hours, for Members.
+
 ## With a passkey
 
-The page asks for a discoverable credential, so nobody has to say who they are
-first. Where the browser can, the passkey is also offered in the email field's
-autofill. A passkey sign-in reports `amr: ["pop", "mfa"]` when the
-authenticator verified the person, and `["pop"]` when it only saw they were
-there.
+The page asks for a discoverable credential, so the server never says which
+passkeys an address has. Where the browser can, the passkey is also offered in
+the email field's autofill, for as long as the page is open: what it is asked to
+sign lasts five minutes, and is replaced before it runs out. A passkey this
+service does not know is refused, and the browser told so, so that it can stop
+offering it; one that only came too late is asked for again.
+
+A passkey sign-in reports `amr: ["pop", "mfa"]`
+when the authenticator verified the person, and `["pop"]` when it only saw
+they were there.
 
 Passkeys are WebAuthn through [@simplewebauthn](https://simplewebauthn.dev):
 the relying party ID is the host of `FG_ID_URL`, unless
 `FG_ID_PASSKEY_RP_ID` names a parent domain to share passkeys across
 subdomains.
 
+Passkeys are how people are meant to sign in. Everyone who signs in without one
+is offered one for that device, unless the device has one already, and an
+account with none says so near the top. They can always say not now: an email is
+how to sign in on a computer that is not theirs, where adding one would be a
+mistake, and the page says so.
+
 ## With an email
 
-The fallback, and how an account comes to exist. One email carries a six
-digit code and a link, both for this sign-in only:
+The fallback, for an account without a passkey, or a device that does not have
+it. One email
+carries a six digit code and a link, both for this sign-in only:
 
 - The **link** works only in the browser holding the interaction's cookie. A
   mail scanner that opens it, or someone it is forwarded to, gets a page
@@ -39,14 +121,49 @@ Only a hash of either is stored, each works once, both expire in 15 minutes,
 and only the newest email for a sign-in works. An address gets at most five
 emails an hour, and a sign-in one every 30 seconds.
 
-Email sign-ins report `amr: ["otp"]`.
+Email sign-ins report `amr: ["otp"]`. Making an account reports none, as there
+was nothing to prove.
 
-## After signing in
+## Name, language and gender
 
-Someone new is asked their name. Someone signing in by email without a passkey
-is offered to add one; they can say not now. Then oidc-provider carries on:
-straight back to the service if it was already allowed, or to the
-[consent screen](/overview/consent).
+Everyone is asked their name, and their gender once: `male`, `female`, `other`,
+or that they prefer not to share it. None is chosen for them, and the page says
+why it is asked: many languages agree with it, so an app can only address
+someone correctly in them by knowing.
+
+Someone who answers `other` is asked for their pronouns, starting from `they`,
+with a list to pick from or room for their own: four forms, as `ze / zir / zir /
+zirself`. They are for writing about someone in English, so they are asked for
+in every language, since it is the reader's that counts. A service is always
+told a set, so that nobody has to make one up:
+
+| They answered | `gender` | `pronouns` |
+| --- | --- | --- |
+| Male | `male` | `he / him / his / himself` |
+| Female | `female` | `she / her / her / herself` |
+| Other | `other` | theirs, or `they / them / their / themself` |
+| Not to share it | missing | `they / them / their / themself` |
+
+Without a `gender`, the pronouns are only what English uses for someone who has
+not said: something to write with, not to show as theirs. Another language's own
+would be a claim of its own, `pronouns#fr`, as OpenID Connect tags them.
+
+All of it, with the language they prefer, is in the `profile` scope. Signing out
+forgets the gender in that browser.
+
+Every app on the site reads the language and gender from two cookies, so a
+page is in the right words before it renders:
+
+| Cookie | Holds | Changed by |
+| --- | --- | --- |
+| `locale` | the language this browser shows | any app, for as long as it likes: to let somebody else read a page, say |
+| `gender` | `male`, `female` or `other`, when they shared it | the id service alone |
+
+There are only ever three genders in the cookie because each is a copy of every
+page, and pronouns are never in one: there is no end of sets, and they are for a
+sentence about one person, written when it is needed. The account keeps what someone prefers, and an app on another
+domain writes the cookies itself from the claims, as `apps/members` does in
+`lib/remember.ts`.
 
 ## Signing out
 
