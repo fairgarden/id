@@ -7,8 +7,11 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@fairgarden/des
 import { Form, FormActions } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import type { EmailChallenge, Interaction } from '@fairgarden/id/lib/api/schemas'
-import { ApiFailure, useApi, messageOf } from '@fairgarden/id/lib/client/api'
+import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { Note, Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { useText } from '@fairgarden/localization/locale'
+import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { LocaleInteraction } from './_locales'
 
 /** The email went out: type its code here, or open its link in this browser. */
 export function CodeStep({
@@ -29,10 +32,12 @@ export function CodeStep({
   notice?: ReactNode
 }) {
   const call = useApi()
+  const messageOf = useMessageOf()
+  const malformed = useText(LocaleInteraction.CodeMalformed)
   const challenge = interaction.status.emailChallenge!
   const [busy, setBusy] = useState<'code' | 'resend'>()
   const [error, setError] = useState<string>()
-  const [info, setInfo] = useState<string>()
+  const [resent, setResent] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [now, setNow] = useState(() => Date.now())
 
@@ -48,7 +53,7 @@ export function CodeStep({
     setError(undefined)
     setErrors({})
     const code = String(values.code ?? '').replace(/\D/g, '')
-    if (code.length !== 6) return setErrors({ code: 'Enter the six digits from the email.' })
+    if (code.length !== 6) return setErrors({ code: malformed })
     setBusy('code')
     try {
       onSignedIn(
@@ -67,7 +72,7 @@ export function CodeStep({
 
   const resend = async () => {
     setError(undefined)
-    setInfo(undefined)
+    setResent(false)
     setBusy('resend')
     try {
       onSent(
@@ -77,7 +82,7 @@ export function CodeStep({
         })
       )
       setNow(Date.now())
-      setInfo('Sent. The code in the new email replaces the old one.')
+      setResent(true)
     } catch (failure) {
       setError(messageOf(failure))
     } finally {
@@ -88,28 +93,38 @@ export function CodeStep({
   return (
     <Panel
       eyebrow={interaction.spec.issuer.name}
-      title="Check your email"
-      lede={`We sent a code to ${challenge.email}. Type it here, or open the link in the email in this browser.`}
+      title={<LocaleInteraction.CodeTitle />}
+      lede={<LocaleInteraction.CodeLede email={challenge.email} />}
     >
       {notice}
       {error ? (
-        <Alert status="danger" title="Couldn't sign in.">
+        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocaleInteraction.SignInFailed />}>
           {error}
         </Alert>
       ) : null}
-      {info ? <Alert status="success">{info}</Alert> : null}
+      {resent ? (
+        // The first word beside the glyph says it.
+        <Alert status="success" statusLabel={null}>
+          <LocaleInteraction.CodeResent />
+        </Alert>
+      ) : null}
       {challenge.mockMailbox ? (
-        <Alert status="info" title="Local development.">
-          Email is not sent from here; read it in the{' '}
+        <Alert
+          status="info"
+          statusLabel={<Locale.StatusInformation />}
+          title={<LocaleInteraction.MockMailboxTitle />}
+        >
+          <LocaleInteraction.MockMailboxNote />{' '}
           <a href={challenge.mockMailbox} target="_blank" rel="noreferrer">
-            mock mailbox
+            <LocaleInteraction.MockMailboxLink />
           </a>
-          .
         </Alert>
       ) : null}
       <Form errors={errors} onFormSubmit={submit} busy={busy === 'code'}>
         <Field name="code">
-          <FieldLabel>Code</FieldLabel>
+          <FieldLabel>
+            <LocaleInteraction.Code />
+          </FieldLabel>
           <Input
             inputMode="numeric"
             autoComplete="one-time-code"
@@ -118,24 +133,32 @@ export function CodeStep({
             autoFocus
             required
           />
-          <FieldDescription>Six digits. It works for 15 minutes.</FieldDescription>
+          <FieldDescription>
+            <LocaleInteraction.CodeNote />
+          </FieldDescription>
           <FieldError />
         </Field>
         <FormActions>
           <Button type="submit" variant="solid" size="lg" disabled={busy !== undefined}>
-            {busy === 'code' ? 'Checking…' : 'Continue'}
+            {busy === 'code' ? <LocaleInteraction.Checking /> : <LocaleInteraction.Continue />}
           </Button>
         </FormActions>
       </Form>
       <Stack row>
         <Button variant="text" onClick={resend} disabled={busy !== undefined || wait > 0}>
-          {wait > 0 ? `Send Again in ${wait}s` : 'Send Again'}
+          {wait > 0 ? (
+            <LocaleInteraction.SendAgainIn seconds={wait} />
+          ) : (
+            <LocaleInteraction.SendAgain />
+          )}
         </Button>
         <Button variant="text" onClick={onChangeEmail} disabled={busy !== undefined}>
-          Use a Different Email
+          <LocaleInteraction.UseDifferentEmail />
         </Button>
       </Stack>
-      <Note>Did not get it? Check your spam folder, or send it again.</Note>
+      <Note>
+        <LocaleInteraction.CodeMissingNote />
+      </Note>
     </Panel>
   )
 }

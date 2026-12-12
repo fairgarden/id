@@ -46,6 +46,10 @@ jobs:
       - name: Policy tests
         run: pnpm policy:test
 
+      # The generated files are committed, and every message has its words.
+      - name: Messages
+        run: pnpm locales:check
+
       - name: Unit tests
         run: pnpm test
 

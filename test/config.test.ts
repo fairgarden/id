@@ -260,12 +260,12 @@ describe('getConfig and the site a request is for', () => {
       const { emailFor } = await siteModule()
       return emailFor((await site('host~acme.org', { host: 'acme.org' }))!).from
     }
-    expect(await from()).toBe('Fair Garden <no-reply@mail.example.org>')
+    expect(await from()).toBe('FairGarden <no-reply@mail.example.org>')
     expect((await load()).email).toMatchObject({ resendApiKey: 're_test', smtpUrl: undefined })
 
     vi.resetModules()
     process.env.FG_ID_SMTP_URL = 'smtp://mail.example.com'
-    expect(await from()).toBe('Fair Garden <no-reply@acme.org>')
+    expect(await from()).toBe('FairGarden <no-reply@acme.org>')
     expect((await load()).email.resendApiKey).toBeUndefined()
   })
 

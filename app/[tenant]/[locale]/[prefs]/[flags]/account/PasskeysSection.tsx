@@ -8,16 +8,30 @@ import { Form } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import { Tag } from '@fairgarden/design/feedback/tag'
 import type { Passkey, PasskeyChallenge } from '@fairgarden/id/lib/api/schemas'
-import { useApi, messageOf } from '@fairgarden/id/lib/client/api'
+import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { register, usePasskeySupport, wasCancelled } from '@fairgarden/id/lib/client/passkeys'
+import { localTime } from '@fairgarden/id/lib/client/time'
 import { Note, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { LocaleAccount } from './_locales'
 import styles from './account.module.css'
 
-const date = (value: string | null | undefined) =>
-  value ? new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' }) : undefined
+/** When a passkey was made, and last signed them in. */
+function PasskeyDates({ passkey }: { passkey: Passkey }) {
+  const { creationTimestamp } = passkey.metadata
+  const { lastUsedTimestamp } = passkey.status
+  if (!creationTimestamp) return null
+  const added = localTime(creationTimestamp)
+  return lastUsedTimestamp ? (
+    <LocaleAccount.PasskeyUsed added={added} used={localTime(lastUsedTimestamp)} />
+  ) : (
+    <LocaleAccount.PasskeyUnused added={added} />
+  )
+}
 
 function PasskeyRow({ passkey, onChanged }: { passkey: Passkey; onChanged: () => Promise<void> }) {
   const call = useApi()
+  const messageOf = useMessageOf()
   const [renaming, setRenaming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
@@ -54,15 +68,17 @@ function PasskeyRow({ passkey, onChanged }: { passkey: Passkey; onChanged: () =>
       {renaming ? (
         <Form onFormSubmit={rename} busy={busy}>
           <Field name="displayName">
-            <FieldLabel>Passkey Name</FieldLabel>
+            <FieldLabel>
+              <LocaleAccount.PasskeyName />
+            </FieldLabel>
             <Input defaultValue={passkey.spec.displayName} autoFocus required />
           </Field>
           <Stack row>
             <Button type="submit" variant="solid" size="sm" disabled={busy}>
-              Save Name
+              <LocaleAccount.SaveName />
             </Button>
             <Button variant="text" size="sm" onClick={() => setRenaming(false)} disabled={busy}>
-              Cancel
+              <Locale.Cancel />
             </Button>
           </Stack>
         </Form>
@@ -70,25 +86,34 @@ function PasskeyRow({ passkey, onChanged }: { passkey: Passkey; onChanged: () =>
         <div className={styles.rowBody}>
           <strong>{passkey.spec.displayName}</strong>
           <span className={styles.muted}>
-            Added {date(passkey.metadata.creationTimestamp)}
-            {passkey.status.lastUsedTimestamp ? `, last used ${date(passkey.status.lastUsedTimestamp)}` : ', not used yet'}
+            <PasskeyDates passkey={passkey} />
           </span>
           <span>
-            <Tag>{passkey.status.backedUp ? 'Synced' : 'This Device Only'}</Tag>
+            <Tag>
+              {passkey.status.backedUp ? (
+                <LocaleAccount.PasskeySynced />
+              ) : (
+                <LocaleAccount.PasskeyThisDevice />
+              )}
+            </Tag>
           </span>
         </div>
       )}
       {renaming ? null : (
         <Stack row>
           <Button variant="text" size="sm" onClick={() => setRenaming(true)} disabled={busy}>
-            Rename
+            <LocaleAccount.Rename />
           </Button>
           <Button variant="text" size="sm" destructive onClick={remove} disabled={busy}>
-            Remove
+            <LocaleAccount.Remove />
           </Button>
         </Stack>
       )}
-      {error ? <Alert status="danger">{error}</Alert> : null}
+      {error ? (
+        <Alert status="danger" statusLabel={<Locale.StatusError />}>
+          {error}
+        </Alert>
+      ) : null}
     </li>
   )
 }
@@ -101,6 +126,7 @@ export function PasskeysSection({
   onChanged: () => Promise<void>
 }) {
   const call = useApi()
+  const messageOf = useMessageOf()
   const supported = usePasskeySupport()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
@@ -132,21 +158,25 @@ export function PasskeysSection({
           ))}
         </ul>
       ) : (
-        <Note>No passkeys yet. Without one, you sign in with a code sent to your email.</Note>
+        <Note>
+          <LocaleAccount.PasskeysNone />
+        </Note>
       )}
       {error ? (
-        <Alert status="danger" title="Couldn't add it.">
+        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.AddFailed />}>
           {error}
         </Alert>
       ) : null}
       {supported ? (
         <Stack row>
           <Button onClick={add} disabled={busy} aria-busy={busy || undefined}>
-            {busy ? 'Adding…' : 'Add a Passkey'}
+            {busy ? <Locale.Adding /> : <Locale.AddPasskey />}
           </Button>
         </Stack>
       ) : (
-        <Note>This browser cannot make passkeys.</Note>
+        <Note>
+          <LocaleAccount.PasskeysUnsupported />
+        </Note>
       )}
     </>
   )

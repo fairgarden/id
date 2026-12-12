@@ -5,12 +5,15 @@ import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import { Tag } from '@fairgarden/design/feedback/tag'
 import type { Grant } from '@fairgarden/id/lib/api/schemas'
-import { useApi, messageOf } from '@fairgarden/id/lib/client/api'
+import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { Note, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { LocaleAccount } from './_locales'
 import styles from './account.module.css'
 
 function GrantRow({ grant, onChanged }: { grant: Grant; onChanged: () => Promise<void> }) {
   const call = useApi()
+  const messageOf = useMessageOf()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const { client, shared } = grant.status
@@ -39,16 +42,20 @@ function GrantRow({ grant, onChanged }: { grant: Grant; onChanged: () => Promise
         </span>
         {grant.spec.rejectedScopes.length > 0 ? (
           <span className={styles.muted}>
-            You declined to share {grant.spec.rejectedScopes.length === 1 ? 'one thing' : `${grant.spec.rejectedScopes.length} things`} it asked for.
+            <LocaleAccount.ServicesDeclined count={grant.spec.rejectedScopes.length} />
           </span>
         ) : null}
       </div>
       <Stack row>
         <Button variant="text" size="sm" destructive onClick={remove} disabled={busy}>
-          Remove Access
+          <LocaleAccount.RemoveAccess />
         </Button>
       </Stack>
-      {error ? <Alert status="danger">{error}</Alert> : null}
+      {error ? (
+        <Alert status="danger" statusLabel={<Locale.StatusError />}>
+          {error}
+        </Alert>
+      ) : null}
     </li>
   )
 }
@@ -58,7 +65,13 @@ function GrantRow({ grant, onChanged }: { grant: Grant; onChanged: () => Promise
  * access signs them out of it, and it has to ask again next time.
  */
 export function ServicesSection({ grants, onChanged }: { grants: Grant[]; onChanged: () => Promise<void> }) {
-  if (grants.length === 0) return <Note>You have not signed in to any services yet.</Note>
+  if (grants.length === 0) {
+    return (
+      <Note>
+        <LocaleAccount.ServicesNone />
+      </Note>
+    )
+  }
   return (
     <>
       <ul className={styles.list}>
@@ -67,8 +80,7 @@ export function ServicesSection({ grants, onChanged }: { grants: Grant[]; onChan
         ))}
       </ul>
       <Note>
-        To share something you declined, remove the service’s access and sign in to it again, or share it when the
-        service asks again.
+        <LocaleAccount.ServicesNote />
       </Note>
     </>
   )

@@ -6,9 +6,11 @@ import { Button } from '@fairgarden/design/actions/button'
 import { Checkbox } from '@fairgarden/design/forms/checkbox'
 import { Tag } from '@fairgarden/design/feedback/tag'
 import type { Interaction, ScopeRequest } from '@fairgarden/id/lib/api/schemas'
-import { useApi, messageOf } from '@fairgarden/id/lib/client/api'
+import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { Link } from '@fairgarden/id/lib/link'
 import { Note, Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { LocaleInteraction } from './_locales'
 import styles from './consent.module.css'
 
 /**
@@ -25,6 +27,7 @@ export function ConsentStep({
   onDecided: (interaction: Interaction) => void
 }) {
   const call = useApi()
+  const messageOf = useMessageOf()
   const scopes = interaction.status.consent?.scopes ?? []
   const [chosen, setChosen] = useState<Set<string>>(
     () =>
@@ -75,11 +78,11 @@ export function ConsentStep({
   return (
     <Panel
       eyebrow={issuer.name}
-      title={`Share with ${client.name}?`}
-      lede={`Choose what ${client.name} can see. You can change this later in your account.`}
+      title={<LocaleInteraction.ConsentTitle client={client.name} />}
+      lede={<LocaleInteraction.ConsentLede client={client.name} />}
     >
       {error ? (
-        <Alert status="danger" title="Couldn't save that.">
+        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocaleInteraction.ConsentFailed />}>
           {error}
         </Alert>
       ) : null}
@@ -104,16 +107,23 @@ export function ConsentStep({
           disabled={busy !== undefined}
           aria-busy={busy === 'allow' || undefined}
         >
-          {busy === 'allow' ? 'Saving…' : 'Allow'}
+          {busy === 'allow' ? <Locale.Saving /> : <LocaleInteraction.Allow />}
         </Button>
         <Button size="lg" onClick={() => decide(false)} disabled={busy !== undefined}>
-          Cancel
+          <Locale.Cancel />
         </Button>
       </Stack>
       <Note>
-        What {client.name} may be offered is set by <Link href="/policy">the policy</Link>.
-        {account ? ` Signed in as ${account.email}.` : null}
+        <LocaleInteraction.ConsentPolicy client={client.name} />{' '}
+        <Link href="/policy">
+          <LocaleInteraction.ReadThePolicy />
+        </Link>
       </Note>
+      {account ? (
+        <Note>
+          <LocaleInteraction.SignedInAs email={account.email} />
+        </Note>
+      ) : null}
     </Panel>
   )
 }
@@ -129,14 +139,32 @@ function ScopeDetails({ scope, client }: { scope: ScopeRequest; client: string }
           ))}
         </span>
       ) : scope.preview ? (
-        <span className={styles.missing}>Nothing added yet.</span>
+        <span className={styles.missing}>
+          <LocaleInteraction.ScopeEmpty />
+        </span>
       ) : null}
       {!scope.available && scope.reason ? <span className={styles.missing}>{scope.reason}</span> : null}
       <span className={styles.tags}>
-        {scope.required ? <Tag>Always Shared</Tag> : null}
-        {scope.sensitive ? <Tag>Sensitive</Tag> : null}
-        {scope.source ? <Tag>From {scope.source}</Tag> : null}
-        {!scope.available ? <Tag>Not Available to {client}</Tag> : null}
+        {scope.required ? (
+          <Tag>
+            <LocaleInteraction.ScopeRequired />
+          </Tag>
+        ) : null}
+        {scope.sensitive ? (
+          <Tag>
+            <LocaleInteraction.ScopeSensitive />
+          </Tag>
+        ) : null}
+        {scope.source ? (
+          <Tag>
+            <LocaleInteraction.ScopeSource source={scope.source} />
+          </Tag>
+        ) : null}
+        {!scope.available ? (
+          <Tag>
+            <LocaleInteraction.ScopeUnavailable client={client} />
+          </Tag>
+        ) : null}
       </span>
     </span>
   )

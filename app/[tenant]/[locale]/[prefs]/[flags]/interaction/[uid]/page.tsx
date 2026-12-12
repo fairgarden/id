@@ -4,9 +4,11 @@ import { Suspense, useCallback, useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import type { EmailChallenge, Interaction } from '@fairgarden/id/lib/api/schemas'
-import { ApiFailure, useApi, messageOf } from '@fairgarden/id/lib/client/api'
+import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { usePasskeySupport } from '@fairgarden/id/lib/client/passkeys'
 import { Panel } from '@fairgarden/id/lib/ui/Panel'
+import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { LocaleInteraction } from './_locales'
 import { CodeStep } from './CodeStep'
 import { ConsentStep } from './ConsentStep'
 import { LoginStep } from './LoginStep'
@@ -22,6 +24,7 @@ import { ProfileStep } from './ProfileStep'
  */
 function InteractionFlow() {
   const call = useApi()
+  const messageOf = useMessageOf()
   const uid = useParams<{ uid: string }>()?.uid ?? ''
   const search = useSearchParams()
   const [interaction, setInteraction] = useState<Interaction>()
@@ -76,7 +79,7 @@ function InteractionFlow() {
   }, [leaving, interaction])
 
   if (failure) return <Failed failure={failure} />
-  if (!interaction) return <Panel title="Signing in…" />
+  if (!interaction) return <Panel title={<LocaleInteraction.SigningIn />} />
 
   const client = interaction.spec.client.name
   const issuer = interaction.spec.issuer.name
@@ -90,14 +93,18 @@ function InteractionFlow() {
     return (
       <Panel
         eyebrow={issuer}
-        title={phase === 'Aborted' ? 'Cancelled' : 'Signed in'}
-        lede={`Taking you back to ${client}…`}
+        title={phase === 'Aborted' ? <LocaleInteraction.Cancelled /> : <LocaleInteraction.SignedIn />}
+        lede={<LocaleInteraction.Returning client={client} />}
       />
     )
   }
 
   const alert = notice ? (
-    <Alert status="warning" title="That link didn't work.">
+    <Alert
+      status="warning"
+      statusLabel={<LocaleInteraction.StatusWarning />}
+      title={<LocaleInteraction.LinkFailed />}
+    >
       {notice}
     </Alert>
   ) : null
@@ -148,31 +155,32 @@ function InteractionFlow() {
     case 'ConsentRequired':
       return <ConsentStep interaction={interaction} path={path} onDecided={update} />
     default:
-      return <Panel title="Signing in…" />
+      return <Panel title={<LocaleInteraction.SigningIn />} />
   }
 }
 
 function Failed({ failure }: { failure: unknown }) {
+  const messageOf = useMessageOf()
   const code = failure instanceof ApiFailure ? failure.code : 0
   if (code === 403) {
     return (
       <Panel
-        title="Continue in your other browser"
-        lede="This sign-in was started in a different browser. Open the link from your email there, or type the code from the email into it."
+        title={<LocaleInteraction.OtherBrowser />}
+        lede={<LocaleInteraction.OtherBrowserLede />}
       />
     )
   }
   if (code === 404 || code === 410) {
     return (
       <Panel
-        title="This sign-in has ended"
-        lede="It expired, or was already finished. Go back to where you were signing in and start again."
+        title={<LocaleInteraction.Ended />}
+        lede={<LocaleInteraction.EndedLede />}
       />
     )
   }
   return (
-    <Panel title="Something went wrong">
-      <Alert status="danger" title="Couldn't load.">
+    <Panel title={<Locale.SomethingWentWrong />}>
+      <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.LoadFailed />}>
         {messageOf(failure)}
       </Alert>
     </Panel>

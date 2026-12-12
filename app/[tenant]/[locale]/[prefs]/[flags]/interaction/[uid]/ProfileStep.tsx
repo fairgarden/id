@@ -7,8 +7,11 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@fairgarden/des
 import { Form, FormActions } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import type { Account, Interaction } from '@fairgarden/id/lib/api/schemas'
-import { useApi, messageOf } from '@fairgarden/id/lib/client/api'
+import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { Note, Panel } from '@fairgarden/id/lib/ui/Panel'
+import { useText } from '@fairgarden/localization/locale'
+import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { LocaleInteraction } from './_locales'
 
 /** A new account's name: the one thing asked of everyone. */
 export function ProfileStep({
@@ -21,6 +24,8 @@ export function ProfileStep({
   onSaved: () => Promise<void>
 }) {
   const call = useApi()
+  const messageOf = useMessageOf()
+  const nameMissing = useText(LocaleInteraction.YourNameMissing)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -29,7 +34,7 @@ export function ProfileStep({
     setError(undefined)
     setErrors({})
     const displayName = String(values.displayName ?? '').trim()
-    if (!displayName) return setErrors({ displayName: 'Enter the name you go by.' })
+    if (!displayName) return setErrors({ displayName: nameMissing })
     setBusy(true)
     try {
       await call<Account>(path('account'), {
@@ -47,28 +52,34 @@ export function ProfileStep({
   return (
     <Panel
       eyebrow={interaction.spec.issuer.name}
-      title="Welcome"
-      lede="What should we call you?"
+      title={<LocaleInteraction.ProfileTitle />}
+      lede={<LocaleInteraction.ProfileLede />}
     >
       {error ? (
-        <Alert status="danger" title="Couldn't save.">
+        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.SaveFailed />}>
           {error}
         </Alert>
       ) : null}
       <Form errors={errors} onFormSubmit={submit} busy={busy}>
         <Field name="displayName">
-          <FieldLabel>Your Name</FieldLabel>
+          <FieldLabel>
+            <LocaleInteraction.YourName />
+          </FieldLabel>
           <Input autoComplete="name" autoFocus required />
-          <FieldDescription>Services you choose to share your name with will see it.</FieldDescription>
+          <FieldDescription>
+            <LocaleInteraction.YourNameNote />
+          </FieldDescription>
           <FieldError />
         </Field>
         <FormActions>
           <Button type="submit" variant="solid" size="lg" disabled={busy}>
-            {busy ? 'Saving…' : 'Continue'}
+            {busy ? <Locale.Saving /> : <LocaleInteraction.Continue />}
           </Button>
         </FormActions>
       </Form>
-      <Note>Your phone number and addresses can be added from your account, and are only shared when you say so.</Note>
+      <Note>
+        <LocaleInteraction.ProfileNote />
+      </Note>
     </Panel>
   )
 }

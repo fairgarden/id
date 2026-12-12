@@ -10,10 +10,12 @@ import type {
   PolicyDecisionList,
   Session,
 } from '@fairgarden/id/lib/api/schemas'
-import { useApi, messageOf } from '@fairgarden/id/lib/client/api'
+import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import ThemeToggle from '@fairgarden/id/lib/theme'
 import { Panel, Section, Stack } from '@fairgarden/id/lib/ui/Panel'
 import { SignIn } from '@fairgarden/id/lib/ui/SignIn'
+import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { LocaleAccount } from './_locales'
 import { DecisionsSection } from './DecisionsSection'
 import { PasskeysSection } from './PasskeysSection'
 import { ProfileSection } from './ProfileSection'
@@ -36,6 +38,7 @@ const DECISIONS = 'policydecisions?fieldSelector=spec.decision=release,spec.inpu
  */
 export default function AccountPage() {
   const call = useApi()
+  const messageOf = useMessageOf()
   const [session, setSession] = useState<Session>()
   const [loaded, setLoaded] = useState<Loaded>()
   const [error, setError] = useState<string>()
@@ -65,53 +68,53 @@ export default function AccountPage() {
     return () => {
       active = false
     }
-  }, [call])
+  }, [call, messageOf])
 
   if (error) {
     return (
-      <Panel title="Your account">
-        <Alert status="danger" title="Couldn't load.">
+      <Panel title={<LocaleAccount.YourAccount />}>
+        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.LoadFailed />}>
           {error}
         </Alert>
       </Panel>
     )
   }
   if (session && !session.status.authenticated) return <SignIn session={session} />
-  if (!loaded) return <Panel title="Your account" />
+  if (!loaded) return <Panel title={<LocaleAccount.YourAccount />} />
 
   const { account, passkeys, grants, decisions } = loaded
   const name = account.spec.displayName ?? account.status.email
 
   return (
     <Panel wide eyebrow={loaded.session.status.issuer.name} title={name} lede={account.status.email}>
-      <Section title="Your details">
+      <Section title={<LocaleAccount.YourDetails />}>
         <ProfileSection
           account={account}
           onSaved={(updated) => setLoaded({ ...loaded, account: updated })}
         />
       </Section>
-      <Section title="Passkeys">
+      <Section title={<LocaleAccount.Passkeys />}>
         <PasskeysSection
           passkeys={passkeys.items}
           onChanged={async () => setLoaded({ ...loaded, passkeys: await call<PasskeyList>('passkeys') })}
         />
       </Section>
-      <Section title="Connected services">
+      <Section title={<LocaleAccount.ConnectedServices />}>
         <ServicesSection
           grants={grants.items}
           onChanged={async () => setLoaded({ ...loaded, grants: await call<GrantList>('grants') })}
         />
       </Section>
-      <Section title="What policy decided">
+      <Section title={<LocaleAccount.Decisions />}>
         <DecisionsSection decisions={decisions.items} />
       </Section>
-      <Section title="Appearance">
+      <Section title={<LocaleAccount.Appearance />}>
         <ThemeToggle />
       </Section>
       {loaded.session.status.signOutUrl ? (
         <Stack row>
           <Button render={<a href={loaded.session.status.signOutUrl} />} nativeButton={false}>
-            Sign Out
+            <Locale.SignOut />
           </Button>
         </Stack>
       ) : null}

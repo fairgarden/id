@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import type { Session } from '@fairgarden/id/lib/api/schemas'
-import { messageOf, useApi } from '@fairgarden/id/lib/client/api'
+import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { useHref } from '@fairgarden/id/lib/link'
 import { Note, Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 
 /**
  * Send someone to sign in to their account here, or to the account page if
@@ -16,6 +17,7 @@ import { Note, Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
 export function SignIn({ session: given }: { session?: Session }) {
   const toHref = useHref()
   const call = useApi()
+  const messageOf = useMessageOf()
   const [session, setSession] = useState<Session | undefined>(given)
   const [error, setError] = useState<string>()
 
@@ -27,12 +29,12 @@ export function SignIn({ session: given }: { session?: Session }) {
         else setSession(current)
       })
       .catch((failure: unknown) => setError(messageOf(failure)))
-  }, [given, toHref, call])
+  }, [given, toHref, call, messageOf])
 
   if (error) {
     return (
-      <Panel title="Sign in">
-        <Alert status="danger" title="Couldn't load.">
+      <Panel title={<Locale.SignInLoading />}>
+        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.LoadFailed />}>
           {error}
         </Alert>
       </Panel>
@@ -42,8 +44,8 @@ export function SignIn({ session: given }: { session?: Session }) {
   return (
     <Panel
       eyebrow={session?.status.issuer.name}
-      title="Sign in to your account"
-      lede="See what you share with each service, and manage your passkeys and details."
+      title={<Locale.SignInTitle />}
+      lede={<Locale.SignInLede />}
     >
       <Stack row>
         <Button
@@ -53,10 +55,12 @@ export function SignIn({ session: given }: { session?: Session }) {
           render={<a href={session?.status.signInUrl} />}
           nativeButton={false}
         >
-          Sign In
+          <Locale.SignIn />
         </Button>
       </Stack>
-      <Note>With a passkey, or a code sent to your email.</Note>
+      <Note>
+        <Locale.SignInNote />
+      </Note>
     </Panel>
   )
 }

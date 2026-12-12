@@ -6,17 +6,20 @@ import '@fairgarden/design/utils/fonts'
 import { indicators } from '@fairgarden/id/lib/indicators'
 import { previewTenantServed } from '@fairgarden/id/lib/server/site'
 
+import { Locale, LocaleProvider } from './_locales'
 import './icons.css'
 import styles from './layout.module.css'
 
 // Read when the pages are built, so a white-label deployment names itself by
 // setting FG_ID_NAME before its build.
-const name = process.env.FG_ID_NAME ?? 'Fair Garden'
+const name = process.env.FG_ID_NAME ?? 'FairGarden'
 
-export const metadata: Metadata = {
-  title: { default: name, template: `%s · ${name}` },
-  description: `Sign in to ${name}, and choose what each service can see.`,
-  robots: { index: false, follow: false },
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: { default: name, template: `%s · ${name}` },
+    description: await Locale.SiteDescription.text({ name }),
+    robots: { index: false, follow: false },
+  }
 }
 
 // Every locale, theme and flag combination, so each variant of every page
@@ -49,10 +52,10 @@ const served = async (segment: unknown): Promise<void> => {
 export default indicators.layout(async ({ children, params, locale, prefs }) => {
   await served(params.tenant)
   return (
-    <html lang={locale} data-theme={prefs.theme}>
+    <LocaleProvider.Html locale={locale} data-theme={prefs.theme}>
       <body className={styles.body}>
         <ClientProvider locale={locale}>{children}</ClientProvider>
       </body>
-    </html>
+    </LocaleProvider.Html>
   )
 })

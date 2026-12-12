@@ -35,7 +35,7 @@ describe('sendEmail through Resend', () => {
   it('sends from the domain the integration verified', async () => {
     send.mockResolvedValue({ data: { id: 'email-1' }, error: null })
     await (await sendEmail())(message)
-    expect(send).toHaveBeenCalledWith({ from: 'Fair Garden <no-reply@mail.example.org>', ...message })
+    expect(send).toHaveBeenCalledWith({ from: 'FairGarden <no-reply@mail.example.org>', ...message })
   })
 
   it('throws when Resend refuses, since it answers rather than throwing', async () => {

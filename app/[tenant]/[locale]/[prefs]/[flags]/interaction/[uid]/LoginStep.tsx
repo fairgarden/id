@@ -7,7 +7,7 @@ import { Field, FieldError, FieldLabel } from '@fairgarden/design/forms/field'
 import { Form, FormActions } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import type { EmailChallenge, Interaction, PasskeyChallenge } from '@fairgarden/id/lib/api/schemas'
-import { ApiFailure, useApi, messageOf } from '@fairgarden/id/lib/client/api'
+import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import {
   authenticate,
   autofillSupported,
@@ -15,6 +15,9 @@ import {
   wasCancelled,
 } from '@fairgarden/id/lib/client/passkeys'
 import { Note, Panel } from '@fairgarden/id/lib/ui/Panel'
+import { useText } from '@fairgarden/localization/locale'
+import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { LocaleInteraction } from './_locales'
 
 /**
  * Who is signing in: a passkey, offered in the email field's autofill and by
@@ -36,6 +39,9 @@ export function LoginStep({
   notice?: ReactNode
 }) {
   const call = useApi()
+  const messageOf = useMessageOf()
+  const emailMissing = useText(LocaleInteraction.EmailMissing)
+  const emailPlaceholder = useText(LocaleInteraction.EmailAddress.Placeholder)
   const [busy, setBusy] = useState<'passkey' | 'email'>()
   const [error, setError] = useState<string>()
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -88,7 +94,7 @@ export function LoginStep({
     setError(undefined)
     setErrors({})
     const email = String(values.email ?? '').trim()
-    if (!email) return setErrors({ email: 'Enter your email address.' })
+    if (!email) return setErrors({ email: emailMissing })
     setBusy('email')
     try {
       await onSent(
@@ -110,12 +116,12 @@ export function LoginStep({
   return (
     <Panel
       eyebrow={issuer.name}
-      title={`Sign in to ${client.name}`}
-      lede={`Use your ${issuer.name} account. New here? Enter your email and we will set one up.`}
+      title={<LocaleInteraction.LoginTitle client={client.name} />}
+      lede={<LocaleInteraction.LoginLede issuer={issuer.name} />}
     >
       {notice}
       {error ? (
-        <Alert status="danger" title="Couldn't sign in.">
+        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocaleInteraction.SignInFailed />}>
           {error}
         </Alert>
       ) : null}
@@ -127,17 +133,19 @@ export function LoginStep({
           disabled={busy !== undefined}
           aria-busy={busy === 'passkey' || undefined}
         >
-          {busy === 'passkey' ? 'Checking…' : 'Sign In With a Passkey'}
+          {busy === 'passkey' ? <LocaleInteraction.Checking /> : <LocaleInteraction.UsePasskey />}
         </Button>
       ) : null}
       <Form errors={errors} onFormSubmit={sendEmail} busy={busy === 'email'}>
         <Field name="email">
-          <FieldLabel>Email Address</FieldLabel>
+          <FieldLabel>
+            <LocaleInteraction.EmailAddress />
+          </FieldLabel>
           <Input
             type="email"
             autoComplete="username webauthn"
             defaultValue={loginHint ?? ''}
-            placeholder="name@example.com"
+            placeholder={emailPlaceholder}
             required
           />
           <FieldError />
@@ -150,11 +158,13 @@ export function LoginStep({
             disabled={busy !== undefined}
             aria-busy={busy === 'email' || undefined}
           >
-            {busy === 'email' ? 'Sending…' : 'Email Me a Code'}
+            {busy === 'email' ? <LocaleInteraction.Sending /> : <LocaleInteraction.EmailCode />}
           </Button>
         </FormActions>
       </Form>
-      <Note>{client.name} will ask before it sees anything about you.</Note>
+      <Note>
+        <LocaleInteraction.LoginNote client={client.name} />
+      </Note>
     </Panel>
   )
 }

@@ -1,4 +1,4 @@
-# Fair Garden Identification System
+# FairGarden Identification System
 
 <!-- fg:version -->
 
@@ -56,6 +56,22 @@ service for production and sign in to it from `e2e/mock-service.ts`, which is
 both an ordinary OIDC client and a service supplying the `club` scope's
 claims; passkeys use Chromium's virtual authenticator. `.github/workflows/test.yml`
 runs all three.
+
+## Words
+
+Everything the pages say is in `.ftl` files, one per language, in the
+`_locales/` folder beside the pages that say it, and used as components,
+`<Locale.SignIn />`, through
+[`@fairgarden/localization`](https://github.com/fairgarden/localization).
+There is only English so far, and what the API answers with, the names of what
+a service asks for and the emails still come from the server in English alone.
+To add a language, add its `.ftl` beside each `en.ftl` and its locale to
+`lib/indicators.ts`.
+
+```bash
+pnpm locales         # writes each _locales/index.ts and .ftl.d.ts, as next dev does
+pnpm locales:check   # fails on a missing message, or one kept too far from where it is used
+```
 
 ## Tenants
 
