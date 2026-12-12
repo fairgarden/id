@@ -276,9 +276,9 @@ same policy: members' are in `apps/members/policies`.
 
 ## Deploying on Vercel
 
-1. Connect Neon, which sets `DATABASE_URL`. The build migrates it: run
-   `pnpm build && pnpm migrate`, or the distribution's own `pnpm build`, which
-   does both.
+1. Connect Neon, which sets `DATABASE_URL`. The build migrates it, with the
+   commands in `vercel.json`, from this repository or as `apps/id` in a
+   distribution.
 2. Set `FG_ID_URL` to the domain, `FG_ID_NAME`, `FG_ID_SMTP_URL` (or connect
    Resend) and `FG_ID_EMAIL_FROM`, and a group of `FG_ID_SERVICE_*` per service.
 3. Keys need nothing: they are created on first use.

@@ -7,8 +7,9 @@ Deploying on Vercel with Neon, white-labelling the pages, running in a monolith,
 1. Connect Neon to the project. It sets `DATABASE_URL`, which is used when
    `FG_ID_DATABASE_URL` is not, and `DATABASE_URL_UNPOOLED`, which migrations
    connect through.
-2. Build with `pnpm check-env && pnpm build && pnpm migrate` — or, in a
-   distribution, its own `pnpm build`, which runs all three. `pnpm check-env`
+2. Leave the project's commands alone: `vercel.json` has them. They are
+   `pnpm check-env && pnpm build && pnpm migrate`, or the same from the root of
+   the distribution when the Root Directory is `apps/id` in one. `pnpm check-env`
    refuses to deploy without what this app needs, naming each variable;
    `pnpm migrate` is `fg-dist migrate --build`: a production build migrates, a
    preview build only with `FG_MIGRATE=build` (once each preview has its own
