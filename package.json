@@ -56,7 +56,7 @@
     "@electric-sql/pglite-socket": "^0.3.1",
     "@fairgarden/distribution": "0.1.0-0.canary.17 || ^0.1.0-alpha.8",
     "@fairgarden/indicators": "0.1.0-0.canary.7 || ^0.1.0-alpha.2",
-    "@fairgarden/localization": "0.1.0-0.canary.2 || ^0.1.0-alpha.0",
+    "@fairgarden/localization": "^0.1.0-alpha.0",
     "@fairgarden/monolith": "^0.1.0-alpha.0",
     "@fairgarden/policy": "^0.1.0-alpha.0",
     "@simplewebauthn/browser": "^14.0.0",
@@ -74,10 +74,10 @@
     "zod": "^4.6.7"
   },
   "peerDependencies": {
-    "@fairgarden/design": "^0.1.0-alpha.0"
+    "@fairgarden/design": "^0.1.0-alpha.4"
   },
   "devDependencies": {
-    "@fairgarden/design": "^0.1.0-alpha.3",
+    "@fairgarden/design": "^0.1.0-alpha.4",
     "@material-symbols/font-600": "^0.50.0",
     "@playwright/test": "^1.65.2",
     "@react-aria/optimize-locales-plugin": "^2.1.1",
