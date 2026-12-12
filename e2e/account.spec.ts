@@ -69,6 +69,8 @@ test.describe('the account', () => {
     await page.goto('/')
     await expect(page).toHaveTitle('Test Garden Account')
     await expect(page.getByRole('link', { name: 'Test Garden Account home' })).toBeVisible()
+    // All of it: a page still loading would follow the language by itself, and race the way there.
+    await expect(page.getByRole('main').getByRole('link', { name: 'Mock Service' })).toBeVisible()
 
     await context.addCookies([{ name: 'locale', value: 'fr', domain: 'localhost', path: '/' }])
     await page.goto('/fr')

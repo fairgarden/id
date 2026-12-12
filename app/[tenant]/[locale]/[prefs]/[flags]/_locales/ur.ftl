@@ -7,6 +7,7 @@ status-information = معلومات
 load-failed = لوڈ نہیں ہو سکا۔
 save-failed = محفوظ نہیں ہو سکا۔
 saving = محفوظ ہو رہا ہے…
+loading = لوڈ ہو رہا ہے…
 optional = (اختیاری)
 cancel = منسوخ کریں
 go-to-account = اپنے اکاؤنٹ پر جائیں

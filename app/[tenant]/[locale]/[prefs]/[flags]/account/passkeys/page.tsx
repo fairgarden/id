@@ -2,19 +2,38 @@
 
 import type { PasskeyList } from '@fairgarden/id/lib/api/schemas'
 import { useApi, type Call } from '@fairgarden/id/lib/client/api'
+import { useSession } from '@fairgarden/id/lib/client/session'
 import { SignedIn } from '@fairgarden/id/lib/ui/SignedIn'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
-import { PasskeysSection } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/account/PasskeysSection'
+import { PasskeysSection, PasskeysSkeleton } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/account/PasskeysSection'
 
 const load = async (call: Call) => ({ passkeys: await call<PasskeyList>('passkeys') })
 
 /** The ways in to their account that need no email. */
 export default function PasskeysPage() {
   const call = useApi()
+  const { refresh } = useSession()
+  const changed = async (update: (change: Awaited<ReturnType<typeof load>>) => void) => {
+    update(await load(call))
+    // The next page goes by what the session says they have.
+    void refresh()
+  }
   return (
-    <SignedIn page="/account/passkeys" title={<Locale.Passkeys />} load={load}>
+    <SignedIn
+      page="/account/passkeys"
+      title={<Locale.Passkeys />}
+      load={load}
+      loading={(account, update, changes) =>
+        // None is all there is to know of none, so then this is the page.
+        changes.passkeys || account?.passkeys === 0 ? (
+          <PasskeysSection passkeys={changes.passkeys?.items ?? []} onChanged={() => changed(update)} />
+        ) : (
+          <PasskeysSkeleton count={account?.passkeys ?? 1} />
+        )
+      }
+    >
       {({ passkeys }, update) => (
-        <PasskeysSection passkeys={passkeys.items} onChanged={async () => update(await load(call))} />
+        <PasskeysSection passkeys={passkeys.items} onChanged={() => changed(update)} />
       )}
     </SignedIn>
   )

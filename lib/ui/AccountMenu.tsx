@@ -9,6 +9,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '@fairgarden/design/overlays/menu'
+import { Skeleton } from '@fairgarden/design/feedback/skeleton'
 import { signInUrl, useSession } from '@fairgarden/id/lib/client/session'
 import { Link } from '@fairgarden/id/lib/link'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
@@ -19,7 +20,7 @@ import styles from './account-menu.module.css'
  * button says the same whoever it is, so the bar is whole before that is known.
  */
 export function AccountMenu() {
-  const { session } = useSession()
+  const { session, error } = useSession()
   const { account, signOutUrl } = session?.status ?? {}
   return (
     <Menu>
@@ -28,7 +29,10 @@ export function AccountMenu() {
       </MenuTrigger>
       <MenuPopup>
         <MenuGroup>
-          {account ? <MenuGroupLabel className={styles.who}>{account.email}</MenuGroupLabel> : null}
+          {/* Its room is kept until it is known, so the link under it is not somewhere else by the time it is pressed. */}
+          {account || (!session && !error) ? (
+            <MenuGroupLabel className={styles.who}>{account ? account.email : <Skeleton width="20ch" />}</MenuGroupLabel>
+          ) : null}
           <MenuItem className={styles.link} render={<Link href="/account" />}>
             <Locale.YourDetails />
           </MenuItem>

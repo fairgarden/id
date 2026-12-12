@@ -7,6 +7,7 @@ status-information = معلومات
 load-failed = تعذّر التحميل.
 save-failed = تعذّر الحفظ.
 saving = جارٍ الحفظ…
+loading = جارٍ التحميل…
 optional = (اختياري)
 cancel = إلغاء
 go-to-account = الانتقال إلى حسابك

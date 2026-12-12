@@ -7,6 +7,7 @@ status-information = Information
 load-failed = Le chargement a échoué.
 save-failed = L’enregistrement a échoué.
 saving = Enregistrement…
+loading = Chargement…
 optional = (facultatif)
 cancel = Annuler
 go-to-account = Aller à votre compte

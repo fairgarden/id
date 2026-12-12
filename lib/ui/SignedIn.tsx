@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
+import { Skeleton } from '@fairgarden/design/feedback/skeleton'
+import type { Session } from '@fairgarden/id/lib/api/schemas'
 import { ApiFailure, useApi, useMessageOf, type Call } from '@fairgarden/id/lib/client/api'
 import { useFollowChosenLocale } from '@fairgarden/id/lib/client/language'
 import { useSession } from '@fairgarden/id/lib/client/session'
@@ -10,31 +12,52 @@ import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_lo
 import { Page } from './Page'
 import { SignIn } from './SignIn'
 
+type SessionAccount = NonNullable<Session['status']['account']>
+
 /**
  * A page of someone's account: what `load` fetches, once they are signed in,
  * or the way to sign in and come back to it. Its title is there from the
- * start, whatever is still on its way.
+ * start, and the room for the rest of it.
  */
 export function SignedIn<T>({
   page,
   title,
   lede,
   load,
+  loading,
   children,
 }: {
   page: AccountPage
   title: ReactNode
-  lede?: ReactNode | ((loaded: T) => ReactNode)
-  /** Defined outside the component, so that it is fetched once. */
-  load: (call: Call) => Promise<T>
+  /** From who is signed in, which is known before the rest: as many lines as it takes, from then on. */
+  lede?: ReactNode | ((account: SessionAccount) => ReactNode)
+  /**
+   * Defined outside the component, so that it is fetched once. Where what it
+   * does changes what the session says of them, it has that asked again.
+   */
+  load: (call: Call, refresh: () => Promise<void>) => Promise<T>
+  /**
+   * The page as it will be, with Skeletons for what `load` has yet to say.
+   * Who is signed in is known first, and tells how much of it there will be.
+   * What they change by then is kept over what `load` says, which is older,
+   * and is in `changes` until it has.
+   */
+  loading: (
+    account: SessionAccount | null | undefined,
+    update: (change: Partial<T>) => void,
+    changes: Partial<T>
+  ) => ReactNode
   children: (loaded: T, update: (change: Partial<T>) => void) => ReactNode
 }) {
   const call = useApi()
   const messageOf = useMessageOf()
   const { session, error: unknown, refresh } = useSession()
-  const [loaded, setLoaded] = useState<T>()
+  const [answer, setAnswer] = useState<T>()
+  /** What has been changed here, which may be before the answer asked for first arrives. */
+  const [changes, setChanges] = useState<Partial<T>>({})
   const [failure, setFailure] = useState<string>()
   const authenticated = session?.status.authenticated
+  const update = useCallback((change: Partial<T>) => setChanges((before) => ({ ...before, ...change })), [])
   // Signing in comes back to the page's one address, whatever language was
   // picked on the way.
   useFollowChosenLocale(page)
@@ -42,8 +65,8 @@ export function SignedIn<T>({
   useEffect(() => {
     if (!authenticated) return
     let active = true
-    load(call).then(
-      (answer) => active && setLoaded(answer),
+    load(call, refresh).then(
+      (loaded) => active && setAnswer(loaded),
       async (error: unknown) => {
         // Signed out since it was asked, in another tab say: then this is the way back in.
         if (error instanceof ApiFailure && error.code === 401) await refresh()
@@ -57,16 +80,19 @@ export function SignedIn<T>({
 
   if (authenticated === false) return <SignIn page={page} />
   const error = unknown ?? failure
-  const said = typeof lede === 'function' ? (loaded ? lede(loaded) : null) : lede
+  const account = session?.status.account
+  const said = typeof lede !== 'function' ? lede : account ? lede(account) : error ? null : <Skeleton width="22ch" />
   return (
     <Page title={title} lede={said}>
       {error ? (
         <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.LoadFailed />}>
           {error}
         </Alert>
-      ) : loaded ? (
-        children(loaded, (change) => setLoaded((before) => before && { ...before, ...change }))
-      ) : null}
+      ) : answer ? (
+        children({ ...answer, ...changes }, update)
+      ) : (
+        loading(account, update, changes)
+      )}
     </Page>
   )
 }

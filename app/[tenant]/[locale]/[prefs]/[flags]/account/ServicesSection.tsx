@@ -3,9 +3,11 @@
 import { useState } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
+import { Skeleton } from '@fairgarden/design/feedback/skeleton'
 import { Tag } from '@fairgarden/design/feedback/tag'
 import type { Grant } from '@fairgarden/id/lib/api/schemas'
 import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { Loading } from '@fairgarden/id/lib/ui/Loading'
 import { Note, Stack } from '@fairgarden/id/lib/ui/Page'
 import { scopeTitle } from '@fairgarden/id/lib/ui/scopes'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
@@ -58,6 +60,34 @@ function GrantRow({ grant, onChanged }: { grant: Grant; onChanged: () => Promise
         </Alert>
       ) : null}
     </li>
+  )
+}
+
+export function ServicesSkeleton() {
+  return (
+    <Loading>
+      <ul className={styles.list}>
+        <li className={styles.row}>
+          <div className={styles.rowBody}>
+            <strong>
+              <Skeleton width="10ch" />
+            </strong>
+            <span className={styles.tags}>
+              {['7ch', '12ch', '9ch'].map((width) => (
+                <Tag key={width}>
+                  <Skeleton width={width} />
+                </Tag>
+              ))}
+            </span>
+          </div>
+          <Stack row>
+            <Button variant="text" size="sm">
+              <Skeleton width="12ch" />
+            </Button>
+          </Stack>
+        </li>
+      </ul>
+    </Loading>
   )
 }
 

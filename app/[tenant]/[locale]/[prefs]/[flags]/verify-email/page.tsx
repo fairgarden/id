@@ -6,7 +6,7 @@ import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import type { Account, Session } from '@fairgarden/id/lib/api/schemas'
 import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
-import { signInUrl } from '@fairgarden/id/lib/client/session'
+import { signInUrl, useSession } from '@fairgarden/id/lib/client/session'
 import { keepToken } from '@fairgarden/id/lib/client/verification'
 import { Link } from '@fairgarden/id/lib/link'
 import { Note, Page, Stack } from '@fairgarden/id/lib/ui/Page'
@@ -28,6 +28,7 @@ type Outcome =
 function Verify() {
   const call = useApi()
   const messageOf = useMessageOf()
+  const { refresh } = useSession()
   const token = useSearchParams()?.get('token') ?? ''
   const [outcome, setOutcome] = useState<Outcome>()
   const started = useRef(false)
@@ -47,6 +48,8 @@ function Verify() {
         }
         // Whatever this account has proven already: the link may be another's.
         await call<Account>('accounts/me/emailproof', { method: 'POST', body: { spec: { token } } })
+        // The pages after this one go by what the session says of them.
+        void refresh()
         setOutcome({ as: 'verified' })
       } catch (failure) {
         const code = failure instanceof ApiFailure ? failure.code : undefined
@@ -134,7 +137,8 @@ function Verify() {
 
 export default function VerifyEmail() {
   return (
-    <Suspense>
+    // Until the browser has read the address: what is the same whatever it says.
+    <Suspense fallback={<Page title={<LocaleVerifyEmail.Verifying />} />}>
       <Verify />
     </Suspense>
   )

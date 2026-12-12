@@ -7,6 +7,7 @@ status-information = Информация
 load-failed = Не удалось загрузить.
 save-failed = Не удалось сохранить.
 saving = Сохраняем…
+loading = Загрузка…
 optional = (необязательно)
 cancel = Отмена
 go-to-account = Перейти в аккаунт

@@ -7,6 +7,7 @@ status-information = 提示
 load-failed = 无法加载。
 save-failed = 无法保存。
 saving = 正在保存……
+loading = 正在加载……
 optional = （选填）
 cancel = 取消
 go-to-account = 前往您的账户

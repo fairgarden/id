@@ -7,6 +7,7 @@ status-information = Enfòmasyon
 load-failed = Nou pa rive chaje l.
 save-failed = Nou pa rive anrejistre l.
 saving = N ap anrejistre…
+loading = Ap chaje…
 optional = (si w vle)
 cancel = Anile
 go-to-account = Ale sou kont ou

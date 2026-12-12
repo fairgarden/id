@@ -7,6 +7,7 @@ status-information = Hinweis
 load-failed = Das Laden hat nicht geklappt.
 save-failed = Das Speichern hat nicht geklappt.
 saving = Wird gespeichert …
+loading = Wird geladen …
 optional = (freiwillig)
 cancel = Abbrechen
 go-to-account = Zum Konto

@@ -243,7 +243,8 @@ function Failed({ failure }: { failure: unknown }) {
 
 export default function InteractionPage() {
   return (
-    <Suspense>
+    // Until the browser has read the address: what is the same whatever it says.
+    <Suspense fallback={<Page title={<LocaleInteraction.SigningIn />} />}>
       <InteractionFlow />
     </Suspense>
   )
