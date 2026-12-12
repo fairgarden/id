@@ -71,7 +71,9 @@ export const serve =
         { request, params: resolved, site, services, provider, oidc: forOidcProvider(request) },
         body
       )
-      return 'redirect' in result ? redirect(result.redirect) : json(result.status, result.body)
+      return 'redirect' in result
+        ? redirect(result.redirect)
+        : json(result.status, result.body, {}, result.cookies)
     } catch (error) {
       return errorResponse(error)
     }
@@ -80,6 +82,7 @@ export const serve =
 /** The kind each resource and subresource is about, for discovery. */
 const KINDS: Record<string, string> = {
   interactions: 'Interaction',
+  'interactions/identification': 'Identification',
   'interactions/emailchallenge': 'EmailChallenge',
   'interactions/passkeychallenge': 'PasskeyChallenge',
   'interactions/login': 'Login',
@@ -88,6 +91,8 @@ const KINDS: Record<string, string> = {
   'interactions/consent': 'Consent',
   sessions: 'Session',
   accounts: 'Account',
+  'accounts/emailchallenge': 'EmailChallenge',
+  'accounts/emailproof': 'EmailProof',
   passkeys: 'Passkey',
   passkeychallenges: 'PasskeyChallenge',
   grants: 'Grant',

@@ -8,12 +8,12 @@ import type { LocalizationConfig } from '@fairgarden/localization'
  * value names a zone. The ones shown so far are fetched by the browser, so
  * they name the reader's own (lib/client/time.ts).
  *
- * No isolation marks around what a message is given, for as long as every
- * locale reads left to right: they are invisible, and go along when someone
- * copies their email address out of a sentence. Take the line out with the
- * first right-to-left locale, whose sentences need them.
+ * Isolation marks around what a message is given in the right-to-left
+ * languages alone, whose sentences hold addresses and names that run the
+ * other way. They are invisible, and go along when someone copies their email
+ * address out of a sentence, so the others do without.
  */
 export default {
   timeZone: 'UTC',
-  useIsolating: false,
+  useIsolating: 'rtl',
 } satisfies LocalizationConfig

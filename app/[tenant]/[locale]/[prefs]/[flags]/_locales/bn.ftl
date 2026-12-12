@@ -1,0 +1,96 @@
+site-description = { $name }-এ সাইন ইন করুন, আর কোন সেবা কী দেখতে পাবে তা বেছে নিন।
+
+## Said on more than one page
+
+status-error = সমস্যা
+status-information = তথ্য
+load-failed = লোড করা যায়নি।
+save-failed = সেভ করা যায়নি।
+saving = সেভ হচ্ছে…
+optional = (ঐচ্ছিক)
+cancel = বাতিল করুন
+go-to-account = আপনার অ্যাকাউন্টে যান
+something-went-wrong = কোনো একটি সমস্যা হয়েছে
+error-unreachable = সার্ভারের সঙ্গে যোগাযোগ করা যায়নি। আপনার ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।
+error-unknown = কোনো একটি সমস্যা হয়েছে। আবার চেষ্টা করুন।
+
+## When the API refuses, in a language it does not speak
+
+error-too-many = অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ অপেক্ষা করে আবার চেষ্টা করুন।
+error-expired = এটির মেয়াদ শেষ হয়ে গেছে, অথবা এটি আগেই ব্যবহার করা হয়েছে। আবার শুরু করুন।
+error-invalid = কোনো একটি তথ্য ঠিক নেই। দেখে নিয়ে আবার চেষ্টা করুন।
+error-refused = কাজ হয়নি। আবার চেষ্টা করুন, অথবা অন্য কোনো উপায়ে চেষ্টা করুন।
+error-conflict = এই পেজ খোলার পর কিছু একটা বদলেছে। পেজটি আবার লোড করে চেষ্টা করুন।
+
+## How to address someone, asked as they set up and kept in their account
+
+language = ভাষা
+gender = লিঙ্গ
+gender-male = পুরুষ
+gender-female = নারী
+gender-other = অন্যান্য
+gender-unshared = আমি বলতে চাই না
+gender-missing = একটি বেছে নিন।
+gender-why = আমরা কেন আপনার লিঙ্গ জানতে চাই
+gender-why-note = অনেক ভাষায় মানুষের লিঙ্গ অনুযায়ী শব্দ বদলে যায়। আপনার লিঙ্গ জানা থাকলে আমরা ওই সব ভাষায় আপনাকে ঠিকভাবে সম্বোধন করতে পারি। যেসব সেবার সঙ্গে আপনি প্রোফাইল শেয়ার করেন, সেগুলোও তা পারে।
+pronouns = ইংরেজিতে আপনার সর্বনাম
+pronouns-note = ইংরেজিতে আপনার সম্পর্কে লেখার জন্য, যেমন “They already did the chores”। একটি বেছে নিন, অথবা নিজেরটি লিখুন।
+pronouns-invalid = চারটি রূপ লিখুন, মাঝে “ / ” দিন, যেমন they / them / their / themself।
+pronouns-show = পরামর্শ দেখুন
+pronouns-clear = মুছুন
+pronouns-none = আমাদের তালিকায় নেই, তবে আপনি নিজের সর্বনাম ব্যবহার করতে পারেন।
+
+## What a service may ask for
+
+scope-openid = আপনার অ্যাকাউন্ট আইডি
+    .description = আপনি আবার এলে সেবাটি এটি দিয়ে আপনাকে চিনতে পারে।
+scope-email = ইমেইল ঠিকানা
+    .description = আপনার ইমেইল ঠিকানা, যাচাই করার পর।
+scope-profile = প্রোফাইল
+    .description = আপনার নাম, এবং আপনাকে কীভাবে সম্বোধন করতে হবে: আপনার ভাষা, লিঙ্গ ও সর্বনাম।
+scope-phone = ফোন নম্বর
+    .description = আপনার ফোন নম্বর।
+scope-address = চিঠিপত্রের ঠিকানা
+    .description = যে ঠিকানায় আপনি চিঠিপত্র পান।
+scope-residential-address = বাসার ঠিকানা
+    .description = আপনি যেখানে থাকেন।
+scope-offline-access = যুক্ত থাকা
+    .description = আপনি ব্যবহার না করলেও সেবাটির অনুমতি থাকবে, যত দিন না আপনি তা তুলে নেন।
+
+## Passkeys, from the account page and from signing in
+
+add-passkey = পাসকি যোগ করুন
+adding = যোগ করা হচ্ছে…
+add-failed = যোগ করা যায়নি।
+
+## The first page
+
+home-title = সব সেবার জন্য একটিই অ্যাকাউন্ট
+home-lede = পাসকি বা ইমেইল দিয়ে { $name }-এর সেবাগুলোতে সাইন ইন করুন, আর কোন সেবা কী দেখতে পাবে তা ঠিক করুন।
+manage-account = আপনার অ্যাকাউন্ট পরিচালনা করুন
+home-note = সাইন ইন করার জন্য সেবাগুলোই আপনাকে এখানে পাঠায়। এই পেজ থেকে শুরু করার দরকার নেই।
+
+## Signing in to the account itself
+
+sign-in = সাইন ইন করুন
+sign-in-loading = সাইন ইন
+sign-in-title = আপনার অ্যাকাউন্টে সাইন ইন করুন
+sign-in-lede = কোন সেবার সঙ্গে কী শেয়ার করছেন তা দেখুন, আর আপনার পাসকি ও তথ্য পরিচালনা করুন।
+sign-in-note = পাসকি দিয়ে, অথবা আপনার ইমেইলে পাঠানো কোড দিয়ে সাইন ইন করুন। এখানে নতুন? আমরা আপনার জন্য একটি অ্যাকাউন্ট খুলে দেব।
+
+## An error the provider could not hand back to the service
+
+error-lede = যে সেবা আপনাকে এখানে পাঠিয়েছে, সেটি এমন কিছু চেয়েছে যা আমরা করতে পারিনি।
+error-no-detail = এর বেশি কিছু জানানো হয়নি।
+
+## Signing out
+
+sign-out = সাইন আউট করুন
+sign-out-title = সাইন আউট করবেন?
+sign-out-lede = এই ডিভাইসে আপনি সাইন আউট হয়ে যাবেন।
+sign-out-asked-lede = { $client } আপনাকে সাইন আউট করার অনুরোধ করেছে। এই ডিভাইসে আপনি সাইন আউট হয়ে যাবেন।
+stay-signed-in = সাইন ইন করা থাকুক
+signed-out-title = সাইন আউট হয়েছে
+signed-out-lede = এই ডিভাইসে আপনি সাইন আউট করেছেন।
+signed-out-of-lede = এই ডিভাইসে আপনি { $client } ও এই অ্যাকাউন্ট থেকে সাইন আউট করেছেন।
+sign-in-again = আবার সাইন ইন করুন

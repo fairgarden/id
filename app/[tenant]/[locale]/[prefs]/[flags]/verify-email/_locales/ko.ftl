@@ -1,0 +1,10 @@
+verifying = 이메일 주소를 인증하는 중…
+verified-title = 이메일 주소가 인증되었습니다
+verified-lede = 마지막 단계가 끝났습니다. 이제 계정이 모두 준비되었습니다.
+verify-sign-in-title = 로그인하여 인증을 마쳐 주세요
+verify-sign-in-lede = 이 링크는 링크를 받은 계정에서만 사용할 수 있습니다. 그 계정으로 로그인하시면 이메일 주소를 인증해 드리겠습니다.
+verify-sign-in-note = 요청하신 적이 없나요? 다른 사람이 실수로 이 주소를 입력했을 수 있습니다. 이 페이지를 닫으시면 아무 일도 일어나지 않습니다.
+verify-other-title = 다른 계정의 링크입니다
+verify-other-lede = 지금은 다른 계정으로 로그인되어 있습니다. 로그아웃하신 뒤 링크를 다시 열고, 링크를 받은 계정으로 로그인해 주세요.
+verify-failed-title = 이메일 주소를 인증하지 못했습니다
+verify-failed-note = 계정에서 새 링크를 보내실 수 있습니다.

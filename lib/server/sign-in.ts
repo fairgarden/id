@@ -1,13 +1,17 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
-import { and, count, desc, eq, gt, isNull, sql } from 'drizzle-orm'
+import { and, count, desc, eq, gt, isNull, or, sql } from 'drizzle-orm'
+import type { LanguageTag } from '@fairgarden/id/lib/languages'
+import { changeUnverifiedEmail, verifyEmail, type Account } from './accounts.ts'
 import type { Database } from './db.ts'
-import { sendEmail, signInEmail } from './email.ts'
+import { sendEmail, signInEmail, verificationEmail } from './email.ts'
 import { ApiError } from './errors.ts'
-import { emailCodes } from './schema.ts'
+import { localePath } from './remember.ts'
+import { accounts, emailCodes, emailVerifications } from './schema.ts'
 import type { Site } from './site.ts'
 
 /**
- * Signing in by email, the fallback for people without a passkey here yet.
+ * Signing in by email, the fallback for people without a passkey here yet,
+ * and proving an address once signed in, for people who started with one.
  *
  * One email carries a six-digit code and a link. Both belong to the sign-in
  * that asked for them: the link only works in the browser holding that
@@ -33,7 +37,8 @@ export const startEmailChallenge = async (
   database: Database,
   site: Site,
   interactionUid: string,
-  email: string
+  email: string,
+  locale?: LanguageTag
 ): Promise<{ expiresAt: Date; resendAfter: Date }> => {
   const { tenant } = site
   const [latest] = await database
@@ -85,8 +90,8 @@ export const startEmailChallenge = async (
 
   // The page reads the token and proves it through the API, so the link does
   // nothing when merely fetched.
-  const link = `${site.issuer}/interaction/${interactionUid}?token=${token}`
-  await sendEmail(site, signInEmail(site, { to: email, code, link, minutes: TTL_MINUTES }))
+  const link = `${site.issuer}${localePath(locale, `/interaction/${interactionUid}`)}?token=${token}`
+  await sendEmail(site, await signInEmail(site, { to: email, code, link, minutes: TTL_MINUTES, locale }))
 
   return { expiresAt, resendAfter: new Date(Date.now() + RESEND_SECONDS * 1000) }
 }
@@ -196,3 +201,131 @@ export const verifyEmailLink = async (
   return consume(database, tenant, row.id)
 }
 
+const VERIFY_DAYS = 7
+
+/** Whether an account's address was ever asked to be proven, so nobody is asked twice unasked. */
+export const verificationSent = async (
+  database: Database,
+  tenant: string,
+  accountId: string
+): Promise<boolean> => {
+  const [{ sent }] = await database
+    .select({ sent: count() })
+    .from(emailVerifications)
+    .where(and(eq(emailVerifications.tenant, tenant), eq(emailVerifications.accountId, accountId)))
+  return sent > 0
+}
+
+/** Postgres's, however deep the driver wrapped it. */
+const isTaken = (error: unknown): boolean =>
+  error instanceof Error && ((error as { code?: string }).code === '23505' || isTaken(error.cause))
+
+const taken = () =>
+  new ApiError(409, 'AlreadyExists', 'Another account uses that address. Sign in to it instead.', {
+    causes: [{ field: 'spec.email', reason: 'FieldValueDuplicate', message: 'Another account uses that address.' }],
+  })
+
+/**
+ * Email someone a link that proves the address their account was made with,
+ * or another they say it should have been, which the account then has.
+ * They can open it whenever, so it lasts days, and it works only for someone
+ * signed in to that account: whoever the address belongs to might open it
+ * without having made the account, and must not prove it for whoever did.
+ *
+ * The limits are the address's, so nobody is flooded, and the account's, so
+ * nobody floods others by naming a new address each time. They are checked
+ * before anything changes, with the account held: two requests at once would
+ * otherwise each find room for one more.
+ */
+export const startEmailVerification = async (
+  database: Database,
+  site: Site,
+  accountId: string,
+  { email, locale }: { email?: string; locale?: LanguageTag } = {}
+): Promise<{ email: string; expiresAt: Date; resendAfter: Date }> => {
+  const { tenant } = site
+  const token = randomBytes(32).toString('base64url')
+  const expiresAt = new Date(Date.now() + VERIFY_DAYS * 24 * 60 * 60 * 1000)
+
+  const to = await database
+    .transaction(async (tx) => {
+      const [account] = await tx
+        .select()
+        .from(accounts)
+        .where(and(eq(accounts.tenant, tenant), eq(accounts.id, accountId)))
+        .for('update')
+      if (!account) throw new ApiError(410, 'Gone', 'That account no longer exists.')
+      if (account.emailVerified) throw new ApiError(409, 'Conflict', 'Your email address is verified already.')
+      const address = email ?? account.email
+
+      const recent = await tx
+        .select({
+          createdAt: emailVerifications.createdAt,
+          toAddress: sql<boolean>`lower(${emailVerifications.email}) = lower(${address})`,
+          fromAccount: sql<boolean>`${emailVerifications.accountId} = ${accountId}`,
+        })
+        .from(emailVerifications)
+        .where(
+          and(
+            eq(emailVerifications.tenant, tenant),
+            or(sql`lower(${emailVerifications.email}) = lower(${address})`, eq(emailVerifications.accountId, accountId)),
+            gt(emailVerifications.createdAt, sql`now() - interval '1 hour'`)
+          )
+        )
+        .orderBy(desc(emailVerifications.createdAt))
+      if (recent.length > 0) {
+        const wait = RESEND_SECONDS - Math.floor((Date.now() - recent[0].createdAt.getTime()) / 1000)
+        if (wait > 0) throw tooMany(`Wait ${wait} seconds before sending another email.`, wait)
+      }
+      for (const counted of ['toAddress', 'fromAccount'] as const) {
+        if (recent.filter((sent) => sent[counted]).length >= MAX_PER_HOUR) {
+          throw tooMany('Too many emails. Try again in an hour.', 3600)
+        }
+      }
+
+      if (address !== account.email && !(await changeUnverifiedEmail(tx, tenant, accountId, address))) throw taken()
+      await tx.insert(emailVerifications).values({ tenant, id: sha256(token), accountId, email: address, expiresAt })
+      return address
+    })
+    .catch((error: unknown) => {
+      // Two accounts taking the same address at once: one of them has it.
+      throw isTaken(error) ? taken() : error
+    })
+
+  // As with signing in, the page proves the token, so fetching it does nothing.
+  const link = `${site.issuer}${localePath(locale, '/verify-email')}?token=${token}`
+  await sendEmail(site, await verificationEmail(site, { to, link, days: VERIFY_DAYS, locale }))
+  return { email: to, expiresAt, resendAfter: new Date(Date.now() + RESEND_SECONDS * 1000) }
+}
+
+/** The account of the person signed in to it, its address proven by the link sent there. */
+export const finishEmailVerification = async (
+  database: Database,
+  tenant: string,
+  accountId: string,
+  token: string
+): Promise<Account> => {
+  const gone = () =>
+    new ApiError(410, 'Expired', 'That link has expired or was already used. Send a new one from your account.')
+  const [row] = await database
+    .select()
+    .from(emailVerifications)
+    .where(
+      and(
+        eq(emailVerifications.tenant, tenant),
+        eq(emailVerifications.id, sha256(token)),
+        gt(emailVerifications.expiresAt, sql`now()`)
+      )
+    )
+  if (!row) throw gone()
+  if (row.accountId !== accountId) {
+    throw new ApiError(403, 'Forbidden', 'That link is for a different account.')
+  }
+  const account = await verifyEmail(database, tenant, accountId, row.email)
+  if (!account) throw gone()
+  // Proven: none of the others sent has anything left to do.
+  await database
+    .delete(emailVerifications)
+    .where(and(eq(emailVerifications.tenant, tenant), eq(emailVerifications.accountId, accountId)))
+  return account
+}

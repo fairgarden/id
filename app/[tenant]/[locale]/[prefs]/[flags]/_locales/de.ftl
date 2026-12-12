@@ -1,0 +1,96 @@
+site-description = Melden Sie sich bei { $name } an und wählen Sie, was jeder Dienst sehen darf.
+
+## Said on more than one page
+
+status-error = Fehler
+status-information = Hinweis
+load-failed = Das Laden hat nicht geklappt.
+save-failed = Das Speichern hat nicht geklappt.
+saving = Wird gespeichert …
+optional = (freiwillig)
+cancel = Abbrechen
+go-to-account = Zum Konto
+something-went-wrong = Etwas ist schiefgegangen
+error-unreachable = Der Server ist nicht erreichbar. Prüfen Sie Ihre Internetverbindung und versuchen Sie es noch einmal.
+error-unknown = Etwas ist schiefgegangen. Versuchen Sie es noch einmal.
+
+## When the API refuses, in a language it does not speak
+
+error-too-many = Zu viele Versuche. Warten Sie eine Weile und versuchen Sie es dann noch einmal.
+error-expired = Das ist abgelaufen oder wurde schon benutzt. Fangen Sie bitte von vorn an.
+error-invalid = Da stimmt etwas nicht. Prüfen Sie Ihre Eingabe und versuchen Sie es noch einmal.
+error-refused = Das hat nicht geklappt. Versuchen Sie es noch einmal oder auf einem anderen Weg.
+error-conflict = Etwas hat sich geändert, seit Sie diese Seite geöffnet haben. Laden Sie die Seite neu und versuchen Sie es noch einmal.
+
+## How to address someone, asked as they set up and kept in their account
+
+language = Sprache
+gender = Geschlecht
+gender-male = Männlich
+gender-female = Weiblich
+gender-other = Divers
+gender-unshared = Keine Angabe
+gender-missing = Bitte wählen Sie etwas aus.
+gender-why = Warum wir nach Ihrem Geschlecht fragen
+gender-why-note = In vielen Sprachen ändern sich Wörter je nach dem Geschlecht einer Person. Mit Ihrer Angabe können wir Sie richtig ansprechen. Das gilt auch für die Dienste, mit denen Sie Ihr Profil teilen.
+pronouns = Ihre Pronomen auf Englisch
+pronouns-note = Für englische Texte über Sie, zum Beispiel: „They already did the chores.“ Wählen Sie einen Vorschlag aus oder geben Sie Ihre eigenen Pronomen ein.
+pronouns-invalid = Geben Sie vier Formen mit „ / “ dazwischen ein, zum Beispiel they / them / their / themself.
+pronouns-show = Vorschläge anzeigen
+pronouns-clear = Löschen
+pronouns-none = Nicht auf unserer Liste, aber das macht nichts: Sie können Ihre eigenen Pronomen benutzen.
+
+## What a service may ask for
+
+scope-openid = Ihre Konto-ID
+    .description = Damit erkennt der Dienst Sie wieder, wenn Sie zurückkommen.
+scope-email = E-Mail-Adresse
+    .description = Ihre E-Mail-Adresse, sobald Sie sie bestätigt haben.
+scope-profile = Profil
+    .description = Ihr Name und wie man Sie anspricht: Ihre Sprache, Ihr Geschlecht und Ihre Pronomen.
+scope-phone = Telefonnummer
+    .description = Ihre Telefonnummer.
+scope-address = Postanschrift
+    .description = Wo Sie Ihre Post bekommen.
+scope-residential-address = Wohnanschrift
+    .description = Wo Sie wohnen.
+scope-offline-access = Verbunden bleiben
+    .description = Der Dienst behält den Zugriff, auch wenn Sie ihn gerade nicht benutzen. Das gilt, bis Sie den Zugriff entfernen.
+
+## Passkeys, from the account page and from signing in
+
+add-passkey = Passkey hinzufügen
+adding = Wird hinzugefügt …
+add-failed = Das Hinzufügen hat nicht geklappt.
+
+## The first page
+
+home-title = Ein Konto für alle Dienste
+home-lede = Melden Sie sich mit einem Passkey oder Ihrer E-Mail-Adresse bei den Diensten von { $name } an. Sie entscheiden, was jeder Dienst sehen darf.
+manage-account = Konto verwalten
+home-note = Die Dienste schicken Sie zum Anmelden hierher. Sie müssen nicht auf dieser Seite anfangen.
+
+## Signing in to the account itself
+
+sign-in = Anmelden
+sign-in-loading = Anmeldung
+sign-in-title = Bei Ihrem Konto anmelden
+sign-in-lede = Hier sehen Sie, was Sie mit jedem Dienst teilen, und verwalten Ihre Passkeys und Ihre Daten.
+sign-in-note = Mit einem Passkey oder einem Code, den wir Ihnen per E-Mail schicken. Neu hier? Dann richten wir ein Konto für Sie ein.
+
+## An error the provider could not hand back to the service
+
+error-lede = Der Dienst, von dem Sie kommen, hat uns um etwas gebeten, das nicht möglich war.
+error-no-detail = Mehr Einzelheiten haben wir leider nicht.
+
+## Signing out
+
+sign-out = Abmelden
+sign-out-title = Abmelden?
+sign-out-lede = Sie werden auf diesem Gerät abgemeldet.
+sign-out-asked-lede = { $client } hat darum gebeten, Sie abzumelden. Sie werden auf diesem Gerät abgemeldet.
+stay-signed-in = Angemeldet bleiben
+signed-out-title = Sie sind abgemeldet
+signed-out-lede = Sie haben sich auf diesem Gerät abgemeldet.
+signed-out-of-lede = Sie haben sich auf diesem Gerät von { $client } und von diesem Konto abgemeldet.
+sign-in-again = Erneut anmelden

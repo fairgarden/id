@@ -1,8 +1,12 @@
 # What every page of the id service may say. Each page's own words are in the
 # `_locales/` beside it.
 #
-# What the API answers with, and the names of what a service asks for, come
-# from the server in English, and are not here yet.
+# What the API answers with, and the reasons the organization's policy gives,
+# come from the server in English. In another language a page says what went
+# wrong itself, less exactly: see "When the API refuses" below.
+#
+# `$gender` is `male`, `female` or `other`, for a language that agrees with it:
+# `other` is also anyone who has not said.
 
 # Variables:
 #   $name (String) - What the deployment calls itself.
@@ -15,12 +19,59 @@ status-information = Information
 load-failed = Couldn't load.
 save-failed = Couldn't save.
 saving = Saving…
+optional = (optional)
 cancel = Cancel
 go-to-account = Go to Your Account
 something-went-wrong = Something went wrong
 # What the browser says itself, when the server's answer never came or said nothing.
 error-unreachable = Could not reach the server. Check your connection and try again.
 error-unknown = Something went wrong. Try again.
+
+## When the API refuses, in a language it does not speak
+
+error-too-many = Too many tries. Wait a while, then try again.
+error-expired = That has expired, or was used already. Start again.
+error-invalid = Something there is not right. Check it, and try again.
+error-refused = That did not work. Try again, or try another way.
+error-conflict = Something changed since this page opened. Reload it, and try again.
+
+## How to address someone, asked as they set up and kept in their account
+
+language = Language
+gender = Gender
+gender-male = Male
+gender-female = Female
+gender-other = Other
+gender-unshared = I prefer not to share
+gender-missing = Choose one.
+# The name of a button with a question mark, beside "Gender".
+gender-why = Why we ask for your gender
+gender-why-note = Many languages change their words to agree with a person’s gender. Yours lets us, and the services you share your profile with, address you correctly in them.
+# Asked of someone who answers “Other”. In another language, say they are for
+# English: “Your pronouns in English”. Leave the English example as it is.
+pronouns = Your Pronouns
+pronouns-note = For writing about you in English, as in “They already did the chores.” Pick a set, or type your own.
+pronouns-invalid = Write four forms with “ / ” between them, like they / them / their / themself.
+pronouns-show = Show suggestions
+pronouns-clear = Clear
+pronouns-none = Not on our list, and that is fine: yours are welcome.
+
+## What a service may ask for
+
+scope-openid = Your account ID
+    .description = Lets it recognise you when you come back.
+scope-email = Email address
+    .description = Your email address, once you have verified it.
+scope-profile = Profile
+    .description = Your name, and how to address you: your language, gender and pronouns.
+scope-phone = Phone number
+    .description = Your phone number.
+scope-address = Mailing address
+    .description = Where you receive post.
+scope-residential-address = Residential address
+    .description = Where you live.
+scope-offline-access = Stay connected
+    .description = Keep access while you are not using it, until you remove it.
 
 ## Passkeys, from the account page and from signing in
 
@@ -43,7 +94,7 @@ sign-in = Sign In
 sign-in-loading = Sign in
 sign-in-title = Sign in to your account
 sign-in-lede = See what you share with each service, and manage your passkeys and details.
-sign-in-note = With a passkey, or a code sent to your email.
+sign-in-note = With a passkey, or a code sent to your email. New here? We will set up an account for you.
 
 ## An error the provider could not hand back to the service
 
@@ -58,7 +109,11 @@ sign-out-lede = You will be signed out on this device.
 # Variables:
 #   $client (String) - The service that asked.
 sign-out-asked-lede = { $client } asked to sign you out. You will be signed out on this device.
+# Variables:
+#   $gender (String) - Who it is said to.
 stay-signed-in = Stay Signed In
+# Variables:
+#   $gender (String) - Who it is said to.
 signed-out-title = You are signed out
 signed-out-lede = You signed out on this device.
 # Variables:

@@ -12,6 +12,82 @@ export interface Messages {
   YourAccount: Message<Record<never, never>>
   /**
    * ```ftl
+   * status-warning = Warning
+   * ```
+   */
+  StatusWarning: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * verify-title = Verify your email address.
+   * ```
+   */
+  VerifyTitle: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $email (String)
+   *
+   * ```ftl
+   * verify-note = Open the link we sent to { $email }. Until you do, services are not told your address, and some may ask you to verify it first.
+   * ```
+   */
+  VerifyNote: Message<{
+    email: string
+  }>
+  /**
+   * ```ftl
+   * verify-again = Send the Link Again
+   * ```
+   */
+  VerifyAgain: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $email (String)
+   *
+   * ```ftl
+   * verify-sent = Sent to { $email }.
+   * ```
+   */
+  VerifySent: Message<{
+    email: string
+  }>
+  /**
+   * ```ftl
+   * verify-failed = Couldn't send it.
+   * ```
+   */
+  VerifyFailed: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * verify-change = Use a Different Address
+   * ```
+   */
+  VerifyChange: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * email-address = Email Address
+   * ```
+   */
+  EmailAddress: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * send-link = Send Me a Link
+   * ```
+   */
+  SendLink: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * passkey-missing-title = Add a passkey.
+   * ```
+   */
+  PasskeyMissingTitle: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * passkey-missing-note = Sign in with your fingerprint, face or screen lock, instead of waiting for an email every time.
+   * ```
+   */
+  PasskeyMissingNote: Message<Record<never, never>>
+  /**
+   * ```ftl
    * your-details = Your details
    * ```
    */
@@ -22,6 +98,12 @@ export interface Messages {
    * ```
    */
   Name: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * language-note = What we write to you in, and what services you share your profile with can greet you in.
+   * ```
+   */
+  LanguageNote: Message<Record<never, never>>
   /**
    * ```ftl
    * phone-number = Phone Number
@@ -94,12 +176,6 @@ export interface Messages {
    * ```
    */
   CheckThis: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * optional = (optional)
-   * ```
-   */
-  Optional: Message<Record<never, never>>
   /**
    * ```ftl
    * saved = Saved.

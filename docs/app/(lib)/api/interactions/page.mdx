@@ -11,6 +11,7 @@ fetched as JSON it is the `Interaction`.
 | --- | --- |
 | `GET interactions/<name>` | the interaction |
 | `DELETE interactions/<name>` | cancel: the service is told the person declined |
+| `POST interactions/<name>/identification` | say who is signing in: `{ "spec": { "email": "…" } }`, answered with what to do next |
 | `POST interactions/<name>/emailchallenge` | email a code and link: `{ "spec": { "email": "…" } }` |
 | `POST interactions/<name>/passkeychallenge` | options for the browser: `{ "spec": { "purpose": "Authenticate" \| "Register" } }` |
 | `POST interactions/<name>/login` | sign in, with the code, the link's token, or a passkey |
@@ -24,11 +25,27 @@ fetched as JSON it is the `Interaction`.
 
 - `LoginRequired` — sign in. `status.emailChallenge` is the email sent, if one was.
 - `Authenticated` — signed in; `status.account` is who. Offer to finish
-  setting up, then follow `status.returnTo`.
+  setting up, then follow `status.returnTo`. Its `signedInWith` is `Passkey`,
+  `Email`, or `null` for an account just made: offer a passkey for this device
+  unless they used one. `passkeysRemoved` is whether proving the address just
+  now [took away the ones it had](/overview/signing-in#proving-the-address-later),
+  which is worth saying.
 - `ConsentRequired` — `status.consent.scopes` lists each scope asked for, with
   its title, whether it is sensitive or required, which service supplies it,
   whether policy allows it and why not, and a preview of what would be shared.
 - `Completed`, `Aborted` — follow `status.returnTo`.
+
+## Saying who it is
+
+`identification` answers with `status.next`:
+
+- `Passkey` — the account has one. Ask for it with a `passkeychallenge`, and
+  send an `emailchallenge` if that fails.
+- `EmailCode` — it has none, so a code was sent. Another can be after
+  `status.resendAfterTimestamp`.
+- `SetUp` — there was no account. Now there is, and they are signed in to it:
+  the interaction is `Authenticated`, with `status.account.emailVerified`
+  false until they [prove the address](/api/accounts#proving-the-address).
 
 ## Signing in
 
@@ -38,5 +55,12 @@ fetched as JSON it is the `Interaction`.
 { "spec": { "method": "Passkey", "credential": { "id": "…", "response": { … } } } }
 ```
 
+Any of them may carry `"locale": "es"`, a language the person picked in this
+sign-in, which their account then keeps as the one they prefer.
+
 A wrong code is a `422` naming `spec.code`, with the tries left. An expired or
-used code or link is `410`, and a link for another sign-in `403`.
+used code or link is `410`, and a link for another sign-in `403`. A passkey that
+is not registered is `404`, and one removed just now `410`, both with
+`details.kind` `Passkey`. Without that, a `410` is about the challenge, which
+lasts five minutes, or the sign-in, and the passkey is fine: never tell a
+browser to forget one because of it.

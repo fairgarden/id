@@ -1,0 +1,95 @@
+continue = Continuer
+checking = Vérification…
+sign-in-failed = La connexion a échoué.
+status-warning = Attention
+
+## While it loads, and once it is over
+
+signing-in = Connexion en cours…
+signed-in = { $gender ->
+    [female] Vous êtes connectée
+    [male] Vous êtes connecté
+   *[other] Connexion réussie
+}
+cancelled = Connexion annulée
+returning = Retour à { $client }…
+link-failed = Ce lien n’a pas marché.
+other-browser = Continuez dans votre autre navigateur
+other-browser-lede = Vous avez commencé à vous connecter dans un autre navigateur. Retournez-y pour ouvrir le lien reçu par e-mail, ou pour taper le code de l’e-mail.
+ended = Cette demande de connexion n’est plus valable
+ended-lede = Elle a expiré ou elle a déjà servi. Retournez là où vous vouliez vous connecter et recommencez.
+
+## Which language to go on in
+
+prefer-language = Je préfère communiquer en français
+
+## Who is signing in
+
+login-title = Connectez-vous à { $client }
+login-lede = Entrez votre adresse e-mail pour utiliser votre compte { $issuer }. C’est votre première visite ? Nous vous créerons un compte.
+login-note = { $client } vous demandera votre accord avant de voir quoi que ce soit sur vous.
+use-passkey = Se connecter avec une clé d’accès
+email-address = Adresse e-mail
+    .placeholder = name@example.com
+email-missing = Entrez votre adresse e-mail.
+
+## Their account has a passkey, and the browser did not give it
+
+passkey-wanted-title = Utilisez votre clé d’accès
+passkey-wanted-lede = Le compte { $email } a une clé d’accès. Elle est peut-être sur cet appareil, ou sur votre téléphone.
+email-code = Recevoir plutôt un code par e-mail
+sending = Envoi…
+
+## The code from the email
+
+code-title = Consultez vos e-mails
+code-lede = Nous avons envoyé un code à { $email }. Tapez-le ici, ou ouvrez le lien de l’e-mail dans ce navigateur.
+code = Code
+code-note = Six chiffres. Il fonctionne pendant 15 minutes.
+code-malformed = Entrez les six chiffres indiqués dans l’e-mail.
+code-resent = C’est envoyé. Le code du nouvel e-mail remplace l’ancien.
+send-again = Envoyer à nouveau
+send-again-in = Envoyer à nouveau dans { $seconds } s
+use-different-email = Utiliser une autre adresse e-mail
+code-missing-note = Vous n’avez rien reçu ? Regardez dans vos courriers indésirables (spam), ou demandez un nouvel envoi.
+mock-mailbox-title = Développement local.
+mock-mailbox-note = Aucun e-mail n’est envoyé d’ici.
+mock-mailbox-link = Le lire dans la boîte mail de test
+
+## A new account's name and gender
+
+profile-title = Bienvenue
+profile-lede = Comment souhaitez-vous qu’on vous appelle ?
+your-name = Votre nom
+your-name-note = Les services avec lesquels vous choisissez de partager votre nom le verront.
+your-name-missing = Entrez le nom que vous utilisez.
+profile-note = Vous pouvez modifier ces informations dans votre compte. Elles ne sont partagées que si vous êtes d’accord.
+
+## A passkey, offered to a new account, and after signing in by email
+
+passkey-title = Connectez-vous plus vite la prochaine fois
+passkey-lede = Ajoutez une clé d’accès pour vous connecter avec votre empreinte digitale, votre visage ou le verrouillage de votre écran, sans attendre un e-mail.
+not-now = Pas maintenant
+passkey-own-device = Ajoutez-la seulement sur votre propre appareil, pas sur un appareil partagé ou prêté.
+passkey-removed-title = Ajoutez une nouvelle clé d’accès
+passkey-removed-lede = Maintenant que votre adresse e-mail est confirmée, nous avons retiré les clés d’accès ajoutées auparavant. Ajoutez-en une nouvelle pour vous connecter sans attendre un e-mail.
+
+## What the service may see
+
+consent-title = Partager avec { $client } ?
+consent-lede = Choisissez ce que { $client } peut voir. Vous pourrez changer cela plus tard dans votre compte.
+consent-failed = L’enregistrement a échoué.
+allow = Autoriser
+consent-policy = Le règlement fixe les informations qui peuvent être proposées à { $client }.
+read-the-policy = Lire le règlement
+signed-in-as = { $gender ->
+    [female] Vous êtes connectée avec le compte { $email }.
+    [male] Vous êtes connecté avec le compte { $email }.
+   *[other] Vous utilisez le compte { $email }.
+}
+scope-empty = Rien n’a encore été ajouté.
+scope-unverified = Pas de partage tant que vous n’avez pas ouvert le lien envoyé à { $email }.
+scope-required = Partage obligatoire
+scope-sensitive = Donnée sensible
+scope-source = Source : { $source }
+scope-unavailable = Non disponible pour { $client }

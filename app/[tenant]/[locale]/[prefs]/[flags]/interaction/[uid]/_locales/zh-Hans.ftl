@@ -1,0 +1,87 @@
+continue = 继续
+checking = 正在检查……
+sign-in-failed = 无法登录。
+status-warning = 注意
+
+## While it loads, and once it is over
+
+signing-in = 正在登录……
+signed-in = 已登录
+cancelled = 已取消
+returning = 正在返回 { $client }……
+link-failed = 该链接无法使用。
+other-browser = 请在另一个浏览器中继续
+other-browser-lede = 您是在另一个浏览器中开始登录的。请在那个浏览器中打开邮件里的链接，或输入邮件里的验证码。
+ended = 本次登录已结束
+ended-lede = 本次登录已过期，或已经完成。请回到您要登录的地方，重新开始。
+
+## Which language to go on in
+
+prefer-language = 我希望使用简体中文沟通
+
+## Who is signing in
+
+login-title = 登录 { $client }
+login-lede = 请输入电子邮箱地址，以使用您的 { $issuer } 账户。第一次使用？我们会为您创建账户。
+login-note = { $client } 在查看您的任何信息之前，都会先征得您的同意。
+use-passkey = 使用通行密钥登录
+email-address = 电子邮箱地址
+    .placeholder = name@example.com
+email-missing = 请输入您的电子邮箱地址。
+
+## Their account has a passkey, and the browser did not give it
+
+passkey-wanted-title = 使用您的通行密钥
+passkey-wanted-lede = { $email } 的账户有通行密钥。它可能在此设备上，也可能在您的手机上。
+email-code = 改用邮件验证码
+sending = 正在发送……
+
+## The code from the email
+
+code-title = 请查看您的电子邮箱
+code-lede = 我们已将验证码发送到 { $email }。请在这里输入验证码，或在此浏览器中打开邮件里的链接。
+code = 验证码
+code-note = 验证码是六位数字，15 分钟内有效。
+code-malformed = 请输入邮件中的六位数字。
+code-resent = 已发送。请使用新邮件中的验证码，旧的验证码已失效。
+send-again = 重新发送
+send-again-in = { $seconds } 秒后可重新发送
+use-different-email = 使用其他电子邮箱地址
+code-missing-note = 没有收到？请查看垃圾邮件文件夹，或重新发送。
+mock-mailbox-title = 本地开发环境。
+mock-mailbox-note = 这里不会真的发送邮件。
+mock-mailbox-link = 在模拟邮箱中查看
+
+## A new account's name and gender
+
+profile-title = 欢迎
+profile-lede = 我们该怎么称呼您？
+your-name = 您的姓名
+your-name-note = 只有您选择分享姓名的服务才能看到。
+your-name-missing = 请输入您平时使用的姓名。
+profile-note = 您可以在账户中更改这些信息。只有您同意时，我们才会分享。
+
+## A passkey, offered to a new account, and after signing in by email
+
+passkey-title = 下次登录更快捷
+passkey-lede = 添加通行密钥后，您可以用指纹、面容或屏幕锁登录，不必等待邮件。
+not-now = 以后再说
+passkey-own-device = 请只在您自己的设备上添加，不要在共用或借用的设备上添加。
+passkey-removed-title = 添加新的通行密钥
+passkey-removed-lede = 您的电子邮箱地址已通过验证，因此我们移除了之前添加的通行密钥。请添加新的通行密钥，以后登录就不必等待邮件。
+
+## What the service may see
+
+consent-title = 要与 { $client } 分享信息吗？
+consent-lede = 请选择 { $client } 可以看到哪些信息。您以后可以在账户中更改。
+consent-failed = 无法保存您的选择。
+allow = 允许
+consent-policy = 可以向 { $client } 提供哪些信息，由政策决定。
+read-the-policy = 查看政策
+signed-in-as = 当前登录的账户：{ $email }
+scope-empty = 尚未添加。
+scope-unverified = 您打开我们发送到 { $email } 的链接后，才会分享。
+scope-required = 始终分享
+scope-sensitive = 敏感信息
+scope-source = 来自 { $source }
+scope-unavailable = 不能提供给 { $client }

@@ -1,54 +1,63 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
-import type { Interaction, Passkey, PasskeyChallenge } from '@fairgarden/id/lib/api/schemas'
-import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
-import { register, wasCancelled } from '@fairgarden/id/lib/client/passkeys'
-import { Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
+import type { Interaction } from '@fairgarden/id/lib/api/schemas'
+import { useAddPasskey } from '@fairgarden/id/lib/client/add-passkey'
+import { deviceKeepsPasskeys } from '@fairgarden/id/lib/client/passkeys'
+import { Note, Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleInteraction } from './_locales'
 
-/** Offered after signing in by email, until there is a passkey. */
+/**
+ * A passkey for this device, offered each time someone signs in without one:
+ * it is how we mean people to sign in, and one on their phone is no help on a
+ * laptop. A new account is asked by the device itself right away (`prompt`),
+ * where it can keep one; the page behind says what it is asking, and asks
+ * again if they like.
+ *
+ * They can always say not now. An email is how someone signs in on a computer
+ * that is not theirs, where adding one would be a mistake.
+ */
 export function PasskeyStep({
   interaction,
   path,
   onDone,
   onSkip,
+  prompt = false,
 }: {
   interaction: Interaction
   path: (sub?: string) => string
   onDone: () => Promise<void>
   onSkip: () => void
+  prompt?: boolean
 }) {
-  const call = useApi()
-  const messageOf = useMessageOf()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string>()
+  const { add, busy, error } = useAddPasskey(
+    { challenge: path('passkeychallenge'), passkeys: path('passkeys') },
+    onDone,
+    // Offered to a device that has one, which nothing could have said before.
+    onDone
+  )
+  // Proving the address just took away the ones they, or someone, had.
+  const removed = interaction.status.account?.passkeysRemoved
 
-  const add = async () => {
-    setError(undefined)
-    setBusy(true)
-    try {
-      const challenge = await call<PasskeyChallenge>(path('passkeychallenge'), {
-        method: 'POST',
-        body: { spec: { purpose: 'Register' } },
-      })
-      const credential = await register(challenge.status.options)
-      await call<Passkey>(path('passkeys'), { method: 'POST', body: { spec: { credential } } })
-      await onDone()
-    } catch (failure) {
-      if (!wasCancelled(failure)) setError(messageOf(failure))
-      setBusy(false)
-    }
-  }
+  const prompted = useRef(false)
+  useEffect(() => {
+    if (!prompt || prompted.current) return
+    prompted.current = true
+    deviceKeepsPasskeys().then((keeps) => {
+      if (keeps) void add()
+    })
+    // Once, as the step appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <Panel
       eyebrow={interaction.spec.issuer.name}
-      title={<LocaleInteraction.PasskeyTitle />}
-      lede={<LocaleInteraction.PasskeyLede />}
+      title={removed ? <LocaleInteraction.PasskeyRemovedTitle /> : <LocaleInteraction.PasskeyTitle />}
+      lede={removed ? <LocaleInteraction.PasskeyRemovedLede /> : <LocaleInteraction.PasskeyLede />}
     >
       {error ? (
         <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.AddFailed />}>
@@ -63,6 +72,9 @@ export function PasskeyStep({
           <LocaleInteraction.NotNow />
         </Button>
       </Stack>
+      <Note>
+        <LocaleInteraction.PasskeyOwnDevice />
+      </Note>
     </Panel>
   )
 }

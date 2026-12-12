@@ -1,0 +1,10 @@
+verifying = Conferma del suo indirizzo email…
+verified-title = Il suo indirizzo email è confermato
+verified-lede = Era l’ultimo passaggio. Il suo account è pronto.
+verify-sign-in-title = Acceda per finire
+verify-sign-in-lede = Questo link funziona per l’account a cui è destinato. Acceda a quell’account e confermeremo il suo indirizzo email.
+verify-sign-in-note = Non se lo aspettava? Forse qualcuno ha scritto il suo indirizzo per errore. Può chiudere questa pagina e non succederà nulla.
+verify-other-title = Questo link è per un altro account
+verify-other-lede = Sta usando un account diverso. Esca, apra di nuovo il link e acceda all’account a cui è destinato.
+verify-failed-title = Non è stato possibile confermare il suo indirizzo
+verify-failed-note = Può inviare un nuovo link dal suo account.

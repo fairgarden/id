@@ -2,10 +2,32 @@
 
 your-account = Your account
 
+## Until they prove their email address
+
+status-warning = Warning
+verify-title = Verify your email address.
+# Variables:
+#   $email (String)
+verify-note = Open the link we sent to { $email }. Until you do, services are not told your address, and some may ask you to verify it first.
+verify-again = Send the Link Again
+# Variables:
+#   $email (String)
+verify-sent = Sent to { $email }.
+verify-failed = Couldn't send it.
+verify-change = Use a Different Address
+email-address = Email Address
+send-link = Send Me a Link
+
+## While they have no passkey
+
+passkey-missing-title = Add a passkey.
+passkey-missing-note = Sign in with your fingerprint, face or screen lock, instead of waiting for an email every time.
+
 ## Their details
 
 your-details = Your details
 name = Name
+language-note = What we write to you in, and what services you share your profile with can greet you in.
 phone-number = Phone Number
 phone-number-note = With the country code, like +1 555 010 0000.
 mailing-address = Mailing Address
@@ -18,7 +40,6 @@ postal-code = Postal Code
 country = Country
 save-details = Save Details
 check-this = Check this.
-optional = (optional)
 saved = Saved.
 
 ## Passkeys

@@ -1,0 +1,10 @@
+verifying = Confirmando su correo electrónico…
+verified-title = Su correo electrónico está confirmado
+verified-lede = Ese era el último paso. Su cuenta ya está lista.
+verify-sign-in-title = Inicie sesión para terminar
+verify-sign-in-lede = Este enlace funciona solo con la cuenta para la que se envió. Inicie sesión en esa cuenta y confirmaremos su correo electrónico.
+verify-sign-in-note = ¿No esperaba esto? Es posible que alguien haya escrito su dirección por error. Puede cerrar esta página y no pasará nada.
+verify-other-title = Este enlace es para otra cuenta
+verify-other-lede = Usted tiene abierta la sesión de una cuenta distinta. Cierre la sesión, abra el enlace otra vez e inicie sesión en la cuenta para la que se envió.
+verify-failed-title = No pudimos confirmar su dirección
+verify-failed-note = Puede enviar un enlace nuevo desde su cuenta.

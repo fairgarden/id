@@ -17,9 +17,9 @@ import {
   type Account,
   type Passkey,
 } from './accounts.ts'
-import type { Executor } from './db.ts'
+import type { Executor, Transaction } from './db.ts'
 import { ApiError } from './errors.ts'
-import { challenges } from './schema.ts'
+import { accounts, challenges, oidc, passkeys } from './schema.ts'
 import { passkeysFor, type Site } from './site.ts'
 
 /**
@@ -53,6 +53,56 @@ const takeChallenge = async (database: Executor, tenant: string, key: string): P
     throw new ApiError(410, 'Expired', 'That passkey request expired. Try again.')
   }
   return row.challenge
+}
+
+/** What a person signed in with: the row oidc-provider keeps, which is gone once they are put out of the account. */
+export type SignedInBy = { type: 'Session'; uid: string } | { type: 'Interaction'; id: string }
+
+/**
+ * Do something for an account only while whoever asks is still in it.
+ *
+ * Someone else proving the account's address puts everyone out (`proveEmail`)
+ * with the account held. A request that looked just before would otherwise
+ * still go through just after, and a passkey added then would be a way back
+ * in. Waits for that to commit, then looks again.
+ */
+const standing = <T>(
+  database: Executor,
+  account: Pick<Account, 'tenant' | 'id'>,
+  by: SignedInBy,
+  act: (tx: Transaction) => Promise<T>
+): Promise<T> =>
+  database.transaction(async (tx) => {
+    await tx
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(and(eq(accounts.tenant, account.tenant), eq(accounts.id, account.id)))
+      .for('key share')
+    const [row] = await tx
+      .select({ id: oidc.id })
+      .from(oidc)
+      .where(
+        and(
+          eq(oidc.tenant, account.tenant),
+          eq(oidc.type, by.type),
+          by.type === 'Session' ? eq(oidc.uid, by.uid) : eq(oidc.id, by.id)
+        )
+      )
+    if (!row) throw new ApiError(410, 'Gone', 'You were signed out. Sign in again.')
+    return act(tx)
+  })
+
+/**
+ * Whether a passkey is still there, once anything taking it away is done.
+ * For after signing in with one, which takes longer than removing it does.
+ */
+export const passkeyStands = async (database: Executor, tenant: string, id: string): Promise<boolean> => {
+  const rows = await database
+    .select({ id: passkeys.id })
+    .from(passkeys)
+    .where(and(eq(passkeys.tenant, tenant), eq(passkeys.id, id)))
+    .for('key share')
+  return rows.length > 0
 }
 
 const relyingParty = (site: Site) => {
@@ -167,7 +217,7 @@ export const verifyRegistration = async (
   key: string,
   account: Account,
   credential: RegistrationResponseJSON,
-  { displayName, userAgent }: { displayName?: string; userAgent?: string }
+  { displayName, userAgent, by }: { displayName?: string; userAgent?: string; by: SignedInBy }
 ): Promise<Passkey> => {
   const expectedChallenge = await takeChallenge(database, site.tenant, key)
   const { rpID, origins } = relyingParty(site)
@@ -191,7 +241,7 @@ export const verifyRegistration = async (
   if (await findPasskey(database, site.tenant, info.credential.id)) {
     throw new ApiError(409, 'AlreadyExists', 'That passkey is already registered.')
   }
-  return addPasskey(database, {
+  const added = {
     tenant: site.tenant,
     id: info.credential.id,
     accountId: account.id,
@@ -201,5 +251,6 @@ export const verifyRegistration = async (
     deviceType: info.credentialDeviceType,
     backedUp: info.credentialBackedUp,
     name: displayName ?? nameFromUserAgent(userAgent, info.credentialDeviceType === 'multiDevice'),
-  })
+  }
+  return standing(database, account, by, (tx) => addPasskey(tx, added))
 }

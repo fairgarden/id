@@ -176,11 +176,11 @@ importers:
         specifier: 0.1.0-0.canary.17 || ^0.1.0-alpha.8
         version: 0.1.0-0.canary.17
       '@fairgarden/indicators':
-        specifier: 0.1.0-0.canary.7 || ^0.1.0-alpha.2
-        version: 0.1.0-0.canary.7(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        specifier: ^0.1.0-alpha.2
+        version: 0.1.0-alpha.2(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@fairgarden/localization':
-        specifier: ^0.1.0-alpha.0
-        version: 0.1.0-alpha.0(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^0.1.0-alpha.1
+        version: 0.1.0-alpha.1(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fairgarden/monolith':
         specifier: ^0.1.0-alpha.0
         version: 0.1.0-alpha.0(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -1128,14 +1128,14 @@ packages:
       prettier:
         optional: true
 
-  '@fairgarden/indicators@0.1.0-0.canary.7':
-    resolution: {integrity: sha512-7XCEfL8//lSaT8vSO3E72aloeW/0p7lWXNTdBBWe8sBo6nTIvYv+cLwImD4Q2+0gad3yIy+KWe/9EcanAAgNpg==}
+  '@fairgarden/indicators@0.1.0-alpha.2':
+    resolution: {integrity: sha512-ykrdXAlO9TE0zMN0H85hbB9IzCRvmTboF7c00V2RQNPYNYE5qe8rnulbQIXpn2Xoy8YJQGMl4VIBqAzcs5CFFQ==}
     peerDependencies:
       next: '>=15'
       react: '>=19'
 
-  '@fairgarden/localization@0.1.0-alpha.0':
-    resolution: {integrity: sha512-B4nXt83tp/XuNPfwnS8MDAqcsPjiMYwBP7nW9HY1EOwLAbjmWdrFtLQNbKnObjGn1PXFvghPgLf5UghawPS4ow==}
+  '@fairgarden/localization@0.1.0-alpha.1':
+    resolution: {integrity: sha512-XWFhu/aB0G2OM71XV2kVMkE16u/qiAAdBi0EtRJGFd0MiPCNefvZOylmzAhk0ywDkLupB0m5TUH4Sgu3TOEetg==}
     hasBin: true
     peerDependencies:
       next: '>=16.5'
@@ -4434,6 +4434,13 @@ packages:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
     engines: {node: '>=12.0.0'}
 
+  tldts-core@7.6.6:
+    resolution: {integrity: sha512-WcgEuYSUY9eVtmGxUBFaKiTsjagUcZnyJJQMcP8db+s4jVItviIr6xScEoXHYrncORvePkWp+1r2jINTAJ/v4g==}
+
+  tldts@7.6.6:
+    resolution: {integrity: sha512-adv1gIMp9hXM1LDU2qSVPNvU40sORbc3GFqxN8cyc/dIqEIyOyCrdUu/rTRtnajqbIJtOHcq7To5roZvMymKxw==}
+    hasBin: true
+
   to-regex-range@5.0.1:
     resolution: {integrity: sha512-65P7iz6X5yEr1cwcgvQxbbIw7Uk3gOy5dIdtZ4rDveLqhrdJP+Li/Hx6tyK0NEb+2GCyneCMJiGqrADCSNk8sQ==}
     engines: {node: '>=8.0'}
@@ -5391,12 +5398,13 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@fairgarden/indicators@0.1.0-0.canary.7(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@fairgarden/indicators@0.1.0-alpha.2(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
       next: 16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
+      tldts: 7.6.6
 
-  '@fairgarden/localization@0.1.0-alpha.0(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@fairgarden/localization@0.1.0-alpha.1(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@fluent/bundle': 0.19.1
       '@fluent/syntax': 0.19.0
@@ -9178,6 +9186,12 @@ snapshots:
     dependencies:
       fdir: 6.5.0(picomatch@4.0.7)
       picomatch: 4.0.7
+
+  tldts-core@7.6.6: {}
+
+  tldts@7.6.6:
+    dependencies:
+      tldts-core: 7.6.6
 
   to-regex-range@5.0.1:
     dependencies:

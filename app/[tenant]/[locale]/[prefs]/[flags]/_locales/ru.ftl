@@ -1,0 +1,96 @@
+site-description = Войдите в { $name } и выберите, какие данные видит каждый сервис.
+
+## Said on more than one page
+
+status-error = Ошибка
+status-information = Информация
+load-failed = Не удалось загрузить.
+save-failed = Не удалось сохранить.
+saving = Сохраняем…
+optional = (необязательно)
+cancel = Отмена
+go-to-account = Перейти в аккаунт
+something-went-wrong = Что-то пошло не так
+error-unreachable = Нет связи с сервером. Проверьте подключение к интернету и попробуйте ещё раз.
+error-unknown = Что-то пошло не так. Попробуйте ещё раз.
+
+## When the API refuses, in a language it does not speak
+
+error-too-many = Слишком много попыток. Подождите немного и попробуйте ещё раз.
+error-expired = Срок действия истёк, или это уже было использовано. Начните заново.
+error-invalid = Что-то указано неверно. Проверьте и попробуйте ещё раз.
+error-refused = Не получилось. Попробуйте ещё раз или другим способом.
+error-conflict = Пока эта страница была открыта, что-то изменилось. Обновите её и попробуйте ещё раз.
+
+## How to address someone, asked as they set up and kept in their account
+
+language = Язык
+gender = Пол
+gender-male = Мужской
+gender-female = Женский
+gender-other = Другой
+gender-unshared = Предпочитаю не указывать
+gender-missing = Выберите один вариант.
+gender-why = Почему мы спрашиваем ваш пол
+gender-why-note = Во многих языках слова меняются в зависимости от пола человека. Зная ваш пол, мы и сервисы, с которыми вы делитесь профилем, сможем правильно к вам обращаться.
+pronouns = Ваши местоимения на английском
+pronouns-note = Чтобы писать о вас по-английски, например: «They already did the chores». Выберите вариант или введите свой.
+pronouns-invalid = Напишите четыре формы через « / », например they / them / their / themself.
+pronouns-show = Показать варианты
+pronouns-clear = Очистить
+pronouns-none = Такого нет в списке, но вы можете указать свои местоимения.
+
+## What a service may ask for
+
+scope-openid = Идентификатор вашего аккаунта
+    .description = По нему сервис узнаёт вас, когда вы возвращаетесь.
+scope-email = Адрес электронной почты
+    .description = Ваш адрес электронной почты, когда вы его подтвердите.
+scope-profile = Профиль
+    .description = Ваше имя и то, как к вам обращаться: язык, пол и местоимения.
+scope-phone = Номер телефона
+    .description = Ваш номер телефона.
+scope-address = Почтовый адрес
+    .description = Куда вам приходят письма и посылки.
+scope-residential-address = Адрес проживания
+    .description = Где вы живёте.
+scope-offline-access = Постоянный доступ
+    .description = Доступ сохранится, даже когда вы не пользуетесь сервисом, пока вы сами его не закроете.
+
+## Passkeys, from the account page and from signing in
+
+add-passkey = Добавить ключ доступа
+adding = Добавляем…
+add-failed = Не удалось добавить.
+
+## The first page
+
+home-title = Один аккаунт для всех сервисов
+home-lede = Входите в сервисы { $name } с ключом доступа или по электронной почте и решайте, что видит каждый из них.
+manage-account = Управлять аккаунтом
+home-note = Сервисы сами направят вас сюда для входа. Начинать с этой страницы не нужно.
+
+## Signing in to the account itself
+
+sign-in = Войти
+sign-in-loading = Вход
+sign-in-title = Войдите в свой аккаунт
+sign-in-lede = Здесь можно посмотреть, чем вы делитесь с каждым сервисом, и изменить ключи доступа и свои данные.
+sign-in-note = Войдите с ключом доступа или с кодом, который мы пришлём вам на электронную почту. Вы здесь впервые? Мы создадим вам аккаунт.
+
+## An error the provider could not hand back to the service
+
+error-lede = Сервис, который направил вас сюда, попросил сделать то, чего мы не можем.
+error-no-detail = Подробностей нет.
+
+## Signing out
+
+sign-out = Выйти
+sign-out-title = Выйти из аккаунта?
+sign-out-lede = Вы выйдете из аккаунта на этом устройстве.
+sign-out-asked-lede = Сервис { $client } просит вас выйти из аккаунта. Вы выйдете на этом устройстве.
+stay-signed-in = Не выходить
+signed-out-title = Вы вышли
+signed-out-lede = Вы вышли из аккаунта на этом устройстве.
+signed-out-of-lede = На этом устройстве вы вышли из сервиса { $client } и из этого аккаунта.
+sign-in-again = Войти снова

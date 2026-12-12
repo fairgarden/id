@@ -24,7 +24,14 @@ export interface RouteContext {
   oidc: { req: IncomingMessage; res: ServerResponse }
 }
 
-export type RouteResult = { status: number; body: unknown } | { redirect: string }
+export type RouteResult =
+  | {
+      status: number
+      body: unknown
+      /** `Set-Cookie` headers, for what the browser should go by from here on. */
+      cookies?: string[]
+    }
+  | { redirect: string }
 
 export interface RouteDefinition<Body extends z.ZodType> {
   method: 'GET' | 'POST' | 'PATCH' | 'DELETE'

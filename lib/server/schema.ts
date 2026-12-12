@@ -1,5 +1,8 @@
 import { sql } from 'drizzle-orm'
 import { revisionTable } from '@fairgarden/policy/drizzle'
+// Relative, as drizzle-kit resolves no alias; a type, so it loads nothing.
+// eslint-disable-next-line no-relative-import-paths/no-relative-import-paths
+import type { Gender } from '../gender.ts'
 import {
   bigint,
   bigserial,
@@ -67,6 +70,12 @@ export const accounts = pgTable(
     email: text('email').notNull(),
     emailVerified: boolean('email_verified').notNull().default(false),
     name: text('name'),
+    /** Null when they prefer not to share it: see lib/gender.ts. */
+    gender: text('gender').$type<Gender>(),
+    /** To write about them in English; only with `other`, as the rest have their own. */
+    pronouns: text('pronouns'),
+    /** The language they prefer, one of lib/languages.ts. */
+    locale: text('locale'),
     phoneNumber: text('phone_number'),
     address: jsonb('address').$type<StoredAddress>(),
     residentialAddress: jsonb('residential_address').$type<StoredAddress>(),
@@ -140,6 +149,35 @@ export const emailCodes = pgTable(
     primaryKey({ columns: [table.tenant, table.id] }),
     index('id_email_codes_interaction').on(table.tenant, table.interactionUid, table.createdAt.desc()),
     index('id_email_codes_email').on(table.tenant, sql`lower(${table.email})`, table.createdAt.desc()),
+  ]
+)
+
+/**
+ * Emails asking someone to prove the address their account was made with,
+ * whenever they get to it. Each names the account it is for, and only that
+ * account, signed in, can use it.
+ */
+export const emailVerifications = pgTable(
+  'id_email_verifications',
+  {
+    tenant: tenant(),
+    /** SHA-256 of the link's token. */
+    id: text('id').notNull(),
+    accountId: text('account_id').notNull(),
+    /** The address it was sent to: no use once the account has another. */
+    email: text('email').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    foreignKey({
+      name: 'id_email_verifications_account_fk',
+      columns: [table.tenant, table.accountId],
+      foreignColumns: [accounts.tenant, accounts.id],
+    }).onDelete('cascade'),
+    index('id_email_verifications_account').on(table.tenant, table.accountId),
+    index('id_email_verifications_email').on(table.tenant, sql`lower(${table.email})`, table.createdAt.desc()),
   ]
 )
 

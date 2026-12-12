@@ -1,4 +1,6 @@
 import * as z from 'zod'
+import { GENDERS, PRONOUN_SET } from '@fairgarden/id/lib/gender'
+import { LANGUAGE_TAGS } from '@fairgarden/id/lib/languages'
 import { GROUP_VERSION } from './group.ts'
 
 /**
@@ -108,11 +110,31 @@ export const Address = define(
   })
 )
 
+export const Locale = define(
+  'Locale',
+  'A language this service speaks, as a BCP 47 tag.',
+  z.enum(LANGUAGE_TAGS)
+)
+
+const gender = z.enum(GENDERS).nullable().describe('For languages that agree with it. Null when they prefer not to share it')
+
+const pronouns = z
+  .string()
+  .max(80)
+  .regex(PRONOUN_SET, 'Write four forms with “ / ” between them, like they / them / their / themself.')
+  .nullable()
+  .describe(
+    'To write about them in English: subject, object, possessive and reflexive, as `they / them / their / themself`. Kept only with the gender `other`. Services are told a set for everyone: the usual ones for `male` and `female`, and `they` for anyone who has not said'
+  )
+
 export const AccountSpec = define(
   'AccountSpec',
   'What a person tells this service about themselves.',
   z.object({
     displayName: text(200).nullable(),
+    gender,
+    pronouns,
+    locale: Locale.nullable().describe('The language they prefer, which a browser may still show another than'),
     phoneNumber: z
       .string()
       .trim()
@@ -197,6 +219,10 @@ export const PasskeyList = define(
     items: z.array(Passkey),
   })
 )
+
+const preferred = {
+  locale: Locale.optional().describe('A language they chose in this sign-in, kept as the one they prefer'),
+}
 
 const request = <K extends string, S extends z.ZodType>(kind: K, spec: S) =>
   z.object({
@@ -285,7 +311,12 @@ export const Session = define(
     status: z.object({
       authenticated: z.boolean(),
       account: z
-        .object({ name: z.string(), email: z.string(), displayName: z.string().nullable() })
+        .object({
+          name: z.string(),
+          email: z.string(),
+          emailVerified: z.boolean(),
+          displayName: z.string().nullable(),
+        })
         .nullable(),
       issuer: Issuer,
       signInUrl: z.string(),
@@ -346,8 +377,21 @@ export const Interaction = define(
         .object({
           name: z.string(),
           email: z.string(),
+          emailVerified: z.boolean(),
           displayName: z.string().nullable(),
+          gender,
+          pronouns,
+          locale: Locale.nullable(),
           passkeys: z.number().int(),
+          signedInWith: z
+            .enum(['Passkey', 'Email'])
+            .nullable()
+            .describe('How they signed in just now; null for an account just made, or once that is done'),
+          passkeysRemoved: z
+            .boolean()
+            .describe(
+              'Whether proving the address just now took away passkeys added before anyone had. Say so, and offer to add another'
+            ),
         })
         .nullable(),
       emailChallenge: z
@@ -366,15 +410,54 @@ export const Interaction = define(
   })
 )
 
+const email = z.email().max(254)
+
+export const IdentificationCreate = define(
+  'IdentificationCreate',
+  'Say who is signing in, by their email address.',
+  request('Identification', z.object({ email }))
+)
+
+export const Identification = define(
+  'Identification',
+  'What someone has to do next to sign in.',
+  z.object({
+    apiVersion,
+    kind: z.literal('Identification'),
+    metadata: ObjectMeta,
+    spec: z.object({ email: z.string() }),
+    status: z.object({
+      next: z
+        .enum(['Passkey', 'EmailCode', 'SetUp'])
+        .describe(
+          '`Passkey`: their account has one, so ask the browser for it; email them a code if that fails. `EmailCode`: it has none, so a code was sent. `SetUp`: there was no account, so now there is, and they are signed in to it.'
+        ),
+      resendAfterTimestamp: timestamp.nullable().describe('When another code can be sent, where one was'),
+    }),
+  })
+)
+
 export const EmailChallengeCreate = define(
   'EmailChallengeCreate',
   'Email a sign-in code and link.',
-  request('EmailChallenge', z.object({ email: z.email().max(254) }))
+  request('EmailChallenge', z.object({ email }))
+)
+
+export const EmailVerificationCreate = define(
+  'EmailVerificationCreate',
+  "Email a link that proves an account's address, first changing it if another is given.",
+  request('EmailChallenge', z.object({ email: email.optional() }))
+)
+
+export const EmailProofCreate = define(
+  'EmailProofCreate',
+  "Prove an account's address, with the token from the link sent to it.",
+  request('EmailProof', z.object({ token: z.string().min(20).max(200) }))
 )
 
 export const EmailChallenge = define(
   'EmailChallenge',
-  'A sign-in email that was sent.',
+  'An email that was sent, to sign in or to prove an address.',
   z.object({
     apiVersion,
     kind: z.literal('EmailChallenge'),
@@ -390,9 +473,9 @@ export const LoginCreate = define(
   request(
     'Login',
     z.discriminatedUnion('method', [
-      z.object({ method: z.literal('EmailCode'), code: z.string().trim().regex(/^\d{6}$/) }),
-      z.object({ method: z.literal('EmailLink'), token: z.string().min(20).max(200) }),
-      z.object({ method: z.literal('Passkey'), credential: AuthenticationCredential }),
+      z.object({ method: z.literal('EmailCode'), code: z.string().trim().regex(/^\d{6}$/), ...preferred }),
+      z.object({ method: z.literal('EmailLink'), token: z.string().min(20).max(200), ...preferred }),
+      z.object({ method: z.literal('Passkey'), credential: AuthenticationCredential, ...preferred }),
     ])
   )
 )
@@ -579,6 +662,7 @@ export type Session = z.infer<typeof Session>
 export type ScopeRequest = z.infer<typeof ScopeRequest>
 export type Interaction = z.infer<typeof Interaction>
 export type InteractionPhase = z.infer<typeof InteractionPhase>
+export type Identification = z.infer<typeof Identification>
 export type EmailChallenge = z.infer<typeof EmailChallenge>
 export type LoginCreate = z.infer<typeof LoginCreate>
 export type MockMessage = z.infer<typeof MockMessage>

@@ -1,0 +1,87 @@
+continue = 繼續
+checking = 正在檢查……
+sign-in-failed = 無法登入。
+status-warning = 注意
+
+## While it loads, and once it is over
+
+signing-in = 正在登入……
+signed-in = 已登入
+cancelled = 已取消
+returning = 正在返回 { $client }……
+link-failed = 該連結無法使用。
+other-browser = 請在另一個瀏覽器中繼續
+other-browser-lede = 您是在另一個瀏覽器中開始登入的。請在那個瀏覽器中開啟電子郵件裡的連結，或輸入電子郵件裡的驗證碼。
+ended = 這次登入已結束
+ended-lede = 這次登入已過期，或已經完成。請回到您要登入的地方，重新開始。
+
+## Which language to go on in
+
+prefer-language = 我希望使用繁體中文溝通
+
+## Who is signing in
+
+login-title = 登入 { $client }
+login-lede = 請輸入電子郵件地址，以使用您的 { $issuer } 帳戶。第一次使用嗎？我們會為您建立帳戶。
+login-note = { $client } 在查看您的任何資料之前，都會先徵求您的同意。
+use-passkey = 使用通行密鑰登入
+email-address = 電子郵件地址
+    .placeholder = name@example.com
+email-missing = 請輸入您的電子郵件地址。
+
+## Their account has a passkey, and the browser did not give it
+
+passkey-wanted-title = 使用您的通行密鑰
+passkey-wanted-lede = { $email } 的帳戶有通行密鑰。它可能在這部裝置上，也可能在您的手機上。
+email-code = 改用電子郵件驗證碼
+sending = 正在傳送……
+
+## The code from the email
+
+code-title = 請查看您的電子郵件
+code-lede = 我們已將驗證碼寄到 { $email }。請在這裡輸入驗證碼，或在這個瀏覽器中開啟電子郵件裡的連結。
+code = 驗證碼
+code-note = 驗證碼是六位數字，15 分鐘內有效。
+code-malformed = 請輸入電子郵件中的六位數字。
+code-resent = 已傳送。請使用新電子郵件中的驗證碼，舊的驗證碼已失效。
+send-again = 重新傳送
+send-again-in = { $seconds } 秒後可重新傳送
+use-different-email = 使用其他電子郵件地址
+code-missing-note = 沒有收到嗎？請查看垃圾郵件匣，或重新傳送。
+mock-mailbox-title = 本機開發環境。
+mock-mailbox-note = 這裡不會真的寄出電子郵件。
+mock-mailbox-link = 在模擬信箱中查看
+
+## A new account's name and gender
+
+profile-title = 歡迎
+profile-lede = 我們該怎麼稱呼您？
+your-name = 您的姓名
+your-name-note = 只有您選擇分享姓名的服務才能看到。
+your-name-missing = 請輸入您平常使用的姓名。
+profile-note = 您可以在帳戶中變更這些資料。只有您同意時，我們才會分享。
+
+## A passkey, offered to a new account, and after signing in by email
+
+passkey-title = 下次登入更快速
+passkey-lede = 新增通行密鑰後，您可以用指紋、臉部辨識或螢幕鎖定登入，不必等待電子郵件。
+not-now = 以後再說
+passkey-own-device = 請只在您自己的裝置上新增，不要在共用或借來的裝置上新增。
+passkey-removed-title = 新增新的通行密鑰
+passkey-removed-lede = 您的電子郵件地址已通過驗證，因此我們移除了之前新增的通行密鑰。請再新增一個，以後登入就不必等待電子郵件。
+
+## What the service may see
+
+consent-title = 要與 { $client } 分享資料嗎？
+consent-lede = 請選擇 { $client } 可以看到哪些資料。您以後可以在帳戶中變更。
+consent-failed = 無法儲存您的選擇。
+allow = 允許
+consent-policy = 可以向 { $client } 提供哪些資料，由政策決定。
+read-the-policy = 查看政策
+signed-in-as = 目前登入的帳戶：{ $email }
+scope-empty = 尚未新增。
+scope-unverified = 您開啟我們寄到 { $email } 的連結後，才會分享。
+scope-required = 一律分享
+scope-sensitive = 敏感資料
+scope-source = 來自 { $source }
+scope-unavailable = 不能提供給 { $client }

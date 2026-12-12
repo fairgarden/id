@@ -13,7 +13,7 @@ const reviewsFor = async (request: import('@playwright/test').APIRequestContext,
 
 test.describe('claims another service keeps', () => {
   test('are shown before anything is shared, and not shared unless chosen', async ({ page, request }) => {
-    await signUp(page, request, { email: uniqueEmail('club-no'), scope: 'openid club' })
+    await signUp(page, { email: uniqueEmail('club-no'), scope: 'openid club' })
 
     const club = scope(page, 'Club')
     await expect(club).not.toBeChecked()
@@ -33,7 +33,7 @@ test.describe('claims another service keeps', () => {
   })
 
   test('are passed on, fresh from the service that keeps them, once chosen', async ({ page, request }) => {
-    await signUp(page, request, { email: uniqueEmail('club-yes'), scope: 'openid club' })
+    await signUp(page, { email: uniqueEmail('club-yes'), scope: 'openid club' })
     await scope(page, 'Club').check()
     await page.getByRole('button', { name: 'Allow' }).click()
 
@@ -49,7 +49,7 @@ test.describe('claims another service keeps', () => {
   })
 
   test('a sensitive scope ticked is shared, with what was on file', async ({ page, request }) => {
-    await signUp(page, request, { email: uniqueEmail('phone'), scope: 'openid phone address' })
+    await signUp(page, { email: uniqueEmail('phone'), scope: 'openid phone address' })
     await expect(scope(page, 'Mailing address')).not.toBeChecked()
     await scope(page, 'Phone number').check()
     await page.getByRole('button', { name: 'Allow' }).click()
@@ -61,7 +61,7 @@ test.describe('claims another service keeps', () => {
 
   test('asked again, a scope refused before can be shared after all', async ({ page, request }) => {
     const asked = 'openid email phone'
-    await signUp(page, request, { email: uniqueEmail('again'), scope: asked })
+    await signUp(page, { email: uniqueEmail('again'), scope: asked })
     await expect(scope(page, 'Phone number')).not.toBeChecked()
     await page.getByRole('button', { name: 'Allow' }).click()
     await mockClaims(page)

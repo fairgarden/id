@@ -1,0 +1,15 @@
+## A code to sign in with
+
+sign-in-subject = { $code } est votre code de connexion à { $name }
+sign-in-code = Voici votre code de connexion à { $name } :
+sign-in-link-note = Ou connectez-vous avec ce lien, dans le navigateur où vous avez commencé :
+sign-in-link = Se connecter à { $name }
+sign-in-ignore = Le code et le lien expirent dans { $minutes } minutes. Si vous n’avez pas essayé de vous connecter, vous pouvez ignorer cet e-mail.
+
+## Asking a new person to verify their address
+
+verify-subject = Confirmez votre adresse e-mail pour { $name }
+verify-intro = Bienvenue sur { $name }. Votre compte est prêt. Il reste une seule chose à faire, quand vous aurez un moment : confirmer que cette adresse e-mail est bien la vôtre.
+verify-why = En attendant, nous ne donnons pas votre adresse aux services que vous utilisez, et certains peuvent vous demander de la confirmer d’abord.
+verify-link = Confirmer mon adresse e-mail
+verify-ignore = Le lien fonctionne pendant { $days } jours. Si vous n’avez pas créé ce compte, vous pouvez ignorer cet e-mail : personne ne peut utiliser votre adresse sans la confirmer.

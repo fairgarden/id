@@ -1,0 +1,91 @@
+continue = جاری رکھیں
+checking = چیک ہو رہا ہے…
+sign-in-failed = سائن ان نہیں ہو سکا۔
+status-warning = انتباہ
+
+## While it loads, and once it is over
+
+signing-in = سائن ان ہو رہا ہے…
+signed-in = { $gender ->
+    [female] آپ سائن ان ہو گئی ہیں
+    [male] آپ سائن ان ہو گئے ہیں
+   *[other] آپ کا سائن ان مکمل ہو گیا ہے
+}
+cancelled = منسوخ ہو گیا
+returning = آپ کو واپس { $client } پر لے جایا جا رہا ہے…
+link-failed = اس لنک نے کام نہیں کیا۔
+other-browser = اپنے دوسرے براؤزر میں جاری رکھیں
+other-browser-lede = یہ سائن ان کسی اور براؤزر میں شروع کیا گیا تھا۔ ای میل والا لنک اسی براؤزر میں کھولیں، یا ای میل والا کوڈ وہاں لکھیں۔
+ended = یہ سائن ان ختم ہو چکا ہے
+ended-lede = اس کا وقت ختم ہو گیا، یا یہ پہلے ہی مکمل ہو چکا ہے۔ وہیں واپس جائیں جہاں سے آپ نے سائن ان شروع کیا تھا، اور نئے سرے سے شروع کریں۔
+
+## Which language to go on in
+
+prefer-language = میری ترجیح اردو میں بات چیت کرنا ہے
+
+## Who is signing in
+
+login-title = { $client } میں سائن ان کریں
+login-lede = اپنا { $issuer } اکاؤنٹ استعمال کرنے کے لیے اپنا ای میل ایڈریس لکھیں۔ یہاں پہلی بار؟ ہم آپ کے لیے اکاؤنٹ بنا دیں گے۔
+login-note = { $client } کو آپ کے بارے میں کچھ بھی دکھانے سے پہلے آپ سے پوچھا جائے گا۔
+use-passkey = پاس کی سے سائن ان کریں
+email-address = ای میل ایڈریس
+    .placeholder = name@example.com
+email-missing = اپنا ای میل ایڈریس لکھیں۔
+
+## Their account has a passkey, and the browser did not give it
+
+passkey-wanted-title = اپنی پاس کی استعمال کریں
+passkey-wanted-lede = { $email } والے اکاؤنٹ کی پاس کی موجود ہے۔ ہو سکتا ہے وہ اس ڈیوائس پر ہو، یا آپ کے فون پر۔
+email-code = اس کے بجائے مجھے کوڈ ای میل کریں
+sending = بھیجا جا رہا ہے…
+
+## The code from the email
+
+code-title = اپنی ای میل دیکھیں
+code-lede = ہم نے { $email } پر ایک کوڈ بھیجا ہے۔ اسے یہاں لکھیں، یا ای میل والا لنک اسی براؤزر میں کھولیں۔
+code = کوڈ
+code-note = چھ ہندسے۔ یہ 15 منٹ تک کام کرے گا۔
+code-malformed = ای میل میں دیے گئے چھ ہندسے لکھیں۔
+code-resent = بھیج دیا گیا۔ اب پرانے کوڈ کی جگہ نئی ای میل والا کوڈ کام کرے گا۔
+send-again = دوبارہ بھیجیں
+send-again-in = { $seconds } سیکنڈ بعد دوبارہ بھیجیں
+use-different-email = کوئی اور ای میل استعمال کریں
+code-missing-note = کوڈ نہیں ملا؟ اپنا اسپیم فولڈر دیکھیں، یا کوڈ دوبارہ بھیجیں۔
+mock-mailbox-title = مقامی ڈیویلپمنٹ۔
+mock-mailbox-note = یہاں سے ای میل نہیں بھیجی جاتی۔
+mock-mailbox-link = اسے آزمائشی میل باکس میں پڑھیں
+
+## A new account's name and gender
+
+profile-title = خوش آمدید
+profile-lede = ہم آپ کو کیسے مخاطب کریں؟
+your-name = آپ کا نام
+your-name-note = جن سروسز کے ساتھ آپ اپنا نام شیئر کریں، وہ اسے دیکھ سکیں گی۔
+your-name-missing = وہ نام لکھیں جس سے لوگ آپ کو بلاتے ہیں۔
+profile-note = یہ معلومات آپ کے اکاؤنٹ میں بدلی جا سکتی ہیں۔ یہ صرف آپ کی اجازت سے شیئر ہوتی ہیں۔
+
+## A passkey, offered to a new account, and after signing in by email
+
+passkey-title = اگلی بار جلدی سائن ان کریں
+passkey-lede = پاس کی شامل کریں، تاکہ آپ ای میل کا انتظار کرنے کے بجائے اپنے فنگر پرنٹ، چہرے یا اسکرین لاک سے سائن ان کر سکیں۔
+not-now = ابھی نہیں
+passkey-own-device = پاس کی صرف اپنے ڈیوائس پر شامل کریں، مشترکہ یا کسی اور کے ڈیوائس پر نہیں۔
+passkey-removed-title = نئی پاس کی شامل کریں
+passkey-removed-lede = آپ کے ای میل ایڈریس کی تصدیق ہو گئی ہے، اس لیے ہم نے پہلے سے شامل پاس کیز ہٹا دی ہیں۔ ای میل کا انتظار کیے بغیر سائن ان کرنے کے لیے نئی پاس کی شامل کریں۔
+
+## What the service may see
+
+consent-title = { $client } کے ساتھ شیئر کریں؟
+consent-lede = چنیں کہ { $client } کو کیا دکھایا جائے۔ یہ بعد میں آپ کے اکاؤنٹ میں بدلا جا سکتا ہے۔
+consent-failed = یہ محفوظ نہیں ہو سکا۔
+allow = اجازت دیں
+consent-policy = { $client } کو کیا مل سکتا ہے، یہ پالیسی سے طے ہوتا ہے۔
+read-the-policy = پالیسی پڑھیں
+signed-in-as = آپ بطور { $email } سائن ان ہیں۔
+scope-empty = ابھی کچھ شامل نہیں کیا گیا۔
+scope-unverified = جب تک آپ { $email } پر بھیجا گیا لنک نہ کھولیں، یہ شیئر نہیں ہو گا۔
+scope-required = ہمیشہ شیئر ہوتا ہے
+scope-sensitive = حساس معلومات
+scope-source = { $source } سے
+scope-unavailable = { $client } کے لیے دستیاب نہیں

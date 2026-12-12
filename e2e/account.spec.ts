@@ -1,33 +1,101 @@
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
-import { mockClaims, MOCK, signUp, startSignIn, uniqueEmail, VirtualAuthenticator } from './fixtures'
+import {
+  emailFor,
+  giveEmail,
+  inEnglish,
+  introduce,
+  mockClaims,
+  MOCK,
+  signUp,
+  skipPasskey,
+  startSignIn,
+  uniqueEmail,
+  verifyEmail,
+  VirtualAuthenticator,
+} from './fixtures'
 
 test.describe('the account page', () => {
-  test('signs in through the same flow, and asks nothing more', async ({ page, request }) => {
+  test('signs in through the same flow, and asks nothing more', async ({ page }) => {
+    await inEnglish(page)
     await page.goto('/account')
     await page.getByRole('link', { name: 'Sign In' }).click()
     await expect(page.getByRole('heading', { name: /^Sign in to / })).toBeVisible()
-    const email = uniqueEmail('account')
-    await page.getByLabel('Email Address').fill(email)
-    await page.getByRole('button', { name: 'Email Me a Code' }).click()
-    // Sent by now, so it is in the mailbox.
-    await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible()
-    const list = await (await request.get('/api/v1alpha1/mockmessages')).json()
-    const message = list.items.find((item: { spec: { to: string } }) => item.spec.to === email)
-    await page.getByLabel('Code').fill(/(\d{6})/.exec(message.spec.subject)![1])
-    await page.getByRole('button', { name: 'Continue' }).click()
-    await page.getByLabel('Your Name').fill('Account Holder')
-    await page.getByRole('button', { name: 'Continue' }).click()
-    await page.getByRole('button', { name: 'Not Now' }).click()
+    await giveEmail(page, uniqueEmail('account'))
+    await skipPasskey(page)
+    await introduce(page, 'Account Holder')
 
     await expect(page).toHaveURL(/\/account/)
     await expect(page.getByRole('heading', { name: 'Account Holder' })).toBeVisible()
     await expect(page.getByText('You have not signed in to any services yet.')).toBeVisible()
   })
 
+  test('keeps an address to verify in view, until it is, and lets a mistyped one be put right', async ({ page, request }) => {
+    const mistyped = uniqueEmail('mistyped')
+    const email = uniqueEmail('corrected')
+    await signUp(page, { email: mistyped })
+    await page.getByRole('button', { name: 'Allow' }).click()
+    await mockClaims(page)
+
+    await page.goto('/account')
+    await expect(page.getByText(`Open the link we sent to ${mistyped}.`, { exact: false })).toBeVisible()
+    const stale = await emailFor(request, mistyped, 'verify')
+    await page.getByRole('button', { name: 'Use a Different Address' }).click()
+    await page.getByLabel('Email Address').fill(email)
+    await page.getByRole('button', { name: 'Send Me a Link' }).click()
+    // They were emailed moments ago, and another address is no way around the
+    // wait. Nothing has changed until a link to the new one is on its way.
+    await expect(page.getByText(/Wait \d+ seconds before sending another email\./)).toBeVisible()
+    await expect(page.getByText(`Open the link we sent to ${mistyped}.`, { exact: false })).toBeVisible()
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Send Me a Link' }).click()
+      await expect(page.getByText(`Sent to ${email}.`, { exact: true })).toBeVisible({ timeout: 2_000 })
+    }).toPass({ timeout: 40_000 })
+
+    // The first link was for an address the account no longer has.
+    await page.goto(stale.link)
+    await expect(page.getByRole('heading', { name: 'We could not verify your address' })).toBeVisible()
+    await verifyEmail(page, request, email)
+    expect(page.url()).not.toContain('token=')
+    await page.getByRole('link', { name: 'Go to Your Account' }).click()
+    await expect(page.getByText(email).first()).toBeVisible()
+    await expect(page.getByText('Verify your email address.')).toHaveCount(0)
+  })
+
+  test('changes the language and gender every service goes by', async ({ page, context }) => {
+    await signUp(page, { email: uniqueEmail('prefers'), gender: 'Male' })
+    await page.getByRole('button', { name: 'Allow' }).click()
+    expect(await mockClaims(page)).toMatchObject({ gender: 'male', locale: 'en' })
+
+    await page.goto('/account')
+    await page.getByRole('button', { name: 'Why we ask for your gender' }).click()
+    await expect(page.getByText('Many languages change their words', { exact: false })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.getByRole('radio', { name: 'Other', exact: true }).click()
+    // From the list this time.
+    await page.getByRole('combobox', { name: /^Your Pronouns/ }).click()
+    await page.getByRole('option', { name: 'ze / zir / zir / zirself' }).click()
+    await page.getByRole('combobox', { name: 'Language' }).click()
+    await page.getByRole('option', { name: 'Français' }).click()
+    await page.getByRole('button', { name: 'Save Details' }).click()
+
+    await expect(page).toHaveURL(/\/fr\/account$/)
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+    const cookies = Object.fromEntries((await context.cookies()).map(({ name, value }) => [name, value]))
+    // Pronouns are never in a cookie: each set would be a copy of every page.
+    expect(Object.values(cookies).join()).not.toContain('zir')
+    expect(cookies).toMatchObject({ locale: 'fr', gender: 'other' })
+    await page.goto(`${MOCK}/login`)
+    expect(await mockClaims(page)).toMatchObject({
+      gender: 'other',
+      pronouns: 'ze / zir / zir / zirself',
+      locale: 'fr',
+    })
+  })
+
   test('keeps details, and refuses what is not a phone number', async ({ page, request }) => {
-    await signUp(page, request, { email: uniqueEmail('details') })
+    await signUp(page, { email: uniqueEmail('details') })
     await page.getByRole('button', { name: 'Allow' }).click()
     await mockClaims(page)
 
@@ -51,7 +119,7 @@ test.describe('the account page', () => {
   })
 
   test('removing a service’s access revokes it, and it has to ask again', async ({ page, request }) => {
-    await signUp(page, request, { email: uniqueEmail('revoke') })
+    await signUp(page, { email: uniqueEmail('revoke') })
     await page.getByRole('button', { name: 'Allow' }).click()
     await mockClaims(page)
     expect(await (await page.request.get(`${MOCK}/userinfo`)).json()).toMatchObject({ status: 200 })
@@ -69,16 +137,19 @@ test.describe('the account page', () => {
   })
 
   test('adds, renames and removes passkeys', async ({ page, request }) => {
-    const authenticator = await VirtualAuthenticator.attach(page)
-    await signUp(page, request, { email: uniqueEmail('keys') })
+    await signUp(page, { email: uniqueEmail('keys') })
     await page.getByRole('button', { name: 'Allow' }).click()
     await mockClaims(page)
+    const authenticator = await VirtualAuthenticator.attach(page)
 
     await page.goto('/account')
     await expect(page.getByText('No passkeys yet.', { exact: false })).toBeVisible()
-    await page.getByRole('button', { name: 'Add a Passkey' }).click()
+    // Asked for near the top, before anything else there is to do.
+    await expect(page.getByText('Sign in with your fingerprint, face or screen lock', { exact: false })).toBeVisible()
+    await page.getByRole('button', { name: 'Add a Passkey' }).first().click()
     const row = page.getByRole('listitem').filter({ hasText: 'Added' })
     await expect(row).toBeVisible()
+    await expect(page.getByText('Sign in with your fingerprint, face or screen lock', { exact: false })).toHaveCount(0)
     expect(await authenticator.credentials()).toHaveLength(1)
 
     await row.getByRole('button', { name: 'Rename' }).click()
@@ -91,7 +162,7 @@ test.describe('the account page', () => {
   })
 
   test('shows what policy decided about the person, from the audit log', async ({ page, request }) => {
-    await signUp(page, request, { email: uniqueEmail('decisions'), scope: 'openid email club' })
+    await signUp(page, { email: uniqueEmail('decisions'), scope: 'openid email club' })
     await page.getByRole('button', { name: 'Allow' }).click()
     const { sub } = await mockClaims(page)
 
@@ -152,16 +223,20 @@ test.describe('the account page', () => {
     await expect(page.getByRole('link', { name: 'Read the policy in force now' })).toBeVisible()
   })
 
-  test('signing out ends the session, after asking', async ({ page, request }) => {
-    await signUp(page, request, { email: uniqueEmail('signout') })
+  test('signing out ends the session, after asking', async ({ page, context, request }) => {
+    await signUp(page, { email: uniqueEmail('signout'), gender: 'Other' })
     await page.getByRole('button', { name: 'Allow' }).click()
     await mockClaims(page)
 
     await page.getByRole('link', { name: 'Sign out' }).click()
     await expect(page.getByRole('heading', { name: 'Sign out?' })).toBeVisible()
     await expect(page.getByText('Mock Service asked to sign you out.')).toBeVisible()
+    const gender = async () => (await context.cookies()).find(({ name }) => name === 'gender')?.value
+    expect(await gender()).toBe('other')
     await page.getByRole('button', { name: 'Sign Out' }).click()
     await expect(page).toHaveURL(`${MOCK}/`)
+    // The next person here is not addressed as this one was.
+    expect(await gender()).toBeUndefined()
     await expect(page.locator('#signed-out')).toBeVisible()
 
     // Signed out here too: signing in asks who it is again.

@@ -2,7 +2,19 @@ import type Provider from 'oidc-provider'
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server'
 import { GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import * as api from '@fairgarden/id/lib/api/schemas'
-import { findAccount, findOrCreateAccountByEmail, listPasskeys, normalizeEmail, type Account } from './accounts.ts'
+import type { LanguageTag } from '@fairgarden/id/lib/languages'
+import {
+  createAccount,
+  findAccount,
+  findAccountByEmail,
+  isSetUp,
+  listPasskeys,
+  normalizeEmail,
+  proveEmail,
+  updateProfile,
+  type Account,
+} from './accounts.ts'
+import { PostgresAdapter } from './adapter.ts'
 import { prefersHtml } from './api-http.ts'
 import { patchAccount, toApiAccount, toApiPasskey } from './api-resources.ts'
 import { defineRoute, type Route, type RouteContext } from './api-route.ts'
@@ -11,17 +23,21 @@ import { db, type Database } from './db.ts'
 import { ApiError, invalid } from './errors.ts'
 import {
   authenticationOptions,
+  passkeyStands,
   registrationOptions,
   verifyAuthentication,
   verifyRegistration,
 } from './passkeys.ts'
 import { decideRelease } from './policy.ts'
 import { currentSigningKey } from './provider.ts'
+import { chosenLocale, localePath, rememberAccount } from './remember.ts'
 import { previewOwnScope, scopeInfo } from './scopes.ts'
 import { emailFor } from './site.ts'
 import {
   pendingEmailChallenge,
   startEmailChallenge,
+  startEmailVerification,
+  verificationSent,
   verifyEmailCode,
   verifyEmailLink,
 } from './sign-in.ts'
@@ -182,6 +198,12 @@ const consentScopes = async (
   })
 }
 
+/** How they signed in, from what `signIn` recorded; null for an account just made, and before signing in. */
+const signedInWith = (interaction: OidcInteraction): 'Passkey' | 'Email' | null => {
+  const amr = interaction.result?.login?.amr
+  return amr?.includes('pop') ? 'Passkey' : amr?.includes('otp') ? 'Email' : null
+}
+
 const toInteraction = async (
   context: RouteContext,
   interaction: OidcInteraction
@@ -214,8 +236,14 @@ const toInteraction = async (
         ? {
             name: account.id,
             email: account.email,
+            emailVerified: account.emailVerified,
             displayName: account.name,
+            gender: toApiAccount(account).spec.gender,
+            pronouns: account.pronouns,
+            locale: toApiAccount(account).spec.locale,
             passkeys: (await listPasskeys(database, site.tenant, account.id)).length,
+            signedInWith: signedInWith(interaction),
+            passkeysRemoved: interaction.result?.passkeysRemoved === true,
           }
         : null,
       emailChallenge: pending
@@ -253,16 +281,49 @@ const authenticatedAccount = async ({ site }: RouteContext, interaction: OidcInt
   return account
 }
 
-/** Record who signed in; the page then offers the rest of setting up. */
-const signIn = async (context: RouteContext, accountId: string, amr: string[]): Promise<api.Interaction> => {
-  const { oidc, provider } = context
+/** The language the browser making a request goes by. */
+const localeOf = ({ request }: RouteContext): LanguageTag | undefined => chosenLocale(request.headers.get('cookie'))
+
+/**
+ * Record who signed in; the page then offers the rest of setting up. `amr`
+ * says how they proved it, and is left out for a new account, where there was
+ * nothing to prove. `passkeysRemoved` is for the page to say why it asks for
+ * another; both are kept with the sign-in, so a reload, or the emailed link
+ * opening another tab, finds them.
+ */
+const signIn = async (
+  { oidc, provider }: RouteContext,
+  accountId: string,
+  { amr, passkeysRemoved = false }: { amr?: string[]; passkeysRemoved?: boolean } = {}
+): Promise<void> => {
   await provider.interactionResult(
     oidc.req,
     oidc.res,
-    { login: { accountId, amr, remember: true } },
+    {
+      login: { accountId, ...(amr ? { amr } : {}), remember: true },
+      ...(passkeysRemoved ? { passkeysRemoved } : {}),
+    },
     { mergeWithLastSubmission: false }
   )
-  return toInteraction(context, await provider.interactionDetails(oidc.req, oidc.res))
+}
+
+/**
+ * The answer to signing in: the interaction as it is now, and cookies that
+ * have the browser go by the account. The language they picked on the way in
+ * is the one they prefer; an account that has none yet takes the browser's.
+ */
+const signedIn = async (context: RouteContext, account: Account, chosen?: LanguageTag) => {
+  const { oidc, provider, request, site } = context
+  const locale = chosen ?? (account.locale ? undefined : localeOf(context))
+  const current =
+    locale && locale !== account.locale
+      ? await updateProfile(await db(), site.tenant, account.id, { locale })
+      : account
+  return {
+    status: 200,
+    body: await toInteraction(context, await provider.interactionDetails(oidc.req, oidc.res)),
+    cookies: rememberAccount(site, request, current, { locale: chosen }),
+  }
 }
 
 const interactionResponses = {
@@ -280,7 +341,8 @@ export const readInteraction = defineRoute({
   responses: { ...interactionResponses, 303: { description: 'To the sign-in page' } },
   async handle(context) {
     if (prefersHtml(context.request)) {
-      return { redirect: `${context.site.basePath}/interaction/${context.params.name}` }
+      const page = localePath(localeOf(context), `/interaction/${context.params.name}`)
+      return { redirect: `${context.site.basePath}${page}` }
     }
     return { status: 200, body: await toInteraction(context, await load(context)) }
   },
@@ -311,6 +373,51 @@ export const deleteInteraction = defineRoute({
   },
 })
 
+export const createInteractionIdentification = defineRoute({
+  method: 'POST',
+  path: 'interactions/{name}/identification',
+  verb: 'create',
+  operationId: 'createInteractionIdentification',
+  summary: 'Say who is signing in',
+  description:
+    'Asks for a passkey where the account has one, and emails a code where it has none. An address with no account gets one, signed in to right away: the address is proven later, when they have time, and no service is told it until then.',
+  security: 'interaction',
+  body: api.IdentificationCreate,
+  responses: {
+    201: { description: 'What to do next', schema: api.Identification },
+    429: { description: 'A code was sent too recently, or too often', schema: api.Status },
+  },
+  async handle(context, body) {
+    const interaction = await load(context)
+    requirePhase(interaction, 'LoginRequired')
+    const database = await db()
+    const { site, request } = context
+    const email = normalizeEmail(body.spec.email)
+    if (!email) throw invalid('spec.email', 'Enter an email address, like name@example.com.')
+    const answer = (next: api.Identification['status']['next'], resendAfter?: Date): api.Identification => ({
+      apiVersion: GROUP_VERSION,
+      kind: 'Identification',
+      metadata: { name: interaction.uid, creationTimestamp: new Date().toISOString() },
+      spec: { email },
+      status: { next, resendAfterTimestamp: resendAfter?.toISOString() ?? null },
+    })
+
+    const known = await findAccountByEmail(database, site.tenant, email)
+    const created = known
+      ? undefined
+      : await createAccount(database, site.tenant, { email, locale: localeOf(context) })
+    if (created) {
+      await signIn(context, created.id)
+      return { status: 201, body: answer('SetUp'), cookies: rememberAccount(site, request, created) }
+    }
+    if (known && (await listPasskeys(database, site.tenant, known.id)).length > 0) {
+      return { status: 201, body: answer('Passkey') }
+    }
+    const { resendAfter } = await startEmailChallenge(database, site, interaction.uid, email, localeOf(context))
+    return { status: 201, body: answer('EmailCode', resendAfter) }
+  },
+})
+
 export const createInteractionEmailChallenge = defineRoute({
   method: 'POST',
   path: 'interactions/{name}/emailchallenge',
@@ -318,7 +425,7 @@ export const createInteractionEmailChallenge = defineRoute({
   operationId: 'createInteractionEmailChallenge',
   summary: 'Email a sign-in code and link',
   description:
-    'Sent whether or not an account exists: proving the address is how one is created.',
+    'For someone whose account has no passkey, or who cannot use the one it has.',
   security: 'interaction',
   body: api.EmailChallengeCreate,
   responses: {
@@ -330,7 +437,13 @@ export const createInteractionEmailChallenge = defineRoute({
     requirePhase(interaction, 'LoginRequired')
     const email = normalizeEmail(body.spec.email)
     if (!email) throw invalid('spec.email', 'Enter an email address, like name@example.com.')
-    const { expiresAt, resendAfter } = await startEmailChallenge(await db(), context.site, interaction.uid, email)
+    const { expiresAt, resendAfter } = await startEmailChallenge(
+      await db(),
+      context.site,
+      interaction.uid,
+      email,
+      localeOf(context)
+    )
     const challenge: api.EmailChallenge = {
       apiVersion: GROUP_VERSION,
       kind: 'EmailChallenge',
@@ -389,7 +502,7 @@ export const createInteractionLogin = defineRoute({
   operationId: 'createInteractionLogin',
   summary: 'Sign in',
   description:
-    'With the emailed code, the emailed link’s token, or a passkey answering an `Authenticate` challenge.',
+    'With the emailed code, the emailed link’s token, or a passkey answering an `Authenticate` challenge. The code or the link proves the address: an account nobody had proven it for is theirs from then on, its passkeys and everything signed in to it removed, which `status.account.passkeysRemoved` says.',
   security: 'interaction',
   body: api.LoginCreate,
   responses: interactionResponses,
@@ -406,8 +519,20 @@ export const createInteractionLogin = defineRoute({
         `interaction:${interaction.uid}:authenticate`,
         spec.credential as unknown as AuthenticationResponseJSON
       )
-      const amr = userVerified ? ['pop', 'mfa'] : ['pop']
-      return { status: 200, body: await signIn(context, passkey.accountId, amr) }
+      const account = await findAccount(database, context.site.tenant, passkey.accountId)
+      if (!account) throw new ApiError(410, 'Gone', 'That account no longer exists.')
+      await signIn(context, account.id, { amr: userVerified ? ['pop', 'mfa'] : ['pop'] })
+      // Taken away while this was checking it, by whoever the account's
+      // address turned out to belong to: then it opened nothing.
+      if (!(await passkeyStands(database, context.site.tenant, passkey.id))) {
+        await new PostgresAdapter(context.site.tenant, 'Interaction').destroy(interaction.uid)
+        throw new ApiError(410, 'Gone', 'That passkey was removed. Start signing in again.', {
+          // Which of the things that can be gone it is: the page has the browser forget it.
+          kind: 'Passkey',
+          name: passkey.id,
+        })
+      }
+      return signedIn(context, account, spec.locale)
     }
 
     const { tenant } = context.site
@@ -415,8 +540,12 @@ export const createInteractionLogin = defineRoute({
       spec.method === 'EmailCode'
         ? await verifyEmailCode(database, tenant, interaction.uid, spec.code)
         : await verifyEmailLink(database, tenant, interaction.uid, spec.token)
-    const { account } = await findOrCreateAccountByEmail(database, tenant, email)
-    return { status: 200, body: await signIn(context, account.id, ['otp']) }
+    const { account, passkeysRemoved } = await proveEmail(database, tenant, email, {
+      holder: interaction.session?.accountId,
+      locale: spec.locale ?? localeOf(context),
+    })
+    await signIn(context, account.id, { amr: ['otp'], passkeysRemoved })
+    return signedIn(context, account, spec.locale)
   },
 })
 
@@ -445,8 +574,17 @@ export const patchInteractionAccount = defineRoute({
   contentTypes: ['application/merge-patch+json', 'application/json'],
   responses: { 200: { description: 'The account', schema: api.Account } },
   async handle(context, body) {
-    const account = await authenticatedAccount(context, await load(context))
-    return { status: 200, body: await patchAccount(await db(), account, body) }
+    const { site, request } = context
+    const database = await db()
+    const account = await patchAccount(database, await authenticatedAccount(context, await load(context)), body)
+    // Done setting up: ask them to prove their address, when they get to it.
+    // They can ask for it again from their account, so it stops nobody here.
+    if (!account.emailVerified && isSetUp(account) && !(await verificationSent(database, site.tenant, account.id))) {
+      await startEmailVerification(database, site, account.id, { locale: localeOf(context) }).catch((error: unknown) =>
+        console.error('[id] could not send the verification email', error)
+      )
+    }
+    return { status: 200, body: toApiAccount(account), cookies: rememberAccount(site, request, account) }
   },
 })
 
@@ -471,6 +609,7 @@ export const createInteractionPasskey = defineRoute({
       {
         displayName: body.spec.displayName,
         userAgent: context.request.headers.get('user-agent') ?? undefined,
+        by: { type: 'Interaction', id: interaction.uid },
       }
     )
     return { status: 201, body: toApiPasskey(passkey) }
@@ -544,6 +683,7 @@ export const createInteractionConsent = defineRoute({
 export const interactionRoutes: Route[] = [
   readInteraction,
   deleteInteraction,
+  createInteractionIdentification,
   createInteractionEmailChallenge,
   createInteractionPasskeyChallenge,
   createInteractionLogin,

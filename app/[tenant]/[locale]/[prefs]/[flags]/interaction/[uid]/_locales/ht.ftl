@@ -1,0 +1,87 @@
+continue = Kontinye
+checking = N ap verifye…
+sign-in-failed = Nou pa rive konekte w.
+status-warning = Atansyon
+
+## While it loads, and once it is over
+
+signing-in = N ap konekte w…
+signed-in = Ou konekte
+cancelled = Koneksyon an anile
+returning = N ap voye w tounen sou { $client }…
+link-failed = Lyen sa a pa mache.
+other-browser = Kontinye nan lòt navigatè a
+other-browser-lede = Ou te kòmanse konekte nan yon lòt navigatè. Se la pou w louvri lyen ki nan imèl la, oswa pou w tape kòd ki nan imèl la.
+ended = Koneksyon sa a pa bon ankò
+ended-lede = Li ekspire, oswa li te gentan fini. Tounen kote w t ap konekte a, epi rekòmanse.
+
+## Which language to go on in
+
+prefer-language = Mwen pito kominike an kreyòl
+
+## Who is signing in
+
+login-title = Konekte sou { $client }
+login-lede = Antre adrès imèl ou pou w sèvi ak kont { $issuer } ou. Se premye fwa w vin isit la? N ap kreye yon kont pou ou.
+login-note = { $client } ap mande w pèmisyon anvan li wè nenpòt enfòmasyon sou ou.
+use-passkey = Konekte ak yon kle aksè
+email-address = Adrès imèl
+    .placeholder = name@example.com
+email-missing = Antre adrès imèl ou.
+
+## Their account has a passkey, and the browser did not give it
+
+passkey-wanted-title = Sèvi ak kle aksè w la
+passkey-wanted-lede = Gen yon kle aksè pou kont { $email }. Li ka sou aparèy sa a, oswa sou telefòn ou.
+email-code = Pito voye yon kòd nan imèl mwen
+sending = N ap voye l…
+
+## The code from the email
+
+code-title = Gade nan imèl ou
+code-lede = Nou voye yon kòd nan { $email }. Tape l isit la, oswa louvri lyen ki nan imèl la nan navigatè sa a.
+code = Kòd
+code-note = Li gen sis chif. L ap mache pandan 15 minit.
+code-malformed = Antre sis chif ki nan imèl la.
+code-resent = Nou voye l. Kòd ki nan nouvo imèl la ranplase ansyen an.
+send-again = Voye l ankò
+send-again-in = Voye l ankò nan { $seconds } segonn
+use-different-email = Sèvi ak yon lòt adrès imèl
+code-missing-note = Ou pa resevwa l? Gade nan katab spam ou, oswa mande nou voye l ankò.
+mock-mailbox-title = Devlopman lokal.
+mock-mailbox-note = Nou pa voye imèl depi isit la.
+mock-mailbox-link = Li l nan bwat imèl tès la
+
+## A new account's name and gender
+
+profile-title = Byenveni
+profile-lede = Ki jan ou vle nou rele w?
+your-name = Non w
+your-name-note = Sèvis ou chwazi pataje non w avèk yo ap wè l.
+your-name-missing = Antre non moun konn rele w.
+profile-note = Ou ka chanje enfòmasyon sa yo nan kont ou. N ap pataje yo sèlman lè w dakò.
+
+## A passkey, offered to a new account, and after signing in by email
+
+passkey-title = Konekte pi vit pwochen fwa
+passkey-lede = Ajoute yon kle aksè pou w konekte ak anprent dwèt ou, ak figi w, oswa menm jan ou debloke ekran w, olye w tann yon imèl.
+not-now = Pa kounye a
+passkey-own-device = Ajoute l sèlman sou aparèy pa w, pa sou youn ou pataje oswa youn yo prete w.
+passkey-removed-title = Ajoute yon nouvo kle aksè
+passkey-removed-lede = Kounye a adrès imèl ou konfime, nou retire kle aksè ki te la anvan yo. Ajoute yon nouvo pou w konekte san w pa tann yon imèl.
+
+## What the service may see
+
+consent-title = Pataje ak { $client }?
+consent-lede = Chwazi sa { $client } ka wè. Ou ka chanje sa pita nan kont ou.
+consent-failed = Nou pa rive anrejistre sa.
+allow = Bay pèmisyon
+consent-policy = Se règleman an ki di ki enfòmasyon nou ka ofri { $client }.
+read-the-policy = Li règleman an
+signed-in-as = Ou konekte kòm { $email }.
+scope-empty = Ou poko ajoute anyen.
+scope-unverified = Nou p ap pataje l toutotan ou poko louvri lyen nou te voye nan { $email }.
+scope-required = Toujou pataje
+scope-sensitive = Enfòmasyon sansib
+scope-source = Soti nan { $source }
+scope-unavailable = Pa disponib pou { $client }

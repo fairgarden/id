@@ -3,8 +3,21 @@
 import { createLocale } from '@fairgarden/localization/locale'
 import config from '@fairgarden/id/localization'
 import en from './en.ftl'
+import ar from './ar.ftl'
+import bn from './bn.ftl'
+import de from './de.ftl'
+import es from './es.ftl'
+import fr from './fr.ftl'
+import ht from './ht.ftl'
+import it from './it.ftl'
+import ko from './ko.ftl'
+import pl from './pl.ftl'
+import ru from './ru.ftl'
+import ur from './ur.ftl'
+import zhHans from './zh-Hans.ftl'
+import zhHant from './zh-Hant.ftl'
 
-const locale = createLocale({ en }, { ...config, source: 'en', section: '[tenant]/[locale]/[prefs]/[flags]/dev/mailbox', name: 'LocaleDevMailbox' })
+const locale = createLocale({ en, ar, bn, de, es, fr, ht, it, ko, pl, ru, ur, 'zh-Hans': zhHans, 'zh-Hant': zhHant }, { ...config, source: 'en', section: '[tenant]/[locale]/[prefs]/[flags]/dev/mailbox', name: 'LocaleDevMailbox' })
 
 /** The messages of dev/mailbox/ as components. */
 export const LocaleDevMailbox = locale.messages

@@ -20,7 +20,7 @@ const lastEmail = async (to: string, tenant = SITE.tenant) => {
     .orderBy(desc(mockMessages.id))
     .limit(1)
   return {
-    code: /(\d{6})/.exec(message.subject)![1],
+    code: /(\d{6})/.exec(message.subject)?.[1] ?? '',
     token: new URL(/https?:\/\/\S+/.exec(message.text)![0]).searchParams.get('token')!,
     text: message.text,
   }
