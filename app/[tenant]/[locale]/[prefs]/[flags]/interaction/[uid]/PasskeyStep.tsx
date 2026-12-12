@@ -4,9 +4,11 @@ import { useState } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import type { Interaction, Passkey, PasskeyChallenge } from '@fairgarden/id/lib/api/schemas'
-import { useApi, messageOf } from '@fairgarden/id/lib/client/api'
+import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { register, wasCancelled } from '@fairgarden/id/lib/client/passkeys'
 import { Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { LocaleInteraction } from './_locales'
 
 /** Offered after signing in by email, until there is a passkey. */
 export function PasskeyStep({
@@ -21,6 +23,7 @@ export function PasskeyStep({
   onSkip: () => void
 }) {
   const call = useApi()
+  const messageOf = useMessageOf()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
 
@@ -44,20 +47,20 @@ export function PasskeyStep({
   return (
     <Panel
       eyebrow={interaction.spec.issuer.name}
-      title="Sign in faster next time"
-      lede="Add a passkey to sign in with your fingerprint, face or screen lock instead of waiting for an email."
+      title={<LocaleInteraction.PasskeyTitle />}
+      lede={<LocaleInteraction.PasskeyLede />}
     >
       {error ? (
-        <Alert status="danger" title="Couldn't add it.">
+        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.AddFailed />}>
           {error}
         </Alert>
       ) : null}
       <Stack row>
         <Button variant="solid" size="lg" onClick={add} disabled={busy} aria-busy={busy || undefined}>
-          {busy ? 'Adding…' : 'Add a Passkey'}
+          {busy ? <Locale.Adding /> : <Locale.AddPasskey />}
         </Button>
         <Button variant="text" size="lg" onClick={onSkip} disabled={busy}>
-          Not Now
+          <LocaleInteraction.NotNow />
         </Button>
       </Stack>
     </Panel>

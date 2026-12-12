@@ -2,13 +2,15 @@ import { useCallback } from 'react'
 import { resourcePath } from '@fairgarden/id/lib/api/group'
 import type { Status } from '@fairgarden/id/lib/api/schemas'
 import { useHref } from '@fairgarden/id/lib/link'
+import { useText } from '@fairgarden/localization/locale'
+import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 
 /** A request the API refused, with the `Status` it said why in. */
 export class ApiFailure extends Error {
   readonly status: Status
 
   constructor(status: Status) {
-    super(status.message ?? 'Something went wrong.')
+    super(status.message ?? status.reason ?? `HTTP ${status.code}`)
     this.name = 'ApiFailure'
     this.status = status
   }
@@ -67,7 +69,6 @@ const request = async <T>(url: string, { method = 'GET', body, merge }: CallOpti
       status: 'Failure',
       code: 0,
       reason: 'ServiceUnavailable',
-      message: 'Could not reach the server. Check your connection and try again.',
     })
   }
   const json = await response.json().catch(() => undefined)
@@ -81,13 +82,26 @@ const request = async <T>(url: string, { method = 'GET', body, merge }: CallOpti
             metadata: {},
             status: 'Failure',
             code: response.status,
-            message: 'Something went wrong. Try again.',
           }
     )
   }
   return json as T
 }
 
-/** A message fit to show, whatever was thrown. */
-export const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : 'Something went wrong. Try again.'
+/**
+ * A function giving a message fit to show, whatever was thrown: the API's
+ * own, or the page's where the API never answered or gave no reason.
+ */
+export const useMessageOf = (): ((error: unknown) => string) => {
+  const unreachable = useText(Locale.ErrorUnreachable)
+  const unknown = useText(Locale.ErrorUnknown)
+  return useCallback(
+    (error) => {
+      if (error instanceof ApiFailure) {
+        return error.status.message ?? (error.code === 0 ? unreachable : unknown)
+      }
+      return error instanceof Error ? error.message : unknown
+    },
+    [unreachable, unknown]
+  )
+}

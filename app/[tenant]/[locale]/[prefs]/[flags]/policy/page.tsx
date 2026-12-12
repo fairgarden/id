@@ -8,9 +8,13 @@ import { SpecList, SpecListItem } from '@fairgarden/design/data/spec-list'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@fairgarden/design/disclosure/collapsible'
 import type from '@fairgarden/design/utils/type.module.css'
 import type { Policy } from '@fairgarden/id/lib/api/schemas'
-import { useApi, messageOf } from '@fairgarden/id/lib/client/api'
+import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { localTime } from '@fairgarden/id/lib/client/time'
 import { Link } from '@fairgarden/id/lib/link'
 import { Note, Panel, Section, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { useText } from '@fairgarden/localization/locale'
+import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { LocalePolicy } from './_locales'
 import styles from './policy.module.css'
 
 type Package = Policy['spec']['packages'][number]
@@ -31,12 +35,22 @@ function RelatedLinks({ related }: { related: Related }) {
   )
 }
 
-function layerName(policy: Policy, path: string | undefined) {
+/** Whose rules a file holds: the organization's, or the package they came from. */
+function LayerTag({ policy, path }: { policy: Policy; path: string | undefined }) {
   const layer = policy.spec.layers.find((candidate) => candidate.path === path)
-  if (!layer) return undefined
-  if (layer.role === 'organization') return 'The organization’s'
+  if (!layer) return null
   const name = layer.package?.split('/').pop() ?? layer.path
-  return `From ${name}${layer.version ? ` ${layer.version}` : ''}`
+  return (
+    <span>
+      <Tag>
+        {layer.role === 'organization' ? (
+          <LocalePolicy.LayerOrganization />
+        ) : (
+          <LocalePolicy.LayerFrom name={layer.version ? `${name} ${layer.version}` : name} />
+        )}
+      </Tag>
+    </span>
+  )
 }
 
 function PackageSection({ policy, pkg }: { policy: Policy; pkg: Package }) {
@@ -56,14 +70,12 @@ function PackageSection({ policy, pkg }: { policy: Policy; pkg: Package }) {
       </ul>
       {pkg.sources.map((source) => (
         <Collapsible key={source.path}>
-          <CollapsibleTrigger openLabel={`Hide ${source.path}`}>Read {source.path}</CollapsibleTrigger>
+          <CollapsibleTrigger openLabel={<LocalePolicy.HideSource path={source.path} />}>
+            <LocalePolicy.ReadSource path={source.path} />
+          </CollapsibleTrigger>
           <CollapsiblePanel>
             <div className={styles.source}>
-              {layerName(policy, source.layer) ? (
-                <span>
-                  <Tag>{layerName(policy, source.layer)}</Tag>
-                </span>
-              ) : null}
+              <LayerTag policy={policy} path={source.layer} />
               <pre className={`${type.typeData} ${styles.code}`}>{source.text}</pre>
             </div>
           </CollapsiblePanel>
@@ -82,6 +94,8 @@ function PackageSection({ policy, pkg }: { policy: Policy; pkg: Package }) {
  */
 function PolicyDetails() {
   const call = useApi()
+  const messageOf = useMessageOf()
+  const none = useText(LocalePolicy.PolicyNone)
   const revision = useSearchParams()?.get('revision') ?? undefined
   const asked = revision ?? 'current'
   // Each answer is kept with what it answers, so going from one revision to
@@ -92,24 +106,24 @@ function PolicyDetails() {
     call<Policy>(`policies/${encodeURIComponent(asked)}`).then(
       (policy) =>
         setAnswer(
-          policy?.kind === 'Policy' ? { for: asked, policy } : { for: asked, error: 'There is no such policy.' }
+          policy?.kind === 'Policy' ? { for: asked, policy } : { for: asked, error: none }
         ),
       (failure: unknown) => setAnswer({ for: asked, error: messageOf(failure) })
     )
-  }, [asked, call])
+  }, [asked, call, messageOf, none])
 
   const { policy, error } = answer?.for === asked ? answer : {}
 
   if (error) {
     return (
-      <Panel title="Policy">
-        <Alert status="danger" title="Couldn't load.">
+      <Panel title={<LocalePolicy.Policy />}>
+        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.LoadFailed />}>
           {error}
         </Alert>
       </Panel>
     )
   }
-  if (!policy) return <Panel title="Policy" wide />
+  if (!policy) return <Panel title={<LocalePolicy.Policy />} wide />
 
   const { spec, status } = policy
   const organization = text(spec.organization.organization)
@@ -120,49 +134,73 @@ function PolicyDetails() {
     <Panel
       wide
       eyebrow={organization}
-      title="Policy"
+      title={<LocalePolicy.Policy />}
       lede={
-        spec.engine === 'builtin'
-          ? 'What decides who can see and change what here, and what each service may ask of you.'
-          : `The rules ${organization ?? 'the organization'} keeps for its services: who can see and change what, and what each service may ask of you.`
+        spec.engine === 'builtin' ? (
+          <LocalePolicy.PolicyBuiltinLede />
+        ) : organization ? (
+          <LocalePolicy.PolicyLede organization={organization} />
+        ) : (
+          <LocalePolicy.PolicyUnnamedLede />
+        )
       }
     >
       {status.phase === 'Refused' ? (
-        <Alert status="danger" title="This policy is not in force.">
-          {status.message} Until it is signed by the organization, nothing that needs a decision can be done.
+        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocalePolicy.Refused />}>
+          {status.message} <LocalePolicy.RefusedDetail />
         </Alert>
       ) : null}
       {status.phase === 'Unavailable' ? (
-        <Alert status="danger" title="The policy could not be read.">
-          Until it can, nothing that needs a decision can be done. Try again shortly.
+        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocalePolicy.Unavailable />}>
+          <LocalePolicy.UnavailableDetail />
         </Alert>
       ) : null}
       {status.phase === 'Undisclosed' ? (
-        <Alert status="info" title="The rules are held elsewhere.">
-          A policy server makes these decisions, and it does not say what its rules are.
+        <Alert
+          status="info"
+          statusLabel={<Locale.StatusInformation />}
+          title={<LocalePolicy.Undisclosed />}
+        >
+          <LocalePolicy.UndisclosedDetail />
         </Alert>
       ) : null}
       {revision ? (
-        <Alert status="info" title={`Revision ${revision}`}>
-          {policy.metadata.creationTimestamp
-            ? `This service first ran it ${new Date(policy.metadata.creationTimestamp).toLocaleDateString(undefined, { dateStyle: 'long' })}. `
-            : null}
-          <Link href="/policy">Read the policy in force now</Link>.
+        <Alert
+          status="info"
+          statusLabel={<Locale.StatusInformation />}
+          title={<LocalePolicy.PastRevision revision={revision} />}
+        >
+          {policy.metadata.creationTimestamp ? (
+            <>
+              <LocalePolicy.PastRevisionSince since={localTime(policy.metadata.creationTimestamp)} />{' '}
+            </>
+          ) : null}
+          <Link href="/policy">
+            <LocalePolicy.ReadCurrent />
+          </Link>
         </Alert>
       ) : null}
       {spec.engine === 'builtin' ? (
-        <Note>No organization has set a policy here, so the service’s own rules decide.</Note>
+        <Note>
+          <LocalePolicy.PolicyBuiltinNote />
+        </Note>
       ) : null}
 
       {spec.engine !== 'builtin' ? (
         <SpecList>
-          {spec.revision ? <SpecListItem label="Revision">{spec.revision}</SpecListItem> : null}
-          {spec.commit ? <SpecListItem label="Built from">commit {spec.commit.slice(0, 7)}</SpecListItem> : null}
+          {spec.revision ? <SpecListItem label={<LocalePolicy.Revision />}>{spec.revision}</SpecListItem> : null}
+          {spec.commit ? (
+            <SpecListItem label={<LocalePolicy.BuiltFrom />}>
+              <LocalePolicy.BuiltFromCommit commit={spec.commit.slice(0, 7)} />
+            </SpecListItem>
+          ) : null}
           {status.signature ? (
-            <SpecListItem label="Signed">With key {status.signature.keyId.slice(0, 12)}</SpecListItem>
+            <SpecListItem label={<LocalePolicy.Signed />}>
+              <LocalePolicy.SignedWith id={status.signature.keyId.slice(0, 12)} />
+            </SpecListItem>
           ) : null}
           {source ? (
-            <SpecListItem label="Kept at">
+            <SpecListItem label={<LocalePolicy.KeptAt />}>
               <a href={source} rel="noreferrer">
                 {source.replace(/^https?:\/\//, '')}
               </a>
@@ -176,9 +214,11 @@ function PolicyDetails() {
       ))}
 
       {settings ? (
-        <Section title="Settings">
+        <Section title={<LocalePolicy.Settings />}>
           <Collapsible>
-            <CollapsibleTrigger openLabel="Hide the settings">Read the settings the rules use</CollapsibleTrigger>
+            <CollapsibleTrigger openLabel={<LocalePolicy.HideSettings />}>
+              <LocalePolicy.ReadSettings />
+            </CollapsibleTrigger>
             <CollapsiblePanel>
               <pre className={`${type.typeData} ${styles.code}`}>{JSON.stringify(spec.settings, null, 2)}</pre>
             </CollapsiblePanel>
@@ -188,7 +228,7 @@ function PolicyDetails() {
 
       <Stack>
         <Note>
-          Every decision is recorded. Yours are in your account, with what each one decided.
+          <LocalePolicy.PolicyRecorded />
         </Note>
       </Stack>
     </Panel>

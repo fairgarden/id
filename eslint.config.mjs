@@ -38,6 +38,8 @@ const config = [
               '!next/**',
               '!@fairgarden/id/**',
               '!@fairgarden/design/**',
+              '!@fairgarden/localization',
+              '!@fairgarden/localization/**',
             ],
             message: 'External modules are not allowed.',
           },

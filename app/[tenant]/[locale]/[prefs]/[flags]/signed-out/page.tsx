@@ -5,17 +5,18 @@ import { useSearchParams } from 'next/navigation'
 import { Button } from '@fairgarden/design/actions/button'
 import { Link } from '@fairgarden/id/lib/link'
 import { Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 
 function Done() {
   const client = useSearchParams()?.get('client')
   return (
     <Panel
-      title="You are signed out"
-      lede={client ? `You signed out of ${client} and this account on this device.` : 'You signed out on this device.'}
+      title={<Locale.SignedOutTitle />}
+      lede={client ? <Locale.SignedOutOfLede client={client} /> : <Locale.SignedOutLede />}
     >
       <Stack row>
         <Button render={<Link href="/account" />} nativeButton={false}>
-          Sign In Again
+          <Locale.SignInAgain />
         </Button>
       </Stack>
     </Panel>

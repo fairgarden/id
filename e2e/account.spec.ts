@@ -11,6 +11,8 @@ test.describe('the account page', () => {
     const email = uniqueEmail('account')
     await page.getByLabel('Email Address').fill(email)
     await page.getByRole('button', { name: 'Email Me a Code' }).click()
+    // Sent by now, so it is in the mailbox.
+    await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible()
     const list = await (await request.get('/api/v1alpha1/mockmessages')).json()
     const message = list.items.find((item: { spec: { to: string } }) => item.spec.to === email)
     await page.getByLabel('Code').fill(/(\d{6})/.exec(message.spec.subject)![1])

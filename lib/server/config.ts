@@ -477,7 +477,7 @@ export const getConfig = (): Config => {
 
   cached = {
     mount: mountPath(),
-    brand: { name: env('FG_ID_NAME') ?? 'Fair Garden' },
+    brand: { name: env('FG_ID_NAME') ?? 'FairGarden' },
     databaseUrl: env('FG_ID_DATABASE_URL') ?? env('DATABASE_URL') ?? env('POSTGRES_URL'),
     // Only for the embedded development database; not traced into a build.
     dataDir: path.resolve(/* turbopackIgnore: true */ env('FG_ID_DATA_DIR') ?? path.join('.data', 'id')),

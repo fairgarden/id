@@ -6,5 +6,5 @@ import { siteFor } from '@fairgarden/id/lib/server/site'
  * must never find. Named here rather than from the config, which must not be
  * read before a test's database is set up.
  */
-export const SITE = siteFor('one.test', { base: 'http://localhost:3010', name: 'Fair Garden' })
-export const OTHER_SITE = siteFor('other.test', { base: 'http://localhost:3010', name: 'Fair Garden' })
+export const SITE = siteFor('one.test', { base: 'http://localhost:3010', name: 'FairGarden' })
+export const OTHER_SITE = siteFor('other.test', { base: 'http://localhost:3010', name: 'FairGarden' })

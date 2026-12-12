@@ -9,7 +9,10 @@ import { Fieldset, FieldsetLegend } from '@fairgarden/design/forms/fieldset'
 import { Form, FormActions, FormRow } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import type { Account, Address } from '@fairgarden/id/lib/api/schemas'
-import { ApiFailure, useApi, messageOf } from '@fairgarden/id/lib/client/api'
+import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { useText } from '@fairgarden/localization/locale'
+import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { LocaleAccount } from './_locales'
 
 const ADDRESS_PARTS = ['streetAddress', 'locality', 'region', 'postalCode', 'country'] as const
 
@@ -41,30 +44,40 @@ function AddressFields({ prefix, address }: { prefix: string; address: Address |
   return (
     <>
       <Field name={`${prefix}.streetAddress`}>
-        <FieldLabel optional>Street Address</FieldLabel>
+        <FieldLabel marker={<LocaleAccount.Optional />}>
+          <LocaleAccount.StreetAddress />
+        </FieldLabel>
         <Input multiline rows={3} defaultValue={address?.streetAddress ?? ''} autoComplete={`${prefix === 'mailing' ? 'shipping' : 'home'} street-address`} />
         <FieldError />
       </Field>
       <FormRow>
         <Field name={`${prefix}.locality`}>
-          <FieldLabel optional>City or Town</FieldLabel>
+          <FieldLabel marker={<LocaleAccount.Optional />}>
+            <LocaleAccount.Locality />
+          </FieldLabel>
           <Input defaultValue={address?.locality ?? ''} autoComplete="address-level2" />
           <FieldError />
         </Field>
         <Field name={`${prefix}.region`}>
-          <FieldLabel optional>State or Region</FieldLabel>
+          <FieldLabel marker={<LocaleAccount.Optional />}>
+            <LocaleAccount.Region />
+          </FieldLabel>
           <Input defaultValue={address?.region ?? ''} autoComplete="address-level1" />
           <FieldError />
         </Field>
       </FormRow>
       <FormRow>
         <Field name={`${prefix}.postalCode`}>
-          <FieldLabel optional>Postal Code</FieldLabel>
+          <FieldLabel marker={<LocaleAccount.Optional />}>
+            <LocaleAccount.PostalCode />
+          </FieldLabel>
           <Input defaultValue={address?.postalCode ?? ''} autoComplete="postal-code" style={{ width: '12ch' }} />
           <FieldError />
         </Field>
         <Field name={`${prefix}.country`}>
-          <FieldLabel optional>Country</FieldLabel>
+          <FieldLabel marker={<LocaleAccount.Optional />}>
+            <LocaleAccount.Country />
+          </FieldLabel>
           <Input defaultValue={address?.country ?? ''} autoComplete="country-name" />
           <FieldError />
         </Field>
@@ -85,6 +98,8 @@ export function ProfileSection({
   onSaved: (account: Account) => void
 }) {
   const call = useApi()
+  const messageOf = useMessageOf()
+  const checkThis = useText(LocaleAccount.CheckThis)
   const { spec } = account
   const [sameAsMailing, setSameAsMailing] = useState(
     Boolean(spec.residentialAddress) && sameAddress(spec.mailingAddress, spec.residentialAddress)
@@ -124,7 +139,7 @@ export function ProfileSection({
           Object.fromEntries(
             failure.status.details.causes.map((cause) => [
               formField(cause.field ?? ''),
-              cause.message ?? 'Check this.',
+              cause.message ?? checkThis,
             ])
           )
         )
@@ -138,36 +153,51 @@ export function ProfileSection({
   return (
     <Form errors={errors} onFormSubmit={submit} busy={busy}>
       {error ? (
-        <Alert status="danger" title="Couldn't save.">
+        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.SaveFailed />}>
           {error}
         </Alert>
       ) : null}
-      {saved ? <Alert status="success">Saved.</Alert> : null}
+      {saved ? (
+        // The word beside the glyph says it.
+        <Alert status="success" statusLabel={null}>
+          <LocaleAccount.Saved />
+        </Alert>
+      ) : null}
       <Field name="displayName">
-        <FieldLabel>Name</FieldLabel>
+        <FieldLabel>
+          <LocaleAccount.Name />
+        </FieldLabel>
         <Input defaultValue={spec.displayName ?? ''} autoComplete="name" />
         <FieldError />
       </Field>
       <Field name="phoneNumber">
-        <FieldLabel optional>Phone Number</FieldLabel>
+        <FieldLabel marker={<LocaleAccount.Optional />}>
+          <LocaleAccount.PhoneNumber />
+        </FieldLabel>
         <Input type="tel" defaultValue={spec.phoneNumber ?? ''} autoComplete="tel" />
-        <FieldDescription>With the country code, like +1 555 010 0000.</FieldDescription>
+        <FieldDescription>
+          <LocaleAccount.PhoneNumberNote />
+        </FieldDescription>
         <FieldError />
       </Field>
       <Fieldset>
-        <FieldsetLegend>Mailing Address</FieldsetLegend>
+        <FieldsetLegend>
+          <LocaleAccount.MailingAddress />
+        </FieldsetLegend>
         <AddressFields prefix="mailing" address={spec.mailingAddress} />
       </Fieldset>
       <Fieldset>
-        <FieldsetLegend>Residential Address</FieldsetLegend>
+        <FieldsetLegend>
+          <LocaleAccount.ResidentialAddress />
+        </FieldsetLegend>
         <Checkbox checked={sameAsMailing} onCheckedChange={(checked) => setSameAsMailing(checked === true)}>
-          Same as My Mailing Address
+          <LocaleAccount.SameAsMailing />
         </Checkbox>
         {sameAsMailing ? null : <AddressFields prefix="residential" address={spec.residentialAddress} />}
       </Fieldset>
       <FormActions>
         <Button type="submit" variant="solid" disabled={busy} aria-busy={busy || undefined}>
-          {busy ? 'Saving…' : 'Save Details'}
+          {busy ? <Locale.Saving /> : <LocaleAccount.SaveDetails />}
         </Button>
       </FormActions>
     </Form>
