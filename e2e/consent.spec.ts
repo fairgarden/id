@@ -75,9 +75,8 @@ test.describe('claims another service keeps', () => {
     await page.getByRole('button', { name: 'Allow' }).click()
     await mockClaims(page)
 
-    await page.goto('/account')
-    const services = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Connected services' }) })
-    const service = services.getByRole('listitem').filter({ hasText: 'Mock Service' })
+    await page.goto('/account/sharing')
+    const service = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Mock Service' })
     await expect(service.getByText('Phone number')).toBeVisible()
     await expect(service.getByText(/You declined/)).toHaveCount(0)
   })

@@ -36,6 +36,20 @@
       "when": 1797057538224,
       "tag": "0004_onboarding",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797092840366,
+      "tag": "0005_tenant_logos",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797095825068,
+      "tag": "0006_names",
+      "breakpoints": true
     }
   ]
 }

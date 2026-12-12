@@ -2,26 +2,30 @@
 
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
+import type { PasskeyList } from '@fairgarden/id/lib/api/schemas'
+import { useApi } from '@fairgarden/id/lib/client/api'
 import { useAddPasskey } from '@fairgarden/id/lib/client/add-passkey'
 import { usePasskeySupport } from '@fairgarden/id/lib/client/passkeys'
-import { Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
-import { LocaleAccount } from './_locales'
 
 /** For an account with no passkey, near the top: the way to sign in we mean people to have. */
-export function PasskeyAlert({ onAdded }: { onAdded: () => Promise<void> }) {
+export function PasskeyAlert({ onAdded }: { onAdded: (passkeys: PasskeyList) => void }) {
   const supported = usePasskeySupport()
-  const { add, busy, error } = useAddPasskey({ challenge: 'passkeychallenges', passkeys: 'passkeys' }, onAdded)
+  const call = useApi()
+  const { add, busy, error } = useAddPasskey({ challenge: 'passkeychallenges', passkeys: 'passkeys' }, async () =>
+    onAdded(await call<PasskeyList>('passkeys'))
+  )
   if (!supported) return null
 
   return (
-    <>
+    <Stack tight>
       <Alert
         status="info"
         statusLabel={<Locale.StatusInformation />}
-        title={<LocaleAccount.PasskeyMissingTitle />}
+        title={<Locale.PasskeyMissingTitle />}
       >
-        <LocaleAccount.PasskeyMissingNote />
+        <Locale.PasskeyMissingNote />
       </Alert>
       {error ? (
         <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.AddFailed />}>
@@ -33,6 +37,6 @@ export function PasskeyAlert({ onAdded }: { onAdded: () => Promise<void> }) {
           {busy ? <Locale.Adding /> : <Locale.AddPasskey />}
         </Button>
       </Stack>
-    </>
+    </Stack>
   )
 }

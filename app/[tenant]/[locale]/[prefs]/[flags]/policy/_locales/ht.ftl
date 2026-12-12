@@ -1,4 +1,3 @@
-policy = Règleman
 policy-none = Règleman sa a pa egziste.
 policy-builtin-lede = Règ ki deside ki moun ki ka wè ak chanje chak bagay isit la, ak sa chak sèvis ka mande w.
 policy-lede = Règ { $organization } mete pou sèvis li yo: ki moun ki ka wè ak chanje chak bagay, ak sa chak sèvis ka mande w.

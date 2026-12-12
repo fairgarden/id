@@ -1,25 +1,5 @@
-your-account = Votre compte
-
-## Until they prove their email address
-
-status-warning = Attention
-verify-title = Confirmez votre adresse e-mail.
-verify-note = Ouvrez le lien envoyé à { $email }. En attendant, nous ne donnons pas votre adresse aux services, et certains peuvent vous demander de la confirmer d’abord.
-verify-again = Envoyer le lien à nouveau
-verify-sent = Envoyé à { $email }.
-verify-failed = L’envoi a échoué.
-verify-change = Utiliser une autre adresse
-email-address = Adresse e-mail
-send-link = Recevoir un lien
-
-## While they have no passkey
-
-passkey-missing-title = Ajoutez une clé d’accès.
-passkey-missing-note = Connectez-vous avec votre empreinte digitale, votre visage ou le verrouillage de votre écran, sans attendre un e-mail à chaque fois.
-
 ## Their details
 
-your-details = Vos informations
 name = Nom
 language-note = La langue dans laquelle nous vous écrivons. Les services avec lesquels vous partagez votre profil peuvent aussi l’utiliser pour vous accueillir.
 phone-number = Numéro de téléphone
@@ -38,7 +18,6 @@ saved = C’est enregistré.
 
 ## Passkeys
 
-passkeys = Clés d’accès
 passkey-name = Nom de la clé d’accès
 save-name = Enregistrer le nom
 rename = Renommer
@@ -52,8 +31,6 @@ passkeys-unsupported = Ce navigateur ne peut pas créer de clé d’accès.
 
 ## Connected services
 
-connected-services = Services connectés
-services-none = Vous n’utilisez encore aucun service.
 services-declined = { $count ->
     [one] Vous avez refusé de partager une information demandée par ce service.
     [many] Vous avez refusé de partager { $count } d’informations demandées par ce service.
@@ -64,7 +41,6 @@ services-note = Pour partager une information que vous avez refusée, retirez l�
 
 ## What policy decided
 
-decisions = Ce que le règlement a décidé
 decisions-none = Aucun service n’a encore fait de demande. Le règlement décide de ce que chacun peut recevoir.
 decisions-note = Chaque décision est enregistrée et conservée pour les contrôles.
 read-the-policy = Lire le règlement
@@ -73,7 +49,6 @@ policy-revision = Règlement, version { $revision }
 
 ## Appearance
 
-appearance = Apparence
 theme = Thème
 theme-system = Comme cet appareil
 theme-light = Clair

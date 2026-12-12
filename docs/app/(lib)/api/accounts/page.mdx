@@ -20,8 +20,10 @@ Who is signed in, and their details.
 }
 ```
 
-`signInUrl` signs in to the account page through the same interaction as any
-service, asking for no token at all (`response_type=none`).
+`signInUrl` signs in to the account through the same interaction as any
+service, asking for no token at all (`response_type=none`). It comes back to
+the first page; set its `redirect_uri` to come back to another of the
+account's, such as `<issuer>/account/passkeys`.
 
 ## `accounts/<name>`
 

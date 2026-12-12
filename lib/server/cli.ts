@@ -1,16 +1,21 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { and, asc, desc, eq, gte, like } from 'drizzle-orm'
 import { toEntry } from '@fairgarden/policy/drizzle'
+import { saveLogo } from './brand.ts'
 import { openConnection, type Connection } from './db.ts'
+// Relative, as Node resolves no alias.
+// eslint-disable-next-line no-relative-import-paths/no-relative-import-paths
+import { parseName } from '../names.ts'
 import { describeKeys, generateSigningKey, rotateNow } from './keys.ts'
 import { declaredMigrations, migrate, readMigrations, rollback, status } from '@fairgarden/distribution/migrations'
 import { getConfig, type JsonWebKeyWithKid } from './config.ts'
 import { listClients, removeClient, rotateClientSecret, saveClient, generateClientSecret } from './clients.ts'
 import { policyDecisions, tenants } from './schema.ts'
 import { forgetTenants } from './site.ts'
+import { describeStorage } from './storage.ts'
 
 /**
  * `pnpm db:*` and `pnpm keys`, run by Node itself (it strips the types), so
@@ -54,8 +59,16 @@ const USAGE = `Usage:
   FG_TENANT for a deployment serving one.
 
   pnpm tenants list                  the tenants a deployment for many serves
-  pnpm tenants add HOST [--name N]   serve a tenant, under a name of its own
+  pnpm tenants add HOST [--name N]   serve a tenant, under a name of its own; one with a name for
+                                     each language is '{"en": "Acme", "es": "Acme Mundial"}',
+                                     here and for a service
   pnpm tenants remove HOST           stop serving it; its rows stay
+  pnpm tenants logo HOST FILE [--dark FILE] [--service ID]
+                                     show a logo of its own, SVG or PNG, on the whole site, or for
+                                     one service by its client ID (id for this one); --dark is for
+                                     dark pages
+  pnpm tenants logo HOST --remove [--service ID]
+                                     show the deployment's again
 
   pnpm clients list                  services enrolled for a tenant
   pnpm clients add ID --url URL [--name N] [--redirect-uri U...] [--logout-uri U...]
@@ -221,12 +234,42 @@ Object.assign(commands, {
     const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { name: { type: 'string' } } })
     const tenant = positionals[0]?.trim().toLowerCase()
     if (!tenant || !/^[a-z0-9.-]+$/.test(tenant)) throw new Error('Name the tenant by its hostname: pnpm tenants add acme.org')
+    const name = values.name ? parseName(values.name, '--name') : { name: null, names: {} }
     await withConnection(async ({ database }) => {
       await database
         .insert(tenants)
-        .values({ tenant, name: values.name ?? null })
-        .onConflictDoUpdate({ target: tenants.tenant, set: { name: values.name ?? null } })
+        .values({ tenant, ...name })
+        .onConflictDoUpdate({ target: tenants.tenant, set: name })
       console.log(`Serving ${tenant}. Running instances notice within a minute.`)
+    })
+  },
+
+  async 'tenants logo'(args: string[]) {
+    const { values, positionals } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: { dark: { type: 'string' }, service: { type: 'string' }, remove: { type: 'boolean' } },
+    })
+    const [host, file] = positionals
+    const { service, dark, remove } = values
+    if (process.env.FG_TENANT) {
+      throw new Error(
+        `A deployment for one tenant (FG_TENANT) shows the logo it is built with: put logo.svg in brand/${service ? `${service}/` : ''}, at the root of the repository it is deployed from.`
+      )
+    }
+    if (!host || (!file && !remove)) {
+      throw new Error('Name the tenant and its logo: pnpm tenants logo acme.org logo.svg')
+    }
+    const tenant = tenantOf(host)
+    // pnpm runs this in the package, wherever it was typed.
+    const read = (name: string) => readFileSync(path.resolve(process.env.INIT_CWD ?? process.cwd(), name))
+    const given = file && !remove ? { light: read(file), ...(dark ? { dark: read(dark) } : {}) } : undefined
+    await withConnection(async ({ database }) => {
+      if (given) console.error(`Keeping it in ${describeStorage()}`)
+      await saveLogo(database, tenant, service, given)
+      const whose = service ? `${service} on ${tenant}` : tenant
+      console.log(given ? `${whose} has a new logo.` : `${whose} shows the deployment's logo again.`)
+      console.log('Pages here show it within a minute, and the other apps on the site within five.')
     })
   },
 
@@ -283,7 +326,7 @@ Object.assign(commands, {
     await withConnection(async ({ database }) => {
       await saveClient(database, tenant, {
         id,
-        name: values.name,
+        ...(values.name ? parseName(values.name, '--name') : {}),
         url: values.url,
         redirectUris: values['redirect-uri'],
         postLogoutRedirectUris: values['logout-uri'],

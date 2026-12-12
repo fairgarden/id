@@ -14,6 +14,47 @@ something-went-wrong = Qualcosa è andato storto
 error-unreachable = Non riusciamo a contattare il server. Controlli la connessione e riprovi.
 error-unknown = Qualcosa è andato storto. Riprovi.
 
+## The bar over every page, and the sidebar beside an account's
+
+skip-to-content = Vai al contenuto principale
+menu = Menu
+close = Chiudi
+account = Account
+site-home = Pagina iniziale di { $name }
+
+your-account = Il suo account
+your-services = I suoi servizi
+your-details = I suoi dati
+passkeys = Passkey
+appearance = Aspetto
+privacy = Privacy
+what-you-share = Che cosa condivide
+decisions = Che cosa ha deciso il regolamento
+policy = Regolamento
+
+## The first page: the services someone has signed in to
+
+your-services-lede = Tutti i servizi a cui ha effettuato l’accesso con questo account.
+services-none = Non ha ancora effettuato l’accesso a nessun servizio.
+services-none-note = Quando un servizio la manderà qui per accedere, comparirà in questa pagina.
+
+## Until they prove their email address
+
+status-warning = Attenzione
+verify-title = Confermi il suo indirizzo email.
+verify-note = Apra il link che abbiamo inviato a { $email }. Fino ad allora i servizi non vedranno il suo indirizzo, e alcuni potrebbero chiederle di confermarlo prima.
+verify-again = Invia di nuovo il link
+verify-sent = Inviato a { $email }.
+verify-failed = Invio non riuscito.
+verify-change = Usa un altro indirizzo
+email-address = Indirizzo email
+send-link = Invia il link
+
+## While they have no passkey
+
+passkey-missing-title = Aggiunga una passkey.
+passkey-missing-note = Acceda con l’impronta digitale, il volto o il blocco schermo, invece di aspettare un’email ogni volta.
+
 ## When the API refuses, in a language it does not speak
 
 error-too-many = Troppi tentativi. Aspetti un po’, poi riprovi.
@@ -62,13 +103,6 @@ scope-offline-access = Accesso continuo
 add-passkey = Aggiungi una passkey
 adding = Aggiunta in corso…
 add-failed = Non è stato possibile aggiungerla.
-
-## The first page
-
-home-title = Un solo account per tutti i servizi
-home-lede = Acceda ai servizi di { $name } con una passkey o con la sua email, e decida che cosa può vedere ognuno.
-manage-account = Gestisci l’account
-home-note = I servizi la mandano qui per accedere; non serve partire da questa pagina.
 
 ## Signing in to the account itself
 

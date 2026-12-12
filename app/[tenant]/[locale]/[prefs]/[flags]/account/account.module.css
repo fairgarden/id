@@ -1,7 +1,7 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: var(--fgd-space-stack);
+  gap: var(--size-px-5);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -10,15 +10,15 @@
 .row {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--fgd-space-stack) / 2);
-  padding-block-end: var(--fgd-space-stack);
-  border-block-end: 1px solid var(--role-hairline);
+  gap: var(--size-px-3);
+  padding-block-end: var(--size-px-5);
+  border-block-end: var(--border-size-1) solid var(--role-hairline);
 }
 
 .rowBody {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--fgd-space-stack) / 3);
+  gap: var(--size-px-2);
 }
 
 .muted {
@@ -28,5 +28,5 @@
 .tags {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(var(--fgd-space-stack) / 2);
+  gap: var(--size-px-3);
 }

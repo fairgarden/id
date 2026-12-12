@@ -10,7 +10,7 @@ Locally, `.env.development` has what
 | Variable | |
 | --- | --- |
 | `FG_ID_URL` | The public URL, before any monolith mount point. Default: the Vercel deployment's domain, else `http://localhost:3010`. |
-| `FG_ID_NAME` | The name on every page, email and passkey prompt. Default `FairGarden`. Read when the pages are built, too. |
+| `FG_ID_NAME` | The name on every page, email and passkey prompt, or [each language's](/overview/branding). Default: the one in `brand/brand.json`, else `FairGarden`. Read when the pages are built, too. |
 
 ## Database
 
@@ -20,6 +20,20 @@ Locally, `.env.development` has what
 | `FG_ID_DATABASE_POOL_SIZE` | Default 5. |
 | `FG_ID_DATA_DIR` | The embedded database's files. Default `.data/id`. |
 | `FG_ID_EMBEDDED_DATABASE_PORT` | Default 54310. |
+
+## Files
+
+For the [logos](/overview/branding) of a deployment serving many tenants.
+Without any of these, development keeps them in `FG_ID_DATA_DIR`.
+
+| Variable | |
+| --- | --- |
+| `BLOB_STORE_ID`, `BLOB_READ_WRITE_TOKEN` | Set by connecting a Vercel Blob store, which is then used. |
+| `FG_ID_S3_BUCKET` | A bucket on S3, used when there is no Blob store. |
+| `FG_ID_S3_REGION` | Default `AWS_REGION`, else `us-east-1`. |
+| `FG_ID_S3_ENDPOINT` | Where it is, when it is not AWS's: R2's, MinIO's. The bucket then goes in the path. |
+| `FG_ID_S3_ACCESS_KEY_ID`, `FG_ID_S3_SECRET_ACCESS_KEY` | Default `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, with `AWS_SESSION_TOKEN` where the two are temporary. |
+| `FG_ID_EMBEDDED_S3_PORT` | The port of the one in development. Default 54311. |
 
 ## Email
 

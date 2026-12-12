@@ -7,7 +7,7 @@ import { sendEmail, signInEmail, verificationEmail } from './email.ts'
 import { ApiError } from './errors.ts'
 import { localePath } from './remember.ts'
 import { accounts, emailCodes, emailVerifications } from './schema.ts'
-import type { Site } from './site.ts'
+import { siteIn, type Site } from './site.ts'
 
 /**
  * Signing in by email, the fallback for people without a passkey here yet,
@@ -91,7 +91,8 @@ export const startEmailChallenge = async (
   // The page reads the token and proves it through the API, so the link does
   // nothing when merely fetched.
   const link = `${site.issuer}${localePath(locale, `/interaction/${interactionUid}`)}?token=${token}`
-  await sendEmail(site, await signInEmail(site, { to: email, code, link, minutes: TTL_MINUTES, locale }))
+  const named = siteIn(site, locale)
+  await sendEmail(named, await signInEmail(named, { to: email, code, link, minutes: TTL_MINUTES, locale }))
 
   return { expiresAt, resendAfter: new Date(Date.now() + RESEND_SECONDS * 1000) }
 }
@@ -294,7 +295,8 @@ export const startEmailVerification = async (
 
   // As with signing in, the page proves the token, so fetching it does nothing.
   const link = `${site.issuer}${localePath(locale, '/verify-email')}?token=${token}`
-  await sendEmail(site, await verificationEmail(site, { to, link, days: VERIFY_DAYS, locale }))
+  const named = siteIn(site, locale)
+  await sendEmail(named, await verificationEmail(named, { to, link, days: VERIFY_DAYS, locale }))
   return { email: to, expiresAt, resendAfter: new Date(Date.now() + RESEND_SECONDS * 1000) }
 }
 

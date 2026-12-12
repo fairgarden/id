@@ -42,11 +42,13 @@ export default defineConfig({
         // nothing has a tenant in its path.
         FG_TENANT: 'localhost',
         FG_ID_URL: ID,
-        FG_ID_NAME: 'Test Garden',
+        // Called something else in French, as an organization may be, and so is the service.
+        FG_ID_NAME: JSON.stringify({ en: 'Test Garden', fr: 'Jardin d’essai' }),
         FG_ID_DATA_DIR: 'e2e/.data',
         FG_ID_EMBEDDED_DATABASE_PORT: '54410',
+        FG_ID_EMBEDDED_S3_PORT: '54411',
         FG_ID_SERVICE_MOCK_URL: MOCK,
-        FG_ID_SERVICE_MOCK_NAME: 'Mock Service',
+        FG_ID_SERVICE_MOCK_NAME: JSON.stringify({ en: 'Mock Service', fr: 'Service fictif' }),
         FG_ID_SERVICE_MOCK_SECRET: 'mock-secret',
         FG_ID_SERVICE_CLUB_URL: `${MOCK}/club`,
         FG_ID_SERVICE_CLUB_NAME: 'Club',

@@ -1,10 +1,11 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import Provider, { type ClientMetadata, type Configuration, type KoaContextWithOIDC } from 'oidc-provider'
 import { resourcePath } from '@fairgarden/id/lib/api/group'
+import { ACCOUNT_PAGES, pageUrl } from '@fairgarden/id/lib/pages'
 import { accountClaims, findAccount } from './accounts.ts'
 import { adapterFor, findGrantId } from './adapter.ts'
 import { fetchDelegatedClaims } from './claims.ts'
-import { servicesFor } from './clients.ts'
+import { clientNameIn, servicesFor } from './clients.ts'
 import { ACCOUNT_CLIENT_ID, type Service } from './config.ts'
 import { db } from './db.ts'
 import { loadKeys, type KeySet } from './keys.ts'
@@ -40,8 +41,9 @@ interface State {
 const states = new Map<string, State>()
 const pending = new Map<string, Promise<State>>()
 
-const servicesVersion = (services: Service[]): string =>
-  createHash('sha256').update(JSON.stringify(services)).digest('base64url')
+/** What a provider is built from besides its keys: its services, and what the site is called in each language. */
+const versionOf = (site: Site, services: Service[]): string =>
+  createHash('sha256').update(JSON.stringify([site.names, services])).digest('base64url')
 
 const current = async (site: Site): Promise<State> => {
   // Never shared between tenants, whatever their issuers; and the site's
@@ -61,7 +63,7 @@ const current = async (site: Site): Promise<State> => {
         const database = await db()
         const keys = await loadKeys(database, site)
         const services = await servicesFor(site, database)
-        const version = `${keys.version}/${servicesVersion(services)}`
+        const version = `${keys.version}/${versionOf(site, services)}`
         const state: State =
           known && known.version === version
             ? { ...known, checkedAt: Date.now() }
@@ -116,11 +118,17 @@ const accountClient = (site: Site): ClientMetadata => ({
   client_id: ACCOUNT_CLIENT_ID,
   client_name: site.name,
   token_endpoint_auth_method: 'none',
-  redirect_uris: [`${site.issuer}/account`],
-  post_logout_redirect_uris: [`${site.issuer}/account`],
+  redirect_uris: ACCOUNT_PAGES.map((page) => pageUrl(site.issuer, page)),
+  post_logout_redirect_uris: [pageUrl(site.issuer, '/')],
   grant_types: [],
   response_types: ['none'],
 })
+
+/** What the service someone is leaving is called, in the language chosen. */
+const leaving = (ctx: KoaContextWithOIDC, site: Site, services: Service[]): string | undefined => {
+  const { client } = ctx.oidc
+  return client && clientNameIn({ site, services, locale: chosenLocale(ctx.get('cookie')) }, client.clientId)
+}
 
 /** Pages rendered by the app rather than by oidc-provider, so they share its design, in the language chosen. */
 const page = (ctx: KoaContextWithOIDC, site: Site, path: string, params: Record<string, string | undefined>) => {
@@ -161,17 +169,15 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
       rpInitiatedLogout: {
         enabled: true,
         async logoutSource(ctx, _form) {
-          const client = ctx.oidc.client
           ctx.redirect(
             page(ctx, site, '/sign-out', {
               xsrf: ctx.oidc.session?.state?.secret as string | undefined,
-              client: client?.clientName ?? client?.clientId,
+              client: leaving(ctx, site, services),
             })
           )
         },
         async postLogoutSuccessSource(ctx) {
-          const client = ctx.oidc.client
-          ctx.redirect(page(ctx, site, '/signed-out', { client: client?.clientName ?? client?.clientId }))
+          ctx.redirect(page(ctx, site, '/signed-out', { client: leaving(ctx, site, services) }))
         },
       },
     },

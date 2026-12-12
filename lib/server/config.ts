@@ -1,6 +1,10 @@
 import path from 'node:path'
 import { secretValues } from '@fairgarden/distribution/secrets'
 import { policySourceFromEnv, type PolicySource } from '@fairgarden/policy'
+// Relative, as the CLI loads this with Node, which resolves no alias.
+// eslint-disable-next-line no-relative-import-paths/no-relative-import-paths
+import { parseName, type Name, type Names } from '../names.ts'
+import { deploymentBrand } from './deployment-brand.ts'
 
 /**
  * Everything this service is told by its environment.
@@ -46,6 +50,8 @@ export interface Service {
   id: string
   /** Shown on the consent screen and in the account's connected services. */
   name: string
+  /** What it is called in other languages, where that is something else. */
+  names: Names
   /** Where the service lives, which its other URLs default from. */
   url: string | undefined
   /** Absent for a public client, which then has to use PKCE. */
@@ -75,11 +81,23 @@ export interface Service {
   metadata: Record<string, unknown>
 }
 
+/** A bucket on S3, or on anything that speaks it. */
+export interface S3Settings {
+  bucket: string
+  /** Where it is, for one that is not AWS's. */
+  endpoint: string | undefined
+  region: string
+  accessKeyId: string
+  secretAccessKey: string
+  /** With temporary keys, as on Lambda or from a single sign-on shell. */
+  sessionToken?: string
+}
+
 export interface Config {
   /** The monolith mount point, or `''` when running on its own. */
   mount: string
-  /** The name people see, unless a tenant has one of its own. */
-  brand: { name: string }
+  /** The name people see, unless a tenant has one of its own: `FG_ID_NAME`, or the one in `brand/brand.json`. */
+  brand: Name
   /** Postgres connection string. Absent, an embedded database is used. */
   databaseUrl: string | undefined
   /** Where the embedded database keeps its files. */
@@ -120,6 +138,11 @@ export interface Config {
   policy: { source: PolicySource | undefined; package: string }
   /** How long decisions are kept, and whether they also go to standard output. */
   policyLog: { retentionDays: number; stdout: boolean }
+  /**
+   * Where uploaded files are kept: a Vercel Blob store when there is one,
+   * else a bucket on S3, else an embedded S3 in development.
+   */
+  storage: { blob: boolean; s3: S3Settings | undefined; embeddedPort: number }
 }
 
 export type JsonWebKeyWithKid = JsonWebKey & { kid: string; alg?: string; use?: string }
@@ -281,7 +304,7 @@ export const parseServices = (
     const [secret, ...previousSecrets] = secretValues(`FG_ID_SERVICE_${name}_SECRET`, source)
     services.push({
       id: get('ID') ?? name.toLowerCase().replace(/_/g, '-'),
-      name: get('NAME') ?? titleCase(name),
+      ...parseName(get('NAME') ?? titleCase(name), `FG_ID_SERVICE_${name}_NAME`),
       url,
       secret,
       previousSecrets,
@@ -334,7 +357,8 @@ export const checkClaims = (service: string, claims: Record<string, string[]>): 
 /** What an app mounted beside this one declares, to be signed in to it. */
 interface IdClientDeclaration {
   clientId?: string
-  name?: string
+  /** Or each language's: `{ "en": "Members", "es": "Miembros" }`. */
+  name?: string | Names
   claims?: string
 }
 
@@ -384,7 +408,9 @@ export const mountedServiceDefaults = (
     const prefix = servicePrefix(id)
     defaults[`${prefix}_URL`] = appUrl(mount, tenant === true)
     defaults[`${prefix}_ID`] = id
-    if (client.name) defaults[`${prefix}_NAME`] = client.name
+    if (client.name) {
+      defaults[`${prefix}_NAME`] = typeof client.name === 'string' ? client.name : JSON.stringify(client.name)
+    }
     if (client.claims) defaults[`${prefix}_CLAIMS`] = client.claims
   }
   return defaults
@@ -455,6 +481,28 @@ const policySettings = (): Config['policy'] => {
   }
 }
 
+const s3Settings = (): S3Settings | undefined => {
+  const bucket = env('FG_ID_S3_BUCKET')
+  if (!bucket) return undefined
+  // One pair or the other whole: a token belongs to the keys it came with.
+  const own = env('FG_ID_S3_ACCESS_KEY_ID') ?? env('FG_ID_S3_SECRET_ACCESS_KEY')
+  const accessKeyId = own ? env('FG_ID_S3_ACCESS_KEY_ID') : env('AWS_ACCESS_KEY_ID')
+  const secretAccessKey = own ? env('FG_ID_S3_SECRET_ACCESS_KEY') : env('AWS_SECRET_ACCESS_KEY')
+  const sessionToken = own ? undefined : env('AWS_SESSION_TOKEN')
+  if (!accessKeyId || !secretAccessKey) {
+    throw new ConfigError('FG_ID_S3_BUCKET needs FG_ID_S3_ACCESS_KEY_ID and FG_ID_S3_SECRET_ACCESS_KEY')
+  }
+  const endpoint = env('FG_ID_S3_ENDPOINT')
+  return {
+    bucket,
+    endpoint: endpoint ? trimSlash(endpoint) : undefined,
+    region: env('FG_ID_S3_REGION') ?? env('AWS_REGION') ?? 'us-east-1',
+    accessKeyId,
+    secretAccessKey,
+    ...(sessionToken ? { sessionToken } : {}),
+  }
+}
+
 let cached: Config | undefined
 
 /**
@@ -475,9 +523,14 @@ export const getConfig = (): Config => {
     throw new ConfigError('FG_ID_KEY_ROTATION_DAYS must be a positive number of days')
   }
 
+  const named = env('FG_ID_NAME') ? parseName(env('FG_ID_NAME'), 'FG_ID_NAME') : undefined
+
   cached = {
     mount: mountPath(),
-    brand: { name: env('FG_ID_NAME') ?? 'FairGarden' },
+    // Asked each time, as `brand/` is there to be changed in development.
+    get brand() {
+      return named ?? deploymentBrand().name ?? { name: 'FairGarden', names: {} }
+    },
     databaseUrl: env('FG_ID_DATABASE_URL') ?? env('DATABASE_URL') ?? env('POSTGRES_URL'),
     // Only for the embedded development database; not traced into a build.
     dataDir: path.resolve(/* turbopackIgnore: true */ env('FG_ID_DATA_DIR') ?? path.join('.data', 'id')),
@@ -502,6 +555,12 @@ export const getConfig = (): Config => {
     policyLog: {
       retentionDays: Number(env('FG_ID_POLICY_LOG_RETENTION_DAYS') ?? 400),
       stdout: env('FG_ID_POLICY_LOG_STDOUT') === 'true',
+    },
+    storage: {
+      // A store connected on Vercel sets one or the other.
+      blob: Boolean(env('BLOB_READ_WRITE_TOKEN') ?? env('BLOB_STORE_ID')),
+      s3: s3Settings(),
+      embeddedPort: Number(env('FG_ID_EMBEDDED_S3_PORT') ?? 54311),
     },
   }
   return cached

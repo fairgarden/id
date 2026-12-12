@@ -1,4 +1,3 @@
-policy = Regeln
 policy-none = Diese Regeln gibt es nicht.
 policy-builtin-lede = Die Regeln legen fest, wer hier was sehen und ändern darf und nach welchen Daten jeder Dienst Sie fragen darf.
 policy-lede = Diese Regeln hat { $organization } für die eigenen Dienste festgelegt: wer was sehen und ändern darf und nach welchen Daten jeder Dienst Sie fragen darf.

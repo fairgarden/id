@@ -34,7 +34,7 @@ time, and they can share what they refused before, or stop sharing something.
 
 ## Taking it back
 
-The account page, `/account`, lists every service with what it can see.
+**What you share**, at `/account/sharing`, lists every service with what it can see.
 Removing a service's access deletes the grant and every token issued under
 it — its access token stops working at once — and the next time the service
 sends them to sign in, they are asked afresh — which is also how to share
@@ -42,6 +42,6 @@ something they refused before, with a service that does not ask again.
 
 ## Details kept here
 
-The account page is also where people keep their name, phone number and
+**Your details**, at `/account`, is where people keep their name, phone number and
 addresses. A phone number is never claimed to be verified. An address is
 released as the OIDC `address` claim, with `formatted` derived from its parts.

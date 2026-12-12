@@ -27,6 +27,58 @@ something-went-wrong = Something went wrong
 error-unreachable = Could not reach the server. Check your connection and try again.
 error-unknown = Something went wrong. Try again.
 
+## The bar over every page, and the sidebar beside an account's
+
+skip-to-content = Skip to main content
+# The button that opens the sidebar on a narrow screen, and the one that closes it.
+menu = Menu
+close = Close
+# What this service is, after the site's name beside the logo: “FairGarden
+# Account”. And the button in the bar that says who is signed in.
+account = Account
+# What the logo links to, for someone who hears the page.
+# Variables:
+#   $name (String) - What is beside the logo: the site, and this service on it.
+site-home = { $name } home
+
+# Each is a page, or a group of them, and the title of the page itself.
+your-account = Your account
+your-services = Your services
+your-details = Your details
+passkeys = Passkeys
+appearance = Appearance
+privacy = Privacy
+what-you-share = What you share
+decisions = What policy decided
+policy = Policy
+
+## The first page: the services someone has signed in to
+
+your-services-lede = Everything you have signed in to with this account.
+services-none = You have not signed in to any services yet.
+services-none-note = When a service sends you here to sign in, it will be listed on this page.
+
+## Until they prove their email address
+
+status-warning = Warning
+verify-title = Verify your email address.
+# Variables:
+#   $email (String)
+verify-note = Open the link we sent to { $email }. Until you do, services are not told your address, and some may ask you to verify it first.
+verify-again = Send the Link Again
+# Variables:
+#   $email (String)
+verify-sent = Sent to { $email }.
+verify-failed = Couldn't send it.
+verify-change = Use a Different Address
+email-address = Email Address
+send-link = Send Me a Link
+
+## While they have no passkey
+
+passkey-missing-title = Add a passkey.
+passkey-missing-note = Sign in with your fingerprint, face or screen lock, instead of waiting for an email every time.
+
 ## When the API refuses, in a language it does not speak
 
 error-too-many = Too many tries. Wait a while, then try again.
@@ -78,15 +130,6 @@ scope-offline-access = Stay connected
 add-passkey = Add a Passkey
 adding = Adding…
 add-failed = Couldn't add it.
-
-## The first page
-
-home-title = One account for every service
-# Variables:
-#   $name (String) - What the deployment calls itself.
-home-lede = Sign in to { $name } services with a passkey or your email, and decide what each one can see.
-manage-account = Manage Your Account
-home-note = Services send you here to sign in; you do not need to start from this page.
 
 ## Signing in to the account itself
 

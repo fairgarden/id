@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type Provider from 'oidc-provider'
 import type * as z from 'zod'
+import type { LanguageTag } from '@fairgarden/id/lib/languages'
 import type { Service } from './config.ts'
 import type { AuthorizationInput } from './policy.ts'
 import type { Site } from './site.ts'
@@ -14,6 +15,8 @@ export interface RouteContext {
   request: Request
   /** Placeholders from the path: `name`, for `{name}`. */
   params: Record<string, string>
+  /** The language to name things in: the page's, which asks with `Accept-Language`. */
+  locale: LanguageTag
   /** The site the request is for: its tenant is the only one whose rows it may reach. */
   site: Site
   /** The services that sign in with that site. */

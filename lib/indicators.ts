@@ -48,6 +48,7 @@ export const indicators = createIndicators({
   },
   // The OIDC endpoints are served at the site's root, outside the locale tree:
   // `/oidc/...` after the tenant, which next.config.ts sends on to the
-  // provider in pages/api/[tenant]/oidc.
-  exclude: ['oidc'],
+  // provider in pages/api/[tenant]/oidc. So is the logo, in `/brand/`, which
+  // is the same in every language.
+  exclude: ['oidc', 'brand'],
 })

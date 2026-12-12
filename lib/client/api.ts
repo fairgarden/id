@@ -42,19 +42,22 @@ export type Call = <T>(path: string, options?: CallOptions) => Promise<T>
  */
 export const useApi = (): Call => {
   const toHref = useHref()
+  const locale = useLocale()
   return useCallback(
-    <T>(path: string, options?: CallOptions) => request<T>(toHref(resourcePath('', path)), options),
-    [toHref]
+    <T>(path: string, options?: CallOptions) => request<T>(toHref(resourcePath('', path)), locale, options),
+    [toHref, locale]
   )
 }
 
-const request = async <T>(url: string, { method = 'GET', body, merge }: CallOptions = {}): Promise<T> => {
+const request = async <T>(url: string, locale: string, { method = 'GET', body, merge }: CallOptions = {}): Promise<T> => {
   let response: Response
   try {
     response = await fetch(url, {
       method,
       headers: {
         accept: 'application/json',
+        // Sites and services are named in the page's language, where they have a name in it.
+        'accept-language': locale,
         ...(body !== undefined
           ? { 'content-type': merge ? 'application/merge-patch+json' : 'application/json' }
           : {}),

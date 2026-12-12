@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import { Link } from '@fairgarden/id/lib/link'
-import { Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Page, Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 
 // Where oidc-provider sends an error it cannot hand back to the service, such
@@ -16,7 +16,7 @@ function ErrorDetails() {
   const description = params?.get('description')
 
   return (
-    <Panel title={<Locale.SomethingWentWrong />} lede={<Locale.ErrorLede />}>
+    <Page title={<Locale.SomethingWentWrong />} lede={<Locale.ErrorLede />}>
       {error ? (
         <Alert status="danger" statusLabel={<Locale.StatusError />} title={error}>
           {description ?? <Locale.ErrorNoDetail />}
@@ -27,7 +27,7 @@ function ErrorDetails() {
           <Locale.GoToAccount />
         </Button>
       </Stack>
-    </Panel>
+    </Page>
   )
 }
 

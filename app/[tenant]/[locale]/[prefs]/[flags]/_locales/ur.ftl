@@ -14,6 +14,47 @@ something-went-wrong = کچھ غلط ہو گیا
 error-unreachable = سرور سے رابطہ نہیں ہو سکا۔ اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔
 error-unknown = کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔
 
+## The bar over every page, and the sidebar beside an account's
+
+skip-to-content = مرکزی مواد پر جائیں
+menu = مینو
+close = بند کریں
+account = اکاؤنٹ
+site-home = { $name } کا ہوم پیج
+
+your-account = آپ کا اکاؤنٹ
+your-services = آپ کی سروسز
+your-details = آپ کی معلومات
+passkeys = پاس کیز
+appearance = ظاہری شکل
+privacy = رازداری
+what-you-share = آپ کیا شیئر کرتے ہیں
+decisions = پالیسی کے فیصلے
+policy = پالیسی
+
+## The first page: the services someone has signed in to
+
+your-services-lede = وہ تمام سروسز جن میں آپ نے اس اکاؤنٹ سے سائن ان کیا ہے۔
+services-none = آپ نے ابھی تک کسی سروس میں سائن ان نہیں کیا۔
+services-none-note = جب کوئی سروس آپ کو سائن ان کے لیے یہاں بھیجے گی تو وہ اس صفحے پر نظر آئے گی۔
+
+## Until they prove their email address
+
+status-warning = انتباہ
+verify-title = اپنے ای میل ایڈریس کی تصدیق کریں۔
+verify-note = ہم نے { $email } پر جو لنک بھیجا ہے، اسے کھولیں۔ تصدیق ہونے تک سروسز کو آپ کا ای میل ایڈریس نہیں بتایا جائے گا، اور ہو سکتا ہے کہ کچھ سروسز پہلے اس کی تصدیق کرنے کو کہیں۔
+verify-again = لنک دوبارہ بھیجیں
+verify-sent = { $email } پر بھیج دیا گیا۔
+verify-failed = بھیجا نہیں جا سکا۔
+verify-change = کوئی اور ای میل استعمال کریں
+email-address = ای میل ایڈریس
+send-link = مجھے لنک بھیجیں
+
+## While they have no passkey
+
+passkey-missing-title = پاس کی شامل کریں۔
+passkey-missing-note = ہر بار ای میل کا انتظار کرنے کے بجائے اپنے فنگر پرنٹ، چہرے یا اسکرین لاک سے سائن ان کریں۔
+
 ## When the API refuses, in a language it does not speak
 
 error-too-many = بہت زیادہ کوششیں ہو گئی ہیں۔ تھوڑی دیر انتظار کریں، پھر دوبارہ کوشش کریں۔
@@ -62,13 +103,6 @@ scope-offline-access = رابطہ قائم رکھیں
 add-passkey = پاس کی شامل کریں
 adding = شامل ہو رہی ہے…
 add-failed = شامل نہیں ہو سکی۔
-
-## The first page
-
-home-title = ہر سروس کے لیے ایک ہی اکاؤنٹ
-home-lede = پاس کی یا اپنی ای میل سے { $name } کی سروسز میں سائن ان کریں، اور طے کریں کہ ہر سروس کیا دیکھ سکتی ہے۔
-manage-account = اپنے اکاؤنٹ کا انتظام کریں
-home-note = سروسز سائن ان کے لیے آپ کو خود یہاں بھیجتی ہیں۔ اس صفحے سے شروع کرنا ضروری نہیں۔
 
 ## Signing in to the account itself
 

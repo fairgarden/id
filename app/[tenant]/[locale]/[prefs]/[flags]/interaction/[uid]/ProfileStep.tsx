@@ -9,7 +9,7 @@ import { Input } from '@fairgarden/design/forms/input'
 import type { Account, Interaction } from '@fairgarden/id/lib/api/schemas'
 import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { GenderField, useGender } from '@fairgarden/id/lib/ui/GenderField'
-import { Note, Panel } from '@fairgarden/id/lib/ui/Panel'
+import { Note, Page } from '@fairgarden/id/lib/ui/Page'
 import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleInteraction } from './_locales'
@@ -54,8 +54,7 @@ export function ProfileStep({
   }
 
   return (
-    <Panel
-      eyebrow={interaction.spec.issuer.name}
+    <Page
       title={<LocaleInteraction.ProfileTitle />}
       lede={<LocaleInteraction.ProfileLede />}
     >
@@ -88,6 +87,6 @@ export function ProfileStep({
       <Note>
         <LocaleInteraction.ProfileNote />
       </Note>
-    </Panel>
+    </Page>
   )
 }

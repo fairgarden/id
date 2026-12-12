@@ -1,7 +1,10 @@
 import * as z from 'zod'
+import { negotiateLocale } from '@fairgarden/indicators'
 import { API_GROUP, API_VERSION, GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import { ClaimsReview, registry, Status } from '@fairgarden/id/lib/api/schemas'
+import { DEFAULT_LANGUAGE, LANGUAGE_TAGS, type LanguageTag } from '@fairgarden/id/lib/languages'
 import { sessionRoutes } from './api-account.ts'
+import { brandRoutes } from './api-brand.ts'
 import {
   assertSameOrigin,
   errorResponse,
@@ -29,10 +32,10 @@ import { requireSite, TenantNotFound, type Site } from './site.ts'
  *
  * Each route file exports `serve(<route>)` for its methods; the routes
  * themselves, and what the OpenAPI document says about them, are in
- * `api-interactions.ts`, `api-account.ts` and `api-policy.ts`.
+ * `api-interactions.ts`, `api-account.ts`, `api-policy.ts` and `api-brand.ts`.
  */
 
-export const ROUTES: Route[] = [...interactionRoutes, ...sessionRoutes, ...policyRoutes]
+export const ROUTES: Route[] = [...interactionRoutes, ...sessionRoutes, ...policyRoutes, ...brandRoutes]
 
 type Params = Promise<Record<string, string | string[] | undefined> | undefined>
 
@@ -68,7 +71,19 @@ export const serve =
         : undefined
       const { provider, services } = await siteProvider(site)
       const result = await route.handle(
-        { request, params: resolved, site, services, provider, oidc: forOidcProvider(request) },
+        {
+          request,
+          params: resolved,
+          locale: negotiateLocale(
+            request.headers.get('accept-language'),
+            LANGUAGE_TAGS,
+            DEFAULT_LANGUAGE
+          ) as LanguageTag,
+          site,
+          services,
+          provider,
+          oidc: forOidcProvider(request),
+        },
         body
       )
       return 'redirect' in result
@@ -99,6 +114,7 @@ const KINDS: Record<string, string> = {
   mockmessages: 'MockMessage',
   policydecisions: 'PolicyDecision',
   policies: 'Policy',
+  brands: 'Brand',
 }
 
 /** `interactions/{name}/login` -> `interactions/login` */

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import {
   emailFor,
   giveEmail,
@@ -16,19 +16,76 @@ import {
   VirtualAuthenticator,
 } from './fixtures'
 
-test.describe('the account page', () => {
-  test('signs in through the same flow, and asks nothing more', async ({ page }) => {
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Your account' })
+
+test.describe('the account', () => {
+  test('signs in through the same flow, comes back to the page asked for, and asks nothing more', async ({ page }) => {
     await inEnglish(page)
-    await page.goto('/account')
+    await page.goto('/account/passkeys')
     await page.getByRole('link', { name: 'Sign In' }).click()
     await expect(page.getByRole('heading', { name: /^Sign in to / })).toBeVisible()
     await giveEmail(page, uniqueEmail('account'))
     await skipPasskey(page)
+    // A step on the way, with nothing to wander off to.
+    await expect(sidebar(page)).toHaveCount(0)
     await introduce(page, 'Account Holder')
 
-    await expect(page).toHaveURL(/\/account/)
-    await expect(page.getByRole('heading', { name: 'Account Holder' })).toBeVisible()
+    await expect(page).toHaveURL(/\/account\/passkeys/)
+    await expect(page.getByText('No passkeys yet.', { exact: false })).toBeVisible()
+    await expect(sidebar(page).getByRole('link', { name: 'Passkeys' })).toHaveAttribute('aria-current', 'page')
+    await sidebar(page).getByRole('link', { name: 'Your details' }).click()
+    await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Account Holder')
+    await sidebar(page).getByRole('link', { name: 'Your services' }).click()
     await expect(page.getByText('You have not signed in to any services yet.')).toBeVisible()
+  })
+
+  test('starts at the services someone has signed in to', async ({ page }) => {
+    const email = uniqueEmail('home')
+    await signUp(page, { email })
+    await page.getByRole('button', { name: 'Allow' }).click()
+    await mockClaims(page)
+
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: 'Your services' })).toBeVisible()
+    const services = page.getByRole('main').getByRole('listitem')
+    await expect(services).toHaveCount(1)
+    await expect(services.getByText(new URL(MOCK).host, { exact: true })).toBeVisible()
+    await expect(services.getByRole('link', { name: 'Mock Service' })).toHaveAttribute('href', MOCK)
+
+    await page.getByRole('button', { name: 'Account', exact: true }).click()
+    await expect(page.getByRole('menu').getByText(email)).toBeVisible()
+    await page.getByRole('menuitem', { name: 'Sign Out' }).click()
+    await page.getByRole('button', { name: 'Sign Out' }).click()
+    // Back to the first page, for whoever is next.
+    await expect(page.getByRole('heading', { name: 'Sign in to your account' })).toBeVisible()
+    await expect(page).toHaveURL('/')
+  })
+
+  test('names the site and its services in the reader’s language', async ({ page, context, request }) => {
+    const email = uniqueEmail('names')
+    await signUp(page, { email })
+    await page.getByRole('button', { name: 'Allow' }).click()
+    await mockClaims(page)
+    await page.goto('/')
+    await expect(page).toHaveTitle('Test Garden Account')
+    await expect(page.getByRole('link', { name: 'Test Garden Account home' })).toBeVisible()
+
+    await context.addCookies([{ name: 'locale', value: 'fr', domain: 'localhost', path: '/' }])
+    await page.goto('/fr')
+    await expect(page).toHaveTitle('Jardin d’essai Compte')
+    await expect(page.getByRole('link', { name: 'Accueil de Jardin d’essai Compte' })).toBeVisible()
+    await expect(page.getByRole('main').getByRole('link', { name: 'Service fictif' })).toHaveAttribute('href', MOCK)
+    await page.getByRole('link', { name: 'Ce que vous partagez' }).click()
+    await expect(page.getByRole('main').getByRole('link', { name: 'Service fictif' })).toBeVisible()
+
+    // Asked afresh what to share with it, and on leaving it.
+    await page.goto(`${MOCK}/login?prompt=consent`)
+    await expect(page.getByRole('heading', { name: /Service fictif/ })).toBeVisible()
+    const list = await (await page.request.get('/api/v1alpha1/policydecisions')).json()
+    // Decided, and recorded for audits, under the one name.
+    expect(JSON.stringify(list)).toContain('Mock Service')
+    expect(JSON.stringify(list)).not.toContain('Service fictif')
+    expect(await emailFor(request, email, 'verify')).toBeTruthy()
   })
 
   test('keeps an address to verify in view, until it is, and lets a mistyped one be put right', async ({ page, request }) => {
@@ -124,9 +181,8 @@ test.describe('the account page', () => {
     await mockClaims(page)
     expect(await (await page.request.get(`${MOCK}/userinfo`)).json()).toMatchObject({ status: 200 })
 
-    await page.goto('/account')
-    const services = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Connected services' }) })
-    const service = services.getByRole('listitem').filter({ hasText: 'Mock Service' })
+    await page.goto('/account/sharing')
+    const service = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Mock Service' })
     await expect(service.getByText('Email address')).toBeVisible()
     await service.getByRole('button', { name: 'Remove Access' }).click()
     await expect(page.getByText('You have not signed in to any services yet.')).toBeVisible()
@@ -142,14 +198,14 @@ test.describe('the account page', () => {
     await mockClaims(page)
     const authenticator = await VirtualAuthenticator.attach(page)
 
-    await page.goto('/account')
-    await expect(page.getByText('No passkeys yet.', { exact: false })).toBeVisible()
-    // Asked for near the top, before anything else there is to do.
+    // Asked for where signing in lands, before anything else there is to do.
+    await page.goto('/')
     await expect(page.getByText('Sign in with your fingerprint, face or screen lock', { exact: false })).toBeVisible()
-    await page.getByRole('button', { name: 'Add a Passkey' }).first().click()
+    await page.getByRole('button', { name: 'Add a Passkey' }).click()
+    await expect(page.getByText('Sign in with your fingerprint, face or screen lock', { exact: false })).toHaveCount(0)
+    await sidebar(page).getByRole('link', { name: 'Passkeys' }).click()
     const row = page.getByRole('listitem').filter({ hasText: 'Added' })
     await expect(row).toBeVisible()
-    await expect(page.getByText('Sign in with your fingerprint, face or screen lock', { exact: false })).toHaveCount(0)
     expect(await authenticator.credentials()).toHaveLength(1)
 
     await row.getByRole('button', { name: 'Rename' }).click()
@@ -166,7 +222,7 @@ test.describe('the account page', () => {
     await page.getByRole('button', { name: 'Allow' }).click()
     const { sub } = await mockClaims(page)
 
-    await page.goto('/account')
+    await page.goto('/account/decisions')
     await expect(
       page.getByText('Mock Service was allowed to ask for Your account ID, Email address, Club. Policy offered all of it.')
     ).toBeVisible()

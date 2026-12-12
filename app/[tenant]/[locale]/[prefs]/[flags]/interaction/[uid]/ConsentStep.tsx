@@ -11,7 +11,7 @@ import { useText } from '@fairgarden/localization/locale'
 import { pronounsOf } from '@fairgarden/id/lib/gender'
 import { languageOf } from '@fairgarden/id/lib/languages'
 import { Link } from '@fairgarden/id/lib/link'
-import { Note, Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Note, Page, Stack } from '@fairgarden/id/lib/ui/Page'
 import { scopeDescription, scopeTitle } from '@fairgarden/id/lib/ui/scopes'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleInteraction } from './_locales'
@@ -80,8 +80,7 @@ export function ConsentStep({
   const account = interaction.status.account
 
   return (
-    <Panel
-      eyebrow={issuer.name}
+    <Page
       title={<LocaleInteraction.ConsentTitle client={client.name} />}
       lede={<LocaleInteraction.ConsentLede client={client.name} />}
     >
@@ -128,7 +127,7 @@ export function ConsentStep({
           <LocaleInteraction.SignedInAs email={account.email} gender={account.gender ?? 'other'} />
         </Note>
       ) : null}
-    </Panel>
+    </Page>
   )
 }
 

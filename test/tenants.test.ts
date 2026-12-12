@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { PostgresAdapter, findGrantId, listGrants, revokeGrant } from '@fairgarden/id/lib/server/adapter'
 import { hashSecret, rotateClientSecret, saveClient, servicesFor } from '@fairgarden/id/lib/server/clients'
 import { db } from '@fairgarden/id/lib/server/db'
@@ -83,6 +83,19 @@ describe('tenants', () => {
     const events = (await mine.provider.Client.find('events'))!
     expect(await events.compareClientSecret('first')).toBe(true)
     expect(await events.compareClientSecret('wrong')).toBe(false)
+  })
+
+  it('are called by a new translation as soon as their services are looked at again', async () => {
+    const site = { ...SITE, issuer: 'http://localhost:3010/renamed', names: {} }
+    const before = await siteProvider(site)
+    vi.useFakeTimers({ now: Date.now() + 2 * 60_000, toFake: ['Date'] })
+    try {
+      expect((await siteProvider(site)).provider).toBe(before.provider)
+      vi.setSystemTime(Date.now() + 2 * 60_000)
+      expect((await siteProvider({ ...site, names: { es: 'Jardín' } })).provider).not.toBe(before.provider)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('are served only once added, when the deployment serves many', async () => {

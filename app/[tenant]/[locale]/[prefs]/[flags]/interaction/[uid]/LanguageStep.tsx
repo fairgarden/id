@@ -5,7 +5,7 @@ import { Button } from '@fairgarden/design/actions/button'
 import { rememberPicked } from '@fairgarden/id/lib/client/language'
 import { DEFAULT_LANGUAGE, LANGUAGES, type LanguageTag } from '@fairgarden/id/lib/languages'
 import { useIndicators, useSetLocale } from '@fairgarden/id/lib/link'
-import { Panel } from '@fairgarden/id/lib/ui/Panel'
+import { Page } from '@fairgarden/id/lib/ui/Page'
 import { LocaleInteraction, LocaleInteractionProvider } from './_locales'
 import styles from './language.module.css'
 
@@ -53,7 +53,7 @@ export function LanguageStep({
   }
 
   return (
-    <Panel title={title}>
+    <Page title={title}>
       <ul className={styles.list}>
         {inOrder(flags.lang).map(({ locale, direction }, index) => (
           <li key={locale} lang={locale} dir={direction}>
@@ -72,6 +72,6 @@ export function LanguageStep({
           </li>
         ))}
       </ul>
-    </Panel>
+    </Page>
   )
 }

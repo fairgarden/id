@@ -11,6 +11,9 @@ import {
   type Service,
 } from './config.ts'
 import { db, type Executor } from './db.ts'
+// Relative, as the CLI loads this with Node, which resolves no alias.
+// eslint-disable-next-line no-relative-import-paths/no-relative-import-paths
+import { nameIn, type Names } from '../names.ts'
 import { clients } from './schema.ts'
 import { appUrl, type Site } from './site.ts'
 
@@ -42,6 +45,7 @@ export const generateClientSecret = (): string => randomBytes(32).toString('base
 const toService = (row: ClientRow): Service => ({
   id: row.id,
   name: row.name,
+  names: row.names,
   url: row.url ?? undefined,
   secret: undefined,
   previousSecrets: [],
@@ -70,9 +74,24 @@ export const servicesFor = async (site: Site, database?: Executor): Promise<Serv
   return validateServices([...deployed, ...own.filter((service) => !taken.has(service.id))])
 }
 
+/**
+ * What a client is called to someone reading a language. The account is the
+ * site's own client, so it goes by the site's name.
+ */
+export const clientNameIn = (
+  { site, services, locale }: { site: Site; services: Service[]; locale: string | undefined },
+  id: string
+): string => {
+  if (id === ACCOUNT_CLIENT_ID) return nameIn(site, locale)
+  const service = services.find((candidate) => candidate.id === id)
+  return service ? nameIn(service, locale) : id
+}
+
 export interface ClientInput {
   id: string
   name?: string
+  /** What it is called in other languages, where that is something else. */
+  names?: Names
   url?: string
   redirectUris?: string[]
   postLogoutRedirectUris?: string[]
@@ -113,6 +132,7 @@ export const saveClient = async (database: Executor, tenant: string, input: Clie
 
   const values = {
     name: input.name ?? titleCase(input.id),
+    names: input.names ?? {},
     url: url ?? null,
     redirectUris,
     postLogoutRedirectUris: input.postLogoutRedirectUris ?? (url ? [url] : []),

@@ -2,8 +2,11 @@ import type { IncomingHttpHeaders } from 'node:http'
 import { decodeTenant } from '@fairgarden/indicators'
 import { eq } from 'drizzle-orm'
 // Relative, as the CLI loads this with Node, which resolves no alias.
-// eslint-disable-next-line no-relative-import-paths/no-relative-import-paths
+/* eslint-disable no-relative-import-paths/no-relative-import-paths */
+import type { Logos } from '../brand.ts'
 import { indicators } from '../indicators.ts'
+import { nameIn, type Name, type Names } from '../names.ts'
+/* eslint-enable no-relative-import-paths/no-relative-import-paths */
 import { getConfig, isLocalHost, mountPath, publicUrl } from './config.ts'
 import { db } from './db.ts'
 import { tenants } from './schema.ts'
@@ -48,9 +51,13 @@ export interface Site {
    * `''` at the root.
    */
   basePath: string
-  /** What people see this site called. */
+  /** What people see this site called, and what else it is called in other languages. */
   name: string
+  names: Names
 }
+
+/** A site as someone reading a language knows it. */
+export const siteIn = <T extends Name>(site: T, locale: string | undefined): T => ({ ...site, name: nameIn(site, locale) })
 
 type Headers = { get(name: string): string | null } | IncomingHttpHeaders
 
@@ -79,7 +86,7 @@ export const appUrl = (site: Pick<Site, 'base' | 'inPath' | 'tenant'>, mount: st
  * undefined for a segment the rewrites did not write. Says nothing about
  * whether this deployment serves that tenant: see `requireSite`.
  */
-export const resolveSite = (segment: unknown, headers: Headers, name?: string): Site | undefined => {
+export const resolveSite = (segment: unknown, headers: Headers): Site | undefined => {
   const decoded = decodeTenant(segment)
   if (!decoded) return undefined
   const configured = indicators.config.tenant?.single
@@ -106,7 +113,7 @@ export const resolveSite = (segment: unknown, headers: Headers, name?: string): 
     issuer,
     origin: url.origin,
     basePath: url.pathname === '/' ? '' : url.pathname,
-    name: name ?? getConfig().brand.name,
+    ...getConfig().brand,
   }
 }
 
@@ -125,7 +132,7 @@ export const siteFor = (
     issuer,
     origin: url.origin,
     basePath: url.pathname === '/' ? '' : url.pathname,
-    name: name ?? getConfig().brand.name,
+    ...(name ? { name, names: {} } : getConfig().brand),
   }
 }
 
@@ -136,29 +143,33 @@ export class TenantNotFound extends Error {
   }
 }
 
-interface Known {
+/** What a deployment serving many keeps about a tenant. */
+export interface Tenant {
   name: string | null
-  at: number
+  names: Names
+  logos: Logos
 }
 
 /** Tenants looked up recently: known for a minute, unknown for a few seconds. */
-const known = new Map<string, Known | undefined>()
+const known = new Map<string, Tenant | undefined>()
 const checkedAt = new Map<string, number>()
 const KNOWN_MS = 60_000
 const UNKNOWN_MS = 5_000
 
 /**
- * A tenant this deployment serves, and its name, or undefined. Serving many,
+ * A tenant this deployment serves, with its name and logos, or undefined. Serving many,
  * a tenant has to be added first (`pnpm tenants add`), so nobody can make it
  * keep keys and rows for a hostname of their choosing — a preview takes any
  * in its path. Serving one, it is always that one.
  */
-export const findTenant = async (tenant: string): Promise<{ name: string | null } | undefined> => {
+export const findTenant = async (tenant: string): Promise<Tenant | undefined> => {
   const at = checkedAt.get(tenant)
   const cached = known.get(tenant)
   if (at !== undefined && Date.now() - at < (cached ? KNOWN_MS : UNKNOWN_MS)) return cached
-  const [row] = await (await db()).select({ name: tenants.name }).from(tenants).where(eq(tenants.tenant, tenant))
-  const found = row ? { name: row.name, at: Date.now() } : undefined
+  const [found] = await (await db())
+    .select({ name: tenants.name, names: tenants.names, logos: tenants.logos })
+    .from(tenants)
+    .where(eq(tenants.tenant, tenant))
   // Kept small: a preview can be asked for any number of hostnames.
   if (known.size > 1000) {
     known.clear()
@@ -197,11 +208,11 @@ export const requireSite = async (segment: unknown, headers: Headers): Promise<S
   if (site.single) {
     // Named in the database too, if anyone gave it a name there; never required.
     const row = await findTenant(site.tenant).catch(() => undefined)
-    return row?.name ? { ...site, name: row.name } : site
+    return row?.name ? { ...site, name: row.name, names: row.names } : site
   }
   const row = await findTenant(site.tenant)
   if (!row) throw new TenantNotFound(site.tenant)
-  return row.name ? { ...site, name: row.name } : site
+  return row.name ? { ...site, name: row.name, names: row.names } : site
 }
 
 /** The passkey relying party for a site: its own domain, unless one tenant's environment says otherwise. */

@@ -6,9 +6,10 @@ import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import type { Account, Session } from '@fairgarden/id/lib/api/schemas'
 import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { signInUrl } from '@fairgarden/id/lib/client/session'
 import { keepToken } from '@fairgarden/id/lib/client/verification'
 import { Link } from '@fairgarden/id/lib/link'
-import { Note, Panel, Stack } from '@fairgarden/id/lib/ui/Panel'
+import { Note, Page, Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleVerifyEmail } from './_locales'
 
@@ -70,14 +71,13 @@ function Verify() {
   switch (outcome?.as) {
     case 'verified':
       return (
-        <Panel title={<LocaleVerifyEmail.VerifiedTitle />} lede={<LocaleVerifyEmail.VerifiedLede />}>
+        <Page title={<LocaleVerifyEmail.VerifiedTitle />} lede={<LocaleVerifyEmail.VerifiedLede />}>
           {toAccount}
-        </Panel>
+        </Page>
       )
     case 'signed-out':
       return (
-        <Panel
-          eyebrow={outcome.session.status.issuer.name}
+        <Page
           title={<LocaleVerifyEmail.VerifySignInTitle />}
           lede={<LocaleVerifyEmail.VerifySignInLede />}
         >
@@ -85,7 +85,8 @@ function Verify() {
             <Button
               variant="solid"
               size="lg"
-              render={<a href={outcome.session.status.signInUrl} />}
+              // Back to their details, which is where the link kept is put to use.
+              render={<a href={signInUrl(outcome.session, '/account')} />}
               nativeButton={false}
             >
               <Locale.SignIn />
@@ -94,12 +95,11 @@ function Verify() {
           <Note>
             <LocaleVerifyEmail.VerifySignInNote />
           </Note>
-        </Panel>
+        </Page>
       )
     case 'another-account':
       return (
-        <Panel
-          eyebrow={outcome.session.status.issuer.name}
+        <Page
           title={<LocaleVerifyEmail.VerifyOtherTitle />}
           lede={<LocaleVerifyEmail.VerifyOtherLede />}
         >
@@ -116,19 +116,19 @@ function Verify() {
               <Locale.GoToAccount />
             </Button>
           </Stack>
-        </Panel>
+        </Page>
       )
     case 'failed':
       return (
-        <Panel title={<LocaleVerifyEmail.VerifyFailedTitle />} lede={<LocaleVerifyEmail.VerifyFailedNote />}>
+        <Page title={<LocaleVerifyEmail.VerifyFailedTitle />} lede={<LocaleVerifyEmail.VerifyFailedNote />}>
           <Alert status="danger" statusLabel={<Locale.StatusError />}>
             {outcome.error}
           </Alert>
           {toAccount}
-        </Panel>
+        </Page>
       )
     default:
-      return <Panel title={<LocaleVerifyEmail.Verifying />} />
+      return <Page title={<LocaleVerifyEmail.Verifying />} />
   }
 }
 

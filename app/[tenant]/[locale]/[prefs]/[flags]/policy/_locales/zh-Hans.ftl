@@ -1,4 +1,3 @@
-policy = 政策
 policy-none = 没有这项政策。
 policy-builtin-lede = 政策决定谁可以在这里查看和更改哪些内容，以及每项服务可以要求您提供什么。
 policy-lede = { $organization } 为其服务制定的规则：谁可以查看和更改哪些内容，以及每项服务可以要求您提供什么。

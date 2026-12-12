@@ -10,7 +10,7 @@ import { usePasskeySupport } from '@fairgarden/id/lib/client/passkeys'
 import { genderOf } from '@fairgarden/id/lib/gender'
 import type { LanguageTag } from '@fairgarden/id/lib/languages'
 import { useChosenLocale } from '@fairgarden/id/lib/link'
-import { Panel } from '@fairgarden/id/lib/ui/Panel'
+import { Page } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleInteraction } from './_locales'
 import { CodeStep } from './CodeStep'
@@ -92,7 +92,7 @@ function InteractionFlow() {
   }, [leaving, interaction])
 
   if (failure) return <Failed failure={failure} />
-  if (!interaction || chosenLocale === undefined) return <Panel title={<LocaleInteraction.SigningIn />} />
+  if (!interaction || chosenLocale === undefined) return <Page title={<LocaleInteraction.SigningIn />} />
 
   const client = interaction.spec.client.name
   const issuer = interaction.spec.issuer.name
@@ -118,8 +118,7 @@ function InteractionFlow() {
 
   if (leaving) {
     return (
-      <Panel
-        eyebrow={issuer}
+      <Page
         title={
           phase === 'Aborted' ? (
             <LocaleInteraction.Cancelled />
@@ -210,7 +209,7 @@ function InteractionFlow() {
     case 'ConsentRequired':
       return <ConsentStep interaction={interaction} path={path} onDecided={update} />
     default:
-      return <Panel title={<LocaleInteraction.SigningIn />} />
+      return <Page title={<LocaleInteraction.SigningIn />} />
   }
 }
 
@@ -219,7 +218,7 @@ function Failed({ failure }: { failure: unknown }) {
   const code = failure instanceof ApiFailure ? failure.code : 0
   if (code === 403) {
     return (
-      <Panel
+      <Page
         title={<LocaleInteraction.OtherBrowser />}
         lede={<LocaleInteraction.OtherBrowserLede />}
       />
@@ -227,18 +226,18 @@ function Failed({ failure }: { failure: unknown }) {
   }
   if (code === 404 || code === 410) {
     return (
-      <Panel
+      <Page
         title={<LocaleInteraction.Ended />}
         lede={<LocaleInteraction.EndedLede />}
       />
     )
   }
   return (
-    <Panel title={<Locale.SomethingWentWrong />}>
+    <Page title={<Locale.SomethingWentWrong />}>
       <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.LoadFailed />}>
         {messageOf(failure)}
       </Alert>
-    </Panel>
+    </Page>
   )
 }
 

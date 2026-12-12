@@ -88,6 +88,200 @@ export interface Messages {
   ErrorUnknown: Message<Record<never, never>>
   /**
    * ```ftl
+   * skip-to-content = Skip to main content
+   * ```
+   */
+  SkipToContent: Message<Record<never, never>>
+  /**
+   * The button that opens the sidebar on a narrow screen, and the one that closes it.
+   *
+   * ```ftl
+   * menu = Menu
+   * ```
+   */
+  Menu: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * close = Close
+   * ```
+   */
+  Close: Message<Record<never, never>>
+  /**
+   * What this service is, after the site's name beside the logo: “FairGarden
+   * Account”. And the button in the bar that says who is signed in.
+   *
+   * ```ftl
+   * account = Account
+   * ```
+   */
+  Account: Message<Record<never, never>>
+  /**
+   * What the logo links to, for someone who hears the page.
+   * Variables:
+   *   $name (String) - What is beside the logo: the site, and this service on it.
+   *
+   * ```ftl
+   * site-home = { $name } home
+   * ```
+   */
+  SiteHome: Message<{
+    /**
+     * What is beside the logo: the site, and this service on it.
+     */
+    name: string
+  }>
+  /**
+   * Each is a page, or a group of them, and the title of the page itself.
+   *
+   * ```ftl
+   * your-account = Your account
+   * ```
+   */
+  YourAccount: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * your-services = Your services
+   * ```
+   */
+  YourServices: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * your-details = Your details
+   * ```
+   */
+  YourDetails: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * passkeys = Passkeys
+   * ```
+   */
+  Passkeys: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * appearance = Appearance
+   * ```
+   */
+  Appearance: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * privacy = Privacy
+   * ```
+   */
+  Privacy: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * what-you-share = What you share
+   * ```
+   */
+  WhatYouShare: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * decisions = What policy decided
+   * ```
+   */
+  Decisions: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * policy = Policy
+   * ```
+   */
+  Policy: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * your-services-lede = Everything you have signed in to with this account.
+   * ```
+   */
+  YourServicesLede: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * services-none = You have not signed in to any services yet.
+   * ```
+   */
+  ServicesNone: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * services-none-note = When a service sends you here to sign in, it will be listed on this page.
+   * ```
+   */
+  ServicesNoneNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * status-warning = Warning
+   * ```
+   */
+  StatusWarning: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * verify-title = Verify your email address.
+   * ```
+   */
+  VerifyTitle: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $email (String)
+   *
+   * ```ftl
+   * verify-note = Open the link we sent to { $email }. Until you do, services are not told your address, and some may ask you to verify it first.
+   * ```
+   */
+  VerifyNote: Message<{
+    email: string
+  }>
+  /**
+   * ```ftl
+   * verify-again = Send the Link Again
+   * ```
+   */
+  VerifyAgain: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $email (String)
+   *
+   * ```ftl
+   * verify-sent = Sent to { $email }.
+   * ```
+   */
+  VerifySent: Message<{
+    email: string
+  }>
+  /**
+   * ```ftl
+   * verify-failed = Couldn't send it.
+   * ```
+   */
+  VerifyFailed: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * verify-change = Use a Different Address
+   * ```
+   */
+  VerifyChange: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * email-address = Email Address
+   * ```
+   */
+  EmailAddress: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * send-link = Send Me a Link
+   * ```
+   */
+  SendLink: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * passkey-missing-title = Add a passkey.
+   * ```
+   */
+  PasskeyMissingTitle: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * passkey-missing-note = Sign in with your fingerprint, face or screen lock, instead of waiting for an email every time.
+   * ```
+   */
+  PasskeyMissingNote: Message<Record<never, never>>
+  /**
+   * ```ftl
    * error-too-many = Too many tries. Wait a while, then try again.
    * ```
    */
@@ -334,38 +528,6 @@ export interface Messages {
    * ```
    */
   AddFailed: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * home-title = One account for every service
-   * ```
-   */
-  HomeTitle: Message<Record<never, never>>
-  /**
-   * Variables:
-   *   $name (String) - What the deployment calls itself.
-   *
-   * ```ftl
-   * home-lede = Sign in to { $name } services with a passkey or your email, and decide what each one can see.
-   * ```
-   */
-  HomeLede: Message<{
-    /**
-     * What the deployment calls itself.
-     */
-    name: string
-  }>
-  /**
-   * ```ftl
-   * manage-account = Manage Your Account
-   * ```
-   */
-  ManageAccount: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * home-note = Services send you here to sign in; you do not need to start from this page.
-   * ```
-   */
-  HomeNote: Message<Record<never, never>>
   /**
    * ```ftl
    * sign-in = Sign In

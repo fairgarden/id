@@ -1,8 +1,11 @@
 import { sql } from 'drizzle-orm'
 import { revisionTable } from '@fairgarden/policy/drizzle'
-// Relative, as drizzle-kit resolves no alias; a type, so it loads nothing.
-// eslint-disable-next-line no-relative-import-paths/no-relative-import-paths
+// Relative, as drizzle-kit resolves no alias; types, so they load nothing.
+/* eslint-disable no-relative-import-paths/no-relative-import-paths */
+import type { Logos } from '../brand.ts'
 import type { Gender } from '../gender.ts'
+import type { Names } from '../names.ts'
+/* eslint-enable no-relative-import-paths/no-relative-import-paths */
 import {
   bigint,
   bigserial,
@@ -57,8 +60,12 @@ const tenant = () => text('tenant').notNull()
  */
 export const tenants = pgTable('id_tenants', {
   tenant: text('tenant').primaryKey(),
-  /** What people see on its pages and emails, instead of FG_ID_NAME. */
+  /** What people see on its pages and emails, instead of the deployment's own name. */
   name: text('name'),
+  /** What it is called in other languages, where that is something else. */
+  names: jsonb('names').$type<Names>().notNull().default({}),
+  /** Shown instead of the deployment's own, in `brand/`. The files are kept in `storage.ts`. */
+  logos: jsonb('logos').$type<Logos>().notNull().default({}),
   createdAt: createdAt(),
 })
 
@@ -236,6 +243,8 @@ export const clients = pgTable(
     /** The OIDC `client_id`. */
     id: text('id').notNull(),
     name: text('name').notNull(),
+    /** What it is called in other languages, where that is something else. */
+    names: jsonb('names').$type<Names>().notNull().default({}),
     url: text('url'),
     /**
      * SHA-256 digests (base64url) of the secrets it may sign in with, newest

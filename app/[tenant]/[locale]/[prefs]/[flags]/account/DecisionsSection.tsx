@@ -3,7 +3,7 @@
 import type { PolicyDecision } from '@fairgarden/id/lib/api/schemas'
 import { Link } from '@fairgarden/id/lib/link'
 import { localTime } from '@fairgarden/id/lib/client/time'
-import { Note } from '@fairgarden/id/lib/ui/Panel'
+import { Note } from '@fairgarden/id/lib/ui/Page'
 import { LocaleAccount } from './_locales'
 import styles from './account.module.css'
 

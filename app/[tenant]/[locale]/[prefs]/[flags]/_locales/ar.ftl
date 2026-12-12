@@ -14,6 +14,47 @@ something-went-wrong = حدث خطأ ما
 error-unreachable = تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت ثم المحاولة مرة أخرى.
 error-unknown = حدث خطأ ما. يرجى المحاولة مرة أخرى.
 
+## The bar over every page, and the sidebar beside an account's
+
+skip-to-content = الانتقال إلى المحتوى الرئيسي
+menu = القائمة
+close = إغلاق
+account = الحساب
+site-home = الصفحة الرئيسية في { $name }
+
+your-account = حسابك
+your-services = خدماتك
+your-details = بياناتك
+passkeys = مفاتيح المرور
+appearance = المظهر
+privacy = الخصوصية
+what-you-share = البيانات التي تتم مشاركتها
+decisions = القرارات بحسب القواعد
+policy = القواعد
+
+## The first page: the services someone has signed in to
+
+your-services-lede = كل الخدمات التي تم تسجيل الدخول إليها بهذا الحساب.
+services-none = لم يتم تسجيل الدخول إلى أي خدمة بعد.
+services-none-note = عند الانتقال إلى هنا من إحدى الخدمات لتسجيل الدخول، ستظهر تلك الخدمة في هذه الصفحة.
+
+## Until they prove their email address
+
+status-warning = تنبيه
+verify-title = يرجى تأكيد عنوان بريدك الإلكتروني.
+verify-note = يرجى فتح الرابط الذي أرسلناه إلى { $email }. إلى أن يتم التأكيد، لن نعطي عنوان بريدك للخدمات، وقد يطلب منك بعضها تأكيده أولًا.
+verify-again = إعادة إرسال الرابط
+verify-sent = تم الإرسال إلى { $email }.
+verify-failed = تعذّر الإرسال.
+verify-change = استخدام بريد إلكتروني آخر
+email-address = عنوان البريد الإلكتروني
+send-link = إرسال رابط إلى بريدي الإلكتروني
+
+## While they have no passkey
+
+passkey-missing-title = إضافة مفتاح مرور.
+passkey-missing-note = يمكنك تسجيل الدخول ببصمة إصبعك أو وجهك أو قفل الشاشة، بدلًا من انتظار رسالة في كل مرة.
+
 ## When the API refuses, in a language it does not speak
 
 error-too-many = محاولات كثيرة. يرجى الانتظار قليلًا ثم المحاولة مرة أخرى.
@@ -62,13 +103,6 @@ scope-offline-access = البقاء على اتصال
 add-passkey = إضافة مفتاح مرور
 adding = جارٍ الإضافة…
 add-failed = تعذّرت الإضافة.
-
-## The first page
-
-home-title = حساب واحد لكل الخدمات
-home-lede = يمكنك تسجيل الدخول إلى خدمات { $name } بمفتاح مرور أو ببريدك الإلكتروني، وتحديد ما يمكن لكل خدمة رؤيته.
-manage-account = إدارة حسابك
-home-note = تنقلك الخدمات إلى هنا عند تسجيل الدخول، فلا حاجة إلى البدء من هذه الصفحة.
 
 ## Signing in to the account itself
 

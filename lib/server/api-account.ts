@@ -1,9 +1,11 @@
-import type Provider from 'oidc-provider'
 import type { RegistrationResponseJSON } from '@simplewebauthn/server'
 import { and, desc, eq, like, sql } from 'drizzle-orm'
 import type { DecisionLogRow } from '@fairgarden/policy/drizzle'
 import { API_GROUP, API_VERSION, GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import * as api from '@fairgarden/id/lib/api/schemas'
+import type { Logo } from '@fairgarden/id/lib/brand'
+import { nameIn } from '@fairgarden/id/lib/names'
+import { pageUrl } from '@fairgarden/id/lib/pages'
 import { listGrants as grantsOf, revokeGrant } from './adapter.ts'
 import {
   deletePasskey as removePasskey,
@@ -20,7 +22,10 @@ import {
   toApiAccount,
   toApiPasskey,
 } from './api-resources.ts'
+import { toApiLogo } from './api-brand.ts'
 import { defineRoute, type Route, type RouteContext } from './api-route.ts'
+import { serviceLogos } from './brand.ts'
+import { clientNameIn } from './clients.ts'
 import { ACCOUNT_CLIENT_ID, type Service } from './config.ts'
 import { db } from './db.ts'
 import { ApiError, invalid } from './errors.ts'
@@ -89,7 +94,7 @@ const signInUrl = ({ issuer }: Site) => {
     client_id: ACCOUNT_CLIENT_ID,
     response_type: 'none',
     scope: 'openid',
-    redirect_uri: `${issuer}/account`,
+    redirect_uri: pageUrl(issuer, '/'),
   })
   return `${issuer}/oidc/auth?${params}`
 }
@@ -97,16 +102,17 @@ const signInUrl = ({ issuer }: Site) => {
 const signOutUrl = ({ issuer }: Site) => {
   const params = new URLSearchParams({
     client_id: ACCOUNT_CLIENT_ID,
-    post_logout_redirect_uri: `${issuer}/account`,
+    post_logout_redirect_uri: pageUrl(issuer, '/'),
   })
   return `${issuer}/oidc/session/end?${params}`
 }
 
 const toApiGrant = async (
-  provider: Provider,
-  services: Service[],
-  grant: Awaited<ReturnType<typeof grantsOf>>[number]
+  context: RouteContext,
+  grant: Awaited<ReturnType<typeof grantsOf>>[number],
+  logo: Logo | null
 ): Promise<api.Grant> => {
+  const { provider, services, site } = context
   const client = await provider.Client.find(grant.clientId)
   const scopes = (value: string) => value.split(' ').filter(Boolean)
   return {
@@ -124,8 +130,9 @@ const toApiGrant = async (
     status: {
       client: {
         id: grant.clientId,
-        name: client?.clientName ?? grant.clientId,
+        name: clientNameIn(context, grant.clientId),
         uri: client?.clientUri ?? null,
+        logo: logo && toApiLogo(site, logo),
       },
       shared: scopes(grant.scope).map((name) => ({ name, title: scopeOf(services, name).title })),
     },
@@ -162,7 +169,7 @@ export const readSession = defineRoute({
               displayName: account.name,
             }
           : null,
-        issuer: { name: site.name, url: site.issuer },
+        issuer: { name: nameIn(site, context.locale), url: site.issuer },
         signInUrl: signInUrl(site),
         signOutUrl: account ? signOutUrl(site) : null,
       },
@@ -428,9 +435,8 @@ export const listGrants = defineRoute({
     const grants = (await grantsOf(context.site.tenant, account.id)).filter(
       (grant) => grant.clientId !== ACCOUNT_CLIENT_ID
     )
-    const items = await Promise.all(
-      grants.map((grant) => toApiGrant(context.provider, context.services, grant))
-    )
+    const logoOf = await serviceLogos(context.site.tenant)
+    const items = await Promise.all(grants.map((grant) => toApiGrant(context, grant, logoOf(grant.clientId))))
     return { status: 200, body: list('GrantList', items) }
   },
 })

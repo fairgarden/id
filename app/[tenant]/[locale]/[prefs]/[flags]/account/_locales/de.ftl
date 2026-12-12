@@ -1,25 +1,5 @@
-your-account = Ihr Konto
-
-## Until they prove their email address
-
-status-warning = Achtung
-verify-title = Bestätigen Sie Ihre E-Mail-Adresse.
-verify-note = Öffnen Sie den Link, den wir an { $email } geschickt haben. Bis dahin geben wir Ihre Adresse nicht an Dienste weiter. Manche Dienste bitten Sie vielleicht, sie zuerst zu bestätigen.
-verify-again = Link erneut senden
-verify-sent = An { $email } gesendet.
-verify-failed = Das Senden hat nicht geklappt.
-verify-change = Andere Adresse
-email-address = E-Mail-Adresse
-send-link = Link senden
-
-## While they have no passkey
-
-passkey-missing-title = Fügen Sie einen Passkey hinzu.
-passkey-missing-note = Melden Sie sich mit Fingerabdruck, Gesicht oder Bildschirmsperre an, statt jedes Mal auf eine E-Mail zu warten.
-
 ## Their details
 
-your-details = Ihre Daten
 name = Name
 language-note = In dieser Sprache schreiben wir Ihnen. Auch Dienste, mit denen Sie Ihr Profil teilen, können Sie in dieser Sprache begrüßen.
 phone-number = Telefonnummer
@@ -38,7 +18,6 @@ saved = Gespeichert.
 
 ## Passkeys
 
-passkeys = Passkeys
 passkey-name = Name des Passkeys
 save-name = Namen speichern
 rename = Umbenennen
@@ -52,8 +31,6 @@ passkeys-unsupported = Dieser Browser kann keine Passkeys erstellen.
 
 ## Connected services
 
-connected-services = Verbundene Dienste
-services-none = Sie haben sich noch bei keinem Dienst angemeldet.
 services-declined = { $count ->
     [one] Sie haben eine Angabe nicht geteilt, um die der Dienst gebeten hat.
    *[other] Sie haben { $count } Angaben nicht geteilt, um die der Dienst gebeten hat.
@@ -63,7 +40,6 @@ services-note = Möchten Sie etwas doch noch teilen? Entfernen Sie den Zugriff d
 
 ## What policy decided
 
-decisions = Entscheidungen nach den Regeln
 decisions-none = Bisher hat kein Dienst nach Daten gefragt. Die Regeln der Organisation legen fest, welche Daten jeder Dienst bekommen darf.
 decisions-note = Jede Entscheidung wird gespeichert und für Prüfungen aufbewahrt.
 read-the-policy = Regeln lesen
@@ -72,7 +48,6 @@ policy-revision = Regeln, Version { $revision }
 
 ## Appearance
 
-appearance = Darstellung
 theme = Design
 theme-system = Wie auf diesem Gerät
 theme-light = Hell

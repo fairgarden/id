@@ -14,6 +14,47 @@ something-went-wrong = Gen yon bagay ki pa mache
 error-unreachable = Nou pa rive kontakte sèvè a. Gade si koneksyon entènèt ou bon, epi eseye ankò.
 error-unknown = Gen yon bagay ki pa mache. Eseye ankò.
 
+## The bar over every page, and the sidebar beside an account's
+
+skip-to-content = Ale nan kontni prensipal la
+menu = Meni
+close = Fèmen
+account = Kont
+site-home = Paj akèy { $name }
+
+your-account = Kont ou
+your-services = Sèvis ou yo
+your-details = Enfòmasyon w yo
+passkeys = Kle aksè
+appearance = Aparans
+privacy = Konfidansyalite
+what-you-share = Sa ou pataje
+decisions = Sa règleman an deside
+policy = Règleman
+
+## The first page: the services someone has signed in to
+
+your-services-lede = Tout sèvis ou konekte sou yo ak kont sa a.
+services-none = Ou poko konekte sou okenn sèvis.
+services-none-note = Lè yon sèvis voye w isit la pou w konekte, l ap parèt sou paj sa a.
+
+## Until they prove their email address
+
+status-warning = Atansyon
+verify-title = Konfime adrès imèl ou.
+verify-note = Louvri lyen nou te voye nan { $email }. Toutotan ou poko fè sa, nou p ap bay sèvis yo adrès ou, epi gen ladan yo ki ka mande w konfime l anvan.
+verify-again = Voye lyen an ankò
+verify-sent = Nou voye l nan { $email }.
+verify-failed = Nou pa rive voye l.
+verify-change = Sèvi ak yon lòt adrès
+email-address = Adrès imèl
+send-link = Voye yon lyen ban mwen
+
+## While they have no passkey
+
+passkey-missing-title = Ajoute yon kle aksè.
+passkey-missing-note = Konekte ak anprent dwèt ou, ak figi w, oswa menm jan ou debloke ekran w, olye w tann yon imèl chak fwa.
+
 ## When the API refuses, in a language it does not speak
 
 error-too-many = Ou eseye twòp fwa. Tann yon ti moman, epi eseye ankò.
@@ -62,13 +103,6 @@ scope-offline-access = Rete konekte
 add-passkey = Ajoute yon kle aksè
 adding = N ap ajoute l…
 add-failed = Nou pa rive ajoute l.
-
-## The first page
-
-home-title = Yon sèl kont pou tout sèvis yo
-home-lede = Konekte sou sèvis { $name } yo ak yon kle aksè oswa ak imèl ou, epi deside kisa chak sèvis ka wè.
-manage-account = Jere kont ou
-home-note = Se sèvis yo k ap voye w isit la pou w konekte. Ou pa bezwen kòmanse sou paj sa a.
 
 ## Signing in to the account itself
 

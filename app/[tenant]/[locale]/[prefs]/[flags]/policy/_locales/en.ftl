@@ -1,7 +1,6 @@
 # The policy page. The rules' own titles and descriptions are the
 # organization's, in its own words, and are not here.
 
-policy = Policy
 policy-none = There is no such policy.
 policy-builtin-lede = What decides who can see and change what here, and what each service may ask of you.
 # Variables:

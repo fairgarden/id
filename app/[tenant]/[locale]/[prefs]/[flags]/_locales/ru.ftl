@@ -14,6 +14,47 @@ something-went-wrong = Что-то пошло не так
 error-unreachable = Нет связи с сервером. Проверьте подключение к интернету и попробуйте ещё раз.
 error-unknown = Что-то пошло не так. Попробуйте ещё раз.
 
+## The bar over every page, and the sidebar beside an account's
+
+skip-to-content = Перейти к основному содержанию
+menu = Меню
+close = Закрыть
+account = Аккаунт
+site-home = Главная страница { $name }
+
+your-account = Ваш аккаунт
+your-services = Ваши сервисы
+your-details = Ваши данные
+passkeys = Ключи доступа
+appearance = Внешний вид
+privacy = Конфиденциальность
+what-you-share = Чем вы делитесь
+decisions = Решения по правилам
+policy = Правила
+
+## The first page: the services someone has signed in to
+
+your-services-lede = Все сервисы, в которые вы входили с этим аккаунтом.
+services-none = Вы пока не входили ни в один сервис.
+services-none-note = Когда какой-нибудь сервис направит вас сюда для входа, он появится на этой странице.
+
+## Until they prove their email address
+
+status-warning = Внимание
+verify-title = Подтвердите адрес электронной почты.
+verify-note = Откройте ссылку, которую мы отправили на { $email }. До этого сервисы не увидят ваш адрес, а некоторые могут попросить сначала подтвердить его.
+verify-again = Отправить ссылку ещё раз
+verify-sent = Отправлено на { $email }.
+verify-failed = Не удалось отправить.
+verify-change = Указать другой адрес
+email-address = Адрес электронной почты
+send-link = Прислать мне ссылку
+
+## While they have no passkey
+
+passkey-missing-title = Добавьте ключ доступа.
+passkey-missing-note = Входите по отпечатку пальца, по лицу или с помощью блокировки экрана и не ждите письма каждый раз.
+
 ## When the API refuses, in a language it does not speak
 
 error-too-many = Слишком много попыток. Подождите немного и попробуйте ещё раз.
@@ -62,13 +103,6 @@ scope-offline-access = Постоянный доступ
 add-passkey = Добавить ключ доступа
 adding = Добавляем…
 add-failed = Не удалось добавить.
-
-## The first page
-
-home-title = Один аккаунт для всех сервисов
-home-lede = Входите в сервисы { $name } с ключом доступа или по электронной почте и решайте, что видит каждый из них.
-manage-account = Управлять аккаунтом
-home-note = Сервисы сами направят вас сюда для входа. Начинать с этой страницы не нужно.
 
 ## Signing in to the account itself
 

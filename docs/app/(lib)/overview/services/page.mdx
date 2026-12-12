@@ -36,7 +36,7 @@ An app mounted beside this one enrols itself, when its `package.json` says it
 signs in here:
 
 ```json
-"fairgarden": { "idClient": { "clientId": "members", "name": "Members", "claims": "membership" } }
+"fairgarden": { "idClient": { "clientId": "members", "name": { "en": "Members", "es": "Miembros" }, "claims": "membership" } }
 ```
 
 It is then a service at its mount on this origin — `https://example.org/members`
