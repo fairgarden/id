@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useSelectedLayoutSegments } from 'next/navigation'
 import { NavigationBar } from '@fairgarden/design/navigation/navigation-bar'
 import { SidebarNav, type SidebarNavItem } from '@fairgarden/design/navigation/sidebar-nav'
@@ -52,10 +52,7 @@ export function Frame({ brand, children }: { brand: Brand; children: ReactNode }
   const home = useText(Locale.SiteHome, { name })
   const menu = useText(Locale.Menu)
   const account = useText(Locale.YourAccount)
-  // The frame stays as pages change under it, so the drawer has to be closed
-  // when a link in it is followed: the current page's too, which changes nothing.
-  const [drawerOpen, setDrawerOpen] = useState(false)
-  const renderLink = (href: string) => <Link href={href} onClick={() => setDrawerOpen(false)} />
+  const renderLink = (href: string) => <Link href={href} />
 
   return (
     <SessionProvider>
@@ -71,12 +68,7 @@ export function Frame({ brand, children }: { brand: Brand; children: ReactNode }
             search={listed ? <AccountMenu /> : undefined}
             drawer={
               listed ? (
-                <DocsLayoutDrawer
-                  label={menu}
-                  closeLabel={<Locale.Close />}
-                  open={drawerOpen}
-                  onOpenChange={setDrawerOpen}
-                />
+                <DocsLayoutDrawer label={menu} closeLabel={<Locale.Close />} />
               ) : undefined
             }
           />
