@@ -26,8 +26,14 @@ const signedUp = async (page: Page, label: string) => {
 
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Your account' })
 
-test('no page can be framed, or says where someone came from', async ({ request }) => {
-  const guarded = { 'content-security-policy': "frame-ancestors 'none'", 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' }
+test('no page can be framed, says where someone came from, or is for a browser to guess at', async ({ request }) => {
+  const sure = { 'x-content-type-options': 'nosniff' }
+  const guarded = {
+    ...sure,
+    'content-security-policy': "frame-ancestors 'none'",
+    'x-frame-options': 'DENY',
+    'referrer-policy': 'no-referrer',
+  }
   for (const page of [...ACCOUNT_PAGES, '/policy', '/login', '/sign-out', '/verify-email', '/error', '/not-a-page']) {
     for (const locale of ['', '/fr']) {
       const path = `${locale}${page}`.replace(/(.)\/$/, '$1')
@@ -36,8 +42,11 @@ test('no page can be framed, or says where someone came from', async ({ request 
   }
   expect((await request.get('/api/v1alpha1/sessions/current')).headers()).toMatchObject(guarded)
   // A service's page may frame this, to renew a sign-in.
-  expect((await request.get('/.well-known/openid-configuration')).headers()).not.toHaveProperty('x-frame-options')
-  expect((await request.get('/oidc/jwks')).headers()).not.toHaveProperty('x-frame-options')
+  for (const path of ['/.well-known/openid-configuration', '/oidc/jwks']) {
+    const headers = (await request.get(path)).headers()
+    expect(headers, path).toMatchObject(sure)
+    expect(headers, path).not.toHaveProperty('x-frame-options')
+  }
 })
 
 test('each page says which it is, for its tab and for history', async ({ page }) => {
