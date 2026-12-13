@@ -5,7 +5,7 @@ import { API_GROUP, API_VERSION, GROUP_VERSION } from '@fairgarden/id/lib/api/gr
 import * as api from '@fairgarden/id/lib/api/schemas'
 import type { Logo } from '@fairgarden/id/lib/brand'
 import { nameIn } from '@fairgarden/id/lib/names'
-import { pageUrl } from '@fairgarden/id/lib/pages'
+import { accountSignInUrl, pageUrl } from '@fairgarden/id/lib/pages'
 import { listGrants as grantsOf, revokeGrant } from './adapter.ts'
 import {
   deletePasskey as removePasskey,
@@ -89,16 +89,6 @@ const authorized = async (
 /** `me` names whoever is signed in. */
 const accountName = (name: string, account: Account) => (name === 'me' ? account.id : name)
 
-const signInUrl = ({ issuer }: Site) => {
-  const params = new URLSearchParams({
-    client_id: ACCOUNT_CLIENT_ID,
-    response_type: 'none',
-    scope: 'openid',
-    redirect_uri: pageUrl(issuer, '/'),
-  })
-  return `${issuer}/oidc/auth?${params}`
-}
-
 const signOutUrl = ({ issuer }: Site) => {
   const params = new URLSearchParams({
     client_id: ACCOUNT_CLIENT_ID,
@@ -172,7 +162,7 @@ export const readSession = defineRoute({
             }
           : null,
         issuer: { name: nameIn(site, context.locale), url: site.issuer },
-        signInUrl: signInUrl(site),
+        signInUrl: accountSignInUrl(site.issuer),
         signOutUrl: account ? signOutUrl(site) : null,
       },
     }

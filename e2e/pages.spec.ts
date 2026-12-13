@@ -252,8 +252,11 @@ test.describe('while a page loads', () => {
     await VirtualAuthenticator.attach(page)
     await page.goto('/')
     await expect(page.getByRole('main').getByRole('link', { name: 'Mock Service' })).toBeVisible()
+    // Kept, and not only being added, which renames the button as well.
+    const kept = page.waitForResponse((response) => response.url().endsWith('/passkeys') && response.request().method() === 'POST')
     await page.getByRole('button', { name: 'Add a Passkey' }).click()
     await expect(page.getByRole('button', { name: 'Add a Passkey' })).toHaveCount(0)
+    await kept
     const { link } = await emailFor(request, email, 'verify')
     await context.clearCookies({ name: /^fg_id_session/ })
     await page.goto(link)

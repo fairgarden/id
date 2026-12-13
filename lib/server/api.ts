@@ -15,6 +15,7 @@ import {
   redirect,
 } from './api-http.ts'
 import { interactionRoutes } from './api-interactions.ts'
+import { operatorRoutes } from './api-operator.ts'
 import { policyRoutes } from './api-policy.ts'
 import type { Route } from './api-route.ts'
 import { ApiError } from './errors.ts'
@@ -32,10 +33,17 @@ import { requireSite, TenantNotFound, type Site } from './site.ts'
  *
  * Each route file exports `serve(<route>)` for its methods; the routes
  * themselves, and what the OpenAPI document says about them, are in
- * `api-interactions.ts`, `api-account.ts`, `api-policy.ts` and `api-brand.ts`.
+ * `api-interactions.ts`, `api-account.ts`, `api-policy.ts`, `api-brand.ts` and
+ * `api-operator.ts`.
  */
 
-export const ROUTES: Route[] = [...interactionRoutes, ...sessionRoutes, ...policyRoutes, ...brandRoutes]
+export const ROUTES: Route[] = [
+  ...interactionRoutes,
+  ...sessionRoutes,
+  ...policyRoutes,
+  ...brandRoutes,
+  ...operatorRoutes,
+]
 
 type Params = Promise<Record<string, string | string[] | undefined> | undefined>
 
@@ -115,6 +123,7 @@ const KINDS: Record<string, string> = {
   policydecisions: 'PolicyDecision',
   policies: 'Policy',
   brands: 'Brand',
+  keyrotations: 'KeyRotation',
 }
 
 /** `interactions/{name}/login` -> `interactions/login` */
@@ -170,6 +179,7 @@ const ref = (schema: z.ZodType) => {
 const SECURITY: Record<Route['security'], Array<Record<string, string[]>>> = {
   session: [{ session: [] }],
   interaction: [{ interaction: [] }],
+  operator: [{ operator: [] }],
   none: [],
 }
 
@@ -284,6 +294,11 @@ export const describeApi = (site: Pick<Site, 'name' | 'issuer'>) => {
           in: 'cookie',
           name: 'fg_id_interaction',
           description: 'The browser that started this sign-in.',
+        },
+        operator: {
+          type: 'http',
+          scheme: 'bearer',
+          description: 'The deployment’s `FG_OPERATOR_TOKEN`: a random value set by whoever runs it, which works once.',
         },
         claimsReviewToken: {
           type: 'http',

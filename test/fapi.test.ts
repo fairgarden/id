@@ -1,0 +1,351 @@
+import { randomUUID } from 'node:crypto'
+import http from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { exportJWK, generateKeyPair, SignJWT, type CryptoKey, type JWK } from 'jose'
+import * as client from 'openid-client'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { GET as callback } from '@fairgarden/id/app/[tenant]/auth/callback/route'
+import { GET as signin } from '@fairgarden/id/app/[tenant]/auth/signin/route'
+import { beginAccountSignIn, finishAccountSignIn } from '@fairgarden/id/lib/server/account-client'
+import { proveEmail } from '@fairgarden/id/lib/server/accounts'
+import { adapterFor } from '@fairgarden/id/lib/server/adapter'
+import { saveClient } from '@fairgarden/id/lib/server/clients'
+import { db } from '@fairgarden/id/lib/server/db'
+import { handleOidc } from '@fairgarden/id/lib/server/oidc'
+import { forgetTenants, saveTenant, siteFor } from '@fairgarden/id/lib/server/site'
+import { useDatabase } from './helpers/database'
+
+/**
+ * The FAPI 2.0 Security Profile, spoken over HTTP: two sites, as a preview
+ * serves them, and a service enrolled on each with a key of its own there.
+ */
+const TENANTS = ['one.test', 'two.test'] as const
+type Tenant = (typeof TENANTS)[number]
+
+const listen = async (handler: http.RequestListener) => {
+  const server = http.createServer(handler)
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  return { server, url: `http://localhost:${(server.address() as AddressInfo).port}` }
+}
+
+/** A browser, as far as a sign-in needs one. */
+const browser = () => {
+  const jar = new Map<string, string>()
+  return async (url: string | URL) => {
+    const response = await fetch(url, {
+      redirect: 'manual',
+      headers: { cookie: [...jar].map(([name, value]) => `${name}=${value}`).join('; ') },
+    })
+    for (const cookie of response.headers.getSetCookie()) {
+      const [pair, ...attributes] = cookie.split(';')
+      const at = pair.indexOf('=')
+      if (attributes.some((attribute) => /^\s*(max-age=0|expires=Thu, 01 Jan 1970)/i.test(attribute))) jar.delete(pair.slice(0, at))
+      else jar.set(pair.slice(0, at), pair.slice(at + 1))
+    }
+    return response
+  }
+}
+
+describe('FAPI 2.0', () => {
+  const database = useDatabase()
+  const servers: http.Server[] = []
+  let id: string
+  let service: string
+  const keys = {} as Record<Tenant, { privateKey: CryptoKey; jwk: JWK }>
+  const account = {} as Record<Tenant, string>
+  const allow = { execute: [client.allowInsecureRequests] }
+  const issuer = (tenant: Tenant) => `${id}/${tenant}`
+
+  beforeAll(async () => {
+    for (const tenant of TENANTS) {
+      const { privateKey, publicKey } = await generateKeyPair('ES256', { extractable: true })
+      keys[tenant] = { privateKey, jwk: { ...(await exportJWK(publicKey)), kid: tenant, alg: 'ES256', use: 'sig' } }
+    }
+    // The service: the half of each site's key anyone may have, at its URL for that site.
+    const published = await listen((req, res) => {
+      const tenant = /^\/([^/]+)\/auth\/jwks$/.exec(req.url ?? '')?.[1] as Tenant
+      res.setHeader('content-type', 'application/json')
+      res.end(JSON.stringify({ keys: [keys[tenant].jwk] }))
+    })
+    service = published.url
+    // This one, as Next routes to it once the tenant is in front of the path.
+    const provider = await listen(async (req, res) => {
+      const [, host, ...path] = new URL(req.url!, 'http://localhost').pathname.split('/')
+      const tenant = `path~${host}`
+      req.headers['x-forwarded-proto'] = 'http'
+      if (path[0] === 'oidc') return handleOidc(req, res, path.slice(1), tenant)
+      if (path[0] === '.well-known') return handleOidc(req, res, path, tenant)
+      if (path[0] !== 'auth') return res.writeHead(200).end(path.join('/'))
+      const request = new Request(`${id}${req.url}`, { headers: req.headers as Record<string, string> })
+      const answer = await (path[1] === 'signin' ? signin : callback)(request, { params: Promise.resolve({ tenant }) })
+      answer.headers.forEach((value, name) => res.appendHeader(name, value))
+      res.writeHead(answer.status).end(await answer.text())
+    })
+    id = provider.url
+    servers.push(published.server, provider.server)
+
+    for (const tenant of TENANTS) {
+      await saveTenant(await db(), tenant)
+      await saveClient(await db(), tenant, { id: 'events', url: `${service}/${tenant}` })
+      account[tenant] = (await proveEmail(await db(), tenant, 'ann@example.com')).account.id
+    }
+    forgetTenants()
+  })
+
+  afterAll(() => servers.forEach((server) => server.close()))
+
+  const configuration = (tenant: Tenant, signWith: Tenant = tenant) =>
+    client.discovery(
+      new URL(issuer(tenant)),
+      'events',
+      undefined,
+      client.PrivateKeyJwt({ key: keys[signWith].privateKey, kid: signWith }),
+      allow
+    )
+
+  const request = async (scope = 'openid email') => {
+    const verifier = client.randomPKCECodeVerifier()
+    const state = client.randomState()
+    const nonce = client.randomNonce()
+    return {
+      checks: { pkceCodeVerifier: verifier, expectedState: state, expectedNonce: nonce },
+      parameters: (tenant: Tenant) => ({
+        redirect_uri: `${service}/${tenant}/auth/callback`,
+        scope,
+        state,
+        nonce,
+        code_challenge_method: 'S256',
+      }),
+      challenge: await client.calculatePKCECodeChallenge(verifier),
+    }
+  }
+
+  /** What a sign-in asks for, answered as the account's person would: where that leads. */
+  const answer = async (tenant: Tenant, uid: string): Promise<URL> => {
+    const interactions = adapterFor(tenant)('Interaction')
+    const asked = (await interactions.find(uid))! as Record<string, any>
+    const accountId = account[tenant]
+    let result: Record<string, unknown> = { login: { accountId, amr: ['pop'], remember: true } }
+    if (asked.prompt.name === 'consent') {
+      const grantId = randomUUID()
+      const exp = Math.floor(Date.now() / 1000) + 3600
+      const scope = String(asked.params.scope)
+      await adapterFor(tenant)('Grant').upsert(grantId, { accountId, clientId: 'events', openid: { scope }, exp }, 3600)
+      result = { consent: { grantId } }
+    }
+    await interactions.upsert(uid, { ...asked, result }, 3600)
+    return new URL(asked.returnTo)
+  }
+  const interactionAt = (url: URL) => /\/interactions\/([^/?]+)$/.exec(url.pathname)?.[1]
+
+  /** Where a page sends the browser. */
+  const next = async (go: ReturnType<typeof browser>, at: URL): Promise<URL> => {
+    const response = await go(at)
+    const location = response.headers.get('location')
+    if (!location) throw new Error(`Stopped at ${at}: ${response.status} ${await response.text()}`)
+    return new URL(location, at)
+  }
+
+  /** Follow a sign-in to `until`. */
+  const follow = async (tenant: Tenant, go: ReturnType<typeof browser>, from: string | URL, until: string): Promise<URL> => {
+    let at = new URL(from)
+    for (let hop = 0; hop < 12; hop += 1) {
+      if (at.href.startsWith(until)) return at
+      const uid = interactionAt(at)
+      at = uid ? await answer(tenant, uid) : await next(go, at)
+    }
+    throw new Error(`Never reached ${until}`)
+  }
+
+  /** The service, asking to sign someone in on a site, up to the code it is given. */
+  const authorize = async (tenant: Tenant, scope?: string) => {
+    const oidc = await configuration(tenant)
+    const { checks, parameters, challenge } = await request(scope)
+    const asked = {
+      ...parameters(tenant),
+      code_challenge: challenge,
+      ...(scope?.includes('offline_access') ? { prompt: 'consent' } : {}),
+    }
+    const url = await client.buildAuthorizationUrlWithPAR(oidc, asked)
+    expect([...url.searchParams.keys()].sort()).toEqual(['client_id', 'request_uri'])
+    const back = await follow(tenant, browser(), url, asked.redirect_uri)
+    expect(back.searchParams.get('iss')).toBe(issuer(tenant))
+    return { oidc, checks, back }
+  }
+
+  const metadata = async (tenant: Tenant) => (await fetch(`${issuer(tenant)}/.well-known/openid-configuration`)).json()
+
+  it('is all a site offers, with keys it shares with no other', async () => {
+    const jwks = await Promise.all(
+      TENANTS.map(async (tenant) => {
+        const offered = await metadata(tenant)
+        expect(offered).toMatchObject({
+          issuer: issuer(tenant),
+          require_pushed_authorization_requests: true,
+          authorization_response_iss_parameter_supported: true,
+          token_endpoint_auth_methods_supported: ['private_key_jwt'],
+          response_types_supported: ['code'],
+          code_challenge_methods_supported: ['S256'],
+          id_token_signing_alg_values_supported: ['ES256'],
+        })
+        expect(JSON.stringify(offered)).not.toMatch(/RS256|HS256|"none"/)
+        return (await (await fetch(offered.jwks_uri)).json()).keys as JWK[]
+      })
+    )
+    for (const [key] of jwks) {
+      expect(key).toMatchObject({ kty: 'EC', alg: 'ES256' })
+      expect(key).not.toHaveProperty('d')
+    }
+    expect(jwks[0][0].kid).not.toBe(jwks[1][0].kid)
+  })
+
+  it('signs someone in to a service, with tokens only it can use', async () => {
+    const { oidc, checks, back } = await authorize('one.test', 'openid email offline_access')
+    const DPoP = client.getDPoPHandle(oidc, await client.randomDPoPKeyPair('ES256'))
+    const tokens = await client.authorizationCodeGrant(oidc, back, checks, undefined, { DPoP })
+    expect(tokens.token_type).toBe('dpop')
+    expect(tokens.claims()).toMatchObject({ sub: account['one.test'], email: 'ann@example.com' })
+
+    const me = await client.fetchUserInfo(oidc, tokens.access_token, account['one.test'], { DPoP })
+    expect(me.email).toBe('ann@example.com')
+    const userinfo = oidc.serverMetadata().userinfo_endpoint!
+    const stolen = await fetch(userinfo, { headers: { authorization: `Bearer ${tokens.access_token}` } })
+    expect(stolen.status).toBe(401)
+    const another = client.getDPoPHandle(oidc, await client.randomDPoPKeyPair('ES256'))
+    await expect(client.fetchUserInfo(oidc, tokens.access_token, account['one.test'], { DPoP: another })).rejects.toThrow()
+
+    // The same refresh token goes on working, and only with the same key's proof.
+    for (const _ of [1, 2]) {
+      const fresh = await client.refreshTokenGrant(oidc, tokens.refresh_token!, undefined, { DPoP })
+      expect(fresh.refresh_token).toBe(tokens.refresh_token)
+    }
+  })
+
+  it('gives tokens for a code once, however many ask at once', async () => {
+    const { oidc, checks, back } = await authorize('one.test')
+    const exchange = async () =>
+      client.authorizationCodeGrant(oidc, back, checks, undefined, {
+        DPoP: client.getDPoPHandle(oidc, await client.randomDPoPKeyPair('ES256')),
+      })
+    const results = await Promise.allSettled([exchange(), exchange(), exchange()])
+    expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
+  })
+
+  it('refuses a request not sent ahead, and a token asked for with no proof', async () => {
+    const oidc = await configuration('one.test')
+    const { parameters, challenge } = await request()
+    const url = client.buildAuthorizationUrl(oidc, { ...parameters('one.test'), code_challenge: challenge })
+    const refused = await fetch(url, { redirect: 'manual' })
+    expect(refused.headers.get('location')).toMatch(/Pushed(\+|%20)Authorization(\+|%20)Request(\+|%20)must(\+|%20)be(\+|%20)used/)
+
+    const { checks, back } = await authorize('one.test')
+    await expect(client.authorizationCodeGrant(oidc, back, checks)).rejects.toThrow()
+  })
+
+  it('answers a request once, however long people take over it', async () => {
+    const oidc = await configuration('one.test')
+    const { parameters, challenge } = await request()
+    const asked = { ...parameters('one.test'), code_challenge: challenge }
+    const url = await client.buildAuthorizationUrlWithPAR(oidc, asked)
+    // Opened twice in the minute it lasts, and both signed in well after it.
+    const browsers = [browser(), browser()]
+    const begun = [await next(browsers[0], url), await next(browsers[1], url)]
+    expect(begun.map((at) => interactionAt(at) !== undefined)).toEqual([true, true])
+    await database.pool.query(`update id_pushed_requests set expires_at = now() - interval '10 minutes'`)
+    const ends = [
+      await follow('one.test', browsers[0], begun[0], asked.redirect_uri),
+      await follow('one.test', browsers[1], begun[1], asked.redirect_uri),
+    ]
+    expect(ends[0].searchParams.has('code')).toBe(true)
+    expect(ends[1].searchParams.has('code')).toBe(false)
+    // And nobody can start on it now.
+    expect((await next(browser(), url)).href).toContain('invalid_request_uri')
+  })
+
+  it('refuses a request from anyone but the service, on the site it is for, once', async () => {
+    const endpoint = (await metadata('one.test')).pushed_authorization_request_endpoint
+    const { parameters, challenge } = await request()
+    const push = async (more: Record<string, string>) =>
+      (
+        await fetch(endpoint, {
+          method: 'POST',
+          body: new URLSearchParams({ client_id: 'events', response_type: 'code', ...parameters('one.test'), code_challenge: challenge, ...more }),
+        })
+      ).status
+    const assertion = async (tenant: Tenant, audience = issuer('one.test')) => ({
+      client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+      client_assertion: await new SignJWT({ jti: randomUUID() })
+        .setProtectedHeader({ alg: 'ES256', kid: tenant })
+        .setIssuer('events')
+        .setSubject('events')
+        .setAudience(audience)
+        .setIssuedAt()
+        .setExpirationTime('60s')
+        .sign(keys[tenant].privateKey),
+    })
+    expect(await push({})).toBe(401)
+    expect(await push({ client_secret: 'a-secret' })).toBe(401)
+    // The service's own key, but the one it has on the other site.
+    expect(await push(await assertion('two.test'))).toBe(401)
+    expect(await push(await assertion('one.test', endpoint))).toBe(401)
+    const good = await assertion('one.test')
+    const together = await Promise.all([push(good), push(good), push(good)])
+    expect(together.filter((status) => status === 201)).toHaveLength(1)
+    expect(await push(good)).toBe(401)
+  })
+
+  it("signs someone in to their account's pages the same way", async () => {
+    const go = browser()
+    const page = await follow('two.test', go, `${issuer('two.test')}/auth/signin?page=/account/passkeys`, `${issuer('two.test')}/account`)
+    expect(page.href).toBe(`${issuer('two.test')}/account/passkeys`)
+    // Signed in by now, so straight through, and never to a page that is not one of them.
+    const elsewhere = await follow('two.test', go, `${issuer('two.test')}/auth/signin?page=//evil.test`, issuer('two.test'))
+    expect(elsewhere.pathname).toBe('/two.test/auth/signin')
+    let at = elsewhere
+    for (let hop = 0; hop < 6; hop += 1) {
+      const location = (await go(at)).headers.get('location')
+      if (!location) break
+      at = new URL(location, at)
+    }
+    expect(at.href).toBe(issuer('two.test'))
+    // A callback nobody here began signs nobody in, and breaks nothing.
+    const stray = await browser()(`${issuer('two.test')}/auth/callback?code=x&state=y`)
+    expect(stray.headers.get('location')).toBe(issuer('two.test'))
+  })
+
+  it("needs no way back to itself to sign someone in to their account's pages", async () => {
+    // As on a preview behind a login of its own, or in a container that cannot reach its public name.
+    const site = siteFor('one.test', { base: 'https://out-of-reach.test' })
+    const fetched = vi.spyOn(globalThis, 'fetch')
+    const begun = await beginAccountSignIn(site, new Request(`${site.issuer}/auth/signin?page=/account`))
+    expect(fetched).not.toHaveBeenCalled()
+    fetched.mockRestore()
+    const location = new URL(begun.headers.get('location')!)
+    expect(`${location.origin}${location.pathname}`).toBe(`${site.issuer}/oidc/auth`)
+    expect([...location.searchParams.keys()].sort()).toEqual(['client_id', 'request_uri'])
+  })
+
+  it('says so on a page when signing in cannot begin', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    await database.pool.query('alter table id_pushed_requests rename to elsewhere')
+    const refused = await beginAccountSignIn(siteFor('one.test'), new Request('https://one.test/auth/signin'))
+    await database.pool.query('alter table elsewhere rename to id_pushed_requests')
+    expect(refused.status).toBe(303)
+    expect(refused.headers.get('location')).toBe('https://one.test/error?error=server_error')
+    expect(refused.headers.get('set-cookie')).toBeNull()
+    expect(error).toHaveBeenCalled()
+    error.mockRestore()
+  })
+
+  it("leaves another tab's sign-in as it was when its own is not the latest", async () => {
+    const site = siteFor('one.test')
+    const begun = await beginAccountSignIn(site, new Request('https://one.test/auth/signin?page=/account/passkeys'))
+    const cookie = begun.headers.get('set-cookie')!.split(';')[0]
+    const first = await finishAccountSignIn(
+      site,
+      new Request('https://one.test/auth/callback?code=x&state=the-first-tabs', { headers: { cookie } })
+    )
+    expect(first.headers.get('location')).toBe('https://one.test')
+    expect(first.headers.get('set-cookie')).toBeNull()
+  })
+})

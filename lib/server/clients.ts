@@ -1,10 +1,11 @@
-import { createHash, randomBytes } from 'node:crypto'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import {
   ACCOUNT_CLIENT_ID,
+  assertWebUrl,
   checkClaims,
   ConfigError,
   environmentOver,
+  isWebUrl,
   mountedServiceDefaults,
   parseServices,
   validateServices,
@@ -14,7 +15,7 @@ import { db, type Executor } from './db.ts'
 // Relative, as the CLI loads this with Node, which resolves no alias.
 // eslint-disable-next-line no-relative-import-paths/no-relative-import-paths
 import { nameIn, type Names } from '../names.ts'
-import { clients } from './schema.ts'
+import { clientClaims, clientNames, clients, clientScopes, clientUris } from './schema.ts'
 import { appUrl, type Site } from './site.ts'
 
 /**
@@ -28,37 +29,59 @@ import { appUrl, type Site } from './site.ts'
  * - a deployment for one tenant (`FG_TENANT`) enrols more through
  *   `FG_ID_SERVICE_*`, as it always could;
  * - and `pnpm clients add` enrols one in the database for one tenant, which
- *   is how a deployment serving many enrols anything of its own. Only a
- *   digest of its secret is kept.
+ *   is how a deployment serving many enrols anything of its own.
+ *
+ * None shares a secret with this service. Each signs in with a key it alone
+ * has, and publishes the other half of at its `jwksUri`: for a service that
+ * serves many tenants, at its URL for each, so it is somebody else on each.
  *
  * Loaded natively by the CLI as well, so it keeps to syntax Node can strip.
  */
 
-export type ClientRow = typeof clients.$inferSelect
+/** The services enrolled in the database for a tenant. */
+export const listClients = async (database: Executor, tenant: string): Promise<Service[]> => {
+  const rows = await database.select().from(clients).where(eq(clients.tenant, tenant)).orderBy(asc(clients.id))
+  if (rows.length === 0) return []
+  const names = await database.select().from(clientNames).where(eq(clientNames.tenant, tenant))
+  const uris = await database
+    .select()
+    .from(clientUris)
+    .where(eq(clientUris.tenant, tenant))
+    .orderBy(asc(clientUris.uri))
+  const scopes = await database
+    .select({ clientId: clientScopes.clientId, scope: clientScopes.scope, claim: clientClaims.claim })
+    .from(clientScopes)
+    .leftJoin(clientClaims, and(eq(clientClaims.tenant, clientScopes.tenant), eq(clientClaims.scope, clientScopes.scope)))
+    .where(eq(clientScopes.tenant, tenant))
+    .orderBy(asc(clientScopes.scope), asc(clientClaims.claim))
 
-/** How a secret is kept, and compared: SHA-256, base64url. */
-export const hashSecret = (secret: string): string => createHash('sha256').update(secret).digest('base64url')
-
-/** A new client secret, for `pnpm clients add` and `pnpm clients secret`. */
-export const generateClientSecret = (): string => randomBytes(32).toString('base64url')
-
-const toService = (row: ClientRow): Service => ({
-  id: row.id,
-  name: row.name,
-  names: row.names,
-  url: row.url ?? undefined,
-  secret: undefined,
-  previousSecrets: [],
-  secretHashes: row.secretHashes,
-  redirectUris: row.redirectUris,
-  postLogoutRedirectUris: row.postLogoutRedirectUris,
-  claims: row.claims,
-  claimsEndpoint: row.claimsEndpoint ?? undefined,
-  metadata: row.metadata,
-})
-
-export const listClients = (database: Executor, tenant: string): Promise<ClientRow[]> =>
-  database.select().from(clients).where(eq(clients.tenant, tenant)).orderBy(asc(clients.id))
+  return rows.flatMap(({ id, name, url, jwksUri, claimsEndpoint }) => {
+    // Left out, so that it is nobody's trouble but its own.
+    if (!jwksUri || !isWebUrl(jwksUri)) {
+      const why = jwksUri ? `${JSON.stringify(jwksUri)}, for its keys, is not a whole URL` : 'it has no keys'
+      console.warn(`[id] ${id} cannot sign in to ${tenant}: ${why}. Enrol it again: pnpm clients add ${id} --jwks-uri URL`)
+      return []
+    }
+    const uriFor = (use: string) => uris.filter((row) => row.clientId === id && row.use === use).map(({ uri }) => uri)
+    const claims: Record<string, string[]> = {}
+    for (const { clientId, scope, claim } of scopes) {
+      if (clientId === id) (claims[scope] ??= []).push(...(claim ? [claim] : []))
+    }
+    return [
+      {
+        id,
+        name,
+        names: Object.fromEntries(names.filter((row) => row.clientId === id).map((row) => [row.locale, row.name])),
+        url: url ?? undefined,
+        jwksUri,
+        redirectUris: uriFor('sign-in'),
+        postLogoutRedirectUris: uriFor('sign-out'),
+        claims,
+        claimsEndpoint: claimsEndpoint ?? undefined,
+      },
+    ]
+  })
+}
 
 /** Every service that signs in with `site`: what the deployment enrols, then the tenant's own. */
 export const servicesFor = async (site: Site, database?: Executor): Promise<Service[]> => {
@@ -68,7 +91,7 @@ export const servicesFor = async (site: Site, database?: Executor): Promise<Serv
       { single: site.single }
     )
   )
-  const own = (await listClients(database ?? (await db()), site.tenant)).map(toService)
+  const own = await listClients(database ?? (await db()), site.tenant)
   // The environment, and the monolith, have the last word on a client ID.
   const taken = new Set(deployed.map((service) => service.id))
   return validateServices([...deployed, ...own.filter((service) => !taken.has(service.id))])
@@ -98,9 +121,8 @@ export interface ClientInput {
   /** `scope:claim,claim` groups, as `FG_ID_SERVICE_<NAME>_CLAIMS` takes them. */
   claims?: Record<string, string[]>
   claimsEndpoint?: string
-  metadata?: Record<string, unknown>
-  /** Without one, a public client, which has to use PKCE. */
-  secret?: string
+  /** Where it publishes the keys it signs in with. */
+  jwksUri?: string
 }
 
 const ID = /^[a-z0-9][a-z0-9._-]*$/
@@ -112,63 +134,57 @@ const titleCase = (value: string): string =>
     .join(' ')
 
 /** Enrol a service for one tenant, or change one, with the defaults `FG_ID_SERVICE_*` would have. */
-export const saveClient = async (database: Executor, tenant: string, input: ClientInput): Promise<ClientRow> => {
-  if (!ID.test(input.id) || input.id === ACCOUNT_CLIENT_ID) {
-    throw new ConfigError(`${JSON.stringify(input.id)} cannot be a client ID here`)
+export const saveClient = async (database: Executor, tenant: string, input: ClientInput): Promise<void> => {
+  const { id } = input
+  if (!ID.test(id) || id === ACCOUNT_CLIENT_ID) {
+    throw new ConfigError(`${JSON.stringify(id)} cannot be a client ID here`)
   }
   const url = input.url?.replace(/\/+$/, '')
   const redirectUris = input.redirectUris?.length ? input.redirectUris : url ? [`${url}/auth/callback`] : []
-  if (redirectUris.length === 0) throw new ConfigError(`${input.id} needs a URL or redirect URIs`)
+  if (redirectUris.length === 0) throw new ConfigError(`${id} needs a URL or redirect URIs`)
+  const jwksUri = input.jwksUri ?? (url ? `${url}/auth/jwks` : undefined)
+  if (!jwksUri) throw new ConfigError(`${id} needs a URL or a JWKS URI, for the keys it signs in with`)
+  assertWebUrl(`The URL of ${id}`, url)
+  assertWebUrl(`The JWKS URI of ${id}`, jwksUri)
+  const postLogoutRedirectUris = input.postLogoutRedirectUris ?? (url ? [url] : [])
   const claims = input.claims ?? {}
-  checkClaims(input.id, claims)
+  checkClaims(id, claims)
   const claimsEndpoint =
     input.claimsEndpoint ?? (Object.keys(claims).length > 0 && url ? `${url}/api/v1alpha1/claimsreviews` : undefined)
   if (Object.keys(claims).length > 0 && !claimsEndpoint) {
-    throw new ConfigError(`${input.id} supplies claims, so it needs a URL or a claims endpoint to ask`)
+    throw new ConfigError(`${id} supplies claims, so it needs a URL or a claims endpoint to ask`)
   }
-  // No two of the tenant's services may supply one scope.
-  const others = (await listClients(database, tenant)).filter((row) => row.id !== input.id)
-  validateServices([...others.map(toService), { ...toService({} as ClientRow), id: input.id, claims }])
 
-  const values = {
-    name: input.name ?? titleCase(input.id),
-    names: input.names ?? {},
-    url: url ?? null,
-    redirectUris,
-    postLogoutRedirectUris: input.postLogoutRedirectUris ?? (url ? [url] : []),
-    claims,
-    claimsEndpoint: claimsEndpoint ?? null,
-    metadata: input.metadata ?? {},
-    ...(input.secret !== undefined ? { secretHashes: [hashSecret(input.secret)] } : {}),
-    updatedAt: sql`now()`,
-  }
-  const [row] = await database
-    .insert(clients)
-    .values({ tenant, id: input.id, ...values })
-    .onConflictDoUpdate({ target: [clients.tenant, clients.id], set: values })
-    .returning()
-  return row
-}
+  await database.transaction(async (tx) => {
+    const name = input.name ?? titleCase(id)
+    const values = { name, url: url ?? null, jwksUri, claimsEndpoint: claimsEndpoint ?? null, updatedAt: sql`now()` }
+    await tx
+      .insert(clients)
+      .values({ tenant, id, ...values })
+      .onConflictDoUpdate({ target: [clients.tenant, clients.id], set: values })
+    // What it was enrolled with before, all of it, is replaced.
+    for (const table of [clientNames, clientUris, clientScopes]) {
+      await tx.delete(table).where(and(eq(table.tenant, tenant), eq(table.clientId, id)))
+    }
+    // The database refuses two services supplying one scope; say which.
+    const taken = await tx.select().from(clientScopes).where(eq(clientScopes.tenant, tenant))
+    for (const { scope, clientId } of taken) {
+      if (scope in claims) throw new ConfigError(`More than one service supplies the "${scope}" scope: ${clientId} does`)
+    }
 
-/**
- * Give a service a new secret, keeping the one before it working until the
- * next time, so the service can switch whenever it redeploys.
- */
-export const rotateClientSecret = async (
-  database: Executor,
-  tenant: string,
-  id: string,
-  secret = generateClientSecret()
-): Promise<string | undefined> => {
-  const [row] = await database
-    .update(clients)
-    .set({
-      secretHashes: sql`jsonb_build_array(${hashSecret(secret)}::text) || coalesce(${clients.secretHashes} -> 0, '[]'::jsonb)`,
-      updatedAt: sql`now()`,
-    })
-    .where(and(eq(clients.tenant, tenant), eq(clients.id, id)))
-    .returning({ id: clients.id })
-  return row ? secret : undefined
+    const names = Object.entries(input.names ?? {}).flatMap(([locale, called]) =>
+      called ? [{ tenant, clientId: id, locale, name: called }] : []
+    )
+    if (names.length) await tx.insert(clientNames).values(names)
+    await tx.insert(clientUris).values([
+      ...[...new Set(redirectUris)].map((uri) => ({ tenant, clientId: id, use: 'sign-in' as const, uri })),
+      ...[...new Set(postLogoutRedirectUris)].map((uri) => ({ tenant, clientId: id, use: 'sign-out' as const, uri })),
+    ])
+    const scopes = Object.entries(claims)
+    if (scopes.length) await tx.insert(clientScopes).values(scopes.map(([scope]) => ({ tenant, clientId: id, scope })))
+    const named = scopes.flatMap(([scope, list]) => [...new Set(list)].map((claim) => ({ tenant, scope, claim })))
+    if (named.length) await tx.insert(clientClaims).values(named)
+  })
 }
 
 export const removeClient = async (database: Executor, tenant: string, id: string): Promise<boolean> =>

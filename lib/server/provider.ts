@@ -1,12 +1,12 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import Provider, { type ClientMetadata, type Configuration, type KoaContextWithOIDC } from 'oidc-provider'
 import { resourcePath } from '@fairgarden/id/lib/api/group'
-import { ACCOUNT_PAGES, pageUrl } from '@fairgarden/id/lib/pages'
+import { accountCallbackUrl, pageUrl } from '@fairgarden/id/lib/pages'
 import { accountClaims, findAccount } from './accounts.ts'
 import { adapterFor, findGrantId } from './adapter.ts'
 import { fetchDelegatedClaims } from './claims.ts'
 import { clientNameIn, servicesFor } from './clients.ts'
-import { ACCOUNT_CLIENT_ID, type Service } from './config.ts'
+import { ACCOUNT_CLIENT_ID, algorithmOf, SIGNING_ALGORITHMS, type JsonWebKeyWithKid, type Service } from './config.ts'
 import { db } from './db.ts'
 import { loadKeys, type KeySet } from './keys.ts'
 import { chosenLocale, forgetGender, localePath } from './remember.ts'
@@ -18,6 +18,13 @@ import type { Site } from './site.ts'
  * a tenant reached through a preview, whose issuer has the preview's domain.
  * Each keeps its tenant's sessions, grants and tokens through adapters of its
  * own, signs with its tenant's keys and knows its tenant's services alone.
+ *
+ * Each is held to the FAPI 2.0 Security Profile, for every service and for
+ * the account's own pages, with no exceptions: a request is sent ahead by the
+ * service itself (PAR), which proves who it is with a key only it has
+ * (`private_key_jwt`), and a token works only for whoever holds the key it
+ * was issued to (DPoP). `features.fapi` turns on the checks that need it; the
+ * rest of the profile is `FAPI_CLIENT` and the settings beside it.
  *
  * Built on first use from the tenant's keys and services, and rebuilt when
  * either changes: they are checked at most once a minute, so a rotation or a
@@ -92,36 +99,45 @@ export const getProvider = async (site: Site): Promise<Provider> => (await curre
 /** The key the site's tokens are signed with right now. */
 export const currentSigningKey = async (site: Site) => (await current(site)).keys.jwks.keys[0]
 
+/** The key the account's pages sign in to the site with right now. */
+export const currentClientKey = async (site: Site) => (await current(site)).keys.clientKeys[0]
+
+/** What every client here is, whoever it is: nothing a service says changes it. */
+const FAPI_CLIENT = {
+  token_endpoint_auth_method: 'private_key_jwt',
+  require_pushed_authorization_requests: true,
+  dpop_bound_access_tokens: true,
+  response_types: ['code'],
+} satisfies Partial<ClientMetadata>
+
 const serviceClient = (service: Service): ClientMetadata => ({
+  ...FAPI_CLIENT,
   client_id: service.id,
   client_name: service.name,
   ...(service.url ? { client_uri: service.url } : {}),
-  ...(service.secret
-    ? { client_secret: service.secret, token_endpoint_auth_method: 'client_secret_basic' }
-    : service.secretHashes.length > 0
-      ? // Only a digest is kept, which `acceptPreviousSecrets` compares; this
-        // stands in for the secret oidc-provider wants, and matches nothing.
-        { client_secret: randomBytes(32).toString('base64url'), token_endpoint_auth_method: 'client_secret_basic' }
-      : { token_endpoint_auth_method: 'none' }),
+  jwks_uri: service.jwksUri,
   redirect_uris: service.redirectUris,
   post_logout_redirect_uris: service.postLogoutRedirectUris,
   grant_types: ['authorization_code', 'refresh_token'],
-  response_types: ['code'],
-  ...service.metadata,
 })
 
+/** The half of a key anyone may have. */
+const publicHalf = ({ kty, crv, x, y, n, e, kid, alg, use }: JsonWebKeyWithKid) =>
+  Object.fromEntries(Object.entries({ kty, crv, x, y, n, e, kid, alg, use }).filter(([, value]) => value !== undefined))
+
 /**
- * The account page signs in through the same flow as any service, asking for
- * no token at all (`response_type=none`): the session is what it wants.
+ * The account's pages sign in as any service does: see `account-client.ts`.
+ * The one difference is that its keys are here already, so nobody has to
+ * fetch them.
  */
-const accountClient = (site: Site): ClientMetadata => ({
+const accountClient = (site: Site, keys: KeySet): ClientMetadata => ({
+  ...FAPI_CLIENT,
   client_id: ACCOUNT_CLIENT_ID,
   client_name: site.name,
-  token_endpoint_auth_method: 'none',
-  redirect_uris: ACCOUNT_PAGES.map((page) => pageUrl(site.issuer, page)),
+  jwks: { keys: keys.clientKeys.map(publicHalf) } as ClientMetadata['jwks'],
+  redirect_uris: [accountCallbackUrl(site.issuer)],
   post_logout_redirect_uris: [pageUrl(site.issuer, '/')],
-  grant_types: [],
-  response_types: ['none'],
+  grant_types: ['authorization_code'],
 })
 
 /** What the service someone is leaving is called, in the language chosen. */
@@ -139,13 +155,42 @@ const page = (ctx: KoaContextWithOIDC, site: Site, path: string, params: Record<
   return `${site.basePath}${localePath(locale, path)}${search.size ? `?${search}` : ''}`
 }
 
+/**
+ * How a service's keys are fetched. oidc-provider keeps its requests away from
+ * private addresses, so that nobody can register a client to look around a
+ * network with. Nobody can register one here: a service is enrolled by
+ * whoever runs the deployment, often on the same private network, or on the
+ * same machine in development. So the addresses they gave are asked, those
+ * and no other, wherever they are, and only there: none may send it on.
+ */
+const fetchKeysOf = (services: Service[]): Configuration['fetch'] => {
+  const enrolled = new Set(services.map(({ jwksUri }) => new URL(jwksUri).href))
+  return (url, options) =>
+    enrolled.has(String(url))
+      ? fetch(url, { method: 'GET', headers: options?.headers, signal: options?.signal, redirect: 'error' })
+      : fetch(url, options)
+}
+
 const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
   const claims = claimsByScope(services)
   const { tenant } = site
+  const algorithms = [...SIGNING_ALGORITHMS]
 
   const configuration: Configuration = {
     adapter: adapterFor(tenant),
-    clients: [...services.map(serviceClient), accountClient(site)],
+    clients: [...services.map(serviceClient), accountClient(site, keys)],
+    clientDefaults: { id_token_signed_response_alg: algorithmOf(keys.jwks.keys[0]) as 'ES256' },
+    clientAuthMethods: ['private_key_jwt'],
+    fetch: fetchKeysOf(services),
+    enabledJWA: {
+      clientAuthSigningAlgValues: algorithms,
+      idTokenSigningAlgValues: algorithms,
+      requestObjectSigningAlgValues: algorithms,
+      userinfoSigningAlgValues: algorithms,
+      introspectionSigningAlgValues: algorithms,
+      authorizationSigningAlgValues: algorithms,
+      dPoPSigningAlgValues: algorithms,
+    },
     jwks: keys.jwks as Configuration['jwks'],
     cookies: {
       names: { session: 'fg_id_session', interaction: 'fg_id_interaction', resume: 'fg_id_resume' },
@@ -160,9 +205,15 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
     // Put granted claims in the ID token as well as at userinfo; most
     // clients read them from the ID token.
     conformIdTokenClaims: false,
-    responseTypes: ['code', 'none'],
+    responseTypes: ['code'],
     pkce: { required: () => true },
+    // The profile rules it out: a token nobody else can use need not be
+    // replaced, and one lost on the way back signs its service out for good.
+    rotateRefreshToken: false,
     features: {
+      fapi: { enabled: true, profile: '2.0' },
+      pushedAuthorizationRequests: { enabled: true, requirePushedAuthorizationRequests: true },
+      dPoP: { enabled: true },
       devInteractions: { enabled: false },
       introspection: { enabled: true },
       revocation: { enabled: true },
@@ -223,7 +274,7 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
         const grant = await ctx.oidc.provider.Grant.find(grantId)
         if (grant) return grant
       }
-      // Signing in to the account page shares nothing, so it asks nothing.
+      // The account's pages are told nothing they do not show from here, so they ask nothing.
       if (client!.clientId === ACCOUNT_CLIENT_ID) {
         const grant = new ctx.oidc.provider.Grant({
           clientId: client!.clientId,
@@ -240,7 +291,8 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
       AuthorizationCode: 60,
       IdToken: 60 * 60,
       Interaction: 60 * 60,
-      RefreshToken: 14 * 24 * 60 * 60,
+      // All there is for a service: it is not replaced as it nears its end.
+      RefreshToken: 90 * 24 * 60 * 60,
       Session: 14 * 24 * 60 * 60,
       Grant: 365 * 24 * 60 * 60,
     },
@@ -250,45 +302,10 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
   // Behind Vercel, a load balancer or a monolith's rewrites, the protocol and
   // host come from X-Forwarded-*.
   provider.proxy = true
-  acceptPreviousSecrets(provider, services)
   provider.on('end_session.success', (ctx) => {
     // Told of both answers to "Sign out?"; staying signed in changes nothing.
     if (ctx.oidc.params?.logout) ctx.append('Set-Cookie', forgetGender(site))
   })
   provider.on('server_error', (_ctx, error) => console.error(`[id] oidc-provider error (${tenant})`, error))
   return provider
-}
-
-const digest = (value: string) => createHash('sha256').update(value).digest()
-
-/**
- * Let each service still sign in with the secrets rotated out of it — and a
- * service enrolled in the database with any of its secrets, of which only
- * digests are kept.
- *
- * oidc-provider knows one secret per client. Rotating it without anyone
- * failing mid-sign-in means accepting the one before too, until the next
- * rotation drops it: the service switches to the new one whenever it
- * redeploys, before or after this does. Compared as digests, so neither the
- * length nor the content shows in the time it takes.
- */
-export const acceptPreviousSecrets = (provider: Provider, services: Service[]): void => {
-  const accepted = new Map(
-    services.map((service) => [
-      service.id,
-      [
-        ...service.previousSecrets.map(digest),
-        ...service.secretHashes.map((hash) => Buffer.from(hash, 'base64url')),
-      ],
-    ])
-  )
-  const { prototype } = provider.Client
-  const compare = prototype.compareClientSecret
-  prototype.compareClientSecret = async function (this: InstanceType<Provider['Client']>, actual: string) {
-    if (await compare.call(this, actual)) return true
-    const given = digest(actual)
-    return (accepted.get(this.clientId) ?? []).some(
-      (secret) => secret.length === given.length && timingSafeEqual(secret, given)
-    )
-  }
 }

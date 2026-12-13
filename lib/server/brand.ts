@@ -1,16 +1,16 @@
 import { decodeTenant } from '@fairgarden/indicators'
-import { eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import type { FilesError } from 'files-sdk'
 // Relative, as the CLI loads this with Node, which resolves no alias.
 /* eslint-disable no-relative-import-paths/no-relative-import-paths */
-import type { Brand, Logo, Logos } from '../brand.ts'
+import type { Brand, Logo } from '../brand.ts'
 import { indicators } from '../indicators.ts'
 import { nameIn } from '../names.ts'
 /* eslint-enable no-relative-import-paths/no-relative-import-paths */
 import { getConfig } from './config.ts'
 import type { Executor } from './db.ts'
 import { deploymentBrand, LogoError, readLogo, TYPES, type Extension, type LogoFile } from './deployment-brand.ts'
-import { tenants } from './schema.ts'
+import { logos, tenants } from './schema.ts'
 import { findTenant, forgetTenants, type Tenant } from './site.ts'
 import { storage } from './storage.ts'
 
@@ -120,13 +120,6 @@ export const answerLogo = async (
   return now ? { file: now, current: false } : undefined
 }
 
-/** A tenant's logos with one set, or taken away: the site's, or a service's. */
-const withLogo = (logos: Logos, service: string | undefined, logo: Logo | undefined): Logos => {
-  if (service === undefined) return { ...logos, site: logo }
-  const { [service]: _before, ...others } = logos.services ?? {}
-  return { ...logos, services: logo ? { ...others, [service]: logo } : others }
-}
-
 /**
  * Give a tenant a logo of its own, or one of its services; without `given`,
  * go back to the deployment's. The files before it stay stored, for the pages
@@ -140,7 +133,7 @@ export const saveLogo = async (
 ): Promise<Logo | undefined> => {
   const light = given && readLogo(given.light)
   const dark = given?.dark && readLogo(given.dark)
-  const [row] = await database.select({ logos: tenants.logos }).from(tenants).where(eq(tenants.tenant, tenant))
+  const [row] = await database.select({ tenant: tenants.tenant }).from(tenants).where(eq(tenants.tenant, tenant))
   if (!row) throw new LogoError(`${tenant} is not served here. Add it first: pnpm tenants add ${tenant}`)
   if (light) {
     const store = await storage()
@@ -149,10 +142,23 @@ export const saveLogo = async (
     }
   }
   const logo = light && { light: light.image, ...(dark ? { dark: dark.image } : {}) }
-  await database
-    .update(tenants)
-    .set({ logos: withLogo(row.logos, service, logo) })
-    .where(eq(tenants.tenant, tenant))
+  if (logo) {
+    const files = {
+      lightFile: logo.light.file,
+      lightWidth: logo.light.width,
+      lightHeight: logo.light.height,
+      darkFile: logo.dark?.file ?? null,
+      darkWidth: logo.dark?.width ?? null,
+      darkHeight: logo.dark?.height ?? null,
+    }
+    await database
+      .insert(logos)
+      .values({ tenant, service: service ?? null, ...files })
+      .onConflictDoUpdate({ target: [logos.tenant, logos.service], set: files })
+  } else {
+    const whose = service === undefined ? isNull(logos.service) : eq(logos.service, service)
+    await database.delete(logos).where(and(eq(logos.tenant, tenant), whose))
+  }
   forgetTenants()
   return logo
 }

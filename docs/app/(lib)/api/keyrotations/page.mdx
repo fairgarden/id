@@ -1,0 +1,42 @@
+# Key rotations
+
+Replacing keys before their time, for whoever runs the deployment.
+
+| | |
+| --- | --- |
+| `POST keyrotations` | replace them |
+
+```json
+{
+  "kind": "KeyRotation",
+  "spec": { "uses": ["sig", "cookie", "client"], "retire": true, "allTenants": false }
+}
+```
+
+Everything in `spec` can be left out, and nothing else can be in it:
+
+- `uses` — which [keys](/overview/keys): `sig`, which signs tokens, `cookie`, and
+  `client`, which the account's pages sign in with. Every kind, unless given.
+- `retire` — do away with them now, with whatever they signed, rather than once
+  the next ones have been published for a day.
+- `allTenants` — every site the deployment serves, rather than the one it was
+  sent to.
+
+It answers `201` with the keys that were replaced:
+
+```json
+{ "status": { "replaced": [{ "tenant": "example.org", "use": "sig", "name": "20261213-5491f128" }] } }
+```
+
+## Who may ask
+
+Whoever sends the deployment's `FG_OPERATOR_TOKEN` as a bearer token: a random
+value, which only someone who can change its environment can have set.
+[`pnpm dist env operator-token`](https://github.com/fairgarden/distribution/blob/main/docs/app/%28lib%29/commands/env/page.mdx#having-a-running-app-do-something-once)
+sets one nobody can read back.
+
+Each works once. It is used up together with what it was for, so a request that
+is refused or fails leaves it as good as it was, and `403` says what one that is
+used up was used for, and when. With none set, or one shorter than 32
+characters, nobody may. Policy is not asked: who can change the environment can
+change that as well.

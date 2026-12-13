@@ -1,15 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import http from 'node:http'
-import { createRemoteJWKSet, jwtVerify } from 'jose'
+import { createRemoteJWKSet, exportJWK, generateKeyPair, jwtVerify } from 'jose'
 import * as client from 'openid-client'
 
 /**
  * Stands in for the services that sign in with the id service, so its
  * browser tests need nothing but itself. Two services on one server:
  *
- * - "Mock Service" (`mock`), an ordinary OIDC client: `/login` signs in,
- *   `/` shows the claims it was given, `/userinfo` asks for them again with
- *   its access token, and `/logout` signs out.
+ * - "Mock Service" (`mock`), an ordinary client, as FAPI 2.0 has them: `/login`
+ *   signs in, `/` shows the claims it was given, `/userinfo` asks for them
+ *   again with its access token, and `/logout` signs out. It signs in with the
+ *   key it publishes at /auth/jwks.
  * - "Club" (`club`), which supplies the `club` scope's claims, answering the
  *   ClaimsReviews the id service sends to /club/api/v1alpha1/claimsreviews and
  *   recording them at /club/reviews.
@@ -25,6 +26,8 @@ const REDIRECT_URI = `${BASE}/auth/callback`
 interface Session {
   idToken: string
   accessToken: string
+  /** Proof of holding the key the access token was issued to. */
+  DPoP: client.DPoPHandle
   claims: Record<string, unknown>
   userinfo: Record<string, unknown>
 }
@@ -32,10 +35,14 @@ const sessions = new Map<string, Session>()
 const flows = new Map<string, { verifier: string; nonce: string }>()
 const reviews: unknown[] = []
 
+// Another each time it starts, as one it lost would be.
+const KID = randomUUID()
+const { privateKey, publicKey } = await generateKeyPair('ES256')
+
 let configuration: Promise<client.Configuration> | undefined
 const oidc = () =>
   (configuration ??= client
-    .discovery(new URL(ID_URL), 'mock', undefined, client.ClientSecretBasic('mock-secret'), {
+    .discovery(new URL(ID_URL), 'mock', undefined, client.PrivateKeyJwt({ key: privateKey, kid: KID }), {
       execute: [client.allowInsecureRequests],
     })
     .catch((error: unknown) => {
@@ -75,6 +82,9 @@ const readBody = async (req: http.IncomingMessage) => {
 const routes: Record<string, (req: http.IncomingMessage, res: http.ServerResponse, url: URL) => Promise<void>> = {
   'GET /health': async (_req, res) => json(res, 200, { ok: true }),
 
+  'GET /auth/jwks': async (_req, res) =>
+    json(res, 200, { keys: [{ ...(await exportJWK(publicKey)), kid: KID, alg: 'ES256', use: 'sig' }] }),
+
   'GET /': async (req, res, url) => {
     const session = sessions.get(cookie(req) ?? '')
     const error = url.searchParams.get('error')
@@ -103,20 +113,16 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
         url.searchParams.has(name) ? [[name, url.searchParams.get(name)!]] : []
       )
     )
-    redirect(
-      res,
-      client
-        .buildAuthorizationUrl(configuration, {
-          redirect_uri: REDIRECT_URI,
-          scope: url.searchParams.get('scope') ?? 'openid email profile',
-          code_challenge: await client.calculatePKCECodeChallenge(verifier),
-          code_challenge_method: 'S256',
-          state,
-          nonce,
-          ...extra,
-        })
-        .href
-    )
+    const to = await client.buildAuthorizationUrlWithPAR(configuration, {
+      redirect_uri: REDIRECT_URI,
+      scope: url.searchParams.get('scope') ?? 'openid email profile',
+      code_challenge: await client.calculatePKCECodeChallenge(verifier),
+      code_challenge_method: 'S256',
+      state,
+      nonce,
+      ...extra,
+    })
+    redirect(res, to.href)
   },
 
   'GET /auth/callback': async (_req, res, url) => {
@@ -126,17 +132,21 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
     flows.delete(state)
     if (!flow) return redirect(res, '/?error=unknown_state')
     const configuration = await oidc()
-    const tokens = await client.authorizationCodeGrant(configuration, url, {
-      pkceCodeVerifier: flow.verifier,
-      expectedState: state,
-      expectedNonce: flow.nonce,
-    })
+    const DPoP = client.getDPoPHandle(configuration, await client.randomDPoPKeyPair('ES256'))
+    const tokens = await client.authorizationCodeGrant(
+      configuration,
+      url,
+      { pkceCodeVerifier: flow.verifier, expectedState: state, expectedNonce: flow.nonce },
+      undefined,
+      { DPoP }
+    )
     const claims = tokens.claims()!
-    const userinfo = await client.fetchUserInfo(configuration, tokens.access_token, claims.sub)
+    const userinfo = await client.fetchUserInfo(configuration, tokens.access_token, claims.sub, { DPoP })
     const sid = randomUUID()
     sessions.set(sid, {
       idToken: tokens.id_token!,
       accessToken: tokens.access_token,
+      DPoP,
       claims: { ...claims },
       userinfo: { ...userinfo },
     })
@@ -146,9 +156,17 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
   'GET /userinfo': async (req, res) => {
     const session = sessions.get(cookie(req) ?? '')
     if (!session) return json(res, 401, { error: 'not signed in here' })
-    const answer = await fetch(`${ID_URL}/oidc/me`, {
-      headers: { authorization: `Bearer ${session.accessToken}` },
-    })
+    const { DPoP, accessToken } = session
+    const ask = async (): Promise<Response> => {
+      try {
+        return await client.fetchProtectedResource(await oidc(), accessToken, new URL(`${ID_URL}/oidc/me`), 'GET', null, undefined, { DPoP })
+      } catch (error) {
+        // Thrown for a token that is no good any more; the answer is in it.
+        if (error instanceof client.WWWAuthenticateChallengeError) return error.response
+        throw error
+      }
+    }
+    const answer = await ask()
     json(res, 200, { status: answer.status, body: await answer.json().catch(() => null) })
   },
 

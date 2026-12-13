@@ -14,7 +14,7 @@ import { useDatabase } from './helpers/database'
 import { OTHER_SITE, SITE } from './helpers/site'
 
 describe('accounts', () => {
-  useDatabase()
+  const database = useDatabase()
 
   it('normalizes email addresses, and refuses what is not one', () => {
     expect(normalizeEmail('  Person@Example.COM ')).toBe('person@example.com')
@@ -33,7 +33,6 @@ describe('accounts', () => {
   it('formats an address from its parts', () => {
     expect(
       formatAddress({ street_address: '1 Garden Way\nFlat 2', locality: 'Leafton', region: 'Greens', postal_code: '1234', country: 'NZ' })
-        .formatted
     ).toBe('1 Garden Way\nFlat 2\nLeafton Greens 1234\nNZ')
   })
 
@@ -49,7 +48,7 @@ describe('accounts', () => {
     const updated = await updateProfile(await db(), SITE.tenant, account.id, {
       name: 'Claims Person',
       phoneNumber: '+64 21 000 000',
-      address: formatAddress({ locality: 'Leafton' }),
+      address: { locality: 'Leafton' },
     })
     expect(accountClaims(updated)).toMatchObject({
       name: 'Claims Person',
@@ -91,5 +90,22 @@ describe('accounts', () => {
     expect(await as('female')).toEqual({ gender: 'female', pronouns: 'she / her / her / herself' })
     expect(await as('other')).toEqual({ gender: 'other', pronouns: THEY })
     expect(await as('other', 'ze / zir / zir / zirself')).toEqual({ gender: 'other', pronouns: 'ze / zir / zir / zirself' })
+  })
+
+  it('keeps the release before in step with an address, so rolling back shows nothing that was removed', async () => {
+    const { account } = await proveEmail(await db(), SITE.tenant, 'moving@example.com')
+    const save = async (change: Parameters<typeof updateProfile>[3]) => updateProfile(await db(), SITE.tenant, account.id, change)
+    const kept = async () =>
+      (await database.pool.query('select address, residential_address from id_accounts where id = $1', [account.id])).rows[0]
+    const home = { street_address: '1 Garden Way', country: 'NZ' }
+    await save({ address: home, residentialAddress: home })
+    const claim = { ...home, formatted: '1 Garden Way\nNZ' }
+    expect(await kept()).toEqual({ address: claim, residential_address: claim })
+    await save({ residentialAddress: null })
+    expect(await kept()).toEqual({ address: claim, residential_address: null })
+    // One with nothing in it is none, and what is not named is left as it is.
+    await save({ address: { locality: '' } })
+    await save({ name: 'Still Here' })
+    expect(await kept()).toEqual({ address: null, residential_address: null })
   })
 })

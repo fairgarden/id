@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server'
 import { createAccount, deletePasskey, listPasskeys, proveEmail, type Account } from '@fairgarden/id/lib/server/accounts'
-import { PostgresAdapter } from '@fairgarden/id/lib/server/adapter'
+import { adapterFor } from '@fairgarden/id/lib/server/adapter'
 import { db } from '@fairgarden/id/lib/server/db'
 import {
   authenticationOptions,
@@ -41,7 +41,7 @@ describe('passkeys', () => {
 
   beforeAll(async () => {
     ;({ account } = await proveEmail(await db(), SITE.tenant, 'passkeys@example.com'))
-    await new PostgresAdapter(SITE.tenant, 'Session').upsert('s', { accountId: account.id, uid: by.uid } as never, 600)
+    await adapterFor(SITE.tenant)('Session').upsert('s', { accountId: account.id, uid: by.uid } as never, 600)
   })
 
   it('registers a discoverable passkey, named for the device', async () => {
@@ -106,7 +106,7 @@ describe('passkeys', () => {
     const guest = (await createAccount(await db(), SITE.tenant, { email: 'guest@example.com' }))!
     const { options } = await registrationOptions(await db(), SITE, 'guest', guest)
     const credential = new SoftwareAuthenticator(ORIGIN).create(options as unknown as Record<string, unknown>)
-    await new PostgresAdapter(SITE.tenant, 'Interaction').upsert('setting-up', { result: { login: { accountId: guest.id } } } as never, 600)
+    await adapterFor(SITE.tenant)('Interaction').upsert('setting-up', { result: { login: { accountId: guest.id } } } as never, 600)
     // The address's owner proves it just before the passkey is kept.
     const racing = interleave(await db(), 'transaction', async () => proveEmail(await db(), SITE.tenant, guest.email))
     await expect(

@@ -9,8 +9,7 @@ import { readBrand } from '@fairgarden/id/lib/server/api-brand'
 import { clientNameIn, saveClient, servicesFor } from '@fairgarden/id/lib/server/clients'
 import { db } from '@fairgarden/id/lib/server/db'
 import { signInEmail } from '@fairgarden/id/lib/server/email'
-import { tenants } from '@fairgarden/id/lib/server/schema'
-import { forgetTenants, requireSite, siteIn } from '@fairgarden/id/lib/server/site'
+import { forgetTenants, requireSite, saveTenant, siteIn } from '@fairgarden/id/lib/server/site'
 import { useDatabase } from './helpers/database'
 
 describe('a name', () => {
@@ -76,7 +75,7 @@ describe('a tenant’s names', () => {
 
   it('are told in the language asked for, and its services’ too', async () => {
     const database = await db()
-    await database.insert(tenants).values({ tenant: 'acme.test', ...parseName({ en: 'Acme', es: 'Acme Mundial' }, 'It') })
+    await saveTenant(database, 'acme.test', parseName({ en: 'Acme', es: 'Acme Mundial' }, 'It'))
     forgetTenants()
     await saveClient(database, 'acme.test', { id: 'events', url: 'https://events.acme.test', ...parseName({ en: 'Events', es: 'Eventos' }, 'It') })
 

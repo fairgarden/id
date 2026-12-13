@@ -48,9 +48,11 @@ with 409 if the object changed since it was read.
   sign-in, by a cookie scoped to their path.
 - **Session** resources use the id service's own session cookie. Every request
   is put to [policy](/overview/policy) first.
+- **Operator** resources take a token that works once, from whoever runs the
+  deployment.
 
-Cookies authenticate every request, so a request that changes anything and
-comes from another site's page is refused.
+Cookies authenticate most requests, so one that changes anything and comes from
+another site's page is refused.
 
 ## Resources
 
@@ -60,6 +62,7 @@ comes from another site's page is refused.
 - [Grants](/api/grants) — what each service may see
 - [Policy decisions](/api/policydecisions) — what policy decided about them
 - [Policies](/api/policies) — the policy in force, or one that was; anyone may read it
+- [Key rotations](/api/keyrotations) — replacing its keys, for whoever runs the deployment
 - [Claims reviews](/api/claimsreviews) — what the id service asks other services
 
 `mockmessages` lists (`GET`) and empties (`DELETE`) the mock mailbox, and is

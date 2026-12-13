@@ -28,9 +28,12 @@ through it rather than opening its files.
 
 ```bash
 pnpm keys list
-pnpm keys rotate [--retire]        # sign with a new key now
+pnpm keys rotate [--use sig|cookie|client ...] [--tenant HOST | --all-tenants]
+                                   # replace them before their time
+pnpm keys rotate --retire          # do away with them now, after a leak
 pnpm keys generate                 # a JWK Set for FG_ID_JWKS
 pnpm keys rotate --env             # the next FG_ID_JWKS
+pnpm keys reseal                   # encrypt again what the FG_ID_SECRET before this one did
 ```
 
 ## Tenants and services
@@ -45,8 +48,7 @@ pnpm tenants logo HOST FILE [--dark FILE] [--service ID]
 pnpm tenants logo HOST --remove [--service ID]
 
 pnpm clients list
-pnpm clients add ID --url URL [--name N] [--claims 'scope:claim,claim ...']
-pnpm clients secret ID             # a new secret; the one before works until the next
+pnpm clients add ID --url URL [--name N] [--claims 'scope:claim,claim ...'] [--jwks-uri URL]
 pnpm clients remove ID
 ```
 

@@ -1,7 +1,6 @@
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { GET as file } from '@fairgarden/id/app/[tenant]/brand/[file]/route'
 import { serve } from '@fairgarden/id/lib/server/api'
@@ -11,7 +10,7 @@ import { LogoError, readLogo } from '@fairgarden/id/lib/server/deployment-brand'
 import { getConfig } from '@fairgarden/id/lib/server/config'
 import { db } from '@fairgarden/id/lib/server/db'
 import { tenants } from '@fairgarden/id/lib/server/schema'
-import { forgetTenants } from '@fairgarden/id/lib/server/site'
+import { findTenant, forgetTenants } from '@fairgarden/id/lib/server/site'
 import { useDatabase } from './helpers/database'
 
 const svg = (name: string, box = '0 0 40 40') => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}"><title>${name}</title></svg>`)
@@ -154,7 +153,6 @@ describe('the logos of a site', () => {
     const before = readdirSync(kept)
     await saveLogo(await db(), 'one.test', undefined, { light: svg('one') })
     expect(readdirSync(kept)).toEqual(before)
-    const [row] = await (await db()).select().from(tenants).where(eq(tenants.tenant, 'one.test'))
-    expect(row.logos.site).toEqual({ light: { file: named(svg('one')), width: 40, height: 40 } })
+    expect((await findTenant('one.test'))?.logos.site).toEqual({ light: { file: named(svg('one')), width: 40, height: 40 } })
   })
 })

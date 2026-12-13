@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { PostgresAdapter, findGrantId, listGrants, revokeGrant } from '@fairgarden/id/lib/server/adapter'
-import { hashSecret, rotateClientSecret, saveClient, servicesFor } from '@fairgarden/id/lib/server/clients'
+import { adapterFor, findGrantId, listGrants, revokeGrant } from '@fairgarden/id/lib/server/adapter'
+import { proveEmail } from '@fairgarden/id/lib/server/accounts'
+import { saveClient, servicesFor } from '@fairgarden/id/lib/server/clients'
 import { db } from '@fairgarden/id/lib/server/db'
+import { loadKeys } from '@fairgarden/id/lib/server/keys'
 import { siteProvider } from '@fairgarden/id/lib/server/provider'
-import { tenants } from '@fairgarden/id/lib/server/schema'
-import { forgetTenants, requireSite, TenantNotFound } from '@fairgarden/id/lib/server/site'
+import { forgetTenants, requireSite, saveTenant, TenantNotFound } from '@fairgarden/id/lib/server/site'
 import { useDatabase } from './helpers/database'
 import { OTHER_SITE, SITE } from './helpers/site'
 
@@ -13,53 +14,75 @@ import { OTHER_SITE, SITE } from './helpers/site'
  * read, change or be signed in with.
  */
 describe('tenants', () => {
-  useDatabase()
+  const database = useDatabase()
 
   it("keep their own OIDC rows: one tenant's provider never finds another's", async () => {
-    const mine = new PostgresAdapter(SITE.tenant, 'Grant')
-    const theirs = new PostgresAdapter(OTHER_SITE.tenant, 'Grant')
-    await mine.upsert('grant-1', { accountId: 'a', clientId: 'members', iat: 1 } as never, 3600)
-    expect(await mine.find('grant-1')).toMatchObject({ accountId: 'a' })
+    const mine = adapterFor(SITE.tenant)('Grant')
+    const theirs = adapterFor(OTHER_SITE.tenant)('Grant')
+    const a = (await proveEmail(await db(), SITE.tenant, 'a@example.com')).account.id
+    const b = (await proveEmail(await db(), OTHER_SITE.tenant, 'a@example.com')).account.id
+    await mine.upsert('grant-1', { accountId: a, clientId: 'members' }, 3600)
+    expect(await mine.find('grant-1')).toMatchObject({ accountId: a })
     expect(await theirs.find('grant-1')).toBeUndefined()
 
     // The same ID on the other site is another row, and leaves this one alone.
-    await theirs.upsert('grant-1', { accountId: 'b', clientId: 'members', iat: 2 } as never, 3600)
-    expect(await mine.find('grant-1')).toMatchObject({ accountId: 'a' })
+    await theirs.upsert('grant-1', { accountId: b, clientId: 'members' }, 3600)
+    expect(await mine.find('grant-1')).toMatchObject({ accountId: a })
     await theirs.destroy('grant-1')
-    expect(await mine.find('grant-1')).toMatchObject({ accountId: 'a' })
+    expect(await mine.find('grant-1')).toMatchObject({ accountId: a })
+    // Nor can one site's grant be to another's account.
+    await expect(theirs.upsert('grant-2', { accountId: a, clientId: 'members' }, 3600)).rejects.toThrow()
 
-    expect(await findGrantId(SITE.tenant, 'a', 'members')).toBe('grant-1')
-    expect(await findGrantId(OTHER_SITE.tenant, 'a', 'members')).toBeUndefined()
-    expect(await listGrants(OTHER_SITE.tenant, 'a')).toEqual([])
+    expect(await findGrantId(SITE.tenant, a, 'members')).toBe('grant-1')
+    expect(await findGrantId(OTHER_SITE.tenant, a, 'members')).toBeUndefined()
+    expect(await listGrants(OTHER_SITE.tenant, a)).toEqual([])
     await revokeGrant(OTHER_SITE.tenant, 'grant-1')
     expect(await mine.find('grant-1')).toBeDefined()
     await revokeGrant(SITE.tenant, 'grant-1')
     expect(await mine.find('grant-1')).toBeUndefined()
   })
 
-  it('enrol services for one tenant alone, keeping only a digest of the secret', async () => {
-    await saveClient(await db(), SITE.tenant, {
+  it('enrol services for one tenant alone, each with keys of its own there', async () => {
+    const events = { id: 'events', url: 'https://events.one.test', claims: { tickets: ['seat', 'tickets'] } }
+    await saveClient(await db(), SITE.tenant, { ...events, name: 'Events', names: { es: 'Eventos' } })
+    const enrolled = async (site = SITE) => (await servicesFor(site)).find((service) => service.id === 'events')
+    expect(await enrolled()).toEqual({
       id: 'events',
+      name: 'Events',
+      names: { es: 'Eventos' },
       url: 'https://events.one.test',
-      claims: { tickets: ['tickets'] },
-      secret: 'first',
-    })
-    const here = await servicesFor(SITE)
-    expect(here.find((service) => service.id === 'events')).toMatchObject({
+      jwksUri: 'https://events.one.test/auth/jwks',
       redirectUris: ['https://events.one.test/auth/callback'],
+      postLogoutRedirectUris: ['https://events.one.test'],
+      claims: { tickets: ['seat', 'tickets'] },
       claimsEndpoint: 'https://events.one.test/api/v1alpha1/claimsreviews',
-      secret: undefined,
-      secretHashes: [hashSecret('first')],
     })
-    expect((await servicesFor(OTHER_SITE)).map((service) => service.id)).not.toContain('events')
+    expect(await enrolled(OTHER_SITE)).toBeUndefined()
 
-    // A new secret, and the one before it until the next.
-    const second = await rotateClientSecret(await db(), SITE.tenant, 'events')
-    expect((await servicesFor(SITE)).find((service) => service.id === 'events')?.secretHashes).toEqual([
-      hashSecret(second!),
-      hashSecret('first'),
-    ])
-    expect(await rotateClientSecret(await db(), OTHER_SITE.tenant, 'events')).toBeUndefined()
+    // Enrolled again, it is what it is now, with nothing left of before.
+    await saveClient(await db(), SITE.tenant, { ...events, jwksUri: 'https://keys.one.test/events' })
+    expect(await enrolled()).toMatchObject({ names: {}, jwksUri: 'https://keys.one.test/events' })
+  })
+
+  it('refuse a service whose address is not one, and go on without one that was let in before', async () => {
+    const save = async (input: Omit<Parameters<typeof saveClient>[2], 'id'>) =>
+      saveClient(await db(), SITE.tenant, { id: 'lost', ...input })
+    await expect(save({ url: 'lost.one.test' })).rejects.toThrow(/lost .*"lost\.one\.test"/)
+    await expect(save({ url: 'https://lost.one.test', jwksUri: 'lost.one.test/keys' })).rejects.toThrow(/"lost\.one\.test\/keys"/)
+
+    // As migration 0007 makes of one enrolled before anything looked.
+    await database.pool.query(
+      `insert into id_clients (tenant, id, name, url, jwks_uri) values ($1, 'lost', 'Lost', 'lost.one.test', 'lost.one.test/auth/jwks')`,
+      [SITE.tenant]
+    )
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const site = { ...SITE, issuer: 'http://localhost:3010/lost' }
+    const { provider, services } = await siteProvider(site)
+    expect(await provider.Client.find('events')).toBeDefined()
+    expect(services.map(({ id }) => id)).not.toContain('lost')
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/lost cannot sign in to one\.test/))
+    warn.mockRestore()
+    await database.pool.query(`delete from id_clients where id = 'lost'`)
   })
 
   it('refuse a service that would supply a scope this one answers, or another already does', async () => {
@@ -79,10 +102,14 @@ describe('tenants', () => {
     expect(await mine.provider.Client.find('events')).toBeDefined()
     expect(await theirs.provider.Client.find('events')).toBeUndefined()
 
-    // Its digest is the secret's stand-in: the secret itself signs in.
-    const events = (await mine.provider.Client.find('events'))!
-    expect(await events.compareClientSecret('first')).toBe(true)
-    expect(await events.compareClientSecret('wrong')).toBe(false)
+    // Each site publishes its own keys, and the account signs in to each with another.
+    const kids = async (site: typeof SITE) => {
+      const { jwks, clientKeys, cookieKeys } = await loadKeys(await db(), site)
+      return [...jwks.keys, ...clientKeys].map(({ kid }) => kid).concat(cookieKeys)
+    }
+    const here = await kids(SITE)
+    expect(new Set(here).size).toBe(3)
+    for (const other of await kids(OTHER_SITE)) expect(here).not.toContain(other)
   })
 
   it('are called by a new translation as soon as their services are looked at again', async () => {
@@ -102,12 +129,13 @@ describe('tenants', () => {
     forgetTenants()
     const headers = new Headers({ host: 'added.test', 'x-forwarded-proto': 'https' })
     await expect(requireSite('host~added.test', headers)).rejects.toBeInstanceOf(TenantNotFound)
-    await (await db()).insert(tenants).values({ tenant: 'added.test', name: 'Added' })
+    await saveTenant(await db(), 'added.test', { name: 'Added', names: { es: 'Añadido' } })
     forgetTenants()
     expect(await requireSite('host~added.test', headers)).toMatchObject({
       tenant: 'added.test',
       issuer: 'https://added.test',
       name: 'Added',
+      names: { es: 'Añadido' },
     })
     // The preview of it too, under its hostname.
     expect(
