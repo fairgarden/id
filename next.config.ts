@@ -54,7 +54,7 @@ const nextConfig: NextConfig = {
     // framed, and never telling another site where they came from, since a
     // sign-in link carries its token in the URL. Every page, so that a new one
     // is too, and the API.
-    return ['/', `/:path((?!${UNGUARDED}).*)`].map((source) => ({
+    const guarded = ['/', `/:path((?!${UNGUARDED}).*)`].map((source) => ({
       source,
       headers: [
         { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
@@ -62,6 +62,9 @@ const nextConfig: NextConfig = {
         { key: 'Referrer-Policy', value: 'no-referrer' },
       ],
     }))
+    // Nothing is taken for a kind of file it does not say it is, whether it may
+    // be framed or not.
+    return [...guarded, { source: '/:path*', headers: [{ key: 'X-Content-Type-Options', value: 'nosniff' }] }]
   },
   rewrites: async () => {
     return {
