@@ -173,8 +173,8 @@ importers:
         specifier: ^0.3.1
         version: 0.3.2(@electric-sql/pglite-age@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pg_hashids@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pg_ivm@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pg_textsearch@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pg_uuidv7@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pgtap@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite-pgvector@0.1.2(@electric-sql/pglite@0.6.2))(@electric-sql/pglite@0.6.2)
       '@fairgarden/distribution':
-        specifier: 0.1.0-0.canary.17 || ^0.1.0-alpha.8
-        version: 0.1.0-0.canary.17
+        specifier: ^0.1.0-alpha.8
+        version: 0.1.0-alpha.8
       '@fairgarden/indicators':
         specifier: ^0.1.0-alpha.2
         version: 0.1.0-alpha.2(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -1107,12 +1107,8 @@ packages:
       react-email:
         optional: true
 
-  '@fairgarden/distribution@0.1.0-0.canary.17':
-    resolution: {integrity: sha512-WhtYokZrF4b8QZ0zpwfyrr1QTS7bvnHzsvaGUGSxGa13svZNbWfQwsEldB6IZqeVt0AH+tSIGRgxwisI8l0GOg==}
-    hasBin: true
-
-  '@fairgarden/distribution@0.1.0-alpha.7':
-    resolution: {integrity: sha512-pV7JGLNQzcL7Q8oPHYm0SmZ5CXA6u+Q2CaNWN4EOAgCr8+ZeOS54eLM1jB5pM5eSD71Rxzy3WeriYmcHMBbJUg==}
+  '@fairgarden/distribution@0.1.0-alpha.8':
+    resolution: {integrity: sha512-JwVgE6GOyFqvWVBGxlrhkJOM7wXhqri7zdD+6kIRa/A2ym50/lT49U/v6V14GBhSUQl1cnEd7g1hYOw1+PWN1A==}
     hasBin: true
 
   '@fairgarden/docs@0.14.0-canary.1':
@@ -5772,20 +5768,9 @@ snapshots:
       - react-is
       - redux
 
-  '@fairgarden/distribution@0.1.0-0.canary.17':
+  '@fairgarden/distribution@0.1.0-alpha.8':
     dependencies:
       '@babel/parser': 8.1.6
-      '@next/env': 16.5.1
-      mdast-util-from-markdown: 2.1.0
-      pg: 8.23.1
-      semver: 7.8.6
-    transitivePeerDependencies:
-      - pg-native
-      - supports-color
-
-  '@fairgarden/distribution@0.1.0-alpha.7':
-    dependencies:
-      '@babel/parser': 7.29.17
       '@next/env': 16.5.1
       mdast-util-from-markdown: 2.1.0
       pg: 8.23.1
@@ -5866,7 +5851,7 @@ snapshots:
   '@fairgarden/monolith@0.1.0-alpha.0(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@babel/parser': 7.29.17
-      '@fairgarden/distribution': 0.1.0-alpha.7
+      '@fairgarden/distribution': 0.1.0-alpha.8
       merge-package.json: 9.1.0
       next: 16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       semver: 7.8.6
