@@ -84,6 +84,17 @@ describe('an operation', () => {
     expect((await (await deploy(random())).rotate({ allTenants: true })).status).toBe(201)
   })
 
+  it('does away with keys only the release before had, and says which', async () => {
+    const { rotate } = await deploy(random())
+    // Of another site than the request is sent to, whose own are made as it is answered.
+    await database.pool.query('delete from id_sealed_keys')
+    await database.pool.query(`insert into id_keys (tenant, kid, use, material) values ('two.test', 'in-the-clear', 'sig', '{}')`)
+    const { status, body } = await rotate({ retire: true, allTenants: true })
+    expect(status).toBe(201)
+    expect(body.status.replaced).toContainEqual({ tenant: 'two.test', use: 'sig', name: 'in-the-clear' })
+    expect((await database.pool.query('select * from id_keys')).rows).toEqual([])
+  })
+
   it('that failed, or was not understood, leaves the token as good as it was', async () => {
     const token = random()
     const { keys, rotate } = await deploy(token)

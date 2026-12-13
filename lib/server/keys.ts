@@ -194,14 +194,16 @@ const rotate = async (database: Database, tenant: string, use: KeyUse, rotationD
     const text = key ? JSON.stringify(key) : generateCookieSecret()
     await tx.insert(keys).values({ tenant, kid, use, ...(await sealedKey(tenant, use, text)) })
 
-    // The new key, the one in use, and the newest of the others: asked for
-    // several within the day each is published for, the one in use would
-    // otherwise be pushed out by those that have yet to be. One this
+    // The new key, then the one in use and those before it, newest first,
+    // which what is still out there was signed with. Those published and yet
+    // to be used come last: there are several when they are asked for more
+    // than once in a day, and losing one costs nobody anything. One this
     // deployment cannot read is another's, which may be signing with it, so it
     // goes only once it is too old for that.
     const known = current.map((row) => row.kid)
     const [active] = order(current, rotationDays, now)
-    const kept = [...new Set([kid, ...(active ? [active.kid] : []), ...known])].slice(0, KEEP)
+    const waiting = active ? current.indexOf(active) : 0
+    const kept = [kid, ...known.slice(waiting), ...known.slice(0, waiting)].slice(0, KEEP)
     const past = known.filter((one) => !kept.includes(one))
     const tooOld = lt(keys.createdAt, sql`now() - ${(KEEP + 1) * rotationDays} * interval '1 day'`)
     await tx
@@ -293,8 +295,9 @@ export const replaceKeys = (
     const what = { tenant: keys.tenant, use: keys.use, kid: keys.kid }
     if (!retire) return tx.update(keys).set({ due: true }).where(which).returning(what)
     // And what the release before would sign with if it were rolled back to,
-    // which is there for whoever has the database to read. Goes with the table.
-    await tx
+    // which is there for whoever has the database to read. A site not visited
+    // since has no others, so they count. Goes with the table.
+    const old = await tx
       .delete(oldKeys)
       .where(
         and(
@@ -302,7 +305,8 @@ export const replaceKeys = (
           tenant === undefined ? undefined : eq(oldKeys.tenant, tenant)
         )
       )
-    return tx.delete(keys).where(which).returning(what)
+      .returning({ tenant: oldKeys.tenant, use: oldKeys.use, kid: oldKeys.kid })
+    return [...(await tx.delete(keys).where(which).returning(what)), ...old]
   })
 
 /** A tenant's keys, as far as can be said without opening them: so with no `FG_ID_SECRET`. */

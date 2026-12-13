@@ -114,6 +114,26 @@ describe('keys kept in the database', () => {
       }
     })
 
+    it('drops a key that never signed before one whose cookies are still out there', async () => {
+      const first = await everyKey()
+      await replaceKeys(await db(), { tenant: SITE.tenant })
+      await everyKey()
+      // The next has just taken over, and whoever was here yesterday has a cookie the first signed.
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(Date.now() + DAY + 60_000)
+      const second = await everyKey()
+      expect(second.cookie[0]).not.toBe(first.cookie[0])
+      for (let times = 0; times < 3; times += 1) {
+        await replaceKeys(await db(), { tenant: SITE.tenant })
+        const now = await everyKey()
+        for (const use of ['sig', 'cookie', 'client'] as const) {
+          expect(now[use][0]).toBe(second[use][0])
+          expect(now[use], `${use}, asked ${times + 1} times`).toContain(first[use][0])
+          expect(now[use]).toHaveLength(3)
+        }
+      }
+    })
+
     it('does away with what the release before would sign with too, which is not even encrypted', async () => {
       await everyKey()
       await database.pool.query(
@@ -125,7 +145,12 @@ describe('keys kept in the database', () => {
       expect(await left()).toEqual(['old-cookie', 'old-sig', 'theirs'])
       const gone = await replaceKeys(await db(), { tenant: SITE.tenant, uses: ['sig', 'client'], retire: true })
       expect(await left()).toEqual(['old-cookie', 'theirs'])
-      expect(gone.map(({ kid }) => kid)).not.toContain('old-sig')
+      expect(gone).toContainEqual({ tenant: SITE.tenant, use: 'sig', kid: 'old-sig' })
+      // All there is of a site nobody has visited since: said to be gone, not that there was nothing.
+      await database.pool.query('delete from id_sealed_keys')
+      expect(await replaceKeys(await db(), { tenant: OTHER_SITE.tenant, retire: true })).toEqual([
+        { tenant: OTHER_SITE.tenant, use: 'sig', kid: 'theirs' },
+      ])
       await replaceKeys(await db(), { retire: true })
       expect(await left()).toEqual([])
     })
