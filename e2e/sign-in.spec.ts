@@ -73,7 +73,8 @@ test.describe('which language to go on in', () => {
     })
     await page.goto(`${MOCK}/login`)
     const answer = await request.get(page.url())
-    expect(answer.headers()['x-nextjs-cache']).toBe('HIT')
+    // Made already, though it may be over a minute old and due to be made again.
+    expect(answer.headers()['x-nextjs-cache']).toMatch(/^(HIT|STALE)$/)
     expect((await answer.text()).split('</head>')[0]).toContain('<title>Test Garden Account</title>')
 
     await page.locator('li[lang="en"]').getByRole('button').click()

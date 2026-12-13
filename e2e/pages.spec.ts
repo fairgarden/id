@@ -34,7 +34,7 @@ test('no page can be framed, says where someone came from, or is for a browser t
     'x-frame-options': 'DENY',
     'referrer-policy': 'no-referrer',
   }
-  for (const page of [...ACCOUNT_PAGES, '/policy', '/login', '/sign-out', '/verify-email', '/error', '/not-a-page']) {
+  for (const page of [...ACCOUNT_PAGES, '/policy', '/login', '/interaction/any', '/sign-out', '/verify-email', '/error', '/not-a-page']) {
     for (const locale of ['', '/fr']) {
       const path = `${locale}${page}`.replace(/(.)\/$/, '$1')
       expect((await request.get(path)).headers(), path).toMatchObject(guarded)
