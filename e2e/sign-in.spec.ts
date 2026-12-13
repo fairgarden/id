@@ -58,6 +58,31 @@ test.describe('which language to go on in', () => {
     await expect(page).toHaveURL(`${MOCK}/`)
   })
 
+  test('is asked on a page made while building, whose title stays as one is picked', async ({ page, request }) => {
+    // How long the tab has had no title, at most: a page that is made when it is
+    // asked for has its title sent after it, and shown later still.
+    await page.addInitScript(() => {
+      const seen = { longest: 0, since: 0 }
+      Object.assign(window, { untitled: seen })
+      const look = () => {
+        if (document.title || document.readyState === 'loading') seen.since = performance.now()
+        else seen.longest = Math.max(seen.longest, performance.now() - seen.since)
+        requestAnimationFrame(look)
+      }
+      look()
+    })
+    await page.goto(`${MOCK}/login`)
+    const answer = await request.get(page.url())
+    expect(answer.headers()['x-nextjs-cache']).toBe('HIT')
+    expect((await answer.text()).split('</head>')[0]).toContain('<title>Test Garden Account</title>')
+
+    await page.locator('li[lang="en"]').getByRole('button').click()
+    await expectSignInPage(page)
+    await page.waitForTimeout(500)
+    const untitled = () => page.evaluate(() => (window as unknown as { untitled: { longest: number } }).untitled.longest)
+    expect(await untitled()).toBeLessThan(100)
+  })
+
   test('is offered in the browser’s own language before English', async ({ browser }) => {
     const context = await browser.newContext({ locale: 'zh-TW' })
     const page = await context.newPage()
