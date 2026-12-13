@@ -115,6 +115,7 @@ matter most, for a deployment serving one tenant:
 | --- | --- |
 | `FG_ID_URL` | The public URL. The OIDC issuer, passkey domain and email links follow from it, so this is what white-labelling changes. |
 | `FG_ID_NAME` | The name people see on every page, email and passkey prompt, instead of the one in `brand/brand.json`, at the root of the repository it is deployed from. The logos are there too: `brand/logo.svg`, and `brand/<service>/logo.svg`. |
+| `FG_ID_SECRET` | Encrypts the keys kept in the database: a long random value. Rotate it with `pnpm dist env rotate`. |
 | `FG_ID_DATABASE_URL` | Any Postgres. Neon's Vercel integration sets `DATABASE_URL`, which is used when this is not. |
 | `FG_ID_SMTP_URL` | Where sign-in emails are sent from. Resend's Vercel integration sets `RESEND_API_KEY`, which is used when this is not. |
 | `FG_ID_SERVICE_<NAME>_*` | A service that signs in here. |
@@ -126,19 +127,25 @@ plus the mount point, and `FG_ID_URL` is not used.
 ## Services
 
 Serving many tenants, each tenant's services are enrolled with `pnpm clients
-add` (only a digest of the secret is kept); a monolith enrols the apps it
-mounts beside this one for every tenant by itself. Serving one, each service
-can instead be a group of variables; the name becomes its client ID.
+add`; a monolith enrols the apps it mounts beside this one for every tenant by
+itself. Serving one, each service can instead be a group of variables; the name
+becomes its client ID.
 
 ```bash
 FG_ID_SERVICE_EVENTS_URL=https://events.example.com
-FG_ID_SERVICE_EVENTS_SECRET=a-long-random-secret
 ```
 
 Its redirect URI defaults to `<URL>/auth/callback` and its post-logout URI to
-`<URL>`; `_REDIRECT_URIS`, `_LOGOUT_URIS`, `_NAME` and `_METADATA` (any other
-client metadata, as JSON) change them. A service without a secret is a public
-client. Every client must use PKCE.
+`<URL>`; `_REDIRECT_URIS`, `_LOGOUT_URIS` and `_NAME` change them.
+
+Every service signs in to the [FAPI 2.0 Security Profile][fapi], as do the
+account's own pages: its request is pushed ahead of the browser (PAR), it proves
+who it is with a key of its own (`private_key_jwt`), and its tokens work only
+with a key it holds (DPoP). No secret is shared: a service publishes the other
+half of its keys at `<URL>/auth/jwks`, or `_JWKS_URI`, a set for each tenant.
+There are no public clients.
+
+[fapi]: https://openid.net/specs/fapi-security-profile-2_0-final.html
 
 ## What people agree to share
 
@@ -221,15 +228,21 @@ with the release before it too: a Vercel rollback runs no build.
 
 ## Keys
 
-Token signing keys and cookie secrets live in the database and rotate by
-themselves every 30 days (`FG_ID_KEY_ROTATION_DAYS`). A new key is published
+Token signing keys (ES256) and cookie secrets live in the database, each
+tenant's its own, and rotate by themselves every 30 days
+(`FG_ID_KEY_ROTATION_DAYS`). They are encrypted there with a key made from
+`FG_ID_SECRET`, which can be rotated without changing any of them. A new key is published
 a day before it signs anything, and kept for two rotations after, so services
 that cache the JWKS never see a token they cannot verify. Running instances
-pick up a change within a minute.
+pick up a change within a minute. To replace
+keys in production before then, as after a leak, ask the service itself at
+`POST /api/v1alpha1/keyrotations`, with a token that `pnpm dist env
+operator-token` makes and that works once. With the database at hand:
 
 ```bash
 pnpm keys list
-pnpm keys rotate [--retire]         # sign with a new key now, as after a leak
+pnpm keys rotate [--all-tenants]    # replace them before their time
+pnpm keys rotate --retire           # do away with them now, after a leak
 ```
 
 To keep keys in a secret store instead, set `FG_ID_JWKS` (`pnpm keys

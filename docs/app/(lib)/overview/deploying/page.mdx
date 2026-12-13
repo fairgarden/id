@@ -15,13 +15,15 @@ Deploying on Vercel with Neon, white-labelling the pages, running in a monolith,
    preview build only with `FG_MIGRATE=build` (once each preview has its own
    database), and a build on Vercel with no database fails rather than
    deploying one that cannot start.
-3. Set `FG_ID_SMTP_URL` or connect Resend's Vercel integration, and a group
-   of [`FG_ID_SERVICE_*`](/overview/services) per service — in a distribution,
-   `pnpm dist env setup` adds them, generating the secrets. `FG_ID_URL`,
+3. Set `FG_ID_SECRET` to a long random value, `FG_ID_SMTP_URL` or connect
+   Resend's Vercel integration, and a group of
+   [`FG_ID_SERVICE_*`](/overview/services) per service — in a distribution,
+   `pnpm dist env setup` adds them, generating the secret. `FG_ID_URL`,
    `FG_ID_NAME` and `FG_ID_EMAIL_FROM` are optional: production is served at
    the project's production domain without them.
 
-Keys need nothing: they are made on first use. Preview deployments use their
+Keys need nothing else: they are made on first use, and kept
+encrypted with `FG_ID_SECRET`. Preview deployments use their
 own `VERCEL_URL` as the issuer unless `FG_ID_URL` says otherwise.
 
 ## White-labelling

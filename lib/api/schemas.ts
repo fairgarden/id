@@ -683,6 +683,44 @@ export const ClaimsReview = define(
   })
 )
 
+const keyUse = z
+  .enum(['sig', 'cookie', 'client'])
+  .describe('What a key is for: signing tokens, signing cookies, or the account’s own pages signing in')
+
+export const KeyRotationCreate = define(
+  'KeyRotationCreate',
+  'Replace keys before their time.',
+  z.object({
+    apiVersion: apiVersion.optional(),
+    kind: z.literal('KeyRotation').optional(),
+    // Strict: what is asked for is done once, and a field misspelt would change what that is.
+    spec: z.strictObject({
+      uses: z.array(keyUse).min(1).optional().describe('Every kind, unless given'),
+      retire: z
+        .boolean()
+        .default(false)
+        .describe('Do away with them now, and with whatever they signed: for keys that may have leaked'),
+      allTenants: z.boolean().default(false).describe('Every site this deployment serves, not this one alone'),
+    }),
+  })
+)
+
+export const KeyRotation = define(
+  'KeyRotation',
+  'Keys that were replaced.',
+  z.object({
+    apiVersion,
+    kind: z.literal('KeyRotation'),
+    metadata: z.object({ creationTimestamp: timestamp }),
+    spec: z.object({ uses: z.array(keyUse), retire: z.boolean(), allTenants: z.boolean() }),
+    status: z.object({
+      replaced: z
+        .array(z.object({ tenant: z.string(), use: keyUse, name: z.string().describe('Its `kid`') }))
+        .describe('With `retire`, gone; otherwise, each in use until the one after it has been published for a day'),
+    }),
+  })
+)
+
 export type Status = z.infer<typeof Status>
 export type StatusReason = z.infer<typeof StatusReason>
 export type Address = z.infer<typeof Address>
@@ -709,3 +747,4 @@ export type ClaimsReview = z.infer<typeof ClaimsReview>
 export type Policy = z.infer<typeof Policy>
 export type PolicyDecision = z.infer<typeof PolicyDecision>
 export type PolicyDecisionList = z.infer<typeof PolicyDecisionList>
+export type KeyRotation = z.infer<typeof KeyRotation>

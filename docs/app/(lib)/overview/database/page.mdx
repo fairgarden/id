@@ -14,6 +14,24 @@ socket on port 54310, so the app still talks to it through `pg`. PGlite would
 be corrupted by two processes, so whoever holds its lock file serves it, and
 the CLI or drizzle-kit studio connect to that port. It is migrated for you.
 
+## What is in it
+
+Rows, with keys between them: a passkey, an address or a grant refers to its
+account, and everything issued under a grant refers to the grant, so removing
+either is one delete. Each kind of thing oidc-provider keeps has a table of its
+own, and `lib/server/adapter.ts` says which of its fields is which column.
+
+Session cookies, codes and tokens are there only as digests, and
+[keys](/overview/keys) encrypted.
+
+JSON is for documents that belong to something else and are only read whole: a
+policy decision's input and result, and a sign-in while it is under way.
+
+Upgrading oidc-provider can add a field. `test/oidc-storage.test.ts` compares
+the columns with what the installed version says it keeps, and fails until each
+new one has a place or is said to be unused; at run time, storing one with no
+place is refused rather than dropped.
+
 ## Migrations
 
 The schema is `lib/server/schema.ts`. drizzle-kit writes each migration

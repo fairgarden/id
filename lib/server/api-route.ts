@@ -46,7 +46,7 @@ export interface RouteDefinition<Body extends z.ZodType> {
   summary: string
   description?: string
   /** How the caller is identified, for the OpenAPI document. */
-  security: 'session' | 'interaction' | 'none'
+  security: 'session' | 'interaction' | 'operator' | 'none'
   body?: Body
   contentTypes?: string[]
   responses: Record<number, { description: string; schema?: z.ZodType }>

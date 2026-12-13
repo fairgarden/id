@@ -1,15 +1,16 @@
 import { sql } from 'drizzle-orm'
 import { revisionTable } from '@fairgarden/policy/drizzle'
-// Relative, as drizzle-kit resolves no alias; types, so they load nothing.
+// Relative, as drizzle-kit resolves no alias; they load nothing else.
 /* eslint-disable no-relative-import-paths/no-relative-import-paths */
 import type { Logos } from '../brand.ts'
-import type { Gender } from '../gender.ts'
+import { GENDERS, type Gender } from '../gender.ts'
 import type { Names } from '../names.ts'
 /* eslint-enable no-relative-import-paths/no-relative-import-paths */
 import {
   bigint,
   bigserial,
   boolean,
+  check,
   foreignKey,
   index,
   integer,
@@ -18,7 +19,9 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uniqueIndex,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 
 /**
@@ -36,9 +39,15 @@ import {
  * same email address can have an account on two sites. Only what serves the
  * whole deployment — sweeping expired rows, the policy revisions it has run —
  * is keyed without one.
+ *
+ * What has a shape has columns, and what there are several of has rows. JSON
+ * is for documents that are somebody else's and only ever read whole: a
+ * decision's input and result, and oidc-provider's sign-ins in progress.
+ * Columns marked `@deprecated` are JSON the release before this one still
+ * reads, in case it is rolled back to; the next release can drop them.
  */
 
-/** The OIDC `address` claim, as stored. */
+/** The OIDC `address` claim. */
 export interface StoredAddress {
   formatted?: string
   street_address?: string
@@ -48,7 +57,12 @@ export interface StoredAddress {
   country?: string
 }
 
-const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+const at = (name: string) => timestamp(name, { withTimezone: true })
+const createdAt = () => at('created_at').notNull().defaultNow()
+
+/** One of a fixed set, which the database holds it to. */
+const oneOf = (column: AnyPgColumn, values: readonly string[]) =>
+  sql`${column} in (${sql.raw(values.map((value) => `'${value}'`).join(', '))})`
 
 /** The tenant a row belongs to: its site's hostname, lowercase. */
 const tenant = () => text('tenant').notNull()
@@ -62,12 +76,48 @@ export const tenants = pgTable('id_tenants', {
   tenant: text('tenant').primaryKey(),
   /** What people see on its pages and emails, instead of the deployment's own name. */
   name: text('name'),
-  /** What it is called in other languages, where that is something else. */
-  names: jsonb('names').$type<Names>().notNull().default({}),
-  /** Shown instead of the deployment's own, in `brand/`. The files are kept in `storage.ts`. */
-  logos: jsonb('logos').$type<Logos>().notNull().default({}),
+  /** @deprecated In `tenantNames`. */
+  oldNames: jsonb('names').$type<Names>().notNull().default({}),
+  /** @deprecated In `logos`. */
+  oldLogos: jsonb('logos').$type<Logos>().notNull().default({}),
   createdAt: createdAt(),
 })
+
+/** What a tenant is called in other languages, where that is something else. */
+export const tenantNames = pgTable(
+  'id_tenant_names',
+  {
+    tenant: tenant().references(() => tenants.tenant, { onDelete: 'cascade' }),
+    locale: text('locale').notNull(),
+    name: text('name').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.tenant, table.locale] })]
+)
+
+/**
+ * Logos shown instead of the deployment's own, in `brand/`: the site's, and
+ * any service's that has one of its own. The files are kept in `storage.ts`,
+ * under these names.
+ */
+export const logos = pgTable(
+  'id_logos',
+  {
+    tenant: tenant().references(() => tenants.tenant, { onDelete: 'cascade' }),
+    /** A service's client ID, `id` for this one; null for the whole site's. */
+    service: text('service'),
+    lightFile: text('light_file').notNull(),
+    lightWidth: integer('light_width').notNull(),
+    lightHeight: integer('light_height').notNull(),
+    /** For dark pages, where the light one does not do. */
+    darkFile: text('dark_file'),
+    darkWidth: integer('dark_width'),
+    darkHeight: integer('dark_height'),
+  },
+  (table) => [
+    unique('id_logos_service').on(table.tenant, table.service).nullsNotDistinct(),
+    check('id_logos_dark', sql`num_nulls(${table.darkFile}, ${table.darkWidth}, ${table.darkHeight}) in (0, 3)`),
+  ]
+)
 
 export const accounts = pgTable(
   'id_accounts',
@@ -84,16 +134,57 @@ export const accounts = pgTable(
     /** The language they prefer, one of lib/languages.ts. */
     locale: text('locale'),
     phoneNumber: text('phone_number'),
-    address: jsonb('address').$type<StoredAddress>(),
-    residentialAddress: jsonb('residential_address').$type<StoredAddress>(),
+    /** @deprecated In `addresses`. */
+    oldAddress: jsonb('address').$type<StoredAddress>(),
+    /** @deprecated In `addresses`. */
+    oldResidentialAddress: jsonb('residential_address').$type<StoredAddress>(),
     createdAt: createdAt(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: at('updated_at').notNull().defaultNow(),
   },
   (table) => [
     primaryKey({ columns: [table.tenant, table.id] }),
     uniqueIndex('id_accounts_email').on(table.tenant, sql`lower(${table.email})`),
+    check('id_accounts_gender', oneOf(table.gender, GENDERS)),
+    check('id_accounts_pronouns', sql`${table.pronouns} is null or ${table.gender} is not distinct from 'other'`),
   ]
 )
+
+/** What an address is for: where someone receives post, or where they live. */
+export const ADDRESS_KINDS = ['mailing', 'residential'] as const
+export type AddressKind = (typeof ADDRESS_KINDS)[number]
+
+/** Someone's addresses, at most one of each kind, and none that says nothing. */
+export const addresses = pgTable(
+  'id_addresses',
+  {
+    tenant: tenant(),
+    accountId: text('account_id').notNull(),
+    kind: text('kind').$type<AddressKind>().notNull(),
+    /** Every line before the locality. */
+    streetAddress: text('street_address'),
+    locality: text('locality'),
+    region: text('region'),
+    postalCode: text('postal_code'),
+    country: text('country'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.accountId, table.kind] }),
+    foreignKey({
+      name: 'id_addresses_account_fk',
+      columns: [table.tenant, table.accountId],
+      foreignColumns: [accounts.tenant, accounts.id],
+    }).onDelete('cascade'),
+    check('id_addresses_kind', oneOf(table.kind, ADDRESS_KINDS)),
+    check(
+      'id_addresses_something',
+      sql`num_nonnulls(${table.streetAddress}, ${table.locality}, ${table.region}, ${table.postalCode}, ${table.country}) > 0`
+    ),
+  ]
+)
+
+/** How a browser says it can reach an authenticator: WebAuthn's own list. */
+export const TRANSPORTS = ['ble', 'cable', 'hybrid', 'internal', 'nfc', 'smart-card', 'usb'] as const
+export type Transport = (typeof TRANSPORTS)[number]
 
 export const passkeys = pgTable(
   'id_passkeys',
@@ -105,12 +196,14 @@ export const passkeys = pgTable(
     /** COSE public key, base64url. */
     publicKey: text('public_key').notNull(),
     counter: bigint('counter', { mode: 'number' }).notNull().default(0),
-    transports: jsonb('transports').$type<string[]>().notNull().default([]),
-    deviceType: text('device_type').notNull(),
+    transports: text('authenticator_transports').array().$type<Transport[]>().notNull().default(sql`'{}'`),
+    /** @deprecated In `transports`. */
+    oldTransports: jsonb('transports').$type<string[]>().notNull().default([]),
+    deviceType: text('device_type').$type<'singleDevice' | 'multiDevice'>().notNull(),
     backedUp: boolean('backed_up').notNull(),
     name: text('name').notNull(),
     createdAt: createdAt(),
-    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    lastUsedAt: at('last_used_at'),
   },
   (table) => [
     primaryKey({ columns: [table.tenant, table.id] }),
@@ -122,6 +215,11 @@ export const passkeys = pgTable(
       foreignColumns: [accounts.tenant, accounts.id],
     }).onDelete('cascade'),
     index('id_passkeys_account').on(table.tenant, table.accountId),
+    check('id_passkeys_device_type', oneOf(table.deviceType, ['singleDevice', 'multiDevice'])),
+    check(
+      'id_passkeys_transports',
+      sql`${table.transports} <@ ${sql.raw(`array[${TRANSPORTS.map((name) => `'${name}'`).join(', ')}]::text[]`)}`
+    ),
   ]
 )
 
@@ -132,7 +230,7 @@ export const challenges = pgTable(
     tenant: tenant(),
     id: text('id').notNull(),
     challenge: text('challenge').notNull(),
-    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    expiresAt: at('expires_at').notNull(),
   },
   (table) => [primaryKey({ columns: [table.tenant, table.id] })]
 )
@@ -148,8 +246,8 @@ export const emailCodes = pgTable(
     interactionUid: text('interaction_uid').notNull(),
     codeHash: text('code_hash').notNull(),
     attempts: integer('attempts').notNull().default(0),
-    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    expiresAt: at('expires_at').notNull(),
+    consumedAt: at('consumed_at'),
     createdAt: createdAt(),
   },
   (table) => [
@@ -173,7 +271,7 @@ export const emailVerifications = pgTable(
     accountId: text('account_id').notNull(),
     /** The address it was sent to: no use once the account has another. */
     email: text('email').notNull(),
-    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    expiresAt: at('expires_at').notNull(),
     createdAt: createdAt(),
   },
   (table) => [
@@ -188,8 +286,11 @@ export const emailVerifications = pgTable(
   ]
 )
 
-/** oidc-provider's models: sessions, grants, codes, tokens and interactions. */
-export const oidc = pgTable(
+/**
+ * @deprecated oidc-provider's models as JSON, all in one table. Each has a
+ * table of its own below.
+ */
+export const oldOidc = pgTable(
   'id_oidc',
   {
     tenant: tenant(),
@@ -199,14 +300,13 @@ export const oidc = pgTable(
     grantId: text('grant_id'),
     userCode: text('user_code'),
     uid: text('uid'),
-    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    expiresAt: at('expires_at'),
   },
   (table) => [
     primaryKey({ columns: [table.tenant, table.type, table.id] }),
     index('id_oidc_grant').on(table.tenant, table.grantId).where(sql`${table.grantId} is not null`),
     index('id_oidc_uid').on(table.tenant, table.uid).where(sql`${table.uid} is not null`),
     index('id_oidc_user_code').on(table.tenant, table.userCode).where(sql`${table.userCode} is not null`),
-    // For sweeping what has expired, whichever tenant it belongs to.
     index('id_oidc_expires').on(table.expiresAt).where(sql`${table.expiresAt} is not null`),
     index('id_oidc_grant_account')
       .on(table.tenant, sql`(${table.payload} ->> 'accountId')`)
@@ -214,8 +314,267 @@ export const oidc = pgTable(
   ]
 )
 
-/** Token signing keys (`sig`) and cookie secrets (`cookie`), when not set by environment. */
-export const keys = pgTable(
+/**
+ * What oidc-provider keeps, one table for each of its models that is used
+ * here; `adapter.ts` says which of a model's fields is which column.
+ *
+ * Whatever signs someone in by being known — a session's cookie, a code, a
+ * token, a pushed request — is kept as a digest alone, as the emailed codes
+ * are, so reading the database signs nobody in. A `client_id` refers to no
+ * table: a service the environment or a monolith enrols has no row.
+ */
+const issued = () => ({ issuedAt: at('issued_at').notNull(), expiresAt: at('expires_at').notNull() })
+
+/** Someone's browser, signed in or not yet. */
+export const sessions = pgTable(
+  'id_sessions',
+  {
+    tenant: tenant(),
+    /** SHA-256 of the cookie's value, which changes as they sign in or out; `uid` does not. */
+    id: text('id').notNull(),
+    uid: text('uid').notNull(),
+    accountId: text('account_id'),
+    signedInAt: at('signed_in_at'),
+    /** How they proved who they are: RFC 8176's names. */
+    amr: text('amr').array(),
+    /** Ends with the browser's own. */
+    transient: boolean('transient').notNull().default(false),
+    /** While "Sign out?" is being asked: what proves the answer is theirs, who asked, and where to go after. */
+    logoutSecret: text('logout_secret'),
+    logoutClientId: text('logout_client_id'),
+    logoutState: text('logout_state'),
+    logoutRedirectUri: text('logout_redirect_uri'),
+    ...issued(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    unique('id_sessions_uid').on(table.tenant, table.uid),
+    foreignKey({
+      name: 'id_sessions_account_fk',
+      columns: [table.tenant, table.accountId],
+      foreignColumns: [accounts.tenant, accounts.id],
+    }).onDelete('cascade'),
+    index('id_sessions_account').on(table.tenant, table.accountId),
+    index('id_sessions_expires').on(table.expiresAt),
+  ]
+)
+
+/** What someone lets a service have: who, which, and scope by scope below. */
+export const grants = pgTable(
+  'id_grants',
+  {
+    tenant: tenant(),
+    id: text('id').notNull(),
+    accountId: text('account_id').notNull(),
+    clientId: text('client_id').notNull(),
+    ...issued(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    foreignKey({
+      name: 'id_grants_account_fk',
+      columns: [table.tenant, table.accountId],
+      foreignColumns: [accounts.tenant, accounts.id],
+    }).onDelete('cascade'),
+    index('id_grants_account').on(table.tenant, table.accountId, table.clientId, table.issuedAt.desc()),
+    index('id_grants_expires').on(table.expiresAt),
+  ]
+)
+
+/** The answer to each scope a service asked for. */
+export const grantScopes = pgTable(
+  'id_grant_scopes',
+  {
+    tenant: tenant(),
+    grantId: text('grant_id').notNull(),
+    scope: text('scope').notNull(),
+    /** False when they refused, so they are not asked again. */
+    granted: boolean('granted').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.tenant, table.grantId, table.scope] }), ofGrant('id_grant_scopes', table)]
+)
+
+/** Part of a grant, and gone with it: revoking a service's access is one delete. */
+function ofGrant(name: string, table: { tenant: AnyPgColumn; grantId: AnyPgColumn }) {
+  return foreignKey({
+    name: `${name}_grant_fk`,
+    columns: [table.tenant, table.grantId],
+    foreignColumns: [grants.tenant, grants.id],
+  }).onDelete('cascade')
+}
+
+/** The services a session has signed in to, and by which grant. */
+export const sessionClients = pgTable(
+  'id_session_clients',
+  {
+    tenant: tenant(),
+    sessionId: text('session_id').notNull(),
+    clientId: text('client_id').notNull(),
+    /** The `sid` the service knows the session by. */
+    sid: text('sid'),
+    grantId: text('grant_id'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.sessionId, table.clientId] }),
+    foreignKey({
+      name: 'id_session_clients_session_fk',
+      columns: [table.tenant, table.sessionId],
+      foreignColumns: [sessions.tenant, sessions.id],
+    }).onDelete('cascade'),
+    ofGrant('id_session_clients', table),
+    index('id_session_clients_grant').on(table.tenant, table.grantId),
+  ]
+)
+
+/**
+ * What a code and the tokens it is exchanged for have in common. Whose they
+ * are and which service's is the grant's to say, so is not said again.
+ */
+const underGrant = () => ({
+  tenant: tenant(),
+  /** SHA-256 of its value. */
+  id: text('id').notNull(),
+  grantId: text('grant_id').notNull(),
+  scopes: text('scopes').array().notNull(),
+  /** The session it was issued in, by its `uid`, and whether it ends with it. */
+  sessionUid: text('session_uid'),
+  expiresWithSession: boolean('expires_with_session').notNull().default(false),
+  sid: text('sid'),
+  ...issued(),
+})
+
+export const authorizationCodes = pgTable(
+  'id_authorization_codes',
+  {
+    ...underGrant(),
+    redirectUri: text('redirect_uri').notNull(),
+    /** PKCE, by `S256`, the one method there is. */
+    codeChallenge: text('code_challenge').notNull(),
+    nonce: text('nonce'),
+    signedInAt: at('signed_in_at'),
+    amr: text('amr').array(),
+    /** The thumbprint of the one key it may be exchanged with, if the service said. */
+    dpopJkt: text('dpop_jkt'),
+    consumedAt: at('consumed_at'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    ofGrant('id_authorization_codes', table),
+    index('id_authorization_codes_grant').on(table.tenant, table.grantId),
+    index('id_authorization_codes_expires').on(table.expiresAt),
+  ]
+)
+
+export const accessTokens = pgTable(
+  'id_access_tokens',
+  {
+    ...underGrant(),
+    /** The thumbprint of the one key it may be used with: DPoP. */
+    jkt: text('jkt'),
+    /** The grant types it came by, as oidc-provider chains them. */
+    grantTypes: text('grant_types').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    ofGrant('id_access_tokens', table),
+    index('id_access_tokens_grant').on(table.tenant, table.grantId),
+    index('id_access_tokens_expires').on(table.expiresAt),
+  ]
+)
+
+export const refreshTokens = pgTable(
+  'id_refresh_tokens',
+  {
+    ...underGrant(),
+    jkt: text('jkt'),
+    grantTypes: text('grant_types').notNull(),
+    nonce: text('nonce'),
+    signedInAt: at('signed_in_at'),
+    amr: text('amr').array(),
+    /** When the first of its line was issued, and how many have replaced one another since. */
+    firstIssuedAt: at('first_issued_at').notNull(),
+    rotations: integer('rotations').notNull().default(0),
+    consumedAt: at('consumed_at'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    ofGrant('id_refresh_tokens', table),
+    index('id_refresh_tokens_grant').on(table.tenant, table.grantId),
+    index('id_refresh_tokens_expires').on(table.expiresAt),
+  ]
+)
+
+/** Authorization requests a service sent ahead (RFC 9126), each to be used once. */
+export const pushedRequests = pgTable(
+  'id_pushed_requests',
+  {
+    tenant: tenant(),
+    /** SHA-256 of what its `request_uri` ends in. */
+    id: text('id').notNull(),
+    /** The request, as a JWT. */
+    request: text('request').notNull(),
+    /** The service proved who it is when it sent it. */
+    trusted: boolean('trusted').notNull(),
+    dpopJkt: text('dpop_jkt'),
+    consumedAt: at('consumed_at'),
+    ...issued(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    index('id_pushed_requests_expires').on(table.expiresAt),
+  ]
+)
+
+/** Assertions and DPoP proofs already seen, so each works once. */
+export const replays = pgTable(
+  'id_replays',
+  {
+    tenant: tenant(),
+    /** A digest of the issuer and the `jti`: oidc-provider's own. */
+    id: text('id').notNull(),
+    issuer: text('issuer').notNull(),
+    ...issued(),
+  },
+  (table) => [primaryKey({ columns: [table.tenant, table.id] }), index('id_replays_expires').on(table.expiresAt)]
+)
+
+/**
+ * Sign-ins in progress. What each holds — the request, what has to be asked
+ * and what was answered — is oidc-provider's, and only it reads it, so it is
+ * kept as it comes; whose it is is worked out from it, to find it by.
+ */
+export const interactions = pgTable(
+  'id_interactions',
+  {
+    tenant: tenant(),
+    id: text('id').notNull(),
+    state: jsonb('state').$type<Record<string, unknown>>().notNull(),
+    /** Who was signed in when it began. */
+    sessionAccountId: text('session_account_id').generatedAlwaysAs(sql`(state #>> '{session,accountId}')`),
+    /** Who signed in during it. */
+    loginAccountId: text('login_account_id').generatedAlwaysAs(sql`(state #>> '{result,login,accountId}')`),
+    ...issued(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    foreignKey({
+      name: 'id_interactions_session_account_fk',
+      columns: [table.tenant, table.sessionAccountId],
+      foreignColumns: [accounts.tenant, accounts.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'id_interactions_login_account_fk',
+      columns: [table.tenant, table.loginAccountId],
+      foreignColumns: [accounts.tenant, accounts.id],
+    }).onDelete('cascade'),
+    index('id_interactions_session_account').on(table.tenant, table.sessionAccountId),
+    index('id_interactions_login_account').on(table.tenant, table.loginAccountId),
+    index('id_interactions_expires').on(table.expiresAt),
+  ]
+)
+
+/** @deprecated Keys as JSON, readable by whoever reads the database. Now `sealedKeys`. */
+export const oldKeys = pgTable(
   'id_keys',
   {
     tenant: tenant(),
@@ -227,6 +586,41 @@ export const keys = pgTable(
   (table) => [
     primaryKey({ columns: [table.tenant, table.kid] }),
     index('id_keys_use').on(table.tenant, table.use, table.createdAt.desc()),
+  ]
+)
+
+/**
+ * What a key is for: signing tokens (`sig`), signing cookies (`cookie`), or
+ * the account's own pages signing in as a service does (`client`).
+ */
+export const KEY_USES = ['sig', 'cookie', 'client'] as const
+export type KeyUse = (typeof KEY_USES)[number]
+
+/**
+ * The keys a tenant's site signs with, when not set by environment. Each is
+ * encrypted with one made from `FG_ID_SECRET`, so neither the database nor
+ * the environment is enough to sign with: see `keys.ts`.
+ */
+export const sealedKeys = pgTable(
+  'id_sealed_keys',
+  {
+    tenant: tenant(),
+    kid: text('kid').notNull(),
+    use: text('use').$type<KeyUse>().notNull(),
+    /** A compact JWE: a private JWK, or a cookie secret. */
+    sealed: text('sealed').notNull(),
+    /** Which `FG_ID_SECRET` it is sealed with, as `secretId` names them. */
+    sealedWith: text('sealed_with').notNull(),
+    /** Asked to be replaced before its time: `pnpm keys rotate`. The next one is made when it is next looked at. */
+    due: boolean('due').notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.kid] }),
+    index('id_sealed_keys_use').on(table.tenant, table.use, table.createdAt.desc()),
+    // For sealing again what a secret on its way out sealed, whichever tenant it belongs to.
+    index('id_sealed_keys_sealed_with').on(table.sealedWith),
+    check('id_sealed_keys_use', oneOf(table.use, KEY_USES)),
   ]
 )
 
@@ -243,26 +637,118 @@ export const clients = pgTable(
     /** The OIDC `client_id`. */
     id: text('id').notNull(),
     name: text('name').notNull(),
-    /** What it is called in other languages, where that is something else. */
-    names: jsonb('names').$type<Names>().notNull().default({}),
     url: text('url'),
     /**
-     * SHA-256 digests (base64url) of the secrets it may sign in with, newest
-     * first; none for a public client. The secrets themselves are never kept.
+     * Where it publishes the keys it signs in with. Null only for one enrolled
+     * with a secret by a release before this, which cannot sign in until it
+     * has some.
      */
-    secretHashes: jsonb('secret_hashes').$type<string[]>().notNull().default([]),
-    redirectUris: jsonb('redirect_uris').$type<string[]>().notNull(),
-    postLogoutRedirectUris: jsonb('post_logout_redirect_uris').$type<string[]>().notNull().default([]),
-    /** Scopes whose claims it supplies, and the claims in each. */
-    claims: jsonb('claims').$type<Record<string, string[]>>().notNull().default({}),
+    jwksUri: text('jwks_uri'),
     claimsEndpoint: text('claims_endpoint'),
-    /** Any other client metadata, passed to oidc-provider as is. */
-    metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
+    /** @deprecated In `clientNames`. */
+    oldNames: jsonb('names').$type<Names>().notNull().default({}),
+    /** @deprecated A service signs in with a key, not a secret. */
+    oldSecretHashes: jsonb('secret_hashes').$type<string[]>().notNull().default([]),
+    /** @deprecated In `clientUris`. */
+    oldRedirectUris: jsonb('redirect_uris').$type<string[]>().notNull().default([]),
+    /** @deprecated In `clientUris`. */
+    oldPostLogoutRedirectUris: jsonb('post_logout_redirect_uris').$type<string[]>().notNull().default([]),
+    /** @deprecated In `clientScopes` and `clientClaims`. */
+    oldClaims: jsonb('claims').$type<Record<string, string[]>>().notNull().default({}),
+    /** @deprecated What a client may be is the same for every one: FAPI 2.0. */
+    oldMetadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: at('updated_at').notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.tenant, table.id] })]
 )
+
+/** Part of a client's enrolment, and gone with it. */
+function ofClient(name: string, table: { tenant: AnyPgColumn; clientId: AnyPgColumn }) {
+  return foreignKey({
+    name: `${name}_client_fk`,
+    columns: [table.tenant, table.clientId],
+    foreignColumns: [clients.tenant, clients.id],
+  }).onDelete('cascade')
+}
+
+/** What a service is called in other languages, where that is something else. */
+export const clientNames = pgTable(
+  'id_client_names',
+  {
+    tenant: tenant(),
+    clientId: text('client_id').notNull(),
+    locale: text('locale').notNull(),
+    name: text('name').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.clientId, table.locale] }),
+    ofClient('id_client_names', table),
+  ]
+)
+
+/** Where a service may have people sent back to: signed in, or signed out. */
+export const CLIENT_URI_USES = ['sign-in', 'sign-out'] as const
+
+export const clientUris = pgTable(
+  'id_client_uris',
+  {
+    tenant: tenant(),
+    clientId: text('client_id').notNull(),
+    use: text('use').$type<(typeof CLIENT_URI_USES)[number]>().notNull(),
+    uri: text('uri').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.clientId, table.use, table.uri] }),
+    ofClient('id_client_uris', table),
+    check('id_client_uris_use', oneOf(table.use, CLIENT_URI_USES)),
+  ]
+)
+
+/** The scopes a service supplies the claims of. The key says no two of a tenant's may supply one. */
+export const clientScopes = pgTable(
+  'id_client_scopes',
+  {
+    tenant: tenant(),
+    scope: text('scope').notNull(),
+    clientId: text('client_id').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.scope] }),
+    ofClient('id_client_scopes', table),
+    index('id_client_scopes_client').on(table.tenant, table.clientId),
+  ]
+)
+
+/** The claims in each of those scopes. */
+export const clientClaims = pgTable(
+  'id_client_claims',
+  {
+    tenant: tenant(),
+    scope: text('scope').notNull(),
+    claim: text('claim').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.scope, table.claim] }),
+    foreignKey({
+      name: 'id_client_claims_scope_fk',
+      columns: [table.tenant, table.scope],
+      foreignColumns: [clientScopes.tenant, clientScopes.scope],
+    }).onDelete('cascade'),
+  ]
+)
+
+/**
+ * What whoever runs this deployment had it do, each with an
+ * `FG_OPERATOR_TOKEN` that works once. Of the deployment rather than a tenant.
+ */
+export const operations = pgTable('id_operations', {
+  /** SHA-256 of the token, which is how it is known to be used up. */
+  token: text('token').primaryKey(),
+  /** What was done, in words. */
+  operation: text('operation').notNull(),
+  performedAt: at('performed_at').notNull().defaultNow(),
+})
 
 /** What the mock email transport sent, for reading locally. */
 export const mockMessages = pgTable(
@@ -299,7 +785,7 @@ export const policyDecisions = pgTable(
     labels: jsonb('labels').$type<Record<string, string>>().notNull(),
     erased: jsonb('erased').$type<string[]>(),
     evaluationNs: bigint('evaluation_ns', { mode: 'number' }).notNull(),
-    decidedAt: timestamp('decided_at', { withTimezone: true }).notNull(),
+    decidedAt: at('decided_at').notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.tenant, table.id] }),

@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import {
   accountClaims,
@@ -12,9 +12,18 @@ import {
   updateProfile,
   verifyEmail,
 } from '@fairgarden/id/lib/server/accounts'
-import { PostgresAdapter } from '@fairgarden/id/lib/server/adapter'
+import { adapterFor } from '@fairgarden/id/lib/server/adapter'
 import { db } from '@fairgarden/id/lib/server/db'
-import { oidc } from '@fairgarden/id/lib/server/schema'
+import {
+  accessTokens,
+  accounts,
+  addresses,
+  authorizationCodes,
+  grants,
+  interactions,
+  refreshTokens,
+  sessions,
+} from '@fairgarden/id/lib/server/schema'
 import { startEmailVerification, verificationSent } from '@fairgarden/id/lib/server/sign-in'
 import { useDatabase } from './helpers/database'
 import { interleave, interleaveTransaction } from './helpers/interleave'
@@ -26,24 +35,19 @@ const passkeyFor = (accountId: string, id: string) => ({
   id,
   accountId,
   publicKey: 'key',
-  deviceType: 'multiDevice',
+  deviceType: 'multiDevice' as const,
   backedUp: true,
   name: 'Phone',
 })
 
 /** Something oidc-provider keeps, by its ID. */
-const signedIn = (id: string, payload: Record<string, unknown>, type = 'Session') =>
-  new PostgresAdapter(SITE.tenant, type).upsert(id, payload as never, 600)
+const keep = (model: string, id: string, payload: Record<string, unknown>) =>
+  adapterFor(SITE.tenant)(model).upsert(id, payload, 600)
 
-/** The IDs of what it keeps of one kind. */
-const stored = async (type: string) =>
-  (
-    await (await db())
-      .select({ id: oidc.id })
-      .from(oidc)
-      .where(and(eq(oidc.tenant, SITE.tenant), eq(oidc.type, type)))
-      .orderBy(oidc.id)
-  ).map(({ id }) => id)
+const signedIn = (id: string, payload: Record<string, unknown>) => keep('Session', id, { uid: `${id}-uid`, ...payload })
+
+/** Whether it is still there. */
+const stands = async (model: string, id: string) => (await adapterFor(SITE.tenant)(model).find(id)) !== undefined
 
 describe('an address nobody has proven', () => {
   useDatabase()
@@ -67,7 +71,7 @@ describe('an address nobody has proven', () => {
       account: { id: account.id, emailVerified: true },
     })
     expect(await listPasskeys(await db(), SITE.tenant, account.id)).toHaveLength(1)
-    expect(await stored('Session')).toContain('holder-session')
+    expect(await stands('Session', 'holder-session')).toBe(true)
   })
 
   it('lets whoever proves it into the account, as it was, with everyone else put out', async () => {
@@ -84,16 +88,24 @@ describe('an address nobody has proven', () => {
     await addPasskey(await db(), passkeyFor(guest.id, 'guest-key'))
     await startEmailVerification(await db(), SITE, guest.id)
     const { id: accountId } = guest
+    const given = { accountId, clientId: 'events', grantId: 'grant', scope: 'openid', gty: 'authorization_code' }
     await signedIn('s', { accountId })
-    await signedIn('code', { accountId }, 'AuthorizationCode')
-    await signedIn('access', { accountId }, 'AccessToken')
-    await signedIn('refresh', { accountId }, 'RefreshToken')
-    await signedIn('just-signed-in', { result: { login: { accountId } } }, 'Interaction')
-    await signedIn('consenting', { session: { accountId } }, 'Interaction')
-    await signedIn('grant', { accountId, clientId: 'events' }, 'Grant')
+    await keep('Grant', 'grant', { accountId, clientId: 'events', openid: { scope: 'openid' } })
+    await keep('AuthorizationCode', 'code', {
+      ...given,
+      gty: undefined,
+      redirectUri: 'https://events.test/auth/callback',
+      codeChallenge: 'challenge',
+      codeChallengeMethod: 'S256',
+    })
+    await keep('AccessToken', 'access', given)
+    await keep('RefreshToken', 'refresh', given)
+    await keep('Interaction', 'just-signed-in', { result: { login: { accountId } } })
+    await keep('Interaction', 'consenting', { session: { accountId } })
     // Somebody else's, and whoever is proving it now.
-    await signedIn('other', { accountId: 'someone-else' })
-    await signedIn('proving', { prompt: { name: 'login' } }, 'Interaction')
+    const someoneElse = (await createAccount(await db(), SITE.tenant, { email: 'someone-else@example.com' }))!
+    await signedIn('other', { accountId: someoneElse.id })
+    await keep('Interaction', 'proving', { prompt: { name: 'login' } })
 
     const { account, created, passkeysRemoved } = await proveEmail(await db(), SITE.tenant, 'Guest@example.com')
     expect({ created, passkeysRemoved }).toEqual({ created: false, passkeysRemoved: true })
@@ -104,17 +116,19 @@ describe('an address nobody has proven', () => {
       gender: 'female',
       locale: 'ko',
       phoneNumber: '+1 555 010 0000',
-      address,
-      residentialAddress: address,
+      address: { ...address, formatted: '1 Garden Way\nUS' },
+      residentialAddress: { ...address, formatted: '1 Garden Way\nUS' },
     })
     expect(await listPasskeys(await db(), SITE.tenant, guest.id)).toHaveLength(0)
-    expect(await stored('Session')).not.toContain('s')
-    expect(await stored('Session')).toContain('other')
-    for (const type of ['AuthorizationCode', 'AccessToken', 'RefreshToken']) expect(await stored(type)).toEqual([])
+    expect(await stands('Session', 's')).toBe(false)
+    expect(await stands('Session', 'other')).toBe(true)
+    for (const table of [authorizationCodes, accessTokens, refreshTokens]) {
+      expect(await (await db()).select().from(table)).toEqual([])
+    }
     // One left open could be finished, or add a passkey, for an hour.
-    expect(await stored('Interaction')).toEqual(['proving'])
+    expect((await (await db()).select().from(interactions)).map(({ id }) => id)).toEqual(['proving'])
     // What the account let a service have is still the account's.
-    expect(await stored('Grant')).toEqual(['grant'])
+    expect(await stands('Grant', 'grant')).toBe(true)
     expect(await verificationSent(await db(), SITE.tenant, guest.id)).toBe(false)
   })
 
@@ -127,7 +141,18 @@ describe('an address nobody has proven', () => {
     // Proven now, so nobody is put out again.
     await signedIn('mine', { accountId: before.id })
     await proveEmail(await db(), SITE.tenant, 'nokey@example.com')
-    expect(await stored('Session')).toContain('mine')
+    expect(await stands('Session', 'mine')).toBe(true)
+  })
+
+  it('takes everything with it when the account goes', async () => {
+    const { account } = await proveEmail(await db(), SITE.tenant, 'leaving@example.com')
+    await updateProfile(await db(), SITE.tenant, account.id, { address: { country: 'US' } })
+    await signedIn('leaving', { accountId: account.id })
+    await keep('Grant', 'leaving', { accountId: account.id, clientId: 'events', openid: { scope: 'openid' } })
+    await (await db()).delete(accounts).where(eq(accounts.id, account.id))
+    for (const table of [addresses, sessions, grants]) {
+      expect(await (await db()).select().from(table).where(eq(table.accountId, account.id))).toEqual([])
+    }
   })
 
   it('is looked for again when the account that had it changes address at that moment', async () => {

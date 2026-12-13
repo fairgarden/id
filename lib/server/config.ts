@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { secretValues } from '@fairgarden/distribution/secrets'
+import { secretsOf, type Secrets } from '@fairgarden/distribution/secrets'
 import { policySourceFromEnv, type PolicySource } from '@fairgarden/policy'
 // Relative, as the CLI loads this with Node, which resolves no alias.
 // eslint-disable-next-line no-relative-import-paths/no-relative-import-paths
@@ -54,19 +54,8 @@ export interface Service {
   names: Names
   /** Where the service lives, which its other URLs default from. */
   url: string | undefined
-  /** Absent for a public client, which then has to use PKCE. */
-  secret: string | undefined
-  /**
-   * Secrets it may still sign in with: the ones rotated out, which go on
-   * working until the next rotation drops them (`_SECRET="new old"`).
-   */
-  previousSecrets: string[]
-  /**
-   * SHA-256 digests (base64url) of the secrets of a service enrolled in the
-   * database, which keeps no secret itself; empty for one from the
-   * environment.
-   */
-  secretHashes: string[]
+  /** Where it publishes the keys it signs in with. Defaults to `<url>/auth/jwks`. */
+  jwksUri: string
   redirectUris: string[]
   postLogoutRedirectUris: string[]
   /**
@@ -77,8 +66,6 @@ export interface Service {
   claims: Record<string, string[]>
   /** The claims webhook. Defaults to `<url>/api/v1alpha1/claimsreviews`. */
   claimsEndpoint: string | undefined
-  /** Any other client metadata, passed to oidc-provider as is. */
-  metadata: Record<string, unknown>
 }
 
 /** A bucket on S3, or on anything that speaks it. */
@@ -120,6 +107,13 @@ export interface Config {
    * deployment for one tenant uses: every other site is its own domain.
    */
   passkeys: { rpId: string | undefined; origins: string[] }
+  /**
+   * `FG_ID_SECRET`, the one in use and the ones either side of it: what the
+   * keys kept in the database are encrypted with. See `sealing.ts`.
+   */
+  secrets: Secrets
+  /** `FG_OPERATOR_TOKEN`: what whoever runs the deployment has it do something with, once. See `operator.ts`. */
+  operatorToken: string | undefined
   keys: {
     /**
      * Signing keys from the environment, which turns automatic rotation off.
@@ -239,19 +233,6 @@ const parseClaims = (service: string, value: string | undefined): Record<string,
   return claims
 }
 
-const parseMetadata = (service: string, value: string | undefined): Record<string, unknown> => {
-  if (!value) return {}
-  try {
-    const parsed: unknown = JSON.parse(value)
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return parsed as Record<string, unknown>
-    }
-  } catch {
-    // reported below
-  }
-  throw new ConfigError(`FG_ID_SERVICE_${service}_METADATA must be a JSON object`)
-}
-
 const titleCase = (value: string): string =>
   value
     .toLowerCase()
@@ -264,12 +245,12 @@ const titleCase = (value: string): string =>
  *
  * ```
  * FG_ID_SERVICE_MEMBERS_URL=https://members.example.com
- * FG_ID_SERVICE_MEMBERS_SECRET=...
  * ```
  *
  * A service is named by a variable ending in `_URL`, or `_REDIRECT_URIS` for
- * one without a site of its own, such as a native app. No other variable of a
- * service may end in either.
+ * one without a site of its own. No other variable of a service may end in
+ * either. Neither its keys nor any secret are here: it publishes the keys it
+ * signs in with, and may change them, at its `_JWKS_URI`.
  */
 export const parseServices = (
   source: Record<string, string | undefined> = process.env
@@ -300,20 +281,25 @@ export const parseServices = (
       throw new ConfigError(`FG_ID_SERVICE_${name}_CLAIMS needs a URL or CLAIMS_ENDPOINT to ask`)
     }
 
-    // Newest first: from its slots once rotated (secrets.ts), or as set by hand.
-    const [secret, ...previousSecrets] = secretValues(`FG_ID_SERVICE_${name}_SECRET`, source)
+    const jwksUri = get('JWKS_URI') ?? (url ? `${url}/auth/jwks` : undefined)
+    if (!jwksUri) {
+      throw new ConfigError(`FG_ID_SERVICE_${name} needs a URL or JWKS_URI, for the keys it signs in with`)
+    }
+    if (get('METADATA')) {
+      throw new ConfigError(
+        `FG_ID_SERVICE_${name}_METADATA is no longer read: every service signs in the same way. Remove it`
+      )
+    }
+
     services.push({
       id: get('ID') ?? name.toLowerCase().replace(/_/g, '-'),
       ...parseName(get('NAME') ?? titleCase(name), `FG_ID_SERVICE_${name}_NAME`),
       url,
-      secret,
-      previousSecrets,
-      secretHashes: [],
+      jwksUri,
       redirectUris,
       postLogoutRedirectUris,
       claims,
       claimsEndpoint,
-      metadata: parseMetadata(name, get('METADATA')),
     })
   }
 
@@ -393,7 +379,7 @@ export const servicePrefix = (id: string): string => `FG_ID_SERVICE_${id.toUpper
  * segment is after its mount on a preview. So a monolith enrols its own apps,
  * and follows them to any domain, a preview's too, and to every tenant. The
  * environment still says otherwise variable by variable (see
- * `environmentOver`), and the secret is always the environment's.
+ * `environmentOver`). It shares no secret with any of them.
  */
 export const mountedServiceDefaults = (
   appUrl: (mount: string, tenantAware: boolean) => string,
@@ -420,7 +406,7 @@ export const mountedServiceDefaults = (
  * What a mounted app's variables may still say when the deployment serves
  * many tenants: anything but where it is, which only the request knows.
  */
-const PER_DEPLOYMENT = /^_(SECRET(_A|_B)?|ROTATION|NAME|CLAIMS|METADATA)$/
+const PER_DEPLOYMENT = /^_(NAME|CLAIMS|METADATA)$/
 
 /**
  * The environment over `defaults`, where it says anything. For a deployment
@@ -446,6 +432,20 @@ export const environmentOver = (
   return merged
 }
 
+/** What tokens may be signed with: FAPI 2.0's list, which leaves RS256 out. */
+export const SIGNING_ALGORITHMS = ['ES256', 'PS256', 'EdDSA', 'Ed25519'] as const
+
+/** The algorithm a key is for: what it says, or the one its type is used with. */
+export const algorithmOf = (key: JsonWebKeyWithKid): string | undefined =>
+  key.alg ??
+  (key.kty === 'RSA'
+    ? 'PS256'
+    : key.kty === 'EC' && key.crv === 'P-256'
+      ? 'ES256'
+      : key.kty === 'OKP' && key.crv === 'Ed25519'
+        ? 'EdDSA'
+        : undefined)
+
 /** `FG_ID_JWKS` as JSON, or as base64url JSON for environments that mangle it. */
 const parseJwks = (value: string | undefined): Config['keys']['jwks'] => {
   if (!value) return undefined
@@ -466,6 +466,12 @@ const parseJwks = (value: string | undefined): Config['keys']['jwks'] => {
     if (!key.kid || !key.d) {
       throw new ConfigError('Every key in FG_ID_JWKS needs a "kid" and its private part')
     }
+  }
+  // Older ones after it may be anything: they only verify what they signed.
+  if (!(SIGNING_ALGORITHMS as readonly (string | undefined)[]).includes(algorithmOf(keys[0]))) {
+    throw new ConfigError(
+      `The first key in FG_ID_JWKS has to sign with one of ${SIGNING_ALGORITHMS.join(', ')}. Make one: pnpm keys rotate --env`
+    )
   }
   return { keys }
 }
@@ -546,6 +552,8 @@ export const getConfig = (): Config => {
       rpId: env('FG_ID_PASSKEY_RP_ID'),
       origins: list(env('FG_ID_PASSKEY_ORIGINS')),
     },
+    secrets: secretsOf('FG_ID_SECRET'),
+    operatorToken: env('FG_OPERATOR_TOKEN'),
     keys: {
       jwks: parseJwks(env('FG_ID_JWKS')),
       cookieSecrets: env('FG_ID_COOKIE_SECRETS') ? list(env('FG_ID_COOKIE_SECRETS')) : undefined,

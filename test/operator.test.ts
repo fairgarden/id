@@ -1,0 +1,126 @@
+import { randomBytes } from 'node:crypto'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { saveTenant } from '@fairgarden/id/lib/server/site'
+import { db } from '@fairgarden/id/lib/server/db'
+import { useDatabase } from './helpers/database'
+
+const TENANTS = ['one.test', 'two.test'] as const
+
+/** What whoever runs the deployment has it do once, with a token only its environment has. */
+describe('an operation', () => {
+  const database = useDatabase()
+  afterEach(() => vi.unstubAllEnvs())
+
+  /** The deployment made with a token, or with none. */
+  const deploy = async (token?: string) => {
+    vi.resetModules()
+    vi.stubEnv('FG_OPERATOR_TOKEN', token ?? '')
+    const { POST } = await import('@fairgarden/id/app/api/[tenant]/v1alpha1/keyrotations/route')
+    const { loadKeys } = await import('@fairgarden/id/lib/server/keys')
+    const { siteFor } = await import('@fairgarden/id/lib/server/site')
+    vi.spyOn(console, 'info').mockImplementation(() => undefined)
+    for (const tenant of TENANTS) await saveTenant(await db(), tenant)
+    return {
+      keys: async (tenant: string) => {
+        const { jwks, clientKeys, cookieKeys } = await loadKeys(await db(), siteFor(tenant))
+        return { sig: jwks.keys.map(({ kid }) => kid), client: clientKeys.map(({ kid }) => kid), cookie: cookieKeys }
+      },
+      rotate: async (spec: unknown, { bearer = token, tenant = 'one.test' as string, headers = {} } = {}) => {
+        const response = await POST(
+          new Request(`https://${tenant}/api/v1alpha1/keyrotations`, {
+            method: 'POST',
+            headers: {
+              host: tenant,
+              'x-forwarded-proto': 'https',
+              'content-type': 'application/json',
+              ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
+              ...headers,
+            },
+            body: JSON.stringify({ spec }),
+          }),
+          { params: Promise.resolve({ tenant: `host~${tenant}` }) }
+        )
+        return { status: response.status, body: await response.json() }
+      },
+    }
+  }
+  const random = () => randomBytes(32).toString('base64url')
+  const performed = async () => (await database.pool.query('select * from id_operations order by performed_at')).rows
+
+  it('is done for whoever has the token, for the site it is sent to', async () => {
+    const token = random()
+    const { keys, rotate } = await deploy(token)
+    const here = await keys('one.test')
+    const there = await keys('two.test')
+    const { status, body } = await rotate({ retire: true, uses: ['sig', 'client'] })
+    expect(status).toBe(201)
+    expect(body).toMatchObject({ kind: 'KeyRotation', spec: { uses: ['sig', 'client'], retire: true, allTenants: false } })
+    expect(body.status.replaced).toEqual(
+      expect.arrayContaining([
+        { tenant: 'one.test', use: 'sig', name: here.sig[0] },
+        { tenant: 'one.test', use: 'client', name: here.client[0] },
+      ])
+    )
+    const after = await keys('one.test')
+    expect(after.sig).not.toContain(here.sig[0])
+    expect(after.cookie).toEqual(here.cookie)
+    expect(await keys('two.test')).toEqual(there)
+
+    // On the record, with nothing that could be sent again.
+    const [record] = await performed()
+    expect(record.operation).toBe('retire the sig, client keys of one.test')
+    expect(JSON.stringify(record)).not.toContain(token)
+  })
+
+  it('is done once for each token, however many ask at once, by any name', async () => {
+    const { keys, rotate } = await deploy(random())
+    for (const tenant of TENANTS) await keys(tenant)
+    const answers = await Promise.all([rotate({ allTenants: true }), rotate({ allTenants: true }), rotate({ retire: true })])
+    expect(answers.map(({ status }) => status).sort()).toEqual([201, 403, 403])
+    const again = await rotate({ retire: true }, { tenant: 'two.test' })
+    expect(again).toMatchObject({ status: 403, body: { kind: 'Status', reason: 'Forbidden' } })
+    expect(again.body.message).toMatch(/was used on .+, to (rotate|retire) the sig, cookie, client keys of .+ Each works once/)
+    // Another, deployed, works.
+    expect((await (await deploy(random())).rotate({ allTenants: true })).status).toBe(201)
+  })
+
+  it('that failed, or was not understood, leaves the token as good as it was', async () => {
+    const token = random()
+    const { keys, rotate } = await deploy(token)
+    await database.pool.query('delete from id_sealed_keys')
+    const before = await performed()
+    // Nothing there to replace; building the site's provider makes its own, so ask of a kind it has none of.
+    const { replaceKeys } = await import('@fairgarden/id/lib/server/keys')
+    const { operate } = await import('@fairgarden/id/lib/server/operator')
+    const request = new Request('https://one.test', { headers: { authorization: `Bearer ${token}` } })
+    await expect(
+      operate(request, 'fail', async (tx) => {
+        await replaceKeys(tx, { retire: true })
+        throw new Error('half done')
+      })
+    ).rejects.toThrow('half done')
+    for (const spec of [{ retires: true }, { uses: [] }, { uses: ['token'] }, { retire: 'yes' }, undefined]) {
+      expect((await rotate(spec)).status, JSON.stringify(spec)).toBe(422)
+    }
+    expect(await performed()).toEqual(before)
+    await keys('one.test')
+    expect((await rotate({})).status).toBe(201)
+  })
+
+  it('is refused to anyone else', async () => {
+    const token = random()
+    const { keys, rotate } = await deploy(token)
+    const before = await keys('one.test')
+    for (const bearer of ['', 'wrong', random(), token.slice(0, -1), `${token}x`]) {
+      expect((await rotate({ retire: true }, { bearer })).status).toBe(401)
+    }
+    // Nor from another site's page, whatever it has got hold of.
+    expect((await rotate({ retire: true }, { headers: { origin: 'https://evil.test' } })).status).toBe(403)
+    expect(await keys('one.test')).toEqual(before)
+
+    // With no token set nobody has the right one, and one too short to be random is none.
+    expect((await (await deploy()).rotate({}, { bearer: random() })).status).toBe(401)
+    expect((await (await deploy()).rotate({}, { bearer: '' })).status).toBe(401)
+    expect((await (await deploy('hunter2')).rotate({})).status).toBe(401)
+  })
+})

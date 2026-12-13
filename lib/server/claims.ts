@@ -25,7 +25,7 @@ const TIMEOUT_MS = 3_000
 
 const imported = new Map<string, Promise<CryptoKey | KeyObject | Uint8Array>>()
 const signingKey = (jwk: JsonWebKeyWithKid) => {
-  if (!imported.has(jwk.kid)) imported.set(jwk.kid, importJWK(jwk, jwk.alg ?? 'RS256'))
+  if (!imported.has(jwk.kid)) imported.set(jwk.kid, importJWK(jwk, jwk.alg ?? 'ES256'))
   return imported.get(jwk.kid)!
 }
 
@@ -64,7 +64,7 @@ const review = async (
   }
   const token = await new SignJWT({ scope: scopes.join(' ') })
     .setProtectedHeader({
-      alg: signingJwk.alg ?? 'RS256',
+      alg: signingJwk.alg ?? 'ES256',
       kid: signingJwk.kid,
       typ: CLAIMS_REVIEW_JWT_TYPE,
     })

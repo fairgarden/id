@@ -1,7 +1,11 @@
 # Keys
 
-Tokens are signed with RS256 keys, and cookies with secrets, and both live in
-the database and look after themselves.
+Tokens are signed with ES256 keys, and cookies with secrets, and both live in
+the database, encrypted, and look after themselves. So does the key the
+account's own pages [sign in with](/overview/services).
+
+Every site has its own. Serving many tenants, each has a JWKS at its own
+issuer, and a token from one verifies on no other.
 
 ## Rotation
 
@@ -14,19 +18,111 @@ Running instances check at most once a minute, so a new key reaches all of
 them without a redeploy. When several notice at once, a lock makes sure only
 one key is made.
 
-## After a leak
+## Encrypted with `FG_ID_SECRET`
+
+No key is in the database as it is. Each is encrypted with one made for it
+alone, which is wrapped with another made from `FG_ID_SECRET`, for that site and
+that use: a JWE. Reading the database signs nothing without the secret, and the
+secret signs nothing without the database. Only the embedded database does
+without one.
+
+## Rotating `FG_ID_SECRET`
+
+About once a month, with `pnpm dist env rotate`. It changes no key and signs
+nobody out. The secret has [three slots][slots], and what each may do is what
+makes that so:
+
+| | Encrypts | Decrypts |
+| --- | --- | --- |
+| the one before | no | yes |
+| the one in use | yes | yes |
+| the next | no, not yet | yes |
+
+- **Every deployment can read the next one's work.** It was handed out at the
+  rotation before, so a deployment still serving as another takes over, or
+  rolled back to, reads what that one wrote.
+- **Keys move to the one in use by themselves.** Whenever any site's keys are
+  looked at, which is at most once a minute, up to fifty that the one before
+  encrypted are encrypted again, whichever site they are for. So a site nobody
+  visits all month is not left with keys only a secret that is gone could open.
+- **What the next one encrypted is left alone.** It is from a deployment ahead
+  of this one, so the two do not undo each other's work while both serve.
+
+Only a deployment nobody uses at all from one rotation to the next would lose
+its keys. It then makes new ones, and people sign in again.
+
+Before letting a secret go anywhere but on Vercel, where nobody has them to run
+it with, there is also:
 
 ```bash
-pnpm keys rotate            # sign with a new key now; the old one still verifies
-pnpm keys rotate --retire   # and stop publishing the old ones
-pnpm keys list
+pnpm keys reseal            # every key the one before encrypted, now
 ```
+
+It says when there is nothing left, and whether there are keys that no secret
+set here can read.
+
+Where a release takes a while to reach everything, as on Kubernetes in several
+regions, [hand the next secret out everywhere first][elsewhere] and only then
+move the pointer.
+
+[slots]: https://github.com/fairgarden/distribution/blob/main/docs/app/%28lib%29/commands/env/page.mdx#rotating-secrets
+[elsewhere]: https://github.com/fairgarden/distribution/blob/main/docs/app/%28lib%29/commands/env/page.mdx#rotating-anywhere-else
+
+## Replacing keys yourself
+
+Ask the running service, with a token that works once. It takes nothing but
+being able to change the deployment's environment: not the database, and not
+`FG_ID_SECRET`.
+
+```bash
+pnpm dist env operator-token         # sets one, redeploys, and shows it
+read -rs TOKEN                       # paste it here
+curl -X POST https://example.org/id/api/v1alpha1/keyrotations \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{ "spec": { "allTenants": true } }'
+```
+
+It answers with the keys it replaced. See [key rotations](/api/keyrotations) for
+all it can be asked, and [where the token comes from][operator], off Vercel too.
+
+| `spec` | The old keys | The new ones | People |
+| --- | --- | --- | --- |
+| `{}` | go on verifying, as after any rotation | are published for a day, then used | notice nothing |
+| `{ "retire": true }` | are worth nothing from then on | are used at once | sign in again, where cookies are among them |
+
+The new ones are made within a minute of each site's next visit.
+
+With the database at hand, as in development, `pnpm keys list`, `pnpm keys
+rotate` and `pnpm keys rotate --retire` do the same without a token.
+
+## After a leak
+
+If both the database and `FG_ID_SECRET` may be in someone else's hands, so may
+every key:
+
+1. Replace the secret, all of it: `pnpm dist env rotate FG_ID_SECRET`, three
+   times. Whoever has one of its values has the other two as well, the next one
+   included, and [each rotation replaces one][leak].
+2. Only then, as whoever read the environment read any token in it, make a token
+   as above, and send `{ "spec": { "retire": true, "allTenants": true } }`.
+
+Replacing the secret alone is not enough: they can open the copy they have, and
+the keys in it would still be good. Replacing the keys alone is not either: they
+could open the new ones, given the database again. Services have keys of their
+own: members takes the same token for its own, at
+`/members/api/v1alpha1/keyrotations`.
+
+[leak]: https://github.com/fairgarden/distribution/blob/main/docs/app/%28lib%29/commands/env/page.mdx#after-a-leak
+[operator]: https://github.com/fairgarden/distribution/blob/main/docs/app/%28lib%29/commands/env/page.mdx#having-a-running-app-do-something-once
 
 ## Keys in a secret store instead
 
+For a deployment serving one tenant: they would be every tenant's.
+
 `FG_ID_JWKS` (a JWK Set, as JSON or base64url JSON) and `FG_ID_COOKIE_SECRETS`
 take over from the database. The first key or secret signs; all of them
-verify.
+verify. The first has to be ES256, PS256 or EdDSA; older ones after it may be
+anything. The account's own key stays in the database.
 
 ```bash
 pnpm keys generate          # a JWK Set to start with

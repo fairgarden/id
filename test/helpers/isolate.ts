@@ -15,6 +15,10 @@ process.env.FG_ID_DATA_DIR = dir
 process.env.FG_ID_EMBEDDED_DATABASE_PORT = String(55000 + (process.pid % 1000))
 process.env.FG_ID_EMBEDDED_S3_PORT = String(56000 + (process.pid % 1000))
 
+// A test's database is a real one as far as anything here knows, and the keys
+// in a real one are encrypted.
+process.env.FG_ID_SECRET = 'a-secret-only-tests-have'
+
 // Nor the name in the `brand/` of whichever distribution this is checked out in.
 process.env.FG_ID_NAME ??= 'FairGarden'
 

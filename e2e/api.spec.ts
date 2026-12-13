@@ -10,7 +10,7 @@ test.describe('the API', () => {
       code_challenge_methods_supported: ['S256'],
     })
     const jwks = await (await request.get(discovery.jwks_uri)).json()
-    expect(jwks.keys[0]).toMatchObject({ kty: 'RSA', alg: 'RS256', use: 'sig' })
+    expect(jwks.keys[0]).toMatchObject({ kty: 'EC', alg: 'ES256', use: 'sig' })
     expect(jwks.keys[0]).not.toHaveProperty('d')
   })
 

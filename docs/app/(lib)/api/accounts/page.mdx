@@ -14,16 +14,15 @@ Who is signed in, and their details.
     "authenticated": false,
     "account": null,
     "issuer": { "name": "FairGarden", "url": "http://localhost:3010" },
-    "signInUrl": "http://localhost:3010/oidc/auth?client_id=fg-id-account&response_type=none&…",
+    "signInUrl": "http://localhost:3010/auth/signin",
     "signOutUrl": null
   }
 }
 ```
 
-`signInUrl` signs in to the account through the same interaction as any
-service, asking for no token at all (`response_type=none`). It comes back to
-the first page; set its `redirect_uri` to come back to another of the
-account's, such as `<issuer>/account/passkeys`.
+`signInUrl` signs in to the account [the same way](/overview/services) as any
+service does. It comes back to the first page; add `?page=` to come back to
+another of the account's, such as `?page=/account/passkeys`.
 
 Signed in, `account` has the `name`, `email`, `emailVerified` and
 `displayName` of whoever it is, and how many `passkeys` they have: enough for a

@@ -85,8 +85,8 @@ Every service that signs in is a group of environment variables.
 
 - Sections:
   - In a monolith
-  - Rotating a secret
-  - Every client uses PKCE
+  - How a service signs in
+  - A service's keys
   - Refused at start
 
 </details>
@@ -137,8 +137,9 @@ by Rego without touching anything that asks, and every one is recorded.
 
 ## Keys
 
-Tokens are signed with RS256 keys, and cookies with secrets, and both live in
-the database and look after themselves.
+Tokens are signed with ES256 keys, and cookies with secrets, and both live in
+the database, encrypted, and look after themselves. So does the key the
+account's own pages [sign in with](/overview/services).
 
 <details>
 
@@ -146,6 +147,9 @@ the database and look after themselves.
 
 - Sections:
   - Rotation
+  - Encrypted with `FG_ID_SECRET`
+  - Rotating `FG_ID_SECRET`
+  - Replacing keys yourself
   - After a leak
   - Keys in a secret store instead
 
@@ -163,6 +167,7 @@ Drizzle, over `pg`: any Postgres.
 
 - Sections:
   - Locally
+  - What is in it
   - Migrations
 
 </details>

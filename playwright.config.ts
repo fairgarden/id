@@ -49,10 +49,8 @@ export default defineConfig({
         FG_ID_EMBEDDED_S3_PORT: '54411',
         FG_ID_SERVICE_MOCK_URL: MOCK,
         FG_ID_SERVICE_MOCK_NAME: JSON.stringify({ en: 'Mock Service', fr: 'Service fictif' }),
-        FG_ID_SERVICE_MOCK_SECRET: 'mock-secret',
         FG_ID_SERVICE_CLUB_URL: `${MOCK}/club`,
         FG_ID_SERVICE_CLUB_NAME: 'Club',
-        FG_ID_SERVICE_CLUB_SECRET: 'club-secret',
         FG_ID_SERVICE_CLUB_CLAIMS: 'club',
         // An organization's rules on top of id's own, as a deployment runs them.
         E2E_POLICY: 'examples/privacy',

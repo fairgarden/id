@@ -217,6 +217,9 @@ importers:
       oidc-provider:
         specifier: ^9.16.0
         version: 9.16.1
+      openid-client:
+        specifier: ^6.9.1
+        version: 6.9.1
       pg:
         specifier: ^8.23.1
         version: 8.23.1
@@ -278,9 +281,6 @@ importers:
       eslint-plugin-no-relative-import-paths:
         specifier: ^1.7.3
         version: 1.7.3
-      openid-client:
-        specifier: ^6.9.1
-        version: 6.9.1
       react-aria-components:
         specifier: ^1.23.0
         version: 1.23.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

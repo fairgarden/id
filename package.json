@@ -69,6 +69,7 @@
     "next": "^16.5.0",
     "nodemailer": "^10.6.3",
     "oidc-provider": "^9.16.0",
+    "openid-client": "^6.9.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -94,7 +95,6 @@
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-n": "^18.6.0",
     "eslint-plugin-no-relative-import-paths": "^1.7.3",
-    "openid-client": "^6.9.1",
     "react-aria-components": "^1.23.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
@@ -115,6 +115,16 @@
       "FG_TENANT": {
         "description": "Serve this one tenant, by its hostname, on every host, with no tenant in any path; read when building. Leave it out to serve many, each added with `pnpm tenants add`.",
         "example": "example.org"
+      },
+      "FG_ID_SECRET": {
+        "description": "Encrypts the keys kept in the database: the ones tokens and cookies are signed with, and the one the account's pages sign in with.",
+        "required": "deployed",
+        "generate": "secret",
+        "rotate": true
+      },
+      "FG_OPERATOR_TOKEN": {
+        "description": "A random value that has the running service do one thing, once, for whoever set it: replace its keys after a leak, say. Set a new one each time.",
+        "sensitive": true
       },
       "FG_ID_SMTP_URL": {
         "description": "The SMTP server sign-in codes are emailed through; without it, or Resend's Vercel integration, nobody can sign in by email.",

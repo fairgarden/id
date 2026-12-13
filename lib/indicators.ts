@@ -48,7 +48,8 @@ export const indicators = createIndicators({
   },
   // The OIDC endpoints are served at the site's root, outside the locale tree:
   // `/oidc/...` after the tenant, which next.config.ts sends on to the
-  // provider in pages/api/[tenant]/oidc. So is the logo, in `/brand/`, which
-  // is the same in every language.
-  exclude: ['oidc', 'brand'],
+  // provider in pages/api/[tenant]/oidc. So are the account signing in as a
+  // service does, in `/auth/`, whose redirect URI must not change with the
+  // language, and the logo, in `/brand/`, which is the same in every one.
+  exclude: ['oidc', 'auth', 'brand'],
 })

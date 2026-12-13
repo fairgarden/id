@@ -15,7 +15,7 @@ import {
   updateProfile,
   type Account,
 } from './accounts.ts'
-import { PostgresAdapter } from './adapter.ts'
+import { adapterFor } from './adapter.ts'
 import { prefersHtml } from './api-http.ts'
 import { patchAccount, toApiAccount, toApiPasskey } from './api-resources.ts'
 import { defineRoute, type Route, type RouteContext } from './api-route.ts'
@@ -528,7 +528,7 @@ export const createInteractionLogin = defineRoute({
       // Taken away while this was checking it, by whoever the account's
       // address turned out to belong to: then it opened nothing.
       if (!(await passkeyStands(database, context.site.tenant, passkey.id))) {
-        await new PostgresAdapter(context.site.tenant, 'Interaction').destroy(interaction.uid)
+        await adapterFor(context.site.tenant)('Interaction').destroy(interaction.uid)
         throw new ApiError(410, 'Gone', 'That passkey was removed. Start signing in again.', {
           // Which of the things that can be gone it is: the page has the browser forget it.
           kind: 'Passkey',

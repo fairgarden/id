@@ -33,7 +33,6 @@ describe('accounts', () => {
   it('formats an address from its parts', () => {
     expect(
       formatAddress({ street_address: '1 Garden Way\nFlat 2', locality: 'Leafton', region: 'Greens', postal_code: '1234', country: 'NZ' })
-        .formatted
     ).toBe('1 Garden Way\nFlat 2\nLeafton Greens 1234\nNZ')
   })
 
@@ -49,7 +48,7 @@ describe('accounts', () => {
     const updated = await updateProfile(await db(), SITE.tenant, account.id, {
       name: 'Claims Person',
       phoneNumber: '+64 21 000 000',
-      address: formatAddress({ locality: 'Leafton' }),
+      address: { locality: 'Leafton' },
     })
     expect(accountClaims(updated)).toMatchObject({
       name: 'Claims Person',

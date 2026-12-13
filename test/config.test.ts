@@ -7,36 +7,15 @@ import {
 } from '@fairgarden/id/lib/server/config'
 
 describe('parseServices', () => {
-  it('reads a rotated secret from its slots: the one in use, then the one before', () => {
-    const [service] = parseServices({
-      FG_ID_SERVICE_MEMBERS_URL: 'https://members.example.com',
-      FG_ID_SERVICE_MEMBERS_SECRET_A: 'before',
-      FG_ID_SERVICE_MEMBERS_SECRET_B: 'now',
-      FG_ID_SERVICE_MEMBERS_ROTATION: 'B',
-    })
-    expect(service.secret).toBe('now')
-    expect(service.previousSecrets).toEqual(['before'])
-  })
-
-  it('keeps the secrets rotated out of a service, newest first', () => {
-    const [service] = parseServices({
-      FG_ID_SERVICE_MEMBERS_URL: 'https://members.example.com',
-      FG_ID_SERVICE_MEMBERS_SECRET: 'newest older',
-    })
-    expect(service.secret).toBe('newest')
-    expect(service.previousSecrets).toEqual(['older'])
-  })
-
   it('names a service after its variables, and fills in its URLs', () => {
     const [service] = parseServices({
       FG_ID_SERVICE_EVENT_TICKETS_URL: 'https://tickets.example.com/',
-      FG_ID_SERVICE_EVENT_TICKETS_SECRET: 's3cret',
     })
     expect(service).toMatchObject({
       id: 'event-tickets',
       name: 'Event Tickets',
       url: 'https://tickets.example.com',
-      secret: 's3cret',
+      jwksUri: 'https://tickets.example.com/auth/jwks',
       redirectUris: ['https://tickets.example.com/auth/callback'],
       postLogoutRedirectUris: ['https://tickets.example.com'],
       claims: {},
@@ -46,19 +25,18 @@ describe('parseServices', () => {
 
   it('takes what it is given over the defaults', () => {
     const [service] = parseServices({
-      FG_ID_SERVICE_APP_REDIRECT_URIS: 'com.example.app:/callback https://app.example.com/cb',
-      FG_ID_SERVICE_APP_ID: 'native-app',
+      FG_ID_SERVICE_APP_REDIRECT_URIS: 'https://app.example.com/callback https://app.example.com/cb',
+      FG_ID_SERVICE_APP_ID: 'the-app',
       FG_ID_SERVICE_APP_NAME: 'The App',
-      FG_ID_SERVICE_APP_METADATA: '{"application_type":"native"}',
+      FG_ID_SERVICE_APP_JWKS_URI: 'https://keys.example.com/app',
     })
     expect(service).toMatchObject({
-      id: 'native-app',
+      id: 'the-app',
       name: 'The App',
       url: undefined,
-      secret: undefined,
-      redirectUris: ['com.example.app:/callback', 'https://app.example.com/cb'],
+      jwksUri: 'https://keys.example.com/app',
+      redirectUris: ['https://app.example.com/callback', 'https://app.example.com/cb'],
       postLogoutRedirectUris: [],
-      metadata: { application_type: 'native' },
     })
   })
 
@@ -78,7 +56,8 @@ describe('parseServices', () => {
     [{ FG_ID_SERVICE_X_URL: 'https://x.test', FG_ID_SERVICE_X_CLAIMS: 'profile' }, /answers for itself/],
     [{ FG_ID_SERVICE_X_URL: 'https://x.test', FG_ID_SERVICE_X_CLAIMS: 'extra:email' }, /issues itself/],
     [{ FG_ID_SERVICE_X_REDIRECT_URIS: 'https://x.test/cb', FG_ID_SERVICE_X_CLAIMS: 'extra' }, /needs a URL or CLAIMS_ENDPOINT/],
-    [{ FG_ID_SERVICE_X_URL: 'https://x.test', FG_ID_SERVICE_X_METADATA: '[1]' }, /JSON object/],
+    [{ FG_ID_SERVICE_X_REDIRECT_URIS: 'https://x.test/cb' }, /needs a URL or JWKS_URI/],
+    [{ FG_ID_SERVICE_X_URL: 'https://x.test', FG_ID_SERVICE_X_METADATA: '{}' }, /no longer read/],
     [
       {
         FG_ID_SERVICE_A_URL: 'https://a.test',
@@ -110,13 +89,14 @@ describe('the services a site enrols from its deployment', () => {
 
   it('enrols the apps a monolith mounts beside it, at their mounts on the site', () => {
     const [members] = parseServices(
-      environmentOver(mountedServiceDefaults(ownDomain, apps), { single: false }, { FG_ID_SERVICE_MEMBERS_SECRET: 'shared' })
+      environmentOver(mountedServiceDefaults(ownDomain, apps), { single: false }, { FG_ID_SERVICE_MEMBERS_JWKS_URI: 'https://elsewhere.example/keys' })
     )
     expect(members).toMatchObject({
       id: 'members',
       name: 'Members',
       url: 'https://acme.org/members',
-      secret: 'shared',
+      // Where it is follows the site, and so does where its keys are.
+      jwksUri: 'https://acme.org/members/auth/jwks',
       redirectUris: ['https://acme.org/members/auth/callback'],
       claims: { membership: ['membership'] },
       claimsEndpoint: 'https://acme.org/members/api/v1alpha1/claimsreviews',
@@ -142,7 +122,7 @@ describe('the services a site enrols from its deployment', () => {
   })
 
   it('enrols services from the environment alone only for a deployment serving one tenant', () => {
-    const env = { FG_ID_SERVICE_EVENTS_URL: 'https://events.example', FG_ID_SERVICE_EVENTS_SECRET: 's' }
+    const env = { FG_ID_SERVICE_EVENTS_URL: 'https://events.example' }
     expect(parseServices(environmentOver({}, { single: true }, env)).map((service) => service.id)).toEqual(['events'])
     expect(parseServices(environmentOver({}, { single: false }, env))).toEqual([])
   })

@@ -4,7 +4,7 @@ import { genderOf, pronounsOf, type Gender } from '@fairgarden/id/lib/gender'
 import { signOutEverywhere } from './adapter.ts'
 import type { Database, Executor, Transaction } from './db.ts'
 import { ApiError } from './errors.ts'
-import { accounts, emailVerifications, passkeys, type StoredAddress } from './schema.ts'
+import { accounts, addresses, emailVerifications, passkeys, type AddressKind, type StoredAddress } from './schema.ts'
 
 /**
  * People, and the little this service knows about them.
@@ -19,9 +19,71 @@ import { accounts, emailVerifications, passkeys, type StoredAddress } from './sc
  * themselves; the members service is where a profile is filled in.
  */
 
-export type Account = typeof accounts.$inferSelect
+type AccountRow = typeof accounts.$inferSelect
+
+/** A person, with their addresses as the OIDC claims they are released as. */
+export interface Account extends Omit<AccountRow, 'oldAddress' | 'oldResidentialAddress'> {
+  address: StoredAddress | null
+  residentialAddress: StoredAddress | null
+}
 export type Passkey = typeof passkeys.$inferSelect
 export type { StoredAddress }
+
+/** An address as a claim: only the parts there are, with the whole of it as lines. */
+const toClaim = (row: typeof addresses.$inferSelect): StoredAddress => {
+  const address: StoredAddress = {
+    ...(row.streetAddress ? { street_address: row.streetAddress } : {}),
+    ...(row.locality ? { locality: row.locality } : {}),
+    ...(row.region ? { region: row.region } : {}),
+    ...(row.postalCode ? { postal_code: row.postalCode } : {}),
+    ...(row.country ? { country: row.country } : {}),
+  }
+  return { ...address, formatted: formatAddress(address) }
+}
+
+/** An account's row with the addresses kept beside it. */
+const withAddresses = async (
+  database: Executor,
+  row: AccountRow | undefined
+): Promise<Account | undefined> => {
+  if (!row) return undefined
+  const { oldAddress: _address, oldResidentialAddress: _residential, ...account } = row
+  const kept = await database
+    .select()
+    .from(addresses)
+    .where(and(eq(addresses.tenant, row.tenant), eq(addresses.accountId, row.id)))
+  const of = (kind: AddressKind) => {
+    const found = kept.find((address) => address.kind === kind)
+    return found ? toClaim(found) : null
+  }
+  return { ...account, address: of('mailing'), residentialAddress: of('residential') }
+}
+
+/** Keep an address, or with null, forget it. */
+const saveAddress = async (
+  database: Executor,
+  { tenant, id }: Pick<Account, 'tenant' | 'id'>,
+  kind: AddressKind,
+  address: StoredAddress | null
+): Promise<void> => {
+  const parts = address && {
+    streetAddress: address.street_address || null,
+    locality: address.locality || null,
+    region: address.region || null,
+    postalCode: address.postal_code || null,
+    country: address.country || null,
+  }
+  if (!parts || Object.values(parts).every((part) => part === null)) {
+    await database
+      .delete(addresses)
+      .where(and(eq(addresses.tenant, tenant), eq(addresses.accountId, id), eq(addresses.kind, kind)))
+    return
+  }
+  await database
+    .insert(addresses)
+    .values({ tenant, accountId: id, kind, ...parts })
+    .onConflictDoUpdate({ target: [addresses.tenant, addresses.accountId, addresses.kind], set: parts })
+}
 
 export const normalizeEmail = (value: unknown): string | undefined => {
   if (typeof value !== 'string') return undefined
@@ -39,7 +101,7 @@ export const findAccount = async (
     .select()
     .from(accounts)
     .where(and(eq(accounts.tenant, tenant), eq(accounts.id, id)))
-  return account
+  return withAddresses(database, account)
 }
 
 export const findAccountByEmail = async (
@@ -51,7 +113,7 @@ export const findAccountByEmail = async (
     .select()
     .from(accounts)
     .where(and(eq(accounts.tenant, tenant), sql`lower(${accounts.email}) = lower(${email})`))
-  return account
+  return withAddresses(database, account)
 }
 
 /**
@@ -73,7 +135,7 @@ export const createAccount = async (
     .values({ tenant, id: randomUUID(), email, locale })
     .onConflictDoNothing()
     .returning()
-  return account
+  return withAddresses(database, account)
 }
 
 export interface Proven {
@@ -127,7 +189,7 @@ const settle = async (
     .values({ tenant, id: randomUUID(), email, emailVerified: true, locale })
     .onConflictDoNothing()
     .returning()
-  if (created) return { account: created, created: true, passkeysRemoved: false }
+  if (created) return { account: (await withAddresses(tx, created))!, created: true, passkeysRemoved: false }
 
   // Held until this commits: a passkey being added or used meanwhile waits,
   // and then finds what it stood on gone (`standing`, in passkeys.ts).
@@ -137,7 +199,9 @@ const settle = async (
     .where(and(eq(accounts.tenant, tenant), sql`lower(${accounts.email}) = lower(${email})`))
     .for('update')
   if (!found) return undefined
-  if (found.emailVerified) return { account: found, created: false, passkeysRemoved: false }
+  if (found.emailVerified) {
+    return { account: (await withAddresses(tx, found))!, created: false, passkeysRemoved: false }
+  }
 
   let passkeysRemoved = false
   if (found.id !== holder) {
@@ -173,7 +237,7 @@ export const verifyEmail = async (
       and(eq(accounts.tenant, tenant), eq(accounts.id, id), sql`lower(${accounts.email}) = lower(${email})`)
     )
     .returning()
-  return account
+  return withAddresses(database, account)
 }
 
 /**
@@ -194,7 +258,7 @@ export const changeUnverifiedEmail = async (
     .set({ email, updatedAt: sql`now()` })
     .where(and(eq(accounts.tenant, tenant), eq(accounts.id, id), eq(accounts.emailVerified, false)))
     .returning()
-  return account
+  return withAddresses(database, account)
 }
 
 /** Whether someone told us what we need of everyone, which finishes setting up. Their gender they may keep to themselves. */
@@ -210,29 +274,28 @@ export interface ProfileUpdate {
   residentialAddress?: StoredAddress | null
 }
 
-export const updateProfile = async (
+/** Change what someone told us about themselves: what `update` names, and nothing else. */
+export const updateProfile = (
   database: Executor,
   tenant: string,
   id: string,
-  update: ProfileUpdate
-): Promise<Account> => {
-  const [account] = await database
-    .update(accounts)
-    .set({ ...update, updatedAt: sql`now()` })
-    .where(and(eq(accounts.tenant, tenant), eq(accounts.id, id)))
-    .returning()
-  return account
-}
+  { address, residentialAddress, ...update }: ProfileUpdate
+): Promise<Account> =>
+  database.transaction(async (tx) => {
+    const [row] = await tx
+      .update(accounts)
+      .set({ ...update, updatedAt: sql`now()` })
+      .where(and(eq(accounts.tenant, tenant), eq(accounts.id, id)))
+      .returning()
+    if (address !== undefined) await saveAddress(tx, row, 'mailing', address)
+    if (residentialAddress !== undefined) await saveAddress(tx, row, 'residential', residentialAddress)
+    return (await withAddresses(tx, row))!
+  })
 
-/** Derive the `formatted` line of an address from its parts. */
-export const formatAddress = (address: StoredAddress): StoredAddress => {
-  const cityLine = [address.locality, address.region, address.postal_code]
-    .filter(Boolean)
-    .join(' ')
-  return {
-    ...address,
-    formatted: [address.street_address, cityLine, address.country].filter(Boolean).join('\n'),
-  }
+/** An address as the lines it is written in, from its parts. */
+export const formatAddress = (address: StoredAddress): string => {
+  const cityLine = [address.locality, address.region, address.postal_code].filter(Boolean).join(' ')
+  return [address.street_address, cityLine, address.country].filter(Boolean).join('\n')
 }
 
 /**

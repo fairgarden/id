@@ -19,7 +19,7 @@ import {
 } from './accounts.ts'
 import type { Executor, Transaction } from './db.ts'
 import { ApiError } from './errors.ts'
-import { accounts, challenges, oidc, passkeys } from './schema.ts'
+import { accounts, challenges, interactions, passkeys, sessions, TRANSPORTS, type Transport } from './schema.ts'
 import { passkeysFor, type Site } from './site.ts'
 
 /**
@@ -78,16 +78,16 @@ const standing = <T>(
       .from(accounts)
       .where(and(eq(accounts.tenant, account.tenant), eq(accounts.id, account.id)))
       .for('key share')
-    const [row] = await tx
-      .select({ id: oidc.id })
-      .from(oidc)
-      .where(
-        and(
-          eq(oidc.tenant, account.tenant),
-          eq(oidc.type, by.type),
-          by.type === 'Session' ? eq(oidc.uid, by.uid) : eq(oidc.id, by.id)
-        )
-      )
+    const [row] =
+      by.type === 'Session'
+        ? await tx
+            .select({ id: sessions.id })
+            .from(sessions)
+            .where(and(eq(sessions.tenant, account.tenant), eq(sessions.uid, by.uid)))
+        : await tx
+            .select({ id: interactions.id })
+            .from(interactions)
+            .where(and(eq(interactions.tenant, account.tenant), eq(interactions.id, by.id)))
     if (!row) throw new ApiError(410, 'Gone', 'You were signed out. Sign in again.')
     return act(tx)
   })
@@ -247,7 +247,11 @@ export const verifyRegistration = async (
     accountId: account.id,
     publicKey: Buffer.from(info.credential.publicKey).toString('base64url'),
     counter: info.credential.counter,
-    transports: info.credential.transports ?? [],
+    // Hints for asking for it again. A browser may have a new one to tell of,
+    // which is worth less than the passkey.
+    transports: (info.credential.transports ?? []).filter((transport): transport is Transport =>
+      (TRANSPORTS as readonly string[]).includes(transport)
+    ),
     deviceType: info.credentialDeviceType,
     backedUp: info.credentialBackedUp,
     name: displayName ?? nameFromUserAgent(userAgent, info.credentialDeviceType === 'multiDevice'),

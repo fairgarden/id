@@ -4,7 +4,6 @@ import type * as api from '@fairgarden/id/lib/api/schemas'
 import { genderOf } from '@fairgarden/id/lib/gender'
 import { languageOf } from '@fairgarden/id/lib/languages'
 import {
-  formatAddress,
   updateProfile,
   type Account,
   type Passkey,
@@ -17,7 +16,7 @@ import { ApiError } from './errors.ts'
 
 /**
  * Between rows and the API's objects. The API speaks camelCase like any
- * Kubernetes resource; addresses are stored as the OIDC `address` claim, in
+ * Kubernetes resource; addresses are handled as the OIDC `address` claim, in
  * snake_case, because that is what gets released.
  */
 
@@ -44,7 +43,7 @@ const toStoredAddress = (address: api.Address | null): StoredAddress | null => {
     ...(address.postalCode ? { postal_code: address.postalCode } : {}),
     ...(address.country ? { country: address.country } : {}),
   }
-  return Object.keys(stored).length > 0 ? formatAddress(stored) : null
+  return Object.keys(stored).length > 0 ? stored : null
 }
 
 export const toApiAccount = (account: Account): api.Account => ({

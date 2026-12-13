@@ -49,8 +49,10 @@ Without any of these, development keeps them in `FG_ID_DATA_DIR`.
 
 | Variable | |
 | --- | --- |
+| `FG_ID_SECRET` | [Encrypts the keys](/overview/keys) in the database. Required with any but the embedded one. Rotated, it is `FG_ID_SECRET_A` to `_C`, with `FG_ID_ROTATION` naming the one that encrypts; all of them decrypt. |
+| `FG_OPERATOR_TOKEN` | Has the service [replace its keys](/overview/keys), once, for whoever sends it. A secret: `pnpm dist env operator-token` sets one nobody can read back. |
 | `FG_ID_KEY_ROTATION_DAYS` | Default 30. |
-| `FG_ID_JWKS` | Signing keys, instead of the database. |
+| `FG_ID_JWKS` | Signing keys, instead of the database; the first ES256, PS256 or EdDSA. |
 | `FG_ID_COOKIE_SECRETS` | Cookie secrets, newest first, instead of the database. |
 
 ## Passkeys

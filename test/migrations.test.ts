@@ -54,4 +54,97 @@ describe('the migrations', () => {
     await pool.query(`insert into id_oidc (type, id, payload) values ('Session', 's', '{}') on conflict (type, id) do nothing`)
     await migrate(pool, migrations.directory, migrations)
   })
+
+  it('turn what was JSON into rows, and back', async () => {
+    const migrations = declaredMigrations(ROOT)!
+    const { pool } = database
+    const one = async (query: string) => (await pool.query(query)).rows
+    await rollback(pool, migrations.directory, migrations, { to: '0006_names' })
+    const address = { street_address: '1 Garden Way', locality: 'Leafton', country: 'NZ', formatted: '1 Garden Way\nLeafton\nNZ' }
+    const logo = (file: string) => ({ light: { file, width: 40, height: 20 } })
+    const logos = { site: { ...logo('a.svg'), dark: { file: 'b.svg', width: 40, height: 20 } }, services: { events: logo('c.svg') } }
+    const grant = {
+      kind: 'Grant',
+      jti: 'g',
+      accountId: 'ann',
+      clientId: 'events',
+      iat: 1_800_000_000,
+      openid: { scope: 'openid email phone' },
+      rejected: { openid: { scope: 'openid phone address' } },
+    }
+    await pool.query(
+      `insert into id_accounts (tenant, id, email, address, residential_address, gender, pronouns) values
+        ('a.test', 'ann', 'ann@example.com', $1, '{"formatted": ""}', 'other', 'xe / xem / xyr / xemself'), ('a.test', 'bob', 'bob@example.com', null, null, 'male', 'left behind')`,
+      [address]
+    )
+    await pool.query(`insert into id_passkeys (tenant, id, account_id, public_key, device_type, backed_up, name, transports) values ('a.test', 'pk', 'ann', 'k', 'multiDevice', true, 'P', '["usb", "telepathy", "nfc"]')`)
+    await pool.query(`insert into id_tenants (tenant, name, names, logos) values ('a.test', 'A', '{"es": "Á"}', $1), ('plain.test', null, '{}', '{}')`, [logos])
+    await pool.query(`insert into id_clients (tenant, id, name, names, url, redirect_uris, post_logout_redirect_uris, claims) values
+      ('a.test', 'events', 'Events', '{"es": "Eventos"}', 'https://e.test', '["https://e.test/cb", "https://e.test/auth/callback"]', '["https://e.test"]', '{"tickets": ["seat", "row"], "empty": []}')`)
+    await pool.query(
+      `insert into id_oidc (tenant, type, id, payload, expires_at) values
+        ('a.test', 'Grant', 'g', $1, now() + interval '1 day'), ('a.test', 'Grant', 'expired', $1, now() - interval '1 day'),
+        ('a.test', 'Grant', 'nobody', $2, now() + interval '1 day'), ('a.test', 'Session', 's', '{"accountId": "ann"}', now() + interval '1 day')`,
+      [grant, { ...grant, accountId: 'nobody' }]
+    )
+
+    await migrate(pool, migrations.directory, migrations)
+    expect(await one('select account_id, kind, street_address, locality, region, country from id_addresses')).toEqual([
+      { account_id: 'ann', kind: 'mailing', street_address: '1 Garden Way', locality: 'Leafton', region: null, country: 'NZ' },
+    ])
+    expect(await one('select authenticator_transports as hints from id_passkeys')).toEqual([{ hints: ['usb', 'nfc'] }])
+    expect(await one('select id, account_id, client_id, extract(epoch from issued_at)::int as iat from id_grants')).toEqual([
+      { id: 'g', account_id: 'ann', client_id: 'events', iat: 1_800_000_000 },
+    ])
+    expect(await one('select scope, granted from id_grant_scopes order by scope')).toEqual([
+      { scope: 'address', granted: false },
+      { scope: 'email', granted: true },
+      { scope: 'openid', granted: true },
+      { scope: 'phone', granted: false },
+    ])
+    expect(await one('select service, light_file, dark_file from id_logos order by service nulls first')).toEqual([
+      { service: null, light_file: 'a.svg', dark_file: 'b.svg' },
+      { service: 'events', light_file: 'c.svg', dark_file: null },
+    ])
+    expect(await one('select locale, name from id_tenant_names union all select locale, name from id_client_names')).toEqual([
+      { locale: 'es', name: 'Á' },
+      { locale: 'es', name: 'Eventos' },
+    ])
+    expect(await one('select jwks_uri from id_clients')).toEqual([{ jwks_uri: 'https://e.test/auth/jwks' }])
+    expect(await one('select scope, claim from id_client_scopes left join id_client_claims using (tenant, scope) order by 1, 2')).toEqual([
+      { scope: 'empty', claim: null },
+      { scope: 'tickets', claim: 'row' },
+      { scope: 'tickets', claim: 'seat' },
+    ])
+    expect(await one(`select pronouns from id_accounts order by id`)).toEqual([{ pronouns: 'xe / xem / xyr / xemself' }, { pronouns: null }])
+    // What the release before reads is as it was, should it be rolled back to.
+    expect(await one(`select address from id_accounts where id = 'ann'`)).toEqual([{ address }])
+    expect(await one(`select count(*)::int as n from id_oidc`)).toEqual([{ n: 4 }])
+
+    // Back, as things are by then.
+    await pool.query(`update id_addresses set locality = 'Rootville', region = 'South'`)
+    await rollback(pool, migrations.directory, migrations, { to: '0006_names' })
+    expect(await one(`select address, residential_address from id_accounts where id = 'ann'`)).toEqual([
+      {
+        address: { ...address, locality: 'Rootville', region: 'South', formatted: '1 Garden Way\nRootville South\nNZ' },
+        residential_address: null,
+      },
+    ])
+    expect(await one(`select names, logos from id_tenants order by tenant`)).toEqual([
+      { names: { es: 'Á' }, logos },
+      { names: {}, logos: {} },
+    ])
+    const [client] = await one(`select names, redirect_uris, post_logout_redirect_uris, claims from id_clients`)
+    expect(client).toEqual({
+      names: { es: 'Eventos' },
+      redirect_uris: ['https://e.test/auth/callback', 'https://e.test/cb'],
+      post_logout_redirect_uris: ['https://e.test'],
+      claims: { tickets: ['row', 'seat'], empty: [] },
+    })
+    const [kept, ...others] = await one(`select type, payload from id_oidc`)
+    expect(others).toEqual([])
+    expect(kept.payload).toMatchObject({ accountId: 'ann', clientId: 'events', iat: 1_800_000_000 })
+    expect(kept.payload.rejected.openid.scope.split(' ').sort()).toEqual(['address', 'phone'])
+    await migrate(pool, migrations.directory, migrations)
+  })
 })

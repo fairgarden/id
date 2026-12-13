@@ -9,12 +9,12 @@ import { openConnection, type Connection } from './db.ts'
 // Relative, as Node resolves no alias.
 // eslint-disable-next-line no-relative-import-paths/no-relative-import-paths
 import { parseName } from '../names.ts'
-import { describeKeys, generateSigningKey, rotateNow } from './keys.ts'
+import { countUnreadableKeys, describeKeys, generateSigningKey, replaceKeys, resealKeys } from './keys.ts'
 import { declaredMigrations, migrate, readMigrations, rollback, status } from '@fairgarden/distribution/migrations'
 import { getConfig, type JsonWebKeyWithKid } from './config.ts'
-import { listClients, removeClient, rotateClientSecret, saveClient, generateClientSecret } from './clients.ts'
-import { policyDecisions, tenants } from './schema.ts'
-import { forgetTenants } from './site.ts'
+import { listClients, removeClient, saveClient } from './clients.ts'
+import { KEY_USES, policyDecisions, tenants, type KeyUse } from './schema.ts'
+import { forgetTenants, saveTenant } from './site.ts'
 import { describeStorage } from './storage.ts'
 
 /**
@@ -72,13 +72,22 @@ const USAGE = `Usage:
 
   pnpm clients list                  services enrolled for a tenant
   pnpm clients add ID --url URL [--name N] [--redirect-uri U...] [--logout-uri U...]
-        [--claims 'scope:claim,claim ...'] [--claims-endpoint U] [--metadata JSON] [--public]
-                                     enrol a service, printing its new secret
-  pnpm clients secret ID             a new secret; the one before keeps working until the next
+        [--claims 'scope:claim,claim ...'] [--claims-endpoint U] [--jwks-uri U]
+                                     enrol a service, which signs in with the keys it publishes at
+                                     --jwks-uri, by default URL/auth/jwks
   pnpm clients remove ID
 
-  pnpm keys list                     signing keys and cookie secrets in the database
-  pnpm keys rotate [--retire]        sign with a new key now; --retire drops the old ones
+  pnpm keys list                     what is in the database: token signing keys (sig), cookie secrets
+                                     (cookie) and the keys the account's own pages sign in with (client)
+  pnpm keys rotate [--use sig|cookie|client ...] [--all-tenants]
+                                     replace them all, or those, before their time: the next ones are
+                                     published for a day, then used
+  pnpm keys rotate --retire          after a leak: do away with them now, and what they signed with
+                                     them, which for cookies signs everyone out. Either needs only the
+                                     database: the running service makes the new ones
+  pnpm keys reseal                   encrypt again, with the FG_ID_SECRET in use, every tenant's keys
+                                     that the one before it encrypted, so that one can be let go.
+                                     Happens by itself as the service runs; needs both secrets
   pnpm keys generate                 print a JWK Set for FG_ID_JWKS
   pnpm keys rotate --env             print the next FG_ID_JWKS, from the current one
 
@@ -157,7 +166,8 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     await withConnection(async ({ database }) => {
       for (const key of await describeKeys(database, tenant)) {
         const role = key.signing ? 'signing' : 'verify'
-        console.log(`${key.use.padEnd(6)} ${role.padEnd(7)} ${key.kid} ${key.createdAt.toISOString()}`)
+        const next = key.due ? '  to be replaced' : ''
+        console.log(`${key.use.padEnd(6)} ${role.padEnd(7)} ${key.kid} ${key.createdAt.toISOString()}${next}`)
       }
     })
   },
@@ -165,7 +175,13 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   async 'keys rotate'(args) {
     const { values } = parseArgs({
       args,
-      options: { retire: { type: 'boolean' }, env: { type: 'boolean' }, ...TENANT },
+      options: {
+        retire: { type: 'boolean' },
+        env: { type: 'boolean' },
+        use: { type: 'string', multiple: true },
+        'all-tenants': { type: 'boolean' },
+        ...TENANT,
+      },
     })
     if (values.env) {
       // The new key signs; the two before it keep verifying what they signed.
@@ -175,12 +191,43 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
       console.error('Set FG_ID_JWKS to the line above and redeploy.')
       return
     }
-    const tenant = tenantOf(values.tenant)
+    const all = values['all-tenants'] === true
+    if (all && values.tenant) throw new Error('Pass --tenant HOST or --all-tenants, not both.')
+    const unknown = values.use?.find((use) => !(KEY_USES as readonly string[]).includes(use))
+    if (unknown !== undefined) throw new Error(`--use takes ${KEY_USES.join(', ')}, not ${unknown}.`)
+    const uses = (values.use as KeyUse[] | undefined) ?? KEY_USES
+    const tenant = all ? undefined : tenantOf(values.tenant)
+    const retire = values.retire === true
     await withConnection(async ({ database }) => {
-      const { kid, retired } = await rotateNow(database, tenant, { retire: values.retire })
-      console.log(`Signing with ${kid}`)
-      if (retired.length) console.log(`Retired ${retired.join(', ')}`)
-      console.log('Running instances pick it up within a minute.')
+      const replaced = await replaceKeys(database, { tenant, uses, retire })
+      if (replaced.length === 0) {
+        // Said as a failure: after a leak, a hostname mistyped must not pass for done.
+        throw new Error(`${tenant ?? 'No tenant'} has ${tenant ? 'no ' : 'any '}${uses.join(', ')} keys in this database. Nothing was changed.`)
+      }
+      for (const site of [...new Set(replaced.map((key) => key.tenant))].sort()) {
+        const own = replaced.filter((key) => key.tenant === site)
+        console.log(`${site}  ${uses.filter((use) => own.some((key) => key.use === use)).join(', ')}`)
+        if (retire) for (const key of own) console.log(`  gone: ${key.use.padEnd(6)} ${key.kid}`)
+      }
+      console.log(
+        retire
+          ? 'The running service makes new ones, and uses them, within a minute of each site’s next visit. Signing in can fail until it has.' +
+              (uses.includes('cookie') ? ' Everyone there signs in again.' : '')
+          : 'The running service makes the next ones within a minute of each site’s next visit, and uses them from a day later. Nobody is signed out.'
+      )
+      if (getConfig().keys.jwks || getConfig().keys.cookieSecrets) {
+        console.log('FG_ID_JWKS or FG_ID_COOKIE_SECRETS is set here too, which this does not change: see pnpm keys rotate --env.')
+      }
+    })
+  },
+
+  async 'keys reseal'() {
+    await withConnection(async ({ database }) => {
+      let done = 0
+      for (let batch = await resealKeys(database); batch > 0; batch = await resealKeys(database)) done += batch
+      console.log(done ? `Sealed ${done} again.` : 'Nothing is sealed with the secret before.')
+      const unreadable = await countUnreadableKeys(database)
+      if (unreadable) console.log(`${unreadable} are sealed with a secret that is not set here, and cannot be read.`)
     })
   },
 
@@ -234,12 +281,9 @@ Object.assign(commands, {
     const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { name: { type: 'string' } } })
     const tenant = positionals[0]?.trim().toLowerCase()
     if (!tenant || !/^[a-z0-9.-]+$/.test(tenant)) throw new Error('Name the tenant by its hostname: pnpm tenants add acme.org')
-    const name = values.name ? parseName(values.name, '--name') : { name: null, names: {} }
+    const name = values.name ? parseName(values.name, '--name') : undefined
     await withConnection(async ({ database }) => {
-      await database
-        .insert(tenants)
-        .values({ tenant, ...name })
-        .onConflictDoUpdate({ target: tenants.tenant, set: name })
+      await saveTenant(database, tenant, name)
       console.log(`Serving ${tenant}. Running instances notice within a minute.`)
     })
   },
@@ -286,9 +330,8 @@ Object.assign(commands, {
     const { values } = parseArgs({ args, options: TENANT })
     const tenant = tenantOf(values.tenant)
     await withConnection(async ({ database }) => {
-      for (const row of await listClients(database, tenant)) {
-        const kind = row.secretHashes.length ? 'confidential' : 'public'
-        console.log(`${row.id.padEnd(16)} ${kind.padEnd(12)} ${row.name}  ${row.redirectUris.join(' ')}`)
+      for (const { id, name, redirectUris, jwksUri } of await listClients(database, tenant)) {
+        console.log(`${id.padEnd(16)} ${name}  ${redirectUris.join(' ')}  keys at ${jwksUri}`)
       }
     })
   },
@@ -305,9 +348,7 @@ Object.assign(commands, {
         'logout-uri': { type: 'string', multiple: true },
         claims: { type: 'string' },
         'claims-endpoint': { type: 'string' },
-        metadata: { type: 'string' },
-        secret: { type: 'string' },
-        public: { type: 'boolean' },
+        'jwks-uri': { type: 'string' },
       },
     })
     const tenant = tenantOf(values.tenant)
@@ -322,7 +363,6 @@ Object.assign(commands, {
           return [scope, names.split(',').filter(Boolean)]
         })
     )
-    const secret = values.public ? undefined : (values.secret ?? generateClientSecret())
     await withConnection(async ({ database }) => {
       await saveClient(database, tenant, {
         id,
@@ -332,22 +372,9 @@ Object.assign(commands, {
         postLogoutRedirectUris: values['logout-uri'],
         claims,
         claimsEndpoint: values['claims-endpoint'],
-        metadata: values.metadata ? JSON.parse(values.metadata) : undefined,
-        secret,
+        jwksUri: values['jwks-uri'],
       })
       console.log(`Enrolled ${id} for ${tenant}.`)
-      if (secret && !values.secret) console.log(`Its secret, shown once: ${secret}`)
-    })
-  },
-
-  async 'clients secret'(args: string[]) {
-    const { values, positionals } = parseArgs({ args, allowPositionals: true, options: TENANT })
-    const tenant = tenantOf(values.tenant)
-    await withConnection(async ({ database }) => {
-      const secret = await rotateClientSecret(database, tenant, positionals[0] ?? '')
-      if (!secret) throw new Error(`${tenant} has no client ${positionals[0]}`)
-      console.log(`The new secret, shown once: ${secret}`)
-      console.log('The one before keeps working until the next time this runs.')
     })
   },
 

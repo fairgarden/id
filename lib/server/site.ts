@@ -3,13 +3,13 @@ import { decodeTenant } from '@fairgarden/indicators'
 import { eq } from 'drizzle-orm'
 // Relative, as the CLI loads this with Node, which resolves no alias.
 /* eslint-disable no-relative-import-paths/no-relative-import-paths */
-import type { Logos } from '../brand.ts'
+import type { Logo, Logos } from '../brand.ts'
 import { indicators } from '../indicators.ts'
 import { nameIn, type Name, type Names } from '../names.ts'
 /* eslint-enable no-relative-import-paths/no-relative-import-paths */
 import { getConfig, isLocalHost, mountPath, publicUrl } from './config.ts'
-import { db } from './db.ts'
-import { tenants } from './schema.ts'
+import { db, type Executor } from './db.ts'
+import { logos, tenantNames, tenants } from './schema.ts'
 
 /**
  * The site a request is for: which tenant, and where this service is for it.
@@ -166,10 +166,7 @@ export const findTenant = async (tenant: string): Promise<Tenant | undefined> =>
   const at = checkedAt.get(tenant)
   const cached = known.get(tenant)
   if (at !== undefined && Date.now() - at < (cached ? KNOWN_MS : UNKNOWN_MS)) return cached
-  const [found] = await (await db())
-    .select({ name: tenants.name, names: tenants.names, logos: tenants.logos })
-    .from(tenants)
-    .where(eq(tenants.tenant, tenant))
+  const found = await readTenant(await db(), tenant)
   // Kept small: a preview can be asked for any number of hostnames.
   if (known.size > 1000) {
     known.clear()
@@ -179,6 +176,40 @@ export const findTenant = async (tenant: string): Promise<Tenant | undefined> =>
   checkedAt.set(tenant, Date.now())
   return found
 }
+
+const toLogo = (row: typeof logos.$inferSelect): Logo => ({
+  light: { file: row.lightFile, width: row.lightWidth, height: row.lightHeight },
+  ...(row.darkFile ? { dark: { file: row.darkFile, width: row.darkWidth!, height: row.darkHeight! } } : {}),
+})
+
+const readTenant = async (database: Executor, tenant: string): Promise<Tenant | undefined> => {
+  const [row] = await database.select({ name: tenants.name }).from(tenants).where(eq(tenants.tenant, tenant))
+  if (!row) return undefined
+  const names = await database.select().from(tenantNames).where(eq(tenantNames.tenant, tenant))
+  const own = await database.select().from(logos).where(eq(logos.tenant, tenant))
+  const site = own.find(({ service }) => service === null)
+  const services = own.flatMap((logo) => (logo.service === null ? [] : [[logo.service, toLogo(logo)] as const]))
+  return {
+    name: row.name,
+    names: Object.fromEntries(names.map(({ locale, name }) => [locale, name])),
+    logos: {
+      ...(site ? { site: toLogo(site) } : {}),
+      ...(services.length ? { services: Object.fromEntries(services) } : {}),
+    },
+  }
+}
+
+/** Serve a tenant, under a name of its own if it has one: `pnpm tenants add`. */
+export const saveTenant = (database: Executor, tenant: string, called?: Name): Promise<void> =>
+  database.transaction(async (tx) => {
+    const name = called?.name ?? null
+    await tx.insert(tenants).values({ tenant, name }).onConflictDoUpdate({ target: tenants.tenant, set: { name } })
+    await tx.delete(tenantNames).where(eq(tenantNames.tenant, tenant))
+    const names = Object.entries(called?.names ?? {}).flatMap(([locale, other]) =>
+      other ? [{ tenant, locale, name: other }] : []
+    )
+    if (names.length) await tx.insert(tenantNames).values(names)
+  })
 
 /** Forget what `findTenant` remembers, for tests and the CLI. */
 export const forgetTenants = (): void => {
@@ -214,6 +245,21 @@ export const requireSite = async (segment: unknown, headers: Headers): Promise<S
   if (!row) throw new TenantNotFound(site.tenant)
   return row.name ? { ...site, name: row.name, names: row.names } : site
 }
+
+/** Answer a request outside the API for the site it is for, or that there is no such site. */
+export const atSite =
+  (answer: (site: Site, request: Request) => Promise<Response>) =>
+  async (request: Request, { params }: { params: Promise<{ tenant: string }> }): Promise<Response> => {
+    const { tenant } = await params
+    let site: Site
+    try {
+      site = await requireSite(tenant, request.headers)
+    } catch (error) {
+      if (!(error instanceof TenantNotFound)) throw error
+      return new Response('Not found', { status: 404 })
+    }
+    return answer(site, request)
+  }
 
 /** The passkey relying party for a site: its own domain, unless one tenant's environment says otherwise. */
 export const passkeysFor = (site: Site): { rpId: string; origins: string[] } => {
