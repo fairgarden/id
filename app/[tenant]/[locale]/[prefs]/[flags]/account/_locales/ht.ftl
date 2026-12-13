@@ -26,8 +26,14 @@ passkey-unused = Ou ajoute l nan dat { DATETIME($added, dateStyle: "medium") }, 
 passkey-used = Ou ajoute l nan dat { DATETIME($added, dateStyle: "medium") }, dènye fwa w te sèvi avè l se { DATETIME($used, dateStyle: "medium") }
 passkey-synced = Senkwonize
 passkey-this-device = Sou aparèy sa a sèlman
-passkeys-none = Ou poko gen kle aksè. San yon kle aksè, w ap konekte ak yon kòd nou voye nan imèl ou.
+passkeys-none = Ou poko gen kle aksè.
+passkeys-none-note = San yon kle aksè, w ap konekte ak yon kòd nou voye nan imèl ou.
 passkeys-unsupported = Navigatè sa a pa ka kreye kle aksè.
+remove-passkey-title = Retire “{ $name }”?
+remove-passkey-note = Ou p ap ka konekte avèk li ankò. Li ka toujou parèt sou aparèy ou, kidonk efase l la tou.
+remove-passkey = Retire kle a
+removing = N ap retire l…
+keep-passkey = Kenbe kle a
 
 ## Connected services
 
@@ -36,19 +42,16 @@ services-declined = { $count ->
    *[other] Ou te refize pataje { $count } enfòmasyon sèvis la te mande.
 }
 remove-access = Retire aksè
+remove-access-title = Retire aksè { $client }?
+remove-access-note = Sèvis la p ap jwenn anyen ankò nan kont ou. Pwochen fwa w konekte sou li, l ap oblije mande w ankò.
+keep-access = Kenbe aksè a
 services-note = Pou w pataje yon enfòmasyon ou te refize pataje, retire aksè sèvis la epi konekte sou li ankò, oswa pataje l lè sèvis la mande w li ankò.
 
 ## What policy decided
 
-decisions-none = Okenn sèvis poko mande anyen. Se règleman an ki deside sa chak sèvis ka jwenn.
+decisions-none = Okenn sèvis poko mande anyen.
+decisions-none-note = Se règleman an ki deside sa chak sèvis ka jwenn.
 decisions-note = Nou anrejistre chak desizyon, epi nou konsève yo pou moun ka kontwole yo.
 read-the-policy = Li règleman an
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = Règleman, vèsyon { $revision }
-
-## Appearance
-
-theme = Tèm
-theme-system = Menm jan ak aparèy sa a
-theme-light = Klè
-theme-dark = Fonse

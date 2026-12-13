@@ -26,8 +26,14 @@ passkey-unused = 추가: { DATETIME($added, dateStyle: "medium") }, 아직 사�
 passkey-used = 추가: { DATETIME($added, dateStyle: "medium") }, 마지막 사용: { DATETIME($used, dateStyle: "medium") }
 passkey-synced = 동기화됨
 passkey-this-device = 이 기기에서만 사용
-passkeys-none = 아직 패스키가 없습니다. 패스키가 없으면 이메일로 받은 인증번호로 로그인합니다.
+passkeys-none = 아직 패스키가 없습니다.
+passkeys-none-note = 패스키가 없으면 이메일로 받은 인증번호로 로그인합니다.
 passkeys-unsupported = 이 브라우저에서는 패스키를 만들 수 없습니다.
+remove-passkey-title = “{ $name }” 패스키를 삭제할까요?
+remove-passkey-note = 더 이상 이 패스키로 로그인하실 수 없습니다. 기기에는 계속 표시될 수 있으니 기기에서도 삭제해 주세요.
+remove-passkey = 패스키 삭제
+removing = 삭제 중…
+keep-passkey = 패스키 유지
 
 ## Connected services
 
@@ -35,19 +41,16 @@ services-declined = { $count ->
    *[other] 이 서비스에서 요청한 정보 중 { $count }개를 공유하지 않기로 하셨습니다.
 }
 remove-access = 연결 끊기
+remove-access-title = { $client } 연결을 끊을까요?
+remove-access-note = 이 서비스는 더 이상 계정에서 정보를 받지 못합니다. 다음에 로그인하실 때 다시 동의를 받아야 합니다.
+keep-access = 연결 유지
 services-note = 공유하지 않기로 하신 정보를 공유하시려면 서비스의 연결을 끊고 다시 로그인하시거나, 서비스에서 다시 요청할 때 공유하시면 됩니다.
 
 ## What policy decided
 
-decisions-none = 아직 정보를 요청한 서비스가 없습니다. 각 서비스가 받을 수 있는 정보는 정책에 따라 정해집니다.
+decisions-none = 아직 정보를 요청한 서비스가 없습니다.
+decisions-none-note = 각 서비스가 받을 수 있는 정보는 정책에 따라 정해집니다.
 decisions-note = 모든 결정은 기록되며, 나중에 검토할 수 있도록 보관됩니다.
 read-the-policy = 정책 보기
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = 정책 버전 { $revision }
-
-## Appearance
-
-theme = 테마
-theme-system = 이 기기 설정에 맞춤
-theme-light = 밝게
-theme-dark = 어둡게

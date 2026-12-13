@@ -137,6 +137,48 @@ export interface Messages {
     name: string
   }>
   /**
+   * At the foot of the account menu, side by side: one short word each.
+   *
+   * ```ftl
+   * theme = Theme
+   * ```
+   */
+  Theme: Message<Record<never, never>>
+  /**
+   * Light or dark, as the device is set.
+   *
+   * ```ftl
+   * theme-system = Auto
+   * ```
+   */
+  ThemeSystem: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * theme-light = Light
+   * ```
+   */
+  ThemeLight: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * theme-dark = Dark
+   * ```
+   */
+  ThemeDark: Message<Record<never, never>>
+  /**
+   * The bar at the foot of the window that says something was done, for someone who hears the page.
+   *
+   * ```ftl
+   * notifications = Notifications
+   * ```
+   */
+  Notifications: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * status-success = Done
+   * ```
+   */
+  StatusSuccess: Message<Record<never, never>>
+  /**
    * Each is a page, or a group of them, and the title of the page itself.
    *
    * ```ftl
@@ -162,12 +204,6 @@ export interface Messages {
    * ```
    */
   Passkeys: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * appearance = Appearance
-   * ```
-   */
-  Appearance: Message<Record<never, never>>
   /**
    * ```ftl
    * privacy = Privacy

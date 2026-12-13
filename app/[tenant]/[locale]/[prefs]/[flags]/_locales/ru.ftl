@@ -23,11 +23,18 @@ close = Закрыть
 account = Аккаунт
 site-home = Главная страница { $name }
 
+theme = Тема
+theme-system = Авто
+theme-light = Светлая
+theme-dark = Тёмная
+
+notifications = Уведомления
+status-success = Готово
+
 your-account = Ваш аккаунт
 your-services = Ваши сервисы
 your-details = Ваши данные
 passkeys = Ключи доступа
-appearance = Внешний вид
 privacy = Конфиденциальность
 what-you-share = Чем вы делитесь
 decisions = Решения по правилам

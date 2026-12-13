@@ -26,8 +26,14 @@ passkey-unused = تمت الإضافة في { DATETIME($added, dateStyle: "mediu
 passkey-used = تمت الإضافة في { DATETIME($added, dateStyle: "medium") }، وآخر استخدام في { DATETIME($used, dateStyle: "medium") }
 passkey-synced = متزامن بين أجهزتك
 passkey-this-device = على هذا الجهاز فقط
-passkeys-none = لا توجد مفاتيح مرور بعد. من دون مفتاح مرور، يكون تسجيل الدخول برمز نرسله إلى بريدك الإلكتروني.
+passkeys-none = لا توجد مفاتيح مرور بعد.
+passkeys-none-note = من دون مفتاح مرور، يكون تسجيل الدخول برمز نرسله إلى بريدك الإلكتروني.
 passkeys-unsupported = لا يمكن إنشاء مفاتيح مرور في هذا المتصفح.
+remove-passkey-title = إزالة «{ $name }»؟
+remove-passkey-note = لن يعود ممكنًا تسجيل الدخول به. قد يبقى ظاهرًا على جهازك، فمن الأفضل حذفه من هناك أيضًا.
+remove-passkey = إزالة مفتاح المرور
+removing = جارٍ الإزالة…
+keep-passkey = الاحتفاظ به
 
 ## Connected services
 
@@ -40,19 +46,16 @@ services-declined = { $count ->
    *[other] رفضت مشاركة { $count } شيء طلبته الخدمة.
 }
 remove-access = إلغاء إذن الوصول
+remove-access-title = إلغاء إذن { $client } بالوصول؟
+remove-access-note = لن تحصل هذه الخدمة على أي بيانات أخرى من حسابك. وعند تسجيل الدخول إليها مرة أخرى، ستطلب الإذن من جديد.
+keep-access = الإبقاء على الإذن
 services-note = لمشاركة شيء رفضته من قبل، يمكنك إلغاء إذن وصول الخدمة ثم تسجيل الدخول إليها مرة أخرى، أو مشاركته عندما تطلبه الخدمة من جديد.
 
 ## What policy decided
 
-decisions-none = لم تطلب أي خدمة شيئًا بعد. القواعد هي التي تحدد ما يمكن أن تحصل عليه كل خدمة.
+decisions-none = لم تطلب أي خدمة شيئًا بعد.
+decisions-none-note = القواعد هي التي تحدد ما يمكن أن تحصل عليه كل خدمة.
 decisions-note = يتم تسجيل كل قرار وحفظه لأغراض المراجعة.
 read-the-policy = قراءة القواعد
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = القواعد، الإصدار { $revision }
-
-## Appearance
-
-theme = نمط العرض
-theme-system = مثل إعداد هذا الجهاز
-theme-light = فاتح
-theme-dark = داكن

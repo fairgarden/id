@@ -1,5 +1,8 @@
 'use client'
 
+import { Link as TextLink } from '@fairgarden/design/actions/link'
+import { EmptyState, EmptyStateHeading, EmptyStateText, EmptyStateTrail } from '@fairgarden/design/content/empty-state'
+import { IndexRow, IndexRowDek, IndexRows, IndexRowsList } from '@fairgarden/design/content/index-rows'
 import { Skeleton } from '@fairgarden/design/feedback/skeleton'
 import type { PolicyDecision } from '@fairgarden/id/lib/api/schemas'
 import { Link } from '@fairgarden/id/lib/link'
@@ -12,20 +15,17 @@ import styles from './account.module.css'
 export function DecisionsSkeleton() {
   return (
     <Loading>
-      <ul className={styles.list}>
-        {['38ch', '30ch', '34ch'].map((width) => (
-          <li key={width} className={styles.row}>
-            <div className={styles.rowBody}>
-              <span>
+      <IndexRows kind="event" render={<div />}>
+        <IndexRowsList>
+          {['38ch', '30ch', '34ch'].map((width) => (
+            <IndexRow key={width} date={<Skeleton width="22ch" />}>
+              <IndexRowDek>
                 <Skeleton width={width} />
-              </span>
-              <span className={styles.muted}>
-                <Skeleton width="24ch" />
-              </span>
-            </div>
-          </li>
-        ))}
-      </ul>
+              </IndexRowDek>
+            </IndexRow>
+          ))}
+        </IndexRowsList>
+      </IndexRows>
     </Loading>
   )
 }
@@ -36,42 +36,54 @@ export function DecisionsSkeleton() {
  */
 export function DecisionsSection({ decisions }: { decisions: PolicyDecision[] }) {
   const policy = (
-    <Link href="/policy">
+    <TextLink render={<Link href="/policy" />}>
       <LocaleAccount.ReadThePolicy />
-    </Link>
+    </TextLink>
   )
   if (decisions.length === 0) {
     return (
-      <Note>
-        <LocaleAccount.DecisionsNone /> {policy}
-      </Note>
+      <EmptyState>
+        <EmptyStateTrail />
+        <EmptyStateHeading render={<h2 />}>
+          <LocaleAccount.DecisionsNone />
+        </EmptyStateHeading>
+        <EmptyStateText>
+          <LocaleAccount.DecisionsNoneNote /> {policy}
+        </EmptyStateText>
+      </EmptyState>
     )
   }
   return (
     <>
-      <ul className={styles.list}>
-        {decisions.map((decision) => (
-          <li key={decision.metadata.name} className={styles.row}>
-            <div className={styles.rowBody}>
-              <span>{decision.status.summary}</span>
-              <span className={styles.muted}>
-                {decision.metadata.creationTimestamp ? (
-                  <LocaleAccount.DecidedAt at={localTime(decision.metadata.creationTimestamp)} />
-                ) : null}
-                {/* The rules that made it; a decision that could not be made had none. */}
-                {decision.status.engine === 'bundle' && decision.status.error === null ? (
-                  <>
-                    {' · '}
-                    <Link href={`/policy?revision=${encodeURIComponent(decision.status.revision)}`}>
-                      <LocaleAccount.PolicyRevision revision={decision.status.revision} />
-                    </Link>
-                  </>
-                ) : null}
-              </span>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <IndexRows kind="event" render={<div />}>
+        <IndexRowsList>
+          {decisions.map(({ metadata, status }) => (
+            <IndexRow
+              key={metadata.name}
+              date={
+                <span className={styles.decided}>
+                  {metadata.creationTimestamp ? (
+                    <time dateTime={metadata.creationTimestamp}>
+                      <LocaleAccount.DecidedAt at={localTime(metadata.creationTimestamp)} />
+                    </time>
+                  ) : null}
+                  {/* The rules that made it; a decision that could not be made had none. */}
+                  {status.engine === 'bundle' && status.error === null ? (
+                    <>
+                      {' · '}
+                      <TextLink render={<Link href={`/policy?revision=${encodeURIComponent(status.revision)}`} />}>
+                        <LocaleAccount.PolicyRevision revision={status.revision} />
+                      </TextLink>
+                    </>
+                  ) : null}
+                </span>
+              }
+            >
+              <IndexRowDek>{status.summary}</IndexRowDek>
+            </IndexRow>
+          ))}
+        </IndexRowsList>
+      </IndexRows>
       <Note>
         <LocaleAccount.DecisionsNote /> {policy}
       </Note>

@@ -23,11 +23,18 @@ close = 关闭
 account = 账户
 site-home = { $name } 首页
 
+theme = 主题
+theme-system = 自动
+theme-light = 浅色
+theme-dark = 深色
+
+notifications = 通知
+status-success = 完成
+
 your-account = 您的账户
 your-services = 您的服务
 your-details = 您的个人信息
 passkeys = 通行密钥
-appearance = 显示设置
 privacy = 隐私
 what-you-share = 您分享的信息
 decisions = 根据政策作出的决定

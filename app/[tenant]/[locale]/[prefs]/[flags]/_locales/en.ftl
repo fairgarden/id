@@ -42,12 +42,22 @@ account = Account
 #   $name (String) - What is beside the logo: the site, and this service on it.
 site-home = { $name } home
 
+# At the foot of the account menu, side by side: one short word each.
+theme = Theme
+# Light or dark, as the device is set.
+theme-system = Auto
+theme-light = Light
+theme-dark = Dark
+
+# The bar at the foot of the window that says something was done, for someone who hears the page.
+notifications = Notifications
+status-success = Done
+
 # Each is a page, or a group of them, and the title of the page itself.
 your-account = Your account
 your-services = Your services
 your-details = Your details
 passkeys = Passkeys
-appearance = Appearance
 privacy = Privacy
 what-you-share = What you share
 decisions = What policy decided

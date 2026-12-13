@@ -23,11 +23,18 @@ close = 關閉
 account = 帳戶
 site-home = { $name } 首頁
 
+theme = 主題
+theme-system = 自動
+theme-light = 淺色
+theme-dark = 深色
+
+notifications = 通知
+status-success = 完成
+
 your-account = 您的帳戶
 your-services = 您的服務
 your-details = 您的個人資料
 passkeys = 通行密鑰
-appearance = 顯示設定
 privacy = 隱私
 what-you-share = 您分享的資料
 decisions = 依照政策作出的決定

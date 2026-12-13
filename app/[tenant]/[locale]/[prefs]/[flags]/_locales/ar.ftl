@@ -23,11 +23,18 @@ close = إغلاق
 account = الحساب
 site-home = الصفحة الرئيسية في { $name }
 
+theme = نمط العرض
+theme-system = تلقائي
+theme-light = فاتح
+theme-dark = داكن
+
+notifications = الإشعارات
+status-success = تم
+
 your-account = حسابك
 your-services = خدماتك
 your-details = بياناتك
 passkeys = مفاتيح المرور
-appearance = المظهر
 privacy = الخصوصية
 what-you-share = البيانات التي تتم مشاركتها
 decisions = القرارات بحسب القواعد

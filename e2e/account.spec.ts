@@ -8,6 +8,7 @@ import {
   introduce,
   mockClaims,
   MOCK,
+  openAccount,
   signUp,
   skipPasskey,
   startSignIn,
@@ -52,9 +53,9 @@ test.describe('the account', () => {
     await expect(services.getByText(new URL(MOCK).host, { exact: true })).toBeVisible()
     await expect(services.getByRole('link', { name: 'Mock Service' })).toHaveAttribute('href', MOCK)
 
-    await page.getByRole('button', { name: 'Account', exact: true }).click()
-    await expect(page.getByRole('menu').getByText(email)).toBeVisible()
-    await page.getByRole('menuitem', { name: 'Sign Out' }).click()
+    const account = await openAccount(page)
+    await expect(account.getByText(email)).toBeVisible()
+    await account.getByRole('link', { name: 'Sign Out' }).click()
     await page.getByRole('button', { name: 'Sign Out' }).click()
     // Back to the first page, for whoever is next.
     await expect(page.getByRole('heading', { name: 'Sign in to your account' })).toBeVisible()
@@ -169,7 +170,7 @@ test.describe('the account', () => {
     await page.getByLabel('Country').first().fill('NZ')
     await page.getByRole('checkbox', { name: 'Same as My Mailing Address' }).check()
     await page.getByRole('button', { name: 'Save Details' }).click()
-    await expect(page.getByText('Saved.')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Notifications' }).getByText('Saved.')).toBeVisible()
 
     await page.reload()
     await expect(page.getByLabel('Phone Number')).toHaveValue('+64 21 555 0100')
@@ -187,6 +188,12 @@ test.describe('the account', () => {
     const service = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Mock Service' })
     await expect(service.getByText('Email address')).toBeVisible()
     await service.getByRole('button', { name: 'Remove Access' }).click()
+    const question = page.getByRole('alertdialog', { name: 'Remove access for Mock Service?' })
+    await question.getByRole('button', { name: 'Keep Access' }).click()
+    await expect(question).toHaveCount(0)
+    await expect(service).toBeVisible()
+    await service.getByRole('button', { name: 'Remove Access' }).click()
+    await question.getByRole('button', { name: 'Remove Access' }).click()
     await expect(page.getByText('You have not signed in to any services yet.')).toBeVisible()
 
     expect(await (await page.request.get(`${MOCK}/userinfo`)).json()).toMatchObject({ status: 401 })
@@ -216,6 +223,10 @@ test.describe('the account', () => {
     await expect(page.getByText('My laptop')).toBeVisible()
 
     await page.getByRole('listitem').filter({ hasText: 'My laptop' }).getByRole('button', { name: 'Remove' }).click()
+    await page
+      .getByRole('alertdialog', { name: 'Remove “My laptop”?' })
+      .getByRole('button', { name: 'Remove Passkey' })
+      .click()
     await expect(page.getByText('No passkeys yet.', { exact: false })).toBeVisible()
   })
 

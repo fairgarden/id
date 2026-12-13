@@ -1,12 +1,6 @@
 'use client'
 
 import {
-  EmptyState,
-  EmptyStateHeading,
-  EmptyStateText,
-  EmptyStateTrail,
-} from '@fairgarden/design/content/empty-state'
-import {
   IndexRow,
   IndexRowMeta,
   IndexRows,
@@ -15,20 +9,18 @@ import {
   IndexRowTitleLink,
 } from '@fairgarden/design/content/index-rows'
 import { Skeleton } from '@fairgarden/design/feedback/skeleton'
-import type from '@fairgarden/design/utils/type.module.css'
 import type { Account, Grant, GrantList, PasskeyList } from '@fairgarden/id/lib/api/schemas'
 import type { Call } from '@fairgarden/id/lib/client/api'
 import { useSession } from '@fairgarden/id/lib/client/session'
 import { useLocale } from '@fairgarden/id/lib/link'
 import { Loading } from '@fairgarden/id/lib/ui/Loading'
-import { LogoPicture } from '@fairgarden/id/lib/ui/LogoPicture'
+import { NoServices } from '@fairgarden/id/lib/ui/NoServices'
 import { PasskeyAlert } from '@fairgarden/id/lib/ui/PasskeyAlert'
+import { ServiceMark } from '@fairgarden/id/lib/ui/ServiceMark'
 import { SignedIn } from '@fairgarden/id/lib/ui/SignedIn'
 import { VerifySection } from '@fairgarden/id/lib/ui/VerifySection'
 import { Locale } from './_locales'
 import styles from './home.module.css'
-
-type Client = Grant['status']['client']
 
 const load = async (call: Call) => {
   const [account, passkeys, grants] = await Promise.all([
@@ -44,35 +36,13 @@ type Loaded = Awaited<ReturnType<typeof load>>
 /** `https://members.acme.org/` as it is said: `members.acme.org`. */
 const place = (uri: string) => uri.replace(/^https?:\/\//, '').replace(/\/$/, '')
 
-/** A service's logo, or the first letter of its name where it has none. */
-function ServiceMark({ name, logo }: { name: string; logo: Client['logo'] }) {
-  if (logo) return <LogoPicture logo={logo} className={styles.logo} />
-  return (
-    <span className={`${type.typeH2} ${styles.initial}`} aria-hidden="true">
-      {[...name][0]}
-    </span>
-  )
-}
-
 function Services({ grants }: { grants: Grant[] }) {
   const locale = useLocale()
   // Each once, however often they agreed to share with it, and where it was last time.
   const services = [...new Map(grants.map(({ status }) => [status.client.id, status.client])).values()].sort((a, b) =>
     a.name.localeCompare(b.name, locale)
   )
-  if (services.length === 0) {
-    return (
-      <EmptyState>
-        <EmptyStateTrail />
-        <EmptyStateHeading render={<h2 />}>
-          <Locale.ServicesNone />
-        </EmptyStateHeading>
-        <EmptyStateText>
-          <Locale.ServicesNoneNote />
-        </EmptyStateText>
-      </EmptyState>
-    )
-  }
+  if (services.length === 0) return <NoServices />
   return (
     <IndexRows kind="related" render={<div />}>
       <IndexRowsList>

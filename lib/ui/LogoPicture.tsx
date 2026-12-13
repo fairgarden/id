@@ -2,7 +2,7 @@
 
 import type { BrandLogo } from '@fairgarden/id/lib/api/schemas'
 import { isMark } from '@fairgarden/id/lib/brand'
-import { useIndicators } from '@fairgarden/id/lib/link'
+import { useTheme } from '@fairgarden/id/lib/theme'
 import styles from './logo-picture.module.css'
 
 /**
@@ -14,7 +14,7 @@ import styles from './logo-picture.module.css'
  * for paper, so it is set on a plate of it rather than sink into the ground.
  */
 export function LogoPicture({ logo: { light, dark }, className }: { logo: BrandLogo; className?: string }) {
-  const { theme } = useIndicators().prefs
+  const [theme] = useTheme()
   const shown = theme === 'dark' && dark ? dark : light
   const plate = dark ? undefined : isMark(light) ? styles.disc : styles.plate
   const image = (

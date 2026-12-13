@@ -6,6 +6,7 @@ import {
   giveEmail,
   inEnglish,
   mockClaims,
+  openAccount,
   signUp,
   skipPasskey,
   startSignIn,
@@ -114,9 +115,8 @@ test.describe('while a page loads', () => {
     '/': 'h1, h1 + p, [role=status], li, li h2',
     '/account': 'h1, h1 + p, label, legend, input:not([type=radio], [aria-hidden=true]), textarea',
     '/account/passkeys': 'h1, li',
-    '/account/sharing': 'h1, li:first-child, li:first-child strong',
+    '/account/sharing': 'h1, li:first-child, li:first-child h2',
     '/account/decisions': 'h1, li:first-child',
-    '/account/appearance': 'h1, label',
   }
 
   for (const width of [1280, 390]) {
@@ -127,10 +127,8 @@ test.describe('while a page loads', () => {
         const letGo = await holdBack(page)
         const session = page.waitForResponse('**/sessions/current')
         await page.goto(path)
-        if (path !== '/account/appearance') {
-          await session
-          await expect(page.locator('main [aria-busy=true]'), path).toHaveCount(path === '/account/passkeys' ? 0 : 1)
-        }
+        await session
+        await expect(page.locator('main [aria-busy=true]'), path).toHaveCount(path === '/account/passkeys' ? 0 : 1)
         await page.evaluate(() => document.fonts.ready)
         const before = await places(page, parts[path])
         letGo()
@@ -340,12 +338,12 @@ test.describe('while a page loads', () => {
       await route.abort()
     })
     await page.goto('/')
-    await page.getByRole('button', { name: 'Account', exact: true }).click()
-    const marks = page.getByRole('menu').locator('[style*="--skeleton-width"]')
+    const account = await openAccount(page)
+    const marks = account.locator('[style*="--skeleton-width"]')
     await expect(marks).toHaveCount(1)
     giveUp()
     await expect(marks).toHaveCount(0)
-    await expect(page.getByRole('menuitem', { name: 'Your details' })).toBeVisible()
+    await expect(account.getByRole('link', { name: 'Your details' })).toBeVisible()
   })
 
   test('a page read from its address has its title before that', async ({ request }) => {
@@ -359,6 +357,59 @@ test.describe('while a page loads', () => {
       const html = await (await request.get(path)).text()
       expect(/<h1[^>]*>(.*?)<\/h1>/.exec(html)?.[1], path).toContain(title)
     }
+  })
+})
+
+test.describe('the account menu', () => {
+  test('closes as a page is picked from it', async ({ page }) => {
+    await signedUp(page, 'picked')
+    await page.goto('/')
+    const account = await openAccount(page)
+    await account.getByRole('link', { name: 'Passkeys' }).click()
+    await expect(page.getByRole('heading', { name: 'Passkeys', level: 1 })).toBeVisible()
+    await expect(account).toHaveCount(0)
+  })
+
+  test('changes how this browser shows the site, signed in or not', async ({ page, context }) => {
+    await inEnglish(page)
+    await page.goto('/policy')
+    const html = page.locator('html')
+    await expect(html).not.toHaveAttribute('data-theme')
+    const account = await openAccount(page)
+    await expect(account.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Auto' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+    await account.getByRole('button', { name: 'Dark' }).click()
+    await expect(html).toHaveAttribute('data-theme', 'dark')
+    await expect(account).toBeVisible()
+    expect((await context.cookies()).find(({ name }) => name === 'theme')?.value).toBe('dark')
+
+    await page.goto('/')
+    await expect(html).toHaveAttribute('data-theme', 'dark')
+    await (await openAccount(page)).getByRole('button', { name: 'Auto' }).click()
+    await expect(html).not.toHaveAttribute('data-theme')
+  })
+})
+
+test.describe('the theme', () => {
+  test('changes the page someone is on, and nothing they have typed in it', async ({ page }) => {
+    await signedUp(page, 'typing')
+    await page.goto('/account')
+    await page.getByLabel('Phone Number').fill('+64 21 555 0')
+    const account = await openAccount(page)
+    await account.getByRole('button', { name: 'Dark' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await page.keyboard.press('Escape')
+    await expect(page.getByLabel('Phone Number')).toHaveValue('+64 21 555 0')
+    // The pages already here were made before it was chosen.
+    await sidebar(page).getByRole('link', { name: 'Passkeys' }).click()
+    await expect(page.getByRole('heading', { name: 'Passkeys', level: 1 })).toBeVisible()
+    await expect(page).toHaveURL('/account/passkeys')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await page.goBack()
+    await expect(page.getByRole('heading', { name: 'Your details', level: 1 })).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   })
 })
 
@@ -410,9 +461,9 @@ test.describe('who is signed in', () => {
       await page.getByRole('button', { name: 'Send Me a Link' }).click()
       await expect(page.getByText(`Sent to ${email}.`, { exact: true })).toBeVisible({ timeout: 2_000 })
     }).toPass({ timeout: 40_000 })
-    await page.getByRole('button', { name: 'Account', exact: true }).click()
-    await expect(page.getByRole('menu').getByText(email)).toBeVisible()
-    await expect(page.getByRole('menu').getByText(mistyped)).toHaveCount(0)
+    const account = await openAccount(page)
+    await expect(account.getByText(email)).toBeVisible()
+    await expect(account.getByText(mistyped)).toHaveCount(0)
     expect(await emailFor(request, email, 'verify')).toBeTruthy()
   })
 })

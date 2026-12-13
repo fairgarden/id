@@ -33,8 +33,17 @@ passkey-unused = Added { DATETIME($added, dateStyle: "medium") }, not used yet
 passkey-used = Added { DATETIME($added, dateStyle: "medium") }, last used { DATETIME($used, dateStyle: "medium") }
 passkey-synced = Synced
 passkey-this-device = This Device Only
-passkeys-none = No passkeys yet. Without one, you sign in with a code sent to your email.
+passkeys-none = No passkeys yet.
+passkeys-none-note = Without one, you sign in with a code sent to your email.
 passkeys-unsupported = This browser cannot make passkeys.
+# Asked before one is removed.
+# Variables:
+#   $name (String) - What they call it.
+remove-passkey-title = Remove “{ $name }”?
+remove-passkey-note = You will not be able to sign in with it any more. Your device may still show it, so delete it there too.
+remove-passkey = Remove Passkey
+removing = Removing…
+keep-passkey = Keep Passkey
 
 ## Connected services
 
@@ -45,11 +54,18 @@ services-declined = { $count ->
    *[other] You declined to share { $count } things it asked for.
 }
 remove-access = Remove Access
+# Asked before it is removed.
+# Variables:
+#   $client (String) - The service.
+remove-access-title = Remove access for { $client }?
+remove-access-note = It gets nothing more from your account. When you next sign in to it, it has to ask again.
+keep-access = Keep Access
 services-note = To share something you declined, remove the service’s access and sign in to it again, or share it when the service asks again.
 
 ## What policy decided
 
-decisions-none = No service has asked for anything yet. Policy decides what each may have.
+decisions-none = No service has asked for anything yet.
+decisions-none-note = Policy decides what each may have.
 decisions-note = Every decision is recorded, and kept for audits.
 read-the-policy = Read the policy
 # Variables:
@@ -59,10 +75,3 @@ decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 # Variables:
 #   $revision (String) - The policy's revision.
 policy-revision = Policy { $revision }
-
-## Appearance
-
-theme = Theme
-theme-system = Match This Device
-theme-light = Light
-theme-dark = Dark

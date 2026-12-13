@@ -26,8 +26,14 @@ passkey-unused = Hinzugefügt am { DATETIME($added, dateStyle: "medium") }, noch
 passkey-used = Hinzugefügt am { DATETIME($added, dateStyle: "medium") }, zuletzt benutzt am { DATETIME($used, dateStyle: "medium") }
 passkey-synced = Synchronisiert
 passkey-this-device = Nur auf diesem Gerät
-passkeys-none = Sie haben noch keine Passkeys. Ohne Passkey melden Sie sich mit einem Code an, den wir Ihnen per E-Mail schicken.
+passkeys-none = Sie haben noch keine Passkeys.
+passkeys-none-note = Ohne Passkey melden Sie sich mit einem Code an, den wir Ihnen per E-Mail schicken.
 passkeys-unsupported = Dieser Browser kann keine Passkeys erstellen.
+remove-passkey-title = „{ $name }“ entfernen?
+remove-passkey-note = Damit können Sie sich dann nicht mehr anmelden. Auf Ihrem Gerät kann er noch angezeigt werden; löschen Sie ihn auch dort.
+remove-passkey = Passkey entfernen
+removing = Wird entfernt…
+keep-passkey = Passkey behalten
 
 ## Connected services
 
@@ -36,19 +42,16 @@ services-declined = { $count ->
    *[other] Sie haben { $count } Angaben nicht geteilt, um die der Dienst gebeten hat.
 }
 remove-access = Zugriff entfernen
+remove-access-title = Zugriff für { $client } entfernen?
+remove-access-note = Der Dienst bekommt nichts mehr aus Ihrem Konto. Wenn Sie sich das nächste Mal dort anmelden, muss er wieder fragen.
+keep-access = Zugriff behalten
 services-note = Möchten Sie etwas doch noch teilen? Entfernen Sie den Zugriff des Dienstes und melden Sie sich dort neu an. Oder teilen Sie es, wenn der Dienst wieder danach fragt.
 
 ## What policy decided
 
-decisions-none = Bisher hat kein Dienst nach Daten gefragt. Die Regeln der Organisation legen fest, welche Daten jeder Dienst bekommen darf.
+decisions-none = Bisher hat kein Dienst nach Daten gefragt.
+decisions-none-note = Die Regeln der Organisation legen fest, welche Daten jeder Dienst bekommen darf.
 decisions-note = Jede Entscheidung wird gespeichert und für Prüfungen aufbewahrt.
 read-the-policy = Regeln lesen
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = Regeln, Version { $revision }
-
-## Appearance
-
-theme = Design
-theme-system = Wie auf diesem Gerät
-theme-light = Hell
-theme-dark = Dunkel
