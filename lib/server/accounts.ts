@@ -59,13 +59,18 @@ const withAddresses = async (
   return { ...account, address: of('mailing'), residentialAddress: of('residential') }
 }
 
-/** Keep an address, or with null, forget it. */
+/**
+ * Keep an address, or with null, forget it: in the JSON the release before
+ * reads as well, or rolling back to it would show, and give out, one that was
+ * changed or taken away. That part goes with the columns.
+ */
 const saveAddress = async (
   database: Executor,
   { tenant, id }: Pick<Account, 'tenant' | 'id'>,
   kind: AddressKind,
   address: StoredAddress | null
 ): Promise<void> => {
+  const own = and(eq(addresses.tenant, tenant), eq(addresses.accountId, id), eq(addresses.kind, kind))
   const parts = address && {
     streetAddress: address.street_address || null,
     locality: address.locality || null,
@@ -73,16 +78,20 @@ const saveAddress = async (
     postalCode: address.postal_code || null,
     country: address.country || null,
   }
-  if (!parts || Object.values(parts).every((part) => part === null)) {
+  const empty = !parts || Object.values(parts).every((part) => part === null)
+  if (empty) {
+    await database.delete(addresses).where(own)
+  } else {
     await database
-      .delete(addresses)
-      .where(and(eq(addresses.tenant, tenant), eq(addresses.accountId, id), eq(addresses.kind, kind)))
-    return
+      .insert(addresses)
+      .values({ tenant, accountId: id, kind, ...parts })
+      .onConflictDoUpdate({ target: [addresses.tenant, addresses.accountId, addresses.kind], set: parts })
   }
+  const claim = empty ? null : toClaim({ tenant, accountId: id, kind, ...parts })
   await database
-    .insert(addresses)
-    .values({ tenant, accountId: id, kind, ...parts })
-    .onConflictDoUpdate({ target: [addresses.tenant, addresses.accountId, addresses.kind], set: parts })
+    .update(accounts)
+    .set(kind === 'mailing' ? { oldAddress: claim } : { oldResidentialAddress: claim })
+    .where(and(eq(accounts.tenant, tenant), eq(accounts.id, id)))
 }
 
 export const normalizeEmail = (value: unknown): string | undefined => {

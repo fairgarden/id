@@ -94,6 +94,42 @@ describe('keys kept in the database', () => {
       }
     })
 
+    it('never does away with the one in use, however often it is asked within the day', async () => {
+      const before = await everyKey()
+      for (let times = 0; times < 5; times += 1) {
+        await replaceKeys(await db(), { tenant: SITE.tenant })
+        const now = await everyKey()
+        for (const use of ['sig', 'cookie', 'client'] as const) {
+          expect(now[use][0], `${use}, asked ${times + 1} times`).toBe(before[use][0])
+          expect(now[use].length).toBeLessThanOrEqual(3)
+        }
+      }
+      // A day later the newest takes over, and what the first signed still verifies.
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(Date.now() + DAY + 60_000)
+      const taken = await everyKey()
+      for (const use of ['sig', 'cookie', 'client'] as const) {
+        expect(taken[use][0]).not.toBe(before[use][0])
+        expect(taken[use]).toContain(before[use][0])
+      }
+    })
+
+    it('does away with what the release before would sign with too, which is not even encrypted', async () => {
+      await everyKey()
+      await database.pool.query(
+        `insert into id_keys (tenant, kid, use, material) values ($1, 'old-sig', 'sig', '{}'), ($1, 'old-cookie', 'cookie', '{}'), ($2, 'theirs', 'sig', '{}')`,
+        [SITE.tenant, OTHER_SITE.tenant]
+      )
+      const left = async () => (await database.pool.query('select kid from id_keys order by kid')).rows.map(({ kid }) => kid)
+      await replaceKeys(await db(), { tenant: SITE.tenant })
+      expect(await left()).toEqual(['old-cookie', 'old-sig', 'theirs'])
+      const gone = await replaceKeys(await db(), { tenant: SITE.tenant, uses: ['sig', 'client'], retire: true })
+      expect(await left()).toEqual(['old-cookie', 'theirs'])
+      expect(gone.map(({ kid }) => kid)).not.toContain('old-sig')
+      await replaceKeys(await db(), { retire: true })
+      expect(await left()).toEqual([])
+    })
+
     it('does away with those that may have leaked, only of the kind it is told', async () => {
       const before = await everyKey()
       const gone = await replaceKeys(await db(), { tenant: SITE.tenant, uses: ['sig'], retire: true })

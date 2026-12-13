@@ -14,7 +14,7 @@ import { OTHER_SITE, SITE } from './helpers/site'
  * read, change or be signed in with.
  */
 describe('tenants', () => {
-  useDatabase()
+  const database = useDatabase()
 
   it("keep their own OIDC rows: one tenant's provider never finds another's", async () => {
     const mine = adapterFor(SITE.tenant)('Grant')
@@ -62,6 +62,27 @@ describe('tenants', () => {
     // Enrolled again, it is what it is now, with nothing left of before.
     await saveClient(await db(), SITE.tenant, { ...events, jwksUri: 'https://keys.one.test/events' })
     expect(await enrolled()).toMatchObject({ names: {}, jwksUri: 'https://keys.one.test/events' })
+  })
+
+  it('refuse a service whose address is not one, and go on without one that was let in before', async () => {
+    const save = async (input: Omit<Parameters<typeof saveClient>[2], 'id'>) =>
+      saveClient(await db(), SITE.tenant, { id: 'lost', ...input })
+    await expect(save({ url: 'lost.one.test' })).rejects.toThrow(/lost .*"lost\.one\.test"/)
+    await expect(save({ url: 'https://lost.one.test', jwksUri: 'lost.one.test/keys' })).rejects.toThrow(/"lost\.one\.test\/keys"/)
+
+    // As migration 0007 makes of one enrolled before anything looked.
+    await database.pool.query(
+      `insert into id_clients (tenant, id, name, url, jwks_uri) values ($1, 'lost', 'Lost', 'lost.one.test', 'lost.one.test/auth/jwks')`,
+      [SITE.tenant]
+    )
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const site = { ...SITE, issuer: 'http://localhost:3010/lost' }
+    const { provider, services } = await siteProvider(site)
+    expect(await provider.Client.find('events')).toBeDefined()
+    expect(services.map(({ id }) => id)).not.toContain('lost')
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/lost cannot sign in to one\.test/))
+    warn.mockRestore()
+    await database.pool.query(`delete from id_clients where id = 'lost'`)
   })
 
   it('refuse a service that would supply a scope this one answers, or another already does', async () => {

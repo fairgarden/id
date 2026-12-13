@@ -3,15 +3,16 @@ import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { exportJWK, generateKeyPair, SignJWT, type CryptoKey, type JWK } from 'jose'
 import * as client from 'openid-client'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { GET as callback } from '@fairgarden/id/app/[tenant]/auth/callback/route'
 import { GET as signin } from '@fairgarden/id/app/[tenant]/auth/signin/route'
+import { beginAccountSignIn, finishAccountSignIn } from '@fairgarden/id/lib/server/account-client'
 import { proveEmail } from '@fairgarden/id/lib/server/accounts'
 import { adapterFor } from '@fairgarden/id/lib/server/adapter'
 import { saveClient } from '@fairgarden/id/lib/server/clients'
 import { db } from '@fairgarden/id/lib/server/db'
 import { handleOidc } from '@fairgarden/id/lib/server/oidc'
-import { forgetTenants, saveTenant } from '@fairgarden/id/lib/server/site'
+import { forgetTenants, saveTenant, siteFor } from '@fairgarden/id/lib/server/site'
 import { useDatabase } from './helpers/database'
 
 /**
@@ -310,5 +311,41 @@ describe('FAPI 2.0', () => {
     // A callback nobody here began signs nobody in, and breaks nothing.
     const stray = await browser()(`${issuer('two.test')}/auth/callback?code=x&state=y`)
     expect(stray.headers.get('location')).toBe(issuer('two.test'))
+  })
+
+  it("needs no way back to itself to sign someone in to their account's pages", async () => {
+    // As on a preview behind a login of its own, or in a container that cannot reach its public name.
+    const site = siteFor('one.test', { base: 'https://out-of-reach.test' })
+    const fetched = vi.spyOn(globalThis, 'fetch')
+    const begun = await beginAccountSignIn(site, new Request(`${site.issuer}/auth/signin?page=/account`))
+    expect(fetched).not.toHaveBeenCalled()
+    fetched.mockRestore()
+    const location = new URL(begun.headers.get('location')!)
+    expect(`${location.origin}${location.pathname}`).toBe(`${site.issuer}/oidc/auth`)
+    expect([...location.searchParams.keys()].sort()).toEqual(['client_id', 'request_uri'])
+  })
+
+  it('says so on a page when signing in cannot begin', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    await database.pool.query('alter table id_pushed_requests rename to elsewhere')
+    const refused = await beginAccountSignIn(siteFor('one.test'), new Request('https://one.test/auth/signin'))
+    await database.pool.query('alter table elsewhere rename to id_pushed_requests')
+    expect(refused.status).toBe(303)
+    expect(refused.headers.get('location')).toBe('https://one.test/error?error=server_error')
+    expect(refused.headers.get('set-cookie')).toBeNull()
+    expect(error).toHaveBeenCalled()
+    error.mockRestore()
+  })
+
+  it("leaves another tab's sign-in as it was when its own is not the latest", async () => {
+    const site = siteFor('one.test')
+    const begun = await beginAccountSignIn(site, new Request('https://one.test/auth/signin?page=/account/passkeys'))
+    const cookie = begun.headers.get('set-cookie')!.split(';')[0]
+    const first = await finishAccountSignIn(
+      site,
+      new Request('https://one.test/auth/callback?code=x&state=the-first-tabs', { headers: { cookie } })
+    )
+    expect(first.headers.get('location')).toBe('https://one.test')
+    expect(first.headers.get('set-cookie')).toBeNull()
   })
 })

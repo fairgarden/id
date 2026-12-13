@@ -57,6 +57,9 @@ describe('parseServices', () => {
     [{ FG_ID_SERVICE_X_URL: 'https://x.test', FG_ID_SERVICE_X_CLAIMS: 'extra:email' }, /issues itself/],
     [{ FG_ID_SERVICE_X_REDIRECT_URIS: 'https://x.test/cb', FG_ID_SERVICE_X_CLAIMS: 'extra' }, /needs a URL or CLAIMS_ENDPOINT/],
     [{ FG_ID_SERVICE_X_REDIRECT_URIS: 'https://x.test/cb' }, /needs a URL or JWKS_URI/],
+    [{ FG_ID_SERVICE_X_URL: 'x.test' }, /FG_ID_SERVICE_X_URL .*"x\.test"/],
+    [{ FG_ID_SERVICE_X_URL: 'localhost:3000' }, /FG_ID_SERVICE_X_URL .*"localhost:3000"/],
+    [{ FG_ID_SERVICE_X_URL: 'https://x.test', FG_ID_SERVICE_X_JWKS_URI: '/keys' }, /FG_ID_SERVICE_X_JWKS_URI .*"\/keys"/],
     [{ FG_ID_SERVICE_X_URL: 'https://x.test', FG_ID_SERVICE_X_METADATA: '{}' }, /no longer read/],
     [
       {

@@ -241,6 +241,22 @@ const titleCase = (value: string): string =>
     .join(' ')
 
 /**
+ * Whether something is a URL a service can be asked at: a hostname alone, or
+ * `localhost:3000`, which reads as a scheme, is not.
+ */
+export const isWebUrl = (value: string): boolean => {
+  const url = URL.parse(value)
+  return url !== null && (url.protocol === 'https:' || url.protocol === 'http:')
+}
+
+/** Refuse one that is not, naming whose it is, before it is anyone else's trouble. */
+export const assertWebUrl = (what: string, value: string | undefined): void => {
+  if (value !== undefined && !isWebUrl(value)) {
+    throw new ConfigError(`${what} has to be a whole URL, like https://example.com, and is ${JSON.stringify(value)}`)
+  }
+}
+
+/**
  * Services enrolled through the environment, one group of variables each:
  *
  * ```
@@ -265,6 +281,8 @@ export const parseServices = (
   for (const name of [...names].sort()) {
     const get = (field: string) => source[`FG_ID_SERVICE_${name}_${field}`]?.trim() || undefined
     const url = get('URL') ? trimSlash(get('URL')!) : undefined
+    assertWebUrl(`FG_ID_SERVICE_${name}_URL`, url)
+    assertWebUrl(`FG_ID_SERVICE_${name}_JWKS_URI`, get('JWKS_URI'))
     const redirectUris = list(get('REDIRECT_URIS'))
     if (redirectUris.length === 0) {
       if (!url) throw new ConfigError(`FG_ID_SERVICE_${name} needs a URL or REDIRECT_URIS`)

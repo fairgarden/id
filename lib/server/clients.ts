@@ -1,9 +1,11 @@
 import { and, asc, eq, sql } from 'drizzle-orm'
 import {
   ACCOUNT_CLIENT_ID,
+  assertWebUrl,
   checkClaims,
   ConfigError,
   environmentOver,
+  isWebUrl,
   mountedServiceDefaults,
   parseServices,
   validateServices,
@@ -54,8 +56,10 @@ export const listClients = async (database: Executor, tenant: string): Promise<S
     .orderBy(asc(clientScopes.scope), asc(clientClaims.claim))
 
   return rows.flatMap(({ id, name, url, jwksUri, claimsEndpoint }) => {
-    if (!jwksUri) {
-      console.warn(`[id] ${id} cannot sign in to ${tenant}: it has no keys. Enrol it again: pnpm clients add ${id} --jwks-uri URL`)
+    // Left out, so that it is nobody's trouble but its own.
+    if (!jwksUri || !isWebUrl(jwksUri)) {
+      const why = jwksUri ? `${JSON.stringify(jwksUri)}, for its keys, is not a whole URL` : 'it has no keys'
+      console.warn(`[id] ${id} cannot sign in to ${tenant}: ${why}. Enrol it again: pnpm clients add ${id} --jwks-uri URL`)
       return []
     }
     const uriFor = (use: string) => uris.filter((row) => row.clientId === id && row.use === use).map(({ uri }) => uri)
@@ -140,6 +144,8 @@ export const saveClient = async (database: Executor, tenant: string, input: Clie
   if (redirectUris.length === 0) throw new ConfigError(`${id} needs a URL or redirect URIs`)
   const jwksUri = input.jwksUri ?? (url ? `${url}/auth/jwks` : undefined)
   if (!jwksUri) throw new ConfigError(`${id} needs a URL or a JWKS URI, for the keys it signs in with`)
+  assertWebUrl(`The URL of ${id}`, url)
+  assertWebUrl(`The JWKS URI of ${id}`, jwksUri)
   const postLogoutRedirectUris = input.postLogoutRedirectUris ?? (url ? [url] : [])
   const claims = input.claims ?? {}
   checkClaims(id, claims)

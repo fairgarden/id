@@ -2,7 +2,7 @@ import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto'
 import { and, desc, eq, inArray, lt, notInArray, or, sql } from 'drizzle-orm'
 import { algorithmOf, ConfigError, getConfig, type JsonWebKeyWithKid } from './config.ts'
 import type { Database, Executor } from './db.ts'
-import { KEY_USES, sealedKeys as keys, type KeyUse } from './schema.ts'
+import { KEY_USES, oldKeys, sealedKeys as keys, type KeyUse } from './schema.ts'
 import { seal, secretId, unseal, type SealingSecrets } from './sealing.ts'
 
 /**
@@ -194,11 +194,15 @@ const rotate = async (database: Database, tenant: string, use: KeyUse, rotationD
     const text = key ? JSON.stringify(key) : generateCookieSecret()
     await tx.insert(keys).values({ tenant, kid, use, ...(await sealedKey(tenant, use, text)) })
 
-    // The new key, and the newest of the others; never the new one, whatever
-    // the clock says. One this deployment cannot read is another's, which may
-    // be signing with it, so it goes only once it is too old for that.
-    const kept = [kid, ...current.slice(0, KEEP - 1).map((row) => row.kid)]
-    const past = current.slice(KEEP - 1).map((row) => row.kid)
+    // The new key, the one in use, and the newest of the others: asked for
+    // several within the day each is published for, the one in use would
+    // otherwise be pushed out by those that have yet to be. One this
+    // deployment cannot read is another's, which may be signing with it, so it
+    // goes only once it is too old for that.
+    const known = current.map((row) => row.kid)
+    const [active] = order(current, rotationDays, now)
+    const kept = [...new Set([kid, ...(active ? [active.kid] : []), ...known])].slice(0, KEEP)
+    const past = known.filter((one) => !kept.includes(one))
     const tooOld = lt(keys.createdAt, sql`now() - ${(KEEP + 1) * rotationDays} * interval '1 day'`)
     await tx
       .delete(keys)
@@ -280,16 +284,26 @@ export const loadKeys = async (database: Database, owner: KeyOwner): Promise<Key
  * the one in production, which on Vercel nobody can read back, and a key sealed
  * with another would be no use there. Returns what was asked for, or gone.
  */
-export const replaceKeys = async (
+export const replaceKeys = (
   database: Executor,
   { tenant, uses = KEY_USES, retire = false }: { tenant?: string; uses?: readonly KeyUse[]; retire?: boolean }
-): Promise<Array<{ tenant: string; use: KeyUse; kid: string }>> => {
-  const which = and(inArray(keys.use, [...uses]), tenant === undefined ? undefined : eq(keys.tenant, tenant))
-  const what = { tenant: keys.tenant, use: keys.use, kid: keys.kid }
-  return retire
-    ? database.delete(keys).where(which).returning(what)
-    : database.update(keys).set({ due: true }).where(which).returning(what)
-}
+): Promise<Array<{ tenant: string; use: KeyUse; kid: string }>> =>
+  database.transaction(async (tx) => {
+    const which = and(inArray(keys.use, [...uses]), tenant === undefined ? undefined : eq(keys.tenant, tenant))
+    const what = { tenant: keys.tenant, use: keys.use, kid: keys.kid }
+    if (!retire) return tx.update(keys).set({ due: true }).where(which).returning(what)
+    // And what the release before would sign with if it were rolled back to,
+    // which is there for whoever has the database to read. Goes with the table.
+    await tx
+      .delete(oldKeys)
+      .where(
+        and(
+          inArray(oldKeys.use, uses.filter((use) => use !== 'client')),
+          tenant === undefined ? undefined : eq(oldKeys.tenant, tenant)
+        )
+      )
+    return tx.delete(keys).where(which).returning(what)
+  })
 
 /** A tenant's keys, as far as can be said without opening them: so with no `FG_ID_SECRET`. */
 export const describeKeys = async (
