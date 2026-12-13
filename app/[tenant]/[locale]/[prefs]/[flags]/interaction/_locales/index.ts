@@ -17,7 +17,7 @@ import ur from './ur.ftl'
 import zhHans from './zh-Hans.ftl'
 import zhHant from './zh-Hant.ftl'
 
-const locale = createLocale({ en, ar, bn, de, es, fr, ht, it, ko, pl, ru, ur, 'zh-Hans': zhHans, 'zh-Hant': zhHant }, { ...config, source: 'en', section: '[tenant]/[locale]/[prefs]/[flags]/interaction/[uid]', name: 'LocaleInteraction' })
+const locale = createLocale({ en, ar, bn, de, es, fr, ht, it, ko, pl, ru, ur, 'zh-Hans': zhHans, 'zh-Hant': zhHant }, { ...config, source: 'en', section: '[tenant]/[locale]/[prefs]/[flags]/interaction', name: 'LocaleInteraction' })
 
 /** The messages of interaction/ as components. */
 export const LocaleInteraction = locale.messages

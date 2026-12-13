@@ -84,6 +84,13 @@ const nextConfig: NextConfig = {
           source: `/${tenant}/\\.well-known/openid-configuration`,
           destination: '/api/:tenant/oidc/.well-known/openid-configuration',
         },
+        // Each sign-in has an address of its own and they are all one page,
+        // which only the browser needs to tell apart. With the name of one in
+        // the route it would be made again for each.
+        {
+          source: `/${tenant}/:locale/:prefs/:flags/interaction/:uid`,
+          destination: '/:tenant/:locale/:prefs/:flags/interaction',
+        },
       ],
       fallback: [],
     }

@@ -1,7 +1,7 @@
 'use client'
 
 import { Suspense, useCallback, useEffect, useState } from 'react'
-import { useParams, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import type { Interaction } from '@fairgarden/id/lib/api/schemas'
 import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
@@ -21,6 +21,14 @@ import { PasskeyStep } from './PasskeyStep'
 import { ProfileStep } from './ProfileStep'
 
 /**
+ * Which sign-in the address is of. From the address rather than the route,
+ * which is the same for all of them: so the page is made while building, its
+ * title and all, and there is no waiting for either (see `rewrites` in
+ * next.config.ts).
+ */
+const useUid = (): string => /\/interaction\/([^/]+)\/?$/.exec(usePathname() ?? '')?.[1] ?? ''
+
+/**
  * A sign-in, from the service asking to the service getting its answer.
  *
  * Everything here is the `Interaction` resource and its subresources: the
@@ -35,7 +43,7 @@ import { ProfileStep } from './ProfileStep'
 function InteractionFlow() {
   const call = useApi()
   const messageOf = useMessageOf()
-  const uid = useParams<{ uid: string }>()?.uid ?? ''
+  const uid = useUid()
   const search = useSearchParams()
   const [interaction, setInteraction] = useState<Interaction>()
   const [failure, setFailure] = useState<unknown>()
