@@ -11,7 +11,6 @@ import { previewTenantServed } from '@fairgarden/id/lib/server/site'
 import { Frame } from '@fairgarden/id/lib/ui/Frame'
 
 import { Locale, LocaleProvider } from './_locales'
-import './icons.css'
 
 export async function generateMetadata({
   params,

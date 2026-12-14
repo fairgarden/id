@@ -26,8 +26,14 @@ passkey-unused = { DATETIME($added, dateStyle: "medium") } তারিখে �
 passkey-used = { DATETIME($added, dateStyle: "medium") } তারিখে যোগ করা হয়েছে, শেষ ব্যবহার { DATETIME($used, dateStyle: "medium") } তারিখে
 passkey-synced = সিঙ্ক করা
 passkey-this-device = শুধু এই ডিভাইসে
-passkeys-none = এখনো কোনো পাসকি নেই। পাসকি না থাকলে আপনার ইমেইলে পাঠানো কোড দিয়ে সাইন ইন করতে হয়।
+passkeys-none = এখনো কোনো পাসকি নেই।
+passkeys-none-note = পাসকি না থাকলে আপনার ইমেইলে পাঠানো কোড দিয়ে সাইন ইন করতে হয়।
 passkeys-unsupported = এই ব্রাউজারে পাসকি তৈরি করা যায় না।
+remove-passkey-title = “{ $name }” মুছে ফেলবেন?
+remove-passkey-note = এটি দিয়ে আর সাইন ইন করা যাবে না। আপনার ডিভাইসে এটি এখনো দেখা যেতে পারে, তাই সেখান থেকেও মুছে ফেলুন।
+remove-passkey = পাসকি মুছে ফেলুন
+removing = মুছে ফেলা হচ্ছে…
+keep-passkey = পাসকি রেখে দিন
 
 ## Connected services
 
@@ -36,19 +42,16 @@ services-declined = { $count ->
    *[other] সেবাটি যা যা চেয়েছিল, তার মধ্যে { $count }টি আপনি শেয়ার করেননি।
 }
 remove-access = অনুমতি তুলে নিন
+remove-access-title = { $client }-এর অনুমতি তুলে নেবেন?
+remove-access-note = সেবাটি আপনার অ্যাকাউন্ট থেকে আর কিছু পাবে না। পরের বার সেখানে সাইন ইন করলে আবার অনুমতি চাইতে হবে।
+keep-access = অনুমতি রাখুন
 services-note = আগে শেয়ার করেননি এমন কিছু শেয়ার করতে চাইলে সেবাটির অনুমতি তুলে নিয়ে সেখানে আবার সাইন ইন করুন। অথবা সেবাটি আবার চাইলে তখন শেয়ার করুন।
 
 ## What policy decided
 
-decisions-none = এখনো কোনো সেবা কিছু চায়নি। কোন সেবা কী পেতে পারে, তা নীতিমালায় ঠিক করা আছে।
+decisions-none = এখনো কোনো সেবা কিছু চায়নি।
+decisions-none-note = কোন সেবা কী পেতে পারে, তা নীতিমালায় ঠিক করা আছে।
 decisions-note = প্রতিটি সিদ্ধান্তের রেকর্ড রাখা হয়, যাতে পরে পরীক্ষা করে দেখা যায়।
 read-the-policy = নীতিমালা পড়ুন
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = নীতিমালার সংস্করণ { $revision }
-
-## Appearance
-
-theme = থিম
-theme-system = ডিভাইসের মতো
-theme-light = হালকা
-theme-dark = গাঢ়

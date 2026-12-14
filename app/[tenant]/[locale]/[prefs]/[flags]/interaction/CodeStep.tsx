@@ -3,6 +3,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
+import { Link as TextLink } from '@fairgarden/design/actions/link'
+import { useToastManager } from '@fairgarden/design/feedback/toast'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@fairgarden/design/forms/field'
 import { Form, FormActions } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
@@ -40,7 +42,7 @@ export function CodeStep({
   const challenge = interaction.status.emailChallenge!
   const [busy, setBusy] = useState<'code' | 'resend'>()
   const [error, setError] = useState<string>()
-  const [resent, setResent] = useState(false)
+  const toasts = useToastManager()
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [now, setNow] = useState(() => Date.now())
 
@@ -75,7 +77,6 @@ export function CodeStep({
 
   const resend = async () => {
     setError(undefined)
-    setResent(false)
     setBusy('resend')
     try {
       onSent(
@@ -85,7 +86,7 @@ export function CodeStep({
         })
       )
       setNow(Date.now())
-      setResent(true)
+      toasts.add({ id: 'resent', status: 'success', title: <LocaleInteraction.CodeResent /> })
     } catch (failure) {
       setError(messageOf(failure))
     } finally {
@@ -104,12 +105,6 @@ export function CodeStep({
           {error}
         </Alert>
       ) : null}
-      {resent ? (
-        // The first word beside the glyph says it.
-        <Alert status="success" statusLabel={null}>
-          <LocaleInteraction.CodeResent />
-        </Alert>
-      ) : null}
       {challenge.mockMailbox ? (
         <Alert
           status="info"
@@ -117,9 +112,9 @@ export function CodeStep({
           title={<LocaleInteraction.MockMailboxTitle />}
         >
           <LocaleInteraction.MockMailboxNote />{' '}
-          <a href={challenge.mockMailbox} target="_blank" rel="noreferrer">
+          <TextLink href={challenge.mockMailbox} target="_blank" rel="noreferrer">
             <LocaleInteraction.MockMailboxLink />
-          </a>
+          </TextLink>
         </Alert>
       ) : null}
       <Form errors={errors} onFormSubmit={submit} busy={busy === 'code'}>

@@ -176,8 +176,8 @@ importers:
         specifier: ^0.1.0-alpha.8
         version: 0.1.0-alpha.8
       '@fairgarden/indicators':
-        specifier: ^0.1.0-alpha.2
-        version: 0.1.0-alpha.2(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        specifier: ^0.1.0-alpha.3
+        version: 0.1.0-alpha.3(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@fairgarden/localization':
         specifier: ^0.1.0-alpha.1
         version: 0.1.0-alpha.1(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -239,9 +239,6 @@ importers:
       '@fairgarden/design':
         specifier: ^0.1.0-alpha.5
         version: 0.1.0-alpha.5(@base-ui/react@1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@fairgarden/docs@0.14.0-canary.1(@types/react@19.3.3)(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-is@16.13.1)(react@19.3.1)(redux@5.0.1)
-      '@material-symbols/font-600':
-        specifier: ^0.50.0
-        version: 0.50.0
       '@playwright/test':
         specifier: ^1.65.2
         version: 1.65.2
@@ -1130,8 +1127,8 @@ packages:
       prettier:
         optional: true
 
-  '@fairgarden/indicators@0.1.0-alpha.2':
-    resolution: {integrity: sha512-ykrdXAlO9TE0zMN0H85hbB9IzCRvmTboF7c00V2RQNPYNYE5qe8rnulbQIXpn2Xoy8YJQGMl4VIBqAzcs5CFFQ==}
+  '@fairgarden/indicators@0.1.0-alpha.3':
+    resolution: {integrity: sha512-Fhyi2kNYKWZ4M+2WnauFQ6rwEwBNAvUDBWluaNKa0fRwWY/Al5Z7c9o8WKuoHwrPaTUym5791DSy5YdVfNf4DQ==}
     peerDependencies:
       next: '>=15'
       react: '>=19'
@@ -1432,9 +1429,6 @@ packages:
 
   '@levischuck/tiny-cbor@0.2.13':
     resolution: {integrity: sha512-cGi6gJbe8/gC11KLNeBSUlq6jyuPTO4xQWka+8xn3m3JROdW062nu/x156z/7N4TnhMMBKSNOOpNw7++prLr5Q==}
-
-  '@material-symbols/font-600@0.50.0':
-    resolution: {integrity: sha512-AiOTXvgiBjukLQLgChLIOlLCXcFR0gPgXDf7tCAw1LA/q6wLL3idYfl4UTZwmEBX/fmBgffatC2ZP9OUFVhGkA==}
 
   '@mdx-js/loader@3.1.1':
     resolution: {integrity: sha512-0TTacJyZ9mDmY+VefuthVshaNIyCGZHJG2fMnGaDttCt8HmjUF7SizlHJpaCDoGnN635nK1wpzfpx/Xx5S4WnQ==}
@@ -5833,7 +5827,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@fairgarden/indicators@0.1.0-alpha.2(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@fairgarden/indicators@0.1.0-alpha.3(next@16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
       next: 16.5.1(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
@@ -6071,8 +6065,6 @@ snapshots:
   '@keyv/serialize@1.1.1': {}
 
   '@levischuck/tiny-cbor@0.2.13': {}
-
-  '@material-symbols/font-600@0.50.0': {}
 
   '@mdx-js/loader@3.1.1':
     dependencies:

@@ -26,8 +26,14 @@ passkey-unused = { DATETIME($added, dateStyle: "medium") }新增，尚未使用
 passkey-used = { DATETIME($added, dateStyle: "medium") }新增，上次使用：{ DATETIME($used, dateStyle: "medium") }
 passkey-synced = 已同步
 passkey-this-device = 僅限這部裝置
-passkeys-none = 您還沒有通行密鑰。沒有通行密鑰時，您要用寄到電子郵件信箱的驗證碼登入。
+passkeys-none = 您還沒有通行密鑰。
+passkeys-none-note = 沒有通行密鑰時，您要用寄到電子郵件信箱的驗證碼登入。
 passkeys-unsupported = 這個瀏覽器不能建立通行密鑰。
+remove-passkey-title = 要移除「{ $name }」嗎？
+remove-passkey-note = 移除後，您將無法再用它登入。它可能仍會顯示在您的裝置上，請在裝置上一併刪除。
+remove-passkey = 移除通行密鑰
+removing = 正在移除…
+keep-passkey = 保留通行密鑰
 
 ## Connected services
 
@@ -35,19 +41,16 @@ services-declined = { $count ->
    *[other] 該服務要求的資料中，有 { $count } 項您拒絕分享。
 }
 remove-access = 取消授權
+remove-access-title = 要取消對{ $client }的授權嗎？
+remove-access-note = 該服務將不再從您的帳戶取得任何資料。您下次登入該服務時，它需要重新徵得您的同意。
+keep-access = 保留授權
 services-note = 如果您想分享之前拒絕分享的資料，請取消對該服務的授權，然後重新登入該服務；也可以等該服務再次詢問時分享。
 
 ## What policy decided
 
-decisions-none = 還沒有服務提出過要求。每項服務可以取得哪些資料，由政策決定。
+decisions-none = 還沒有服務提出過要求。
+decisions-none-note = 每項服務可以取得哪些資料，由政策決定。
 decisions-note = 每項決定都會記錄並保存下來，以供日後審查。
 read-the-policy = 查看政策
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = 政策版本 { $revision }
-
-## Appearance
-
-theme = 主題
-theme-system = 與這部裝置相同
-theme-light = 淺色
-theme-dark = 深色

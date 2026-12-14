@@ -23,11 +23,18 @@ close = বন্ধ করুন
 account = অ্যাকাউন্ট
 site-home = { $name } হোম পেজ
 
+theme = থিম
+theme-system = অটো
+theme-light = হালকা
+theme-dark = গাঢ়
+
+notifications = বিজ্ঞপ্তি
+status-success = সম্পন্ন
+
 your-account = আপনার অ্যাকাউন্ট
 your-services = আপনার সেবাগুলো
 your-details = আপনার তথ্য
 passkeys = পাসকি
-appearance = ডিসপ্লে
 privacy = গোপনীয়তা
 what-you-share = আপনি যা শেয়ার করেন
 decisions = নীতিমালা অনুযায়ী সিদ্ধান্ত

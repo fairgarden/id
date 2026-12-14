@@ -23,11 +23,18 @@ close = Fèmen
 account = Kont
 site-home = Paj akèy { $name }
 
+theme = Tèm
+theme-system = Oto
+theme-light = Klè
+theme-dark = Fonse
+
+notifications = Notifikasyon
+status-success = Fini
+
 your-account = Kont ou
 your-services = Sèvis ou yo
 your-details = Enfòmasyon w yo
 passkeys = Kle aksè
-appearance = Aparans
 privacy = Konfidansyalite
 what-you-share = Sa ou pataje
 decisions = Sa règleman an deside

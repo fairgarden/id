@@ -26,8 +26,14 @@ passkey-unused = Ajoutée le { DATETIME($added, dateStyle: "medium") }, pas enco
 passkey-used = Ajoutée le { DATETIME($added, dateStyle: "medium") }, utilisée pour la dernière fois le { DATETIME($used, dateStyle: "medium") }
 passkey-synced = Synchronisée
 passkey-this-device = Sur cet appareil seulement
-passkeys-none = Vous n’avez pas encore de clé d’accès. Sans clé, vous vous connectez avec un code envoyé à votre adresse e-mail.
+passkeys-none = Vous n’avez pas encore de clé d’accès.
+passkeys-none-note = Sans clé, vous vous connectez avec un code envoyé à votre adresse e-mail.
 passkeys-unsupported = Ce navigateur ne peut pas créer de clé d’accès.
+remove-passkey-title = Retirer « { $name } » ?
+remove-passkey-note = Vous ne pourrez plus vous connecter avec cette clé. Elle peut encore apparaître sur votre appareil ; supprimez-la aussi à cet endroit.
+remove-passkey = Retirer la clé
+removing = Retrait en cours…
+keep-passkey = Garder la clé
 
 ## Connected services
 
@@ -37,19 +43,16 @@ services-declined = { $count ->
    *[other] Vous avez refusé de partager { $count } informations demandées par ce service.
 }
 remove-access = Retirer l’accès
+remove-access-title = Retirer l’accès de { $client } ?
+remove-access-note = Ce service ne recevra plus rien de votre compte. À votre prochaine connexion, il devra vous le redemander.
+keep-access = Garder l’accès
 services-note = Pour partager une information que vous avez refusée, retirez l’accès du service, puis connectez-vous à nouveau. Vous pouvez aussi attendre que le service vous la redemande.
 
 ## What policy decided
 
-decisions-none = Aucun service n’a encore fait de demande. Le règlement décide de ce que chacun peut recevoir.
+decisions-none = Aucun service n’a encore fait de demande.
+decisions-none-note = Le règlement décide de ce que chacun peut recevoir.
 decisions-note = Chaque décision est enregistrée et conservée pour les contrôles.
 read-the-policy = Lire le règlement
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = Règlement, version { $revision }
-
-## Appearance
-
-theme = Thème
-theme-system = Comme cet appareil
-theme-light = Clair
-theme-dark = Sombre

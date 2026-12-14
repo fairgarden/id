@@ -26,8 +26,14 @@ passkey-unused = { DATETIME($added, dateStyle: "medium") } کو شامل ہوئ�
 passkey-used = { DATETIME($added, dateStyle: "medium") } کو شامل ہوئی، آخری بار { DATETIME($used, dateStyle: "medium") } کو استعمال ہوئی
 passkey-synced = آپ کی ڈیوائسز پر سنک شدہ
 passkey-this-device = صرف اس ڈیوائس پر
-passkeys-none = ابھی کوئی پاس کی نہیں ہے۔ اس کے بغیر آپ کا سائن ان ای میل پر بھیجے گئے کوڈ سے ہو گا۔
+passkeys-none = ابھی کوئی پاس کی نہیں ہے۔
+passkeys-none-note = اس کے بغیر آپ کا سائن ان ای میل پر بھیجے گئے کوڈ سے ہو گا۔
 passkeys-unsupported = اس براؤزر میں پاس کی نہیں بن سکتی۔
+remove-passkey-title = ”{ $name }“ کو ہٹائیں؟
+remove-passkey-note = اس سے اب سائن ان نہیں ہو سکے گا۔ یہ آپ کی ڈیوائس پر اب بھی نظر آ سکتی ہے، اس لیے اسے وہاں سے بھی ہٹا دیں۔
+remove-passkey = پاس کی ہٹائیں
+removing = ہٹایا جا رہا ہے…
+keep-passkey = پاس کی رہنے دیں
 
 ## Connected services
 
@@ -36,19 +42,16 @@ services-declined = { $count ->
    *[other] آپ نے اس کی مانگی ہوئی { $count } چیزیں شیئر کرنے سے انکار کیا۔
 }
 remove-access = رسائی ختم کریں
+remove-access-title = { $client } کی رسائی ختم کریں؟
+remove-access-note = اس سروس کو آپ کے اکاؤنٹ سے مزید کچھ نہیں ملے گا۔ اگلی بار سائن ان پر اسے دوبارہ پوچھنا ہو گا۔
+keep-access = رسائی رہنے دیں
 services-note = جس چیز سے آپ نے انکار کیا تھا اسے شیئر کرنے کے لیے، سروس کی رسائی ختم کریں اور اس میں دوبارہ سائن ان کریں، یا جب سروس دوبارہ مانگے تب شیئر کر دیں۔
 
 ## What policy decided
 
-decisions-none = ابھی تک کسی سروس نے کچھ نہیں مانگا۔ کس سروس کو کیا مل سکتا ہے، یہ پالیسی سے طے ہوتا ہے۔
+decisions-none = ابھی تک کسی سروس نے کچھ نہیں مانگا۔
+decisions-none-note = کس سروس کو کیا مل سکتا ہے، یہ پالیسی سے طے ہوتا ہے۔
 decisions-note = ہر فیصلہ ریکارڈ کیا جاتا ہے، اور جانچ پڑتال کے لیے محفوظ رکھا جاتا ہے۔
 read-the-policy = پالیسی پڑھیں
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = پالیسی، ورژن { $revision }
-
-## Appearance
-
-theme = تھیم
-theme-system = اس ڈیوائس کے مطابق
-theme-light = ہلکے رنگ
-theme-dark = گہرے رنگ

@@ -1,7 +1,10 @@
 .list {
-  display: flex;
-  flex-direction: column;
   gap: var(--fgd-space-stack);
+}
+
+/* One to a line however wide it is: each has a sentence, and what it would share, under its name. */
+.list > * {
+  flex-basis: 100%;
 }
 
 .details,

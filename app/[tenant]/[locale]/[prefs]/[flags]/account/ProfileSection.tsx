@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import { Skeleton } from '@fairgarden/design/feedback/skeleton'
+import { useToastManager } from '@fairgarden/design/feedback/toast'
 import { Checkbox } from '@fairgarden/design/forms/checkbox'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@fairgarden/design/forms/field'
 import { Fieldset, FieldsetLegend } from '@fairgarden/design/forms/fieldset'
@@ -143,13 +144,12 @@ export function ProfileSection({
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState<string>()
-  const [saved, setSaved] = useState(false)
+  const toasts = useToastManager()
 
   const submit = async (values: Record<string, unknown>) => {
     setBusy(true)
     setError(undefined)
     setErrors({})
-    setSaved(false)
     if (Object.keys(gender.errors).length > 0) {
       setErrors(gender.errors)
       setBusy(false)
@@ -175,7 +175,8 @@ export function ProfileSection({
         },
       })
       onSaved(updated)
-      setSaved(true)
+      // At the foot of the window, as the button is: the top of the form may be a screen away.
+      toasts.add({ id: 'saved', status: 'success', title: <LocaleAccount.Saved /> })
       // The answer brought the cookies; this page is the one thing still in
       // the old language, or agreeing with the old gender.
       if (locale !== page) setPageLocale(locale)
@@ -202,12 +203,6 @@ export function ProfileSection({
       {error ? (
         <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.SaveFailed />}>
           {error}
-        </Alert>
-      ) : null}
-      {saved ? (
-        // The word beside the glyph says it.
-        <Alert status="success" statusLabel={null}>
-          <LocaleAccount.Saved />
         </Alert>
       ) : null}
       <Field name="displayName">

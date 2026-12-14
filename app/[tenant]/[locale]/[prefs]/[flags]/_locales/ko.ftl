@@ -23,11 +23,18 @@ close = 닫기
 account = 계정
 site-home = { $name } 홈
 
+theme = 테마
+theme-system = 자동
+theme-light = 밝게
+theme-dark = 어둡게
+
+notifications = 알림
+status-success = 완료
+
 your-account = 내 계정
 your-services = 내 서비스
 your-details = 내 정보
 passkeys = 패스키
-appearance = 화면 설정
 privacy = 개인정보 보호
 what-you-share = 공유하는 정보
 decisions = 정책에 따른 결정

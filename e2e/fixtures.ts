@@ -40,6 +40,14 @@ export const inEnglish = async (page: Page) => {
   await context.addCookies([{ name: 'locale', value: 'en', domain: 'localhost', path: '/' }])
 }
 
+/** What opens from the person in the bar. */
+export const openAccount = async (page: Page) => {
+  await page.getByRole('button', { name: 'Account', exact: true }).click()
+  const account = page.getByRole('dialog', { name: 'Account' })
+  await expect(account).toBeVisible()
+  return account
+}
+
 /** Ask the mock service to sign in, and land on the id service's sign-in page. */
 export const startSignIn = async (page: Page, scope = 'openid email profile') => {
   await inEnglish(page)

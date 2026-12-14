@@ -7,7 +7,6 @@ export const ACCOUNT_PAGES = [
   '/',
   '/account',
   '/account/passkeys',
-  '/account/appearance',
   '/account/sharing',
   '/account/decisions',
 ] as const

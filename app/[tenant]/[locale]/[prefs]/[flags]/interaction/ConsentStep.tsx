@@ -3,8 +3,10 @@
 import { useState } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
-import { Checkbox } from '@fairgarden/design/forms/checkbox'
+import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { Tag } from '@fairgarden/design/feedback/tag'
+import { Checkbox } from '@fairgarden/design/forms/checkbox'
+import { CheckboxGroup } from '@fairgarden/design/forms/checkbox-group'
 import type { Interaction, ScopeRequest } from '@fairgarden/id/lib/api/schemas'
 import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { useText } from '@fairgarden/localization/locale'
@@ -33,30 +35,19 @@ export function ConsentStep({
   const call = useApi()
   const messageOf = useMessageOf()
   const scopes = interaction.status.consent?.scopes ?? []
-  const [chosen, setChosen] = useState<Set<string>>(
-    () =>
-      new Set(
-        scopes
-          // As they answered last time; otherwise nothing sensitive.
-          .filter(
-            (scope) =>
-              scope.required ||
-              scope.previously === 'granted' ||
-              (scope.previously === null && scope.available && !scope.sensitive)
-          )
-          .map((scope) => scope.name)
+  const [chosen, setChosen] = useState<string[]>(() =>
+    scopes
+      // As they answered last time; otherwise nothing sensitive.
+      .filter(
+        (scope) =>
+          scope.required ||
+          scope.previously === 'granted' ||
+          (scope.previously === null && scope.available && !scope.sensitive)
       )
+      .map((scope) => scope.name)
   )
   const [busy, setBusy] = useState<'allow' | 'cancel'>()
   const [error, setError] = useState<string>()
-
-  const toggle = (name: string, checked: boolean) =>
-    setChosen((current) => {
-      const next = new Set(current)
-      if (checked) next.add(name)
-      else next.delete(name)
-      return next
-    })
 
   const decide = async (allow: boolean) => {
     setError(undefined)
@@ -66,7 +57,7 @@ export function ConsentStep({
         allow
           ? await call<Interaction>(path('consent'), {
               method: 'POST',
-              body: { spec: { scopes: [...chosen] } },
+              body: { spec: { scopes: chosen } },
             })
           : await call<Interaction>(path(), { method: 'DELETE' })
       )
@@ -76,8 +67,9 @@ export function ConsentStep({
     }
   }
 
-  const { client, issuer } = interaction.spec
+  const { client } = interaction.spec
   const account = interaction.status.account
+  const choices = useText(LocaleInteraction.ConsentTitle, { client: client.name })
 
   return (
     <Page
@@ -89,19 +81,18 @@ export function ConsentStep({
           {error}
         </Alert>
       ) : null}
-      <div className={styles.list}>
+      <CheckboxGroup className={styles.list} aria-label={choices} value={chosen} onValueChange={setChosen}>
         {scopes.map((scope) => (
           <Checkbox
             key={scope.name}
-            checked={chosen.has(scope.name)}
+            value={scope.name}
             disabled={scope.required || !scope.available || busy !== undefined}
-            onCheckedChange={(checked) => toggle(scope.name, checked === true)}
             description={<ScopeDetails scope={scope} client={client.name} account={account} />}
           >
             {scope.source ? scope.title : scopeTitle(scope)}
           </Checkbox>
         ))}
-      </div>
+      </CheckboxGroup>
       <Stack row>
         <Button
           variant="solid"
@@ -118,9 +109,9 @@ export function ConsentStep({
       </Stack>
       <Note>
         <LocaleInteraction.ConsentPolicy client={client.name} />{' '}
-        <Link href="/policy">
+        <TextLink render={<Link href="/policy" />}>
           <LocaleInteraction.ReadThePolicy />
-        </Link>
+        </TextLink>
       </Note>
       {account ? (
         <Note>

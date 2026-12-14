@@ -30,10 +30,12 @@
 }
 
 .code {
+  border: var(--border-size-1) solid var(--role-hairline);
+  border-radius: var(--radius-2);
+}
+
+.code pre {
   margin: 0;
   padding: var(--fgd-space-stack);
-  overflow-x: auto;
-  border: 1px solid var(--role-hairline);
-  border-radius: var(--radius-2);
   white-space: pre;
 }

@@ -26,8 +26,14 @@ passkey-unused = Dodany { DATETIME($added, dateStyle: "medium") }, jeszcze nieu�
 passkey-used = Dodany { DATETIME($added, dateStyle: "medium") }, ostatnio użyty { DATETIME($used, dateStyle: "medium") }
 passkey-synced = Zsynchronizowany
 passkey-this-device = Tylko na tym urządzeniu
-passkeys-none = Nie masz jeszcze kluczy dostępu. Bez nich logujesz się kodem wysłanym na Twój adres e-mail.
+passkeys-none = Nie masz jeszcze kluczy dostępu.
+passkeys-none-note = Bez nich logujesz się kodem wysłanym na Twój adres e-mail.
 passkeys-unsupported = W tej przeglądarce nie można tworzyć kluczy dostępu.
+remove-passkey-title = Usunąć „{ $name }”?
+remove-passkey-note = Nie da się już nim zalogować. Może być nadal widoczny na Twoim urządzeniu, więc usuń go także tam.
+remove-passkey = Usuń klucz
+removing = Usuwanie…
+keep-passkey = Zachowaj klucz
 
 ## Connected services
 
@@ -38,19 +44,16 @@ services-declined = { $count ->
    *[other] Nie udostępniasz { $count } rzeczy, o które poprosiła usługa.
 }
 remove-access = Cofnij dostęp
+remove-access-title = Cofnąć dostęp usłudze { $client }?
+remove-access-note = Usługa nie dostanie już nic z Twojego konta. Przy następnym logowaniu będzie musiała zapytać ponownie.
+keep-access = Zachowaj dostęp
 services-note = Chcesz jednak coś udostępnić? Cofnij usłudze dostęp i zaloguj się do niej ponownie albo udostępnij to, gdy usługa znów o to poprosi.
 
 ## What policy decided
 
-decisions-none = Żadna usługa o nic jeszcze nie poprosiła. Zasady określają, co każda z nich może dostać.
+decisions-none = Żadna usługa o nic jeszcze nie poprosiła.
+decisions-none-note = Zasady określają, co każda z nich może dostać.
 decisions-note = Każda decyzja jest zapisywana i przechowywana na potrzeby kontroli.
 read-the-policy = Przeczytaj zasady
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = Zasady, wersja { $revision }
-
-## Appearance
-
-theme = Motyw
-theme-system = Jak na urządzeniu
-theme-light = Jasny
-theme-dark = Ciemny

@@ -26,8 +26,14 @@ passkey-unused = Добавлен { DATETIME($added, dateStyle: "medium") }, е�
 passkey-used = Добавлен { DATETIME($added, dateStyle: "medium") }, последний раз использован { DATETIME($used, dateStyle: "medium") }
 passkey-synced = Синхронизирован
 passkey-this-device = Только на этом устройстве
-passkeys-none = Ключей доступа пока нет. Без них вы входите с кодом, который мы присылаем на электронную почту.
+passkeys-none = Ключей доступа пока нет.
+passkeys-none-note = Без них вы входите с кодом, который мы присылаем на электронную почту.
 passkeys-unsupported = В этом браузере нельзя создать ключ доступа.
+remove-passkey-title = Удалить «{ $name }»?
+remove-passkey-note = Войти с ним больше не получится. На устройстве он может остаться, поэтому удалите его и там.
+remove-passkey = Удалить ключ
+removing = Удаляем…
+keep-passkey = Оставить ключ
 
 ## Connected services
 
@@ -38,19 +44,16 @@ services-declined = { $count ->
    *[other] Вы не поделились частью того, что запросил сервис: { $count } пункта.
 }
 remove-access = Закрыть доступ
+remove-access-title = Закрыть доступ сервису { $client }?
+remove-access-note = Сервис больше ничего не получит из вашего аккаунта. Когда вы войдёте в него снова, ему придётся спросить ещё раз.
+keep-access = Оставить доступ
 services-note = Хотите поделиться тем, в чём раньше отказали? Закройте сервису доступ и войдите в него снова или поделитесь, когда сервис спросит ещё раз.
 
 ## What policy decided
 
-decisions-none = Сервисы пока ничего не запрашивали. Что может получить каждый из них, определяют правила.
+decisions-none = Сервисы пока ничего не запрашивали.
+decisions-none-note = Что может получить каждый из них, определяют правила.
 decisions-note = Каждое решение записывается и хранится для проверок.
 read-the-policy = Прочитать правила
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = Редакция правил { $revision }
-
-## Appearance
-
-theme = Тема
-theme-system = Как на устройстве
-theme-light = Светлая
-theme-dark = Тёмная

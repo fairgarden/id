@@ -165,16 +165,61 @@ export interface Messages {
   PasskeyThisDevice: Message<Record<never, never>>
   /**
    * ```ftl
-   * passkeys-none = No passkeys yet. Without one, you sign in with a code sent to your email.
+   * passkeys-none = No passkeys yet.
    * ```
    */
   PasskeysNone: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * passkeys-none-note = Without one, you sign in with a code sent to your email.
+   * ```
+   */
+  PasskeysNoneNote: Message<Record<never, never>>
   /**
    * ```ftl
    * passkeys-unsupported = This browser cannot make passkeys.
    * ```
    */
   PasskeysUnsupported: Message<Record<never, never>>
+  /**
+   * Asked before one is removed.
+   * Variables:
+   *   $name (String) - What they call it.
+   *
+   * ```ftl
+   * remove-passkey-title = Remove “{ $name }”?
+   * ```
+   */
+  RemovePasskeyTitle: Message<{
+    /**
+     * What they call it.
+     */
+    name: string
+  }>
+  /**
+   * ```ftl
+   * remove-passkey-note = You will not be able to sign in with it any more. Your device may still show it, so delete it there too.
+   * ```
+   */
+  RemovePasskeyNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * remove-passkey = Remove Passkey
+   * ```
+   */
+  RemovePasskey: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * removing = Removing…
+   * ```
+   */
+  Removing: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * keep-passkey = Keep Passkey
+   * ```
+   */
+  KeepPasskey: Message<Record<never, never>>
   /**
    * Variables:
    *   $count (Number) - How many things they kept from the service.
@@ -199,6 +244,33 @@ export interface Messages {
    */
   RemoveAccess: Message<Record<never, never>>
   /**
+   * Asked before it is removed.
+   * Variables:
+   *   $client (String) - The service.
+   *
+   * ```ftl
+   * remove-access-title = Remove access for { $client }?
+   * ```
+   */
+  RemoveAccessTitle: Message<{
+    /**
+     * The service.
+     */
+    client: string
+  }>
+  /**
+   * ```ftl
+   * remove-access-note = It gets nothing more from your account. When you next sign in to it, it has to ask again.
+   * ```
+   */
+  RemoveAccessNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * keep-access = Keep Access
+   * ```
+   */
+  KeepAccess: Message<Record<never, never>>
+  /**
    * ```ftl
    * services-note = To share something you declined, remove the service’s access and sign in to it again, or share it when the service asks again.
    * ```
@@ -206,10 +278,16 @@ export interface Messages {
   ServicesNote: Message<Record<never, never>>
   /**
    * ```ftl
-   * decisions-none = No service has asked for anything yet. Policy decides what each may have.
+   * decisions-none = No service has asked for anything yet.
    * ```
    */
   DecisionsNone: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * decisions-none-note = Policy decides what each may have.
+   * ```
+   */
+  DecisionsNoneNote: Message<Record<never, never>>
   /**
    * ```ftl
    * decisions-note = Every decision is recorded, and kept for audits.
@@ -251,30 +329,6 @@ export interface Messages {
      */
     revision: string
   }>
-  /**
-   * ```ftl
-   * theme = Theme
-   * ```
-   */
-  Theme: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * theme-system = Match This Device
-   * ```
-   */
-  ThemeSystem: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * theme-light = Light
-   * ```
-   */
-  ThemeLight: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * theme-dark = Dark
-   * ```
-   */
-  ThemeDark: Message<Record<never, never>>
 }
 
 declare const messages: LocaleMessages<Messages>

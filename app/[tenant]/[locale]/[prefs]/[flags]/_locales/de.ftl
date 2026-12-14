@@ -23,11 +23,18 @@ close = Schließen
 account = Konto
 site-home = Startseite von { $name }
 
+theme = Design
+theme-system = Auto
+theme-light = Hell
+theme-dark = Dunkel
+
+notifications = Benachrichtigungen
+status-success = Erledigt
+
 your-account = Ihr Konto
 your-services = Ihre Dienste
 your-details = Ihre Daten
 passkeys = Passkeys
-appearance = Darstellung
 privacy = Datenschutz
 what-you-share = Was Sie teilen
 decisions = Entscheidungen nach den Regeln

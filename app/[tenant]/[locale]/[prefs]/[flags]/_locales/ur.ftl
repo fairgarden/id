@@ -23,11 +23,18 @@ close = بند کریں
 account = اکاؤنٹ
 site-home = { $name } کا ہوم پیج
 
+theme = تھیم
+theme-system = خودکار
+theme-light = ہلکے رنگ
+theme-dark = گہرے رنگ
+
+notifications = اطلاعات
+status-success = مکمل
+
 your-account = آپ کا اکاؤنٹ
 your-services = آپ کی سروسز
 your-details = آپ کی معلومات
 passkeys = پاس کیز
-appearance = ظاہری شکل
 privacy = رازداری
 what-you-share = آپ کیا شیئر کرتے ہیں
 decisions = پالیسی کے فیصلے

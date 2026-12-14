@@ -2,6 +2,8 @@
 
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { Link as TextLink } from '@fairgarden/design/actions/link'
+import { ScrollArea } from '@fairgarden/design/data/scroll-area'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Skeleton, SkeletonText } from '@fairgarden/design/feedback/skeleton'
 import { Tag } from '@fairgarden/design/feedback/tag'
@@ -29,11 +31,20 @@ function RelatedLinks({ related }: { related: Related }) {
   return (
     <span className={styles.links}>
       {related.map((resource) => (
-        <a key={resource.ref} href={resource.ref} rel="noreferrer">
+        <TextLink key={resource.ref} href={resource.ref} rel="noreferrer">
           {resource.description ?? resource.ref}
-        </a>
+        </TextLink>
       ))}
     </span>
+  )
+}
+
+/** Rules or settings as they are written. A long line is scrolled to, with the keyboard too, rather than broken. */
+function Code({ label, children }: { label: string; children: string }) {
+  return (
+    <ScrollArea kind="wide" label={label} className={styles.code}>
+      <pre className={type.typeData}>{children}</pre>
+    </ScrollArea>
   )
 }
 
@@ -78,7 +89,7 @@ function PackageSection({ policy, pkg }: { policy: Policy; pkg: Package }) {
           <CollapsiblePanel>
             <div className={styles.source}>
               <LayerTag policy={policy} path={source.layer} />
-              <pre className={`${type.typeData} ${styles.code}`}>{source.text}</pre>
+              <Code label={source.path}>{source.text}</Code>
             </div>
           </CollapsiblePanel>
         </Collapsible>
@@ -142,6 +153,7 @@ function PolicyDetails() {
   const call = useApi()
   const messageOf = useMessageOf()
   const none = useText(LocalePolicy.PolicyNone)
+  const settingsLabel = useText(LocalePolicy.Settings)
   const revision = useSearchParams()?.get('revision') ?? undefined
   const asked = revision ?? 'current'
   // Each answer is kept with what it answers, so going from one revision to
@@ -219,9 +231,9 @@ function PolicyDetails() {
               <LocalePolicy.PastRevisionSince since={localTime(policy.metadata.creationTimestamp)} />{' '}
             </>
           ) : null}
-          <Link href="/policy">
+          <TextLink render={<Link href="/policy" />}>
             <LocalePolicy.ReadCurrent />
-          </Link>
+          </TextLink>
         </Alert>
       ) : null}
       {spec.engine === 'builtin' ? (
@@ -245,9 +257,9 @@ function PolicyDetails() {
           ) : null}
           {source ? (
             <SpecListItem label={<LocalePolicy.KeptAt />}>
-              <a href={source} rel="noreferrer">
+              <TextLink href={source} rel="noreferrer">
                 {source.replace(/^https?:\/\//, '')}
-              </a>
+              </TextLink>
             </SpecListItem>
           ) : null}
         </SpecList>
@@ -264,7 +276,7 @@ function PolicyDetails() {
               <LocalePolicy.ReadSettings />
             </CollapsibleTrigger>
             <CollapsiblePanel>
-              <pre className={`${type.typeData} ${styles.code}`}>{JSON.stringify(spec.settings, null, 2)}</pre>
+              <Code label={settingsLabel}>{JSON.stringify(spec.settings, null, 2)}</Code>
             </CollapsiblePanel>
           </Collapsible>
         </Section>
