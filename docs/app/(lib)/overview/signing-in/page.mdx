@@ -32,7 +32,7 @@ Next is the email address, and it decides the rest:
 
 | The address has | Then |
 | --- | --- |
-| an account with a passkey | the browser is asked for it, and no email is sent unless that fails |
+| an account with a passkey for this domain | the browser is asked for it, and no email is sent unless that fails |
 | an account without one | a code is sent, as [below](#with-an-email) |
 | no account | one is made there and then, its address not proven yet |
 
@@ -97,6 +97,22 @@ Passkeys are WebAuthn through [@simplewebauthn](https://simplewebauthn.dev):
 the relying party ID is the host of `FG_ID_URL`, unless
 `FG_ID_PASSKEY_RP_ID` names a parent domain to share passkeys across
 subdomains.
+
+A passkey works only on the domain it was made on, so each is kept with that
+domain. One made on another counts for nothing here: a staging site with a copy
+of production's database sends a code rather than ask for a passkey the browser
+does not have, and offers to make one of its own. The button and the autofill
+are there only once somebody has a passkey for the domain. One made before its
+domain was kept is asked for as before, except on a preview, and has its domain
+from the next time it is used.
+
+Nothing suggests adding a passkey on a preview. Its domain goes away, and the
+passkey would be left behind in someone's password manager. To test them there,
+add one on the account's passkeys page, and that preview asks for it from then
+on. A preview is any site at a domain Vercel made up for a deployment or a
+branch; not the project's production domain, nor one that `FG_ID_URL` names, nor
+a domain of your own. So give staging a domain, and `FG_ID_URL` where it serves
+one tenant, for it to suggest them as production does.
 
 Passkeys are how people are meant to sign in. Everyone who signs in without one
 is offered one for that device, unless the device has one already, and an

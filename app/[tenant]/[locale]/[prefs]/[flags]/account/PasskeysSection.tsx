@@ -20,6 +20,7 @@ import type { Passkey } from '@fairgarden/id/lib/api/schemas'
 import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { useAddPasskey } from '@fairgarden/id/lib/client/add-passkey'
 import { usePasskeySupport } from '@fairgarden/id/lib/client/passkeys'
+import { useSession } from '@fairgarden/id/lib/client/session'
 import { localTime } from '@fairgarden/id/lib/client/time'
 import { Loading } from '@fairgarden/id/lib/ui/Loading'
 import { Note, Stack } from '@fairgarden/id/lib/ui/Page'
@@ -179,6 +180,7 @@ export function PasskeysSection({
   onChanged: () => Promise<void>
 }) {
   const supported = usePasskeySupport()
+  const { session } = useSession()
   const { add, busy, error } = useAddPasskey({ challenge: 'passkeychallenges', passkeys: 'passkeys' }, onChanged)
 
   const none = passkeys.length === 0
@@ -198,6 +200,14 @@ export function PasskeysSection({
     </Note>
   )
 
+  // Nothing suggests one there, so only someone who means to comes this far.
+  const preview =
+    supported && session?.status.issuer.preview ? (
+      <Note>
+        <LocaleAccount.PasskeysPreview />
+      </Note>
+    ) : null
+
   if (none) {
     return (
       <>
@@ -212,6 +222,7 @@ export function PasskeysSection({
           </EmptyStateText>
           <EmptyStateAction>{another}</EmptyStateAction>
         </EmptyState>
+        {preview}
       </>
     )
   }
@@ -226,6 +237,7 @@ export function PasskeysSection({
       </IndexRows>
       {failed}
       <Stack row>{another}</Stack>
+      {preview}
     </>
   )
 }

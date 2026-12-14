@@ -29,6 +29,7 @@ passkey-this-device = صرف اس ڈیوائس پر
 passkeys-none = ابھی کوئی پاس کی نہیں ہے۔
 passkeys-none-note = اس کے بغیر آپ کا سائن ان ای میل پر بھیجے گئے کوڈ سے ہو گا۔
 passkeys-unsupported = اس براؤزر میں پاس کی نہیں بن سکتی۔
+passkeys-preview = یہ سائٹ کا پیش منظر ہے۔ یہاں شامل کی گئی پاس کی صرف یہیں کام کرتی ہے۔
 remove-passkey-title = ”{ $name }“ کو ہٹائیں؟
 remove-passkey-note = اس سے اب سائن ان نہیں ہو سکے گا۔ یہ آپ کی ڈیوائس پر اب بھی نظر آ سکتی ہے، اس لیے اسے وہاں سے بھی ہٹا دیں۔
 remove-passkey = پاس کی ہٹائیں

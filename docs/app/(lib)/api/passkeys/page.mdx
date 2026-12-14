@@ -2,6 +2,9 @@
 
 The signed-in person's passkeys.
 
+Only those that work on the domain asked: one made on another, such as a staging
+site with a copy of the database, is not listed.
+
 | | |
 | --- | --- |
 | `GET passkeys` | a `PasskeyList` |
@@ -12,4 +15,6 @@ The signed-in person's passkeys.
 
 A challenge answers once, within five minutes. A new passkey is named for the
 device that made it, "Passkey synced from Mac", until it is renamed.
+On a preview, where `status.issuer.preview` of [`sessions/current`](/api/accounts)
+is `true`, one works only until the preview goes, so do not suggest adding it.
 Signing in with a passkey happens in an [interaction](/api/interactions).

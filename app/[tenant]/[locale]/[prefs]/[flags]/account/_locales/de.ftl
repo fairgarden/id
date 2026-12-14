@@ -29,6 +29,7 @@ passkey-this-device = Nur auf diesem Gerät
 passkeys-none = Sie haben noch keine Passkeys.
 passkeys-none-note = Ohne Passkey melden Sie sich mit einem Code an, den wir Ihnen per E-Mail schicken.
 passkeys-unsupported = Dieser Browser kann keine Passkeys erstellen.
+passkeys-preview = Dies ist eine Vorschau der Website. Ein Passkey, den Sie hier hinzufügen, funktioniert nur hier.
 remove-passkey-title = „{ $name }“ entfernen?
 remove-passkey-note = Damit können Sie sich dann nicht mehr anmelden. Auf Ihrem Gerät kann er noch angezeigt werden; löschen Sie ihn auch dort.
 remove-passkey = Passkey entfernen

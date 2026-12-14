@@ -6,17 +6,20 @@ import type { PasskeyList } from '@fairgarden/id/lib/api/schemas'
 import { useApi } from '@fairgarden/id/lib/client/api'
 import { useAddPasskey } from '@fairgarden/id/lib/client/add-passkey'
 import { usePasskeySupport } from '@fairgarden/id/lib/client/passkeys'
+import { useSession } from '@fairgarden/id/lib/client/session'
 import { Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 
 /** For an account with no passkey, near the top: the way to sign in we mean people to have. */
 export function PasskeyAlert({ onAdded }: { onAdded: (passkeys: PasskeyList) => void }) {
   const supported = usePasskeySupport()
+  const { session } = useSession()
   const call = useApi()
   const { add, busy, error } = useAddPasskey({ challenge: 'passkeychallenges', passkeys: 'passkeys' }, async () =>
     onAdded(await call<PasskeyList>('passkeys'))
   )
-  if (!supported) return null
+  // Nor on a preview, whose domain goes away: the passkeys page still adds one.
+  if (!supported || !session || session.status.issuer.preview) return null
 
   return (
     <Stack tight>

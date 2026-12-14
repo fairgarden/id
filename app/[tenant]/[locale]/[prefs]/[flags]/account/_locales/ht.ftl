@@ -29,6 +29,7 @@ passkey-this-device = Sou aparèy sa a sèlman
 passkeys-none = Ou poko gen kle aksè.
 passkeys-none-note = San yon kle aksè, w ap konekte ak yon kòd nou voye nan imèl ou.
 passkeys-unsupported = Navigatè sa a pa ka kreye kle aksè.
+passkeys-preview = Sa a se yon apèsi sit la. Yon kle aksè ou ajoute isit la mache isit la sèlman.
 remove-passkey-title = Retire “{ $name }”?
 remove-passkey-note = Ou p ap ka konekte avèk li ankò. Li ka toujou parèt sou aparèy ou, kidonk efase l la tou.
 remove-passkey = Retire kle a

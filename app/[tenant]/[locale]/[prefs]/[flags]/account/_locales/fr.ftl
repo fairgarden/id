@@ -29,6 +29,7 @@ passkey-this-device = Sur cet appareil seulement
 passkeys-none = Vous n’avez pas encore de clé d’accès.
 passkeys-none-note = Sans clé, vous vous connectez avec un code envoyé à votre adresse e-mail.
 passkeys-unsupported = Ce navigateur ne peut pas créer de clé d’accès.
+passkeys-preview = Ceci est un aperçu du site. Une clé d’accès ajoutée ici ne fonctionne qu’ici.
 remove-passkey-title = Retirer « { $name } » ?
 remove-passkey-note = Vous ne pourrez plus vous connecter avec cette clé. Elle peut encore apparaître sur votre appareil ; supprimez-la aussi à cet endroit.
 remove-passkey = Retirer la clé

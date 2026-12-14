@@ -13,7 +13,7 @@ Who is signed in, and their details.
   "status": {
     "authenticated": false,
     "account": null,
-    "issuer": { "name": "FairGarden", "url": "http://localhost:3010" },
+    "issuer": { "name": "FairGarden", "url": "http://localhost:3010", "preview": false },
     "signInUrl": "http://localhost:3010/auth/signin",
     "signOutUrl": null
   }
@@ -25,7 +25,7 @@ service does. It comes back to the first page; add `?page=` to come back to
 another of the account's, such as `?page=/account/passkeys`.
 
 Signed in, `account` has the `name`, `email`, `emailVerified` and
-`displayName` of whoever it is, and how many `passkeys` they have: enough for a
+`displayName` of whoever it is, and how many `passkeys` they have for this domain: enough for a
 page to keep room for the rest before it asks for it.
 
 ## `accounts/<name>`

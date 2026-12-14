@@ -1,0 +1,1 @@
+ALTER TABLE "id_passkeys" ADD COLUMN "rp_id" text;

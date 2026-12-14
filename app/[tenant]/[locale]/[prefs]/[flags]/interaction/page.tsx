@@ -89,7 +89,12 @@ function InteractionFlow() {
   const phase = interaction?.status.phase
   const account = interaction?.status.account
   // Offered after any sign-in without one, whatever the account has elsewhere.
-  const passkeySettled = account?.signedInWith === 'Passkey' || passkeyAnswered || !canUsePasskeys
+  // Not on a preview: whoever wants one there can add it from their account.
+  const passkeySettled =
+    account?.signedInWith === 'Passkey' ||
+    passkeyAnswered ||
+    !canUsePasskeys ||
+    interaction?.spec.issuer.preview === true
   const leaving =
     phase === 'Completed' ||
     phase === 'Aborted' ||
@@ -182,7 +187,7 @@ function InteractionFlow() {
         <LoginStep
           interaction={interaction}
           path={path}
-          canUsePasskeys={canUsePasskeys}
+          canUsePasskeys={canUsePasskeys && interaction.status.passkeys}
           onSignedIn={update}
           onCodeSent={async (after) => {
             setResendAfter(after)

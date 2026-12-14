@@ -193,6 +193,12 @@ export const passkeys = pgTable(
     /** The credential ID, base64url. */
     id: text('id').notNull(),
     accountId: text('account_id').notNull(),
+    /**
+     * The domain it was made on, the only one it works on: a copy of the
+     * database elsewhere, as staging may have, has it and cannot use it. Null
+     * for one made before this was kept, until it is next used.
+     */
+    rpId: text('rp_id'),
     /** COSE public key, base64url. */
     publicKey: text('public_key').notNull(),
     counter: bigint('counter', { mode: 'number' }).notNull().default(0),

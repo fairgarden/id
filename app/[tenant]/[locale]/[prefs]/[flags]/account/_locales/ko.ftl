@@ -29,6 +29,7 @@ passkey-this-device = 이 기기에서만 사용
 passkeys-none = 아직 패스키가 없습니다.
 passkeys-none-note = 패스키가 없으면 이메일로 받은 인증번호로 로그인합니다.
 passkeys-unsupported = 이 브라우저에서는 패스키를 만들 수 없습니다.
+passkeys-preview = 이 사이트는 미리보기입니다. 여기에서 추가한 패스키는 여기에서만 사용할 수 있습니다.
 remove-passkey-title = “{ $name }” 패스키를 삭제할까요?
 remove-passkey-note = 더 이상 이 패스키로 로그인하실 수 없습니다. 기기에는 계속 표시될 수 있으니 기기에서도 삭제해 주세요.
 remove-passkey = 패스키 삭제

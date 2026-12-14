@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { genderOf, pronounsOf, type Gender } from '@fairgarden/id/lib/gender'
 import { signOutEverywhere } from './adapter.ts'
 import type { Database, Executor, Transaction } from './db.ts'
@@ -328,13 +328,6 @@ export const accountClaims = (account: Account): { sub: string; [claim: string]:
   ...(account.residentialAddress ? { residential_address: account.residentialAddress } : {}),
 })
 
-export const listPasskeys = (database: Executor, tenant: string, accountId: string): Promise<Passkey[]> =>
-  database
-    .select()
-    .from(passkeys)
-    .where(and(eq(passkeys.tenant, tenant), eq(passkeys.accountId, accountId)))
-    .orderBy(asc(passkeys.createdAt))
-
 export const findPasskey = async (
   database: Executor,
   tenant: string,
@@ -359,12 +352,11 @@ export const recordPasskeyUse = async (
   database: Executor,
   tenant: string,
   id: string,
-  counter: number,
-  backedUp: boolean
+  used: { rpId: string; counter: number; backedUp: boolean }
 ): Promise<void> => {
   await database
     .update(passkeys)
-    .set({ counter, backedUp, lastUsedAt: sql`now()` })
+    .set({ ...used, lastUsedAt: sql`now()` })
     .where(and(eq(passkeys.tenant, tenant), eq(passkeys.id, id)))
 }
 

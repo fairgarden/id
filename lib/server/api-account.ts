@@ -4,13 +4,11 @@ import type { DecisionLogRow } from '@fairgarden/policy/drizzle'
 import { API_GROUP, API_VERSION, GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import * as api from '@fairgarden/id/lib/api/schemas'
 import type { Logo } from '@fairgarden/id/lib/brand'
-import { nameIn } from '@fairgarden/id/lib/names'
 import { accountSignInUrl, pageUrl } from '@fairgarden/id/lib/pages'
 import { listGrants as grantsOf, revokeGrant } from './adapter.ts'
 import {
   deletePasskey as removePasskey,
   findAccount,
-  listPasskeys as passkeysOf,
   normalizeEmail,
   renamePasskey,
   type Account,
@@ -21,6 +19,7 @@ import {
   success,
   toApiAccount,
   toApiPasskey,
+  toIssuer,
 } from './api-resources.ts'
 import { toApiLogo } from './api-brand.ts'
 import { defineRoute, type Route, type RouteContext } from './api-route.ts'
@@ -29,7 +28,7 @@ import { clientNameIn } from './clients.ts'
 import { ACCOUNT_CLIENT_ID, type Service } from './config.ts'
 import { db } from './db.ts'
 import { ApiError, invalid } from './errors.ts'
-import { registrationOptions, verifyRegistration } from './passkeys.ts'
+import { passkeysHere, registrationOptions, verifyRegistration } from './passkeys.ts'
 import { authorize, type AuthorizationInput, type ReleaseInput } from './policy.ts'
 import { chosenLocale, rememberAccount } from './remember.ts'
 import { mockMessages, policyDecisions } from './schema.ts'
@@ -158,10 +157,10 @@ export const readSession = defineRoute({
               email: account.email,
               emailVerified: account.emailVerified,
               displayName: account.name,
-              passkeys: (await passkeysOf(database, site.tenant, account.id)).length,
+              passkeys: (await passkeysHere(database, site, account.id)).length,
             }
           : null,
-        issuer: { name: nameIn(site, context.locale), url: site.issuer },
+        issuer: toIssuer(site, context.locale),
         signInUrl: accountSignInUrl(site.issuer),
         signOutUrl: account ? signOutUrl(site) : null,
       },
@@ -292,11 +291,12 @@ export const listPasskeys = defineRoute({
   verb: 'list',
   operationId: 'listPasskeys',
   summary: "List the signed-in person's passkeys",
+  description: 'Those that work on this domain. One made on another, such as a staging site, is not here.',
   security: 'session',
   responses: { 200: { description: 'Their passkeys', schema: api.PasskeyList } },
   async handle(context) {
     const { account } = await authorized(context, 'list', 'passkeys', { owner: (me) => me.id })
-    const passkeys = await passkeysOf(await db(), context.site.tenant, account.id)
+    const passkeys = await passkeysHere(await db(), context.site, account.id)
     return { status: 200, body: list('PasskeyList', passkeys.map(toApiPasskey)) }
   },
 })

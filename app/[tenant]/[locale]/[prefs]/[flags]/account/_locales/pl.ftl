@@ -29,6 +29,7 @@ passkey-this-device = Tylko na tym urządzeniu
 passkeys-none = Nie masz jeszcze kluczy dostępu.
 passkeys-none-note = Bez nich logujesz się kodem wysłanym na Twój adres e-mail.
 passkeys-unsupported = W tej przeglądarce nie można tworzyć kluczy dostępu.
+passkeys-preview = To jest podgląd witryny. Klucz dostępu dodany tutaj działa tylko tutaj.
 remove-passkey-title = Usunąć „{ $name }”?
 remove-passkey-note = Nie da się już nim zalogować. Może być nadal widoczny na Twoim urządzeniu, więc usuń go także tam.
 remove-passkey = Usuń klucz

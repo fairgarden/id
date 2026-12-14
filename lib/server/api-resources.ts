@@ -2,7 +2,8 @@ import { GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import { AccountPatch, AccountSpec } from '@fairgarden/id/lib/api/schemas'
 import type * as api from '@fairgarden/id/lib/api/schemas'
 import { genderOf } from '@fairgarden/id/lib/gender'
-import { languageOf } from '@fairgarden/id/lib/languages'
+import { languageOf, type LanguageTag } from '@fairgarden/id/lib/languages'
+import { nameIn } from '@fairgarden/id/lib/names'
 import {
   updateProfile,
   type Account,
@@ -13,6 +14,7 @@ import {
 import { mergePatch, parse } from './api-http.ts'
 import type { Executor } from './db.ts'
 import { ApiError } from './errors.ts'
+import { isPreview, type Site } from './site.ts'
 
 /**
  * Between rows and the API's objects. The API speaks camelCase like any
@@ -75,6 +77,13 @@ export const toProfileUpdate = (spec: api.AccountSpec): ProfileUpdate => ({
   phoneNumber: spec.phoneNumber,
   address: toStoredAddress(spec.mailingAddress),
   residentialAddress: toStoredAddress(spec.residentialAddress),
+})
+
+/** This service, as someone reading a language knows it. */
+export const toIssuer = (site: Site, locale: LanguageTag | undefined): api.Issuer => ({
+  name: nameIn(site, locale),
+  url: site.issuer,
+  preview: isPreview(site),
 })
 
 export const toApiPasskey = (passkey: Passkey): api.Passkey => ({

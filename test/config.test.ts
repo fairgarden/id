@@ -217,6 +217,35 @@ describe('getConfig and the site a request is for', () => {
     expect((await site('host~example.com'))?.issuer).toBe('http://localhost:3010')
   })
 
+  it('knows a preview, at a domain Vercel made up for it, whose passkeys are its own', async () => {
+    const at = async (segment: string, host?: string) => {
+      vi.resetModules()
+      const { isPreview, passkeysFor } = await siteModule()
+      const found = (await site(segment, host ? { host } : {}))!
+      return [passkeysFor(found).rpId, isPreview(found)]
+    }
+    // Serving many: their own domains, staging's among them, and local development.
+    expect(await at('host~acme.org', 'acme.org')).toEqual(['acme.org', false])
+    expect(await at('host~staging.acme.org', 'staging.acme.org')).toEqual(['staging.acme.org', false])
+    expect(await at('path~acme.org', 'localhost:3000')).toEqual(['localhost', false])
+    expect(await at('path~acme.org', 'my-app-git-x.vercel.app')).toEqual(['my-app-git-x.vercel.app', true])
+    // A project with no domain but Vercel's is there to stay.
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = 'my-app.vercel.app'
+    expect(await at('path~acme.org', 'my-app.vercel.app')).toEqual(['my-app.vercel.app', false])
+
+    // Serving one, a preview is at the domain made for it, whatever its
+    // suffix, and not at the one the environment names.
+    process.env.FG_TENANT = 'example.com'
+    process.env.FG_ID_PASSKEY_RP_ID = 'example.com'
+    process.env.VERCEL_URL = 'id-abc123.vercel.app'
+    expect(await at('host~example.com')).toEqual(['id-abc123.vercel.app', true])
+    process.env.VERCEL_URL = 'id-abc123.previews.example.com'
+    expect(await at('host~example.com')).toEqual(['id-abc123.previews.example.com', true])
+    // A staging branch given a domain says so.
+    process.env.FG_ID_URL = 'https://staging.example.com'
+    expect(await at('host~example.com')).toEqual(['example.com', false])
+  })
+
   it('only mocks email on a local host, unless told to', async () => {
     const mock = async (segment: string, host: string) => {
       const { emailFor } = await siteModule()

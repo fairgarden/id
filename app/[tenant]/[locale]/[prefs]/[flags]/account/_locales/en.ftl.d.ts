@@ -182,6 +182,12 @@ export interface Messages {
    */
   PasskeysUnsupported: Message<Record<never, never>>
   /**
+   * ```ftl
+   * passkeys-preview = This is a preview of the site. A passkey you add here works only here.
+   * ```
+   */
+  PasskeysPreview: Message<Record<never, never>>
+  /**
    * Asked before one is removed.
    * Variables:
    *   $name (String) - What they call it.

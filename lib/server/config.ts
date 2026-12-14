@@ -201,6 +201,17 @@ export const publicUrl = (): string => {
   return `http://localhost:${env('PORT') ?? '3010'}`
 }
 
+/**
+ * Whether Vercel made a hostname up for one deployment or one branch, as it
+ * does for a preview, so that it goes away when they do. The project's
+ * production domain stays, even when that is Vercel's too, and so does one
+ * `FG_ID_URL` names. A staging site on a domain of its own is no preview.
+ */
+export const isPreviewHost = (hostname: string): boolean =>
+  hostname !== env('VERCEL_PROJECT_PRODUCTION_URL') &&
+  hostname !== URL.parse(env('FG_ID_URL') ?? '')?.hostname &&
+  (hostname.endsWith('.vercel.app') || hostname === env('VERCEL_URL') || hostname === env('VERCEL_BRANCH_URL'))
+
 export const isLocalHost = (hostname: string): boolean =>
   hostname === 'localhost' ||
   hostname.endsWith('.localhost') ||

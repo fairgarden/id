@@ -29,6 +29,7 @@ passkey-this-device = 仅限此设备
 passkeys-none = 您还没有通行密钥。
 passkeys-none-note = 没有通行密钥时，您要用发送到电子邮箱的验证码登录。
 passkeys-unsupported = 此浏览器不能创建通行密钥。
+passkeys-preview = 这是网站的预览版。在此添加的通行密钥只能在此使用。
 remove-passkey-title = 要移除“{ $name }”吗？
 remove-passkey-note = 移除后，您将无法再用它登录。它可能仍会显示在您的设备上，请在设备上一并删除。
 remove-passkey = 移除通行密钥

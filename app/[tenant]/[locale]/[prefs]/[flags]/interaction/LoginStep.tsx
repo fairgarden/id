@@ -39,6 +39,7 @@ export function LoginStep({
 }: {
   interaction: Interaction
   path: (sub?: string) => string
+  /** Whether this browser can use one, and there is any for this domain to use. */
   canUsePasskeys: boolean
   onSignedIn: (interaction: Interaction) => void
   /** A code was emailed; the next can be once `resendAfter` passes. */
@@ -208,7 +209,8 @@ export function LoginStep({
             type="email"
             // An address reads left to right in any language.
             dir="ltr"
-            autoComplete="username webauthn"
+            // What has the browser offer a passkey here: see `offer`.
+            autoComplete={canUsePasskeys ? 'username webauthn' : 'username'}
             defaultValue={loginHint ?? ''}
             placeholder={emailPlaceholder}
             required
