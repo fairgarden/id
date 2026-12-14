@@ -5,6 +5,7 @@ import {
   expectSignInPage,
   giveEmail,
   inEnglish,
+  madeElsewhere,
   mockClaims,
   openAccount,
   signUp,
@@ -143,6 +144,38 @@ test.describe('while a page loads', () => {
       }
     })
   }
+
+  test('nothing moves over passkeys for other domains, with or without one for here', async ({ page }) => {
+    const email = await signedUp(page, 'apart')
+    await VirtualAuthenticator.attach(page)
+    const add = async (listed: number) => {
+      await page.goto('/account/passkeys')
+      await page.getByRole('button', { name: 'Add a Passkey' }).click()
+      await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(listed)
+    }
+    await add(1)
+    await madeElsewhere(email)
+    const all = 'h1, h2, h3, li, button'
+    for (const here of [0, 1]) {
+      if (here) await add(2)
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 })
+        const letGo = await holdBack(page)
+        const session = page.waitForResponse('**/sessions/current')
+        await page.goto('/account/passkeys')
+        await session
+        await expect(page.getByText('Added Elsewhere')).toBeAttached()
+        await page.evaluate(() => document.fonts.ready)
+        const before = await places(page, all)
+        letGo()
+        await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
+        await expect(page.getByText('elsewhere.example')).toBeVisible()
+        expect(before.length).toBeGreaterThan(3)
+        expect(await places(page, all), `${here} for here, at ${width} px`).toEqual(before)
+        await page.unrouteAll({ behavior: 'wait' })
+      }
+    }
+  })
 
   test('nothing moves from the first paint on, for an account with nothing missing', async ({ page, request }) => {
     const email = await signedUp(page, 'whole')

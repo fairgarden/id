@@ -182,7 +182,7 @@ export const onPreview = async (page: Page) => {
     if (route.request().method() === 'POST' && body.kind === 'Passkey') added = true
     const issuer = body.spec?.issuer ?? body.status?.issuer
     if (issuer) issuer.preview = true
-    if (body.kind === 'Interaction') body.status.passkeys &&= added
+    if (body.kind === 'Interaction') body.status.passkeySignIn &&= added
     await route.fulfill({ response, json: body })
   })
 }

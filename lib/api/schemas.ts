@@ -236,6 +236,8 @@ export const Passkey = define(
     metadata: ObjectMeta,
     spec: z.object({ displayName: text(100) }),
     status: z.object({
+      domain: z.string().nullable().describe('The domain it was made on, the only one it works on; null for one made before that was kept, until it is next used'),
+      worksHere: z.boolean().describe('Whether it works on this domain. If not, it is still a way in to the account on its own'),
       deviceType: z.enum(['singleDevice', 'multiDevice']),
       backedUp: z.boolean(),
       transports: z.array(z.string()),
@@ -357,6 +359,7 @@ export const Session = define(
           emailVerified: z.boolean(),
           displayName: z.string().nullable(),
           passkeys: z.number().int().describe('How many they have that work on this domain, so a page can tell what is missing before it asks for more'),
+          passkeysElsewhere: z.number().int().describe('How many more they have, for other domains'),
         })
         .nullable(),
       issuer: Issuer,
@@ -414,7 +417,7 @@ export const Interaction = define(
     }),
     status: z.object({
       phase: InteractionPhase,
-      passkeys: z
+      passkeySignIn: z
         .boolean()
         .describe('Whether to offer signing in with a passkey: somebody has to sign in, and there are passkeys for this domain'),
       account: z

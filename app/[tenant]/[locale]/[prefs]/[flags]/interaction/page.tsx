@@ -187,7 +187,7 @@ function InteractionFlow() {
         <LoginStep
           interaction={interaction}
           path={path}
-          canUsePasskeys={canUsePasskeys && interaction.status.passkeys}
+          canUsePasskeys={canUsePasskeys}
           onSignedIn={update}
           onCodeSent={async (after) => {
             setResendAfter(after)

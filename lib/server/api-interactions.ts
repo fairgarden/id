@@ -236,7 +236,7 @@ const toInteraction = async (
     },
     status: {
       phase,
-      passkeys: phase === 'LoginRequired' && (await anyPasskeyHere(database, site)),
+      passkeySignIn: phase === 'LoginRequired' && (await anyPasskeyHere(database, site)),
       account: account
         ? {
             name: account.id,
@@ -617,7 +617,7 @@ export const createInteractionPasskey = defineRoute({
         by: { type: 'Interaction', id: interaction.uid },
       }
     )
-    return { status: 201, body: toApiPasskey(passkey) }
+    return { status: 201, body: toApiPasskey(context.site, passkey) }
   },
 })
 

@@ -2,8 +2,10 @@
 
 The signed-in person's passkeys.
 
-Only those that work on the domain asked: one made on another, such as a staging
-site with a copy of the database, is not listed.
+Every one the account has. `status.domain` is the domain it was made on, the only
+one it works on, or `null` for one made before that was kept, until it is next
+used. `status.worksHere` says whether that is this one. Show the others too: each
+is a way in to the account where it does work, and its owner may not know of it.
 
 | | |
 | --- | --- |

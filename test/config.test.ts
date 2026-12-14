@@ -222,7 +222,10 @@ describe('getConfig and the site a request is for', () => {
       vi.resetModules()
       const { isPreview, passkeysFor } = await siteModule()
       const found = (await site(segment, host ? { host } : {}))!
-      return [passkeysFor(found).rpId, isPreview(found)]
+      const { rpId, origins } = passkeysFor(found)
+      expect(origins[0]).toBe(found.origin)
+      expect(origins.slice(1)).toEqual(isPreview(found) || !process.env.FG_TENANT ? [] : ['https://www.example.com'])
+      return [rpId, isPreview(found)]
     }
     // Serving many: their own domains, staging's among them, and local development.
     expect(await at('host~acme.org', 'acme.org')).toEqual(['acme.org', false])
@@ -237,6 +240,7 @@ describe('getConfig and the site a request is for', () => {
     // suffix, and not at the one the environment names.
     process.env.FG_TENANT = 'example.com'
     process.env.FG_ID_PASSKEY_RP_ID = 'example.com'
+    process.env.FG_ID_PASSKEY_ORIGINS = 'https://www.example.com'
     process.env.VERCEL_URL = 'id-abc123.vercel.app'
     expect(await at('host~example.com')).toEqual(['id-abc123.vercel.app', true])
     process.env.VERCEL_URL = 'id-abc123.previews.example.com'

@@ -9,6 +9,7 @@ import { listGrants as grantsOf, revokeGrant } from './adapter.ts'
 import {
   deletePasskey as removePasskey,
   findAccount,
+  listPasskeys as passkeysOf,
   normalizeEmail,
   renamePasskey,
   type Account,
@@ -28,7 +29,7 @@ import { clientNameIn } from './clients.ts'
 import { ACCOUNT_CLIENT_ID, type Service } from './config.ts'
 import { db } from './db.ts'
 import { ApiError, invalid } from './errors.ts'
-import { passkeysHere, registrationOptions, verifyRegistration } from './passkeys.ts'
+import { registrationOptions, verifyRegistration, worksHere } from './passkeys.ts'
 import { authorize, type AuthorizationInput, type ReleaseInput } from './policy.ts'
 import { chosenLocale, rememberAccount } from './remember.ts'
 import { mockMessages, policyDecisions } from './schema.ts'
@@ -145,6 +146,7 @@ export const readSession = defineRoute({
     const session = await sessionOf(context)
     const database = await db()
     const account = session ? await findAccount(database, site.tenant, session.accountId!) : undefined
+    const passkeys = account ? await passkeysOf(database, site.tenant, account.id) : []
     const body: api.Session = {
       apiVersion: GROUP_VERSION,
       kind: 'Session',
@@ -157,7 +159,8 @@ export const readSession = defineRoute({
               email: account.email,
               emailVerified: account.emailVerified,
               displayName: account.name,
-              passkeys: (await passkeysHere(database, site, account.id)).length,
+              passkeys: passkeys.filter((passkey) => worksHere(site, passkey)).length,
+              passkeysElsewhere: passkeys.filter((passkey) => !worksHere(site, passkey)).length,
             }
           : null,
         issuer: toIssuer(site, context.locale),
@@ -291,13 +294,14 @@ export const listPasskeys = defineRoute({
   verb: 'list',
   operationId: 'listPasskeys',
   summary: "List the signed-in person's passkeys",
-  description: 'Those that work on this domain. One made on another, such as a staging site, is not here.',
+  description: 'All of them. One made on another domain does not work here, which `status.worksHere` says, but is a way in to the account there.',
   security: 'session',
   responses: { 200: { description: 'Their passkeys', schema: api.PasskeyList } },
   async handle(context) {
     const { account } = await authorized(context, 'list', 'passkeys', { owner: (me) => me.id })
-    const passkeys = await passkeysHere(await db(), context.site, account.id)
-    return { status: 200, body: list('PasskeyList', passkeys.map(toApiPasskey)) }
+    const { site } = context
+    const passkeys = await passkeysOf(await db(), site.tenant, account.id)
+    return { status: 200, body: list('PasskeyList', passkeys.map((passkey) => toApiPasskey(site, passkey))) }
   },
 })
 
@@ -360,7 +364,7 @@ export const createPasskey = defineRoute({
         by: { type: 'Session', uid: sessionUid },
       }
     )
-    return { status: 201, body: toApiPasskey(passkey) }
+    return { status: 201, body: toApiPasskey(context.site, passkey) }
   },
 })
 
@@ -387,7 +391,7 @@ export const patchPasskey = defineRoute({
       body.spec.displayName
     )
     if (!passkey) throw new ApiError(404, 'NotFound', 'No such passkey.')
-    return { status: 200, body: toApiPasskey(passkey) }
+    return { status: 200, body: toApiPasskey(context.site, passkey) }
   },
 })
 

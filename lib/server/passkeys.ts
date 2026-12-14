@@ -8,10 +8,11 @@ import {
   type PublicKeyCredentialRequestOptionsJSON,
   type RegistrationResponseJSON,
 } from '@simplewebauthn/server'
-import { and, asc, eq, gt, isNull, or, sql } from 'drizzle-orm'
+import { and, eq, gt, isNull, or, sql } from 'drizzle-orm'
 import {
   addPasskey,
   findPasskey,
+  listPasskeys,
   recordPasskeyUse,
   type Account,
   type Passkey,
@@ -110,27 +111,34 @@ const relyingParty = (site: Site) => {
 }
 
 /**
- * Whether a passkey works on this site. One made on another domain is as good
- * as none: the browser would never offer it, so nobody should be asked for it.
- * One from before its domain was kept may work, but not on a preview, whose
- * domain is newer than that.
+ * The domains whose passkeys work on a site: its own. And null, for one from
+ * before its domain was kept, which may; but not on a preview, whose domain is
+ * newer than that.
  */
-const worksHere = (site: Site) => {
-  const made = eq(passkeys.rpId, passkeysFor(site).rpId)
-  return and(eq(passkeys.tenant, site.tenant), isPreview(site) ? made : or(made, isNull(passkeys.rpId)))
+const domainsHere = (site: Site): (string | null)[] => {
+  const { rpId } = passkeysFor(site)
+  return isPreview(site) ? [rpId] : [rpId, null]
 }
 
+/**
+ * Whether a passkey works on this site. The browser never offers one made on
+ * another domain, so nobody should be asked for it. It is still a way in to
+ * the account over there, so its owner is always shown it.
+ */
+export const worksHere = (site: Site, { rpId }: Pick<Passkey, 'rpId'>): boolean => domainsHere(site).includes(rpId)
+
 /** The passkeys someone has that work on this site. */
-export const passkeysHere = (database: Executor, site: Site, accountId: string): Promise<Passkey[]> =>
-  database
-    .select()
-    .from(passkeys)
-    .where(and(worksHere(site), eq(passkeys.accountId, accountId)))
-    .orderBy(asc(passkeys.createdAt))
+export const passkeysHere = async (database: Executor, site: Site, accountId: string): Promise<Passkey[]> =>
+  (await listPasskeys(database, site.tenant, accountId)).filter((passkey) => worksHere(site, passkey))
 
 /** Whether anybody has a passkey that works on this site, so that there is one to ask a browser for. */
 export const anyPasskeyHere = async (database: Executor, site: Site): Promise<boolean> => {
-  const rows = await database.select({ id: passkeys.id }).from(passkeys).where(worksHere(site)).limit(1)
+  const made = domainsHere(site).map((domain) => (domain === null ? isNull(passkeys.rpId) : eq(passkeys.rpId, domain)))
+  const rows = await database
+    .select({ id: passkeys.id })
+    .from(passkeys)
+    .where(and(eq(passkeys.tenant, site.tenant), or(...made)))
+    .limit(1)
   return rows.length > 0
 }
 

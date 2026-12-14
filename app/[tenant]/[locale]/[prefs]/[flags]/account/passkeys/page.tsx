@@ -24,11 +24,14 @@ export default function PasskeysPage() {
       title={<Locale.Passkeys />}
       load={load}
       loading={(account, update, changes) =>
-        // None is all there is to know of none, so then this is the page.
-        changes.passkeys || account?.passkeys === 0 ? (
-          <PasskeysSection passkeys={changes.passkeys?.items ?? []} onChanged={() => changed(update)} />
+        changes.passkeys ? (
+          <PasskeysSection passkeys={changes.passkeys.items} onChanged={() => changed(update)} />
         ) : (
-          <PasskeysSkeleton count={account?.passkeys ?? 1} />
+          <>
+            {/* None is all there is to know of none, so then this is the page. */}
+            {account?.passkeys === 0 ? <PasskeysSection passkeys={[]} onChanged={() => changed(update)} /> : null}
+            <PasskeysSkeleton count={account?.passkeys ?? 1} elsewhere={account?.passkeysElsewhere ?? 0} />
+          </>
         )
       }
     >

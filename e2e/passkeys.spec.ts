@@ -128,10 +128,15 @@ test.describe('passkeys', () => {
     await expect(phone.getByRole('heading', { name: 'Your email address is verified' })).toBeVisible()
     await madeElsewhere(email)
 
-    // The account says it has none here.
+    // The account has none for here, and says so. It still shows the other,
+    // which whoever it belongs to might not know of.
+    await phone.goto('/')
+    await expect(phone.getByText('Add a passkey.')).toBeVisible()
     await phone.goto('/account/passkeys')
     await expect(phone.getByText('No passkeys yet.')).toBeVisible()
-    await first.close()
+    const elsewhere = phone.locator('section', { has: phone.getByRole('heading', { name: 'Added Elsewhere' }) })
+    await expect(elsewhere.getByRole('listitem')).toHaveCount(1)
+    await expect(elsewhere.getByText('elsewhere.example')).toBeVisible()
 
     // The address is enough for a code: nobody is asked for what cannot work.
     await startSignIn(page)
@@ -139,6 +144,40 @@ test.describe('passkeys', () => {
     await giveCode(page, request, email)
     await skipPasskey(page)
     expect(await mockClaims(page)).toMatchObject({ email, name: 'From Elsewhere' })
+
+    // And can be taken away from here.
+    await elsewhere.getByRole('button', { name: 'Remove' }).click()
+    await phone.getByRole('button', { name: 'Remove Passkey' }).click()
+    await expect(elsewhere).toHaveCount(0)
+    await expect(phone.getByText('No passkeys yet.')).toBeVisible()
+    await first.close()
+  })
+
+  test('are asked for where the first was added after the page was opened', async ({ page, request, browser }) => {
+    const email = uniqueEmail('since')
+    const first = await browser.newContext()
+    const phone = await first.newPage()
+    await VirtualAuthenticator.attach(phone)
+    await startSignIn(phone)
+    await giveEmail(phone, email)
+    await introduce(phone, 'Added Since')
+    await first.close()
+
+    // As the page was told when nobody had one.
+    await page.route(/\/interactions\/[^/]+$/, async (route) => {
+      if (route.request().resourceType() === 'document') return route.continue()
+      const response = await route.fetch()
+      const body = await response.json()
+      body.status.passkeySignIn = false
+      await route.fulfill({ response, json: body })
+    })
+    await startSignIn(page)
+    await expectSignInPage(page)
+    await expect(page.getByRole('button', { name: 'Sign In With a Passkey' })).toHaveCount(0)
+    await giveEmail(page, email)
+    await expect(page.getByRole('heading', { name: 'Use your passkey' })).toBeVisible()
+    // Only the one that asks to verify the address: no code was sent.
+    expect(await emailsTo(request, email)).toBe(1)
   })
 
   test('are not suggested on a preview, and asked for once one is added by hand', async ({ page }) => {

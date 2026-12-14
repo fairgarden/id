@@ -99,12 +99,25 @@ the relying party ID is the host of `FG_ID_URL`, unless
 subdomains.
 
 A passkey works only on the domain it was made on, so each is kept with that
-domain. One made on another counts for nothing here: a staging site with a copy
-of production's database sends a code rather than ask for a passkey the browser
+domain, and nobody is asked for one made on another: a staging site with a copy
+of production's database sends a code, rather than ask for a passkey the browser
 does not have, and offers to make one of its own. The button and the autofill
-are there only once somebody has a passkey for the domain. One made before its
-domain was kept is asked for as before, except on a preview, and has its domain
-from the next time it is used.
+are there only once somebody has a passkey for the domain.
+
+One made before its domain was kept has none until it is next used, and until
+then counts everywhere but on a preview. So staging still asks for those
+production had then, until they have been used on production and staging has a
+newer copy of its database.
+
+A passkey for another domain is still a way in to the account there, wherever
+the same database is served at both. So the account's passkeys page lists it
+too, apart from the rest and with its domain, to be removed if its owner does
+not know it.
+
+Do not give staging production's `FG_ID_PASSKEY_RP_ID`. Their passkeys are then
+for one domain, and staging, asked to accept one newer than its copy of the
+database, tells the browser that no such passkey exists: the browser may hide or
+delete it, though it works on production.
 
 Nothing suggests adding a passkey on a preview. Its domain goes away, and the
 passkey would be left behind in someone's password manager. To test them there,

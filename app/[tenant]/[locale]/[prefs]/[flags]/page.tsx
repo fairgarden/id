@@ -33,6 +33,9 @@ const load = async (call: Call) => {
 
 type Loaded = Awaited<ReturnType<typeof load>>
 
+/** How many sign them in here: one for another domain is no help. */
+const working = ({ items }: PasskeyList) => items.filter(({ status }) => status.worksHere).length
+
 /** `https://members.acme.org/` as it is said: `members.acme.org`. */
 const place = (uri: string) => uri.replace(/^https?:\/\//, '').replace(/\/$/, '')
 
@@ -144,7 +147,7 @@ export default function Home() {
             <Notices
               email={changes.account?.status.email ?? account.email}
               verified={changes.account?.status.emailVerified ?? account.emailVerified}
-              passkeys={changes.passkeys?.items.length ?? account.passkeys}
+              passkeys={changes.passkeys ? working(changes.passkeys) : account.passkeys}
               update={update}
             />
           ) : null}
@@ -157,7 +160,7 @@ export default function Home() {
           <Notices
             email={account.status.email}
             verified={account.status.emailVerified}
-            passkeys={passkeys.items.length}
+            passkeys={working(passkeys)}
             update={update}
           />
           <Services grants={grants.items} />

@@ -14,6 +14,7 @@ import {
 import { mergePatch, parse } from './api-http.ts'
 import type { Executor } from './db.ts'
 import { ApiError } from './errors.ts'
+import { worksHere } from './passkeys.ts'
 import { isPreview, type Site } from './site.ts'
 
 /**
@@ -86,12 +87,14 @@ export const toIssuer = (site: Site, locale: LanguageTag | undefined): api.Issue
   preview: isPreview(site),
 })
 
-export const toApiPasskey = (passkey: Passkey): api.Passkey => ({
+export const toApiPasskey = (site: Site, passkey: Passkey): api.Passkey => ({
   apiVersion: GROUP_VERSION,
   kind: 'Passkey',
   metadata: { name: passkey.id, creationTimestamp: iso(passkey.createdAt) },
   spec: { displayName: passkey.name },
   status: {
+    domain: passkey.rpId,
+    worksHere: worksHere(site, passkey),
     deviceType: passkey.deviceType === 'multiDevice' ? 'multiDevice' : 'singleDevice',
     backedUp: passkey.backedUp,
     transports: passkey.transports,

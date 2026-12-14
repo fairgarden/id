@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server'
 import { and, eq } from 'drizzle-orm'
-import { createAccount, deletePasskey, proveEmail, type Account } from '@fairgarden/id/lib/server/accounts'
+import { createAccount, deletePasskey, listPasskeys, proveEmail, type Account } from '@fairgarden/id/lib/server/accounts'
 import { adapterFor } from '@fairgarden/id/lib/server/adapter'
+import { toApiPasskey } from '@fairgarden/id/lib/server/api-resources'
 import { db } from '@fairgarden/id/lib/server/db'
 import {
   anyPasskeyHere,
@@ -123,6 +124,12 @@ describe('passkeys', () => {
     const added = await verifyRegistration(await db(), staging, 'staging', account, credential as unknown as RegistrationResponseJSON, { by })
     expect(await passkeysHere(await db(), staging, account.id)).toMatchObject([{ id: added.id, rpId: 'staging.one.test' }])
     expect((await passkeysHere(await db(), SITE, account.id)).map(({ id }) => id)).toEqual(made)
+    // It is a way in to the same account all the same, so its owner is shown it from either.
+    const all = await listPasskeys(await db(), SITE.tenant, account.id)
+    expect(all.map(({ id }) => id).sort()).toEqual([...made, added.id].sort())
+    const found = all.find(({ id }) => id === added.id)!
+    expect(toApiPasskey(SITE, found).status).toMatchObject({ domain: 'staging.one.test', worksHere: false })
+    expect(toApiPasskey(staging, found).status).toMatchObject({ domain: 'staging.one.test', worksHere: true })
   })
 
   it('counts one from before its domain was kept, and keeps it once it is used', async () => {
@@ -131,10 +138,16 @@ describe('passkeys', () => {
     await (await db()).update(passkeys).set({ rpId: null }).where(and(eq(passkeys.tenant, SITE.tenant), eq(passkeys.id, id)))
     expect(await domain()).toBeNull()
     expect((await passkeysHere(await db(), SITE, account.id)).map((passkey) => passkey.id)).toContain(id)
+    // Anywhere that keeps its domain, a staging site with a copy of this included: nothing says it is not its own.
+    const staging = siteFor(SITE.tenant, { base: 'https://staging.one.test' })
+    expect((await passkeysHere(await db(), staging, account.id)).map((passkey) => passkey.id)).toContain(id)
+    expect(await anyPasskeyHere(await db(), staging)).toBe(true)
     // Not on a preview, whose domain is newer than it.
     expect(await passkeysHere(await db(), siteFor(SITE.tenant, { base: 'https://id-git-x.vercel.app' }), account.id)).toEqual([])
     expect((await signIn()).passkey.id).toBe(id)
     expect(await domain()).toBe('localhost')
+    // So the next copy staging has of this says whose it is.
+    expect((await passkeysHere(await db(), staging, account.id)).map((passkey) => passkey.id)).not.toContain(id)
   })
 
   it('are asked for on a preview once one is made there', async () => {

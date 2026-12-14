@@ -266,17 +266,14 @@ export const isPreview = (site: Site): boolean => isPreviewHost(new URL(site.ori
 
 /**
  * The passkey relying party for a site: its own domain, unless one tenant's
- * environment says otherwise. That is never so of a preview, which is not on
- * the domain the environment names.
+ * environment says otherwise. A preview goes by its own alone, not being on
+ * any the environment names.
  */
 export const passkeysFor = (site: Site): { rpId: string; origins: string[] } => {
   const { passkeys } = getConfig()
   const hostname = new URL(site.origin).hostname
-  return site.single
-    ? {
-        rpId: (isPreview(site) ? undefined : passkeys.rpId) ?? hostname,
-        origins: [site.origin, ...passkeys.origins],
-      }
+  return site.single && !isPreview(site)
+    ? { rpId: passkeys.rpId ?? hostname, origins: [site.origin, ...passkeys.origins] }
     : { rpId: hostname, origins: [site.origin] }
 }
 

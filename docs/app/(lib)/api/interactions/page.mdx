@@ -24,7 +24,7 @@ fetched as JSON it is the `Interaction`.
 `status.phase` says what is needed next:
 
 - `LoginRequired` — sign in. `status.emailChallenge` is the email sent, if one was.
-  Offer a passkey before anything is typed only if `status.passkeys` is `true`:
+  Offer a passkey before anything is typed only if `status.passkeySignIn` is `true`:
   otherwise nobody has one for this domain.
 - `Authenticated` — signed in; `status.account` is who. Offer to finish
   setting up, then follow `status.returnTo`. Its `signedInWith` is `Passkey`,

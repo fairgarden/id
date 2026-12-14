@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { and, eq, sql } from 'drizzle-orm'
+import { and, asc, eq, sql } from 'drizzle-orm'
 import { genderOf, pronounsOf, type Gender } from '@fairgarden/id/lib/gender'
 import { signOutEverywhere } from './adapter.ts'
 import type { Database, Executor, Transaction } from './db.ts'
@@ -327,6 +327,14 @@ export const accountClaims = (account: Account): { sub: string; [claim: string]:
   ...(account.address ? { address: account.address } : {}),
   ...(account.residentialAddress ? { residential_address: account.residentialAddress } : {}),
 })
+
+/** Every passkey someone has, on whatever domain. To decide by, `passkeysHere` in passkeys.ts. */
+export const listPasskeys = (database: Executor, tenant: string, accountId: string): Promise<Passkey[]> =>
+  database
+    .select()
+    .from(passkeys)
+    .where(and(eq(passkeys.tenant, tenant), eq(passkeys.accountId, accountId)))
+    .orderBy(asc(passkeys.createdAt))
 
 export const findPasskey = async (
   database: Executor,
