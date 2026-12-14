@@ -7,7 +7,7 @@ import type { Logo, Logos } from '../brand.ts'
 import { indicators } from '../indicators.ts'
 import { nameIn, type Name, type Names } from '../names.ts'
 /* eslint-enable no-relative-import-paths/no-relative-import-paths */
-import { getConfig, isLocalHost, mountPath, publicUrl } from './config.ts'
+import { getConfig, isLocalHost, isPreviewHost, mountPath, publicUrl } from './config.ts'
 import { db, type Executor } from './db.ts'
 import { logos, tenantNames, tenants } from './schema.ts'
 
@@ -261,11 +261,18 @@ export const atSite =
     return answer(site, request)
   }
 
-/** The passkey relying party for a site: its own domain, unless one tenant's environment says otherwise. */
+/** Whether a site is a preview, at a domain that goes away: see `isPreviewHost`. */
+export const isPreview = (site: Site): boolean => isPreviewHost(new URL(site.origin).hostname)
+
+/**
+ * The passkey relying party for a site: its own domain, unless one tenant's
+ * environment says otherwise. A preview goes by its own alone, not being on
+ * any the environment names.
+ */
 export const passkeysFor = (site: Site): { rpId: string; origins: string[] } => {
   const { passkeys } = getConfig()
   const hostname = new URL(site.origin).hostname
-  return site.single
+  return site.single && !isPreview(site)
     ? { rpId: passkeys.rpId ?? hostname, origins: [site.origin, ...passkeys.origins] }
     : { rpId: hostname, origins: [site.origin] }
 }

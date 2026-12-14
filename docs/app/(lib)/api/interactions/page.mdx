@@ -24,10 +24,12 @@ fetched as JSON it is the `Interaction`.
 `status.phase` says what is needed next:
 
 - `LoginRequired` — sign in. `status.emailChallenge` is the email sent, if one was.
+  Offer a passkey before anything is typed only if `status.passkeySignIn` is `true`:
+  otherwise nobody has one for this domain.
 - `Authenticated` — signed in; `status.account` is who. Offer to finish
   setting up, then follow `status.returnTo`. Its `signedInWith` is `Passkey`,
   `Email`, or `null` for an account just made: offer a passkey for this device
-  unless they used one. `passkeysRemoved` is whether proving the address just
+  unless they used one, or `spec.issuer.preview` is `true`. `passkeysRemoved` is whether proving the address just
   now [took away the ones it had](/overview/signing-in#proving-the-address-later),
   which is worth saying.
 - `ConsentRequired` — `status.consent.scopes` lists each scope asked for, with
@@ -39,7 +41,7 @@ fetched as JSON it is the `Interaction`.
 
 `identification` answers with `status.next`:
 
-- `Passkey` — the account has one. Ask for it with a `passkeychallenge`, and
+- `Passkey` — the account has one for this domain. Ask for it with a `passkeychallenge`, and
   send an `emailchallenge` if that fails.
 - `EmailCode` — it has none, so a code was sent. Another can be after
   `status.resendAfterTimestamp`.

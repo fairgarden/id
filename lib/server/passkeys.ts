@@ -8,7 +8,7 @@ import {
   type PublicKeyCredentialRequestOptionsJSON,
   type RegistrationResponseJSON,
 } from '@simplewebauthn/server'
-import { and, eq, gt, sql } from 'drizzle-orm'
+import { and, eq, gt, isNull, or, sql } from 'drizzle-orm'
 import {
   addPasskey,
   findPasskey,
@@ -20,7 +20,7 @@ import {
 import type { Executor, Transaction } from './db.ts'
 import { ApiError } from './errors.ts'
 import { accounts, challenges, interactions, passkeys, sessions, TRANSPORTS, type Transport } from './schema.ts'
-import { passkeysFor, type Site } from './site.ts'
+import { isPreview, passkeysFor, type Site } from './site.ts'
 
 /**
  * Passkeys, through @simplewebauthn — the WebAuthn ceremony and nothing else.
@@ -110,6 +110,38 @@ const relyingParty = (site: Site) => {
   return { rpID: rpId, rpName: site.name, origins }
 }
 
+/**
+ * The domains whose passkeys work on a site: its own. And null, for one from
+ * before its domain was kept, which may; but not on a preview, whose domain is
+ * newer than that.
+ */
+const domainsHere = (site: Site): (string | null)[] => {
+  const { rpId } = passkeysFor(site)
+  return isPreview(site) ? [rpId] : [rpId, null]
+}
+
+/**
+ * Whether a passkey works on this site. The browser never offers one made on
+ * another domain, so nobody should be asked for it. It is still a way in to
+ * the account over there, so its owner is always shown it.
+ */
+export const worksHere = (site: Site, { rpId }: Pick<Passkey, 'rpId'>): boolean => domainsHere(site).includes(rpId)
+
+/** The passkeys someone has that work on this site. */
+export const passkeysHere = async (database: Executor, site: Site, accountId: string): Promise<Passkey[]> =>
+  (await listPasskeys(database, site.tenant, accountId)).filter((passkey) => worksHere(site, passkey))
+
+/** Whether anybody has a passkey that works on this site, so that there is one to ask a browser for. */
+export const anyPasskeyHere = async (database: Executor, site: Site): Promise<boolean> => {
+  const made = domainsHere(site).map((domain) => (domain === null ? isNull(passkeys.rpId) : eq(passkeys.rpId, domain)))
+  const rows = await database
+    .select({ id: passkeys.id })
+    .from(passkeys)
+    .where(and(eq(passkeys.tenant, site.tenant), or(...made)))
+    .limit(1)
+  return rows.length > 0
+}
+
 export const authenticationOptions = async (
   database: Executor,
   site: Site,
@@ -160,7 +192,12 @@ export const verifyAuthentication = async (
   }
 
   const { newCounter, credentialBackedUp, userVerified } = verification.authenticationInfo
-  await recordPasskeyUse(database, site.tenant, passkey.id, newCounter, credentialBackedUp)
+  await recordPasskeyUse(database, site.tenant, passkey.id, {
+    // Proven just now, so one from before this was kept has it from here on.
+    rpId: rpID,
+    counter: newCounter,
+    backedUp: credentialBackedUp,
+  })
   return { passkey, userVerified }
 }
 
@@ -171,7 +208,7 @@ export const registrationOptions = async (
   account: Account
 ): Promise<{ options: PublicKeyCredentialCreationOptionsJSON; expiresAt: Date }> => {
   const { rpID, rpName } = relyingParty(site)
-  const existing = await listPasskeys(database, site.tenant, account.id)
+  const existing = await passkeysHere(database, site, account.id)
   const options = await generateRegistrationOptions({
     rpID,
     rpName,
@@ -245,6 +282,7 @@ export const verifyRegistration = async (
     tenant: site.tenant,
     id: info.credential.id,
     accountId: account.id,
+    rpId: rpID,
     publicKey: Buffer.from(info.credential.publicKey).toString('base64url'),
     counter: info.credential.counter,
     // Hints for asking for it again. A browser may have a new one to tell of,

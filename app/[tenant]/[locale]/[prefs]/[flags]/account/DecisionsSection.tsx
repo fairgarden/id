@@ -61,7 +61,7 @@ export function DecisionsSection({ decisions }: { decisions: PolicyDecision[] })
             <IndexRow
               key={metadata.name}
               date={
-                <span className={styles.decided}>
+                <span className={styles.long}>
                   {metadata.creationTimestamp ? (
                     <time dateTime={metadata.creationTimestamp}>
                       <LocaleAccount.DecidedAt at={localTime(metadata.creationTimestamp)} />

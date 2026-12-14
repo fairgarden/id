@@ -145,19 +145,46 @@ export const unknownPasskeys = async (page: Page): Promise<string[]> => {
   return told
 }
 
-/** Let the challenge a sign-in is waiting on run out, as it does in five minutes. */
-export const expireChallenge = async (interaction: string) => {
+/** Change one row, as nothing in the service itself would. */
+const changeDatabase = async (query: string) => {
   const client = new pg.Client('postgres://postgres:postgres@127.0.0.1:54410/postgres?sslmode=disable')
   await client.connect()
   try {
     // Without parameters: the embedded database is one session, shared with the server.
-    const { rowCount } = await client.query(
-      `update id_challenges set expires_at = now() - interval '1 minute' where id = 'interaction:${interaction}:authenticate'`
-    )
+    const { rowCount } = await client.query(query)
     expect(rowCount).toBe(1)
   } finally {
     await client.end()
   }
+}
+
+/** Let the challenge a sign-in is waiting on run out, as it does in five minutes. */
+export const expireChallenge = (interaction: string) =>
+  changeDatabase(
+    `update id_challenges set expires_at = now() - interval '1 minute' where id = 'interaction:${interaction}:authenticate'`
+  )
+
+/** Have someone's passkey be of another domain, as it is in a copy of that domain's database. */
+export const madeElsewhere = (email: string) =>
+  changeDatabase(
+    `update id_passkeys set rp_id = 'elsewhere.example' where account_id = (select id from id_accounts where email = '${email}')`
+  )
+
+/**
+ * Have the API say what it does on a preview, which is at a domain these tests
+ * have none of: so there are no passkeys for it until this page adds one.
+ */
+export const onPreview = async (page: Page) => {
+  let added = false
+  await page.route(/\/api\/v1alpha1\/(passkeys$|interactions\/|sessions\/)/, async (route) => {
+    const response = await route.fetch()
+    const body = await response.json()
+    if (route.request().method() === 'POST' && body.kind === 'Passkey') added = true
+    const issuer = body.spec?.issuer ?? body.status?.issuer
+    if (issuer) issuer.preview = true
+    if (body.kind === 'Interaction') body.status.passkeySignIn &&= added
+    await route.fulfill({ response, json: body })
+  })
 }
 
 interface Credential {

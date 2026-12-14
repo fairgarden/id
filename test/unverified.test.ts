@@ -7,7 +7,6 @@ import {
   createAccount,
   findAccount,
   findAccountByEmail,
-  listPasskeys,
   proveEmail,
   updateProfile,
   verifyEmail,
@@ -24,6 +23,7 @@ import {
   refreshTokens,
   sessions,
 } from '@fairgarden/id/lib/server/schema'
+import { passkeysHere } from '@fairgarden/id/lib/server/passkeys'
 import { startEmailVerification, verificationSent } from '@fairgarden/id/lib/server/sign-in'
 import { useDatabase } from './helpers/database'
 import { interleave, interleaveTransaction } from './helpers/interleave'
@@ -70,7 +70,7 @@ describe('an address nobody has proven', () => {
       passkeysRemoved: false,
       account: { id: account.id, emailVerified: true },
     })
-    expect(await listPasskeys(await db(), SITE.tenant, account.id)).toHaveLength(1)
+    expect(await passkeysHere(await db(), SITE, account.id)).toHaveLength(1)
     expect(await stands('Session', 'holder-session')).toBe(true)
   })
 
@@ -119,7 +119,7 @@ describe('an address nobody has proven', () => {
       address: { ...address, formatted: '1 Garden Way\nUS' },
       residentialAddress: { ...address, formatted: '1 Garden Way\nUS' },
     })
-    expect(await listPasskeys(await db(), SITE.tenant, guest.id)).toHaveLength(0)
+    expect(await passkeysHere(await db(), SITE, guest.id)).toHaveLength(0)
     expect(await stands('Session', 's')).toBe(false)
     expect(await stands('Session', 'other')).toBe(true)
     for (const table of [authorizationCodes, accessTokens, refreshTokens]) {

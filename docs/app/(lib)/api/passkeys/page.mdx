@@ -2,6 +2,11 @@
 
 The signed-in person's passkeys.
 
+Every one the account has. `status.domain` is the domain it was made on, the only
+one it works on, or `null` for one made before that was kept, until it is next
+used. `status.worksHere` says whether that is this one. Show the others too: each
+is a way in to the account where it does work, and its owner may not know of it.
+
 | | |
 | --- | --- |
 | `GET passkeys` | a `PasskeyList` |
@@ -12,4 +17,6 @@ The signed-in person's passkeys.
 
 A challenge answers once, within five minutes. A new passkey is named for the
 device that made it, "Passkey synced from Mac", until it is renamed.
+On a preview, where `status.issuer.preview` of [`sessions/current`](/api/accounts)
+is `true`, one works only until the preview goes, so do not suggest adding it.
 Signing in with a passkey happens in an [interaction](/api/interactions).

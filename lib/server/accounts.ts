@@ -328,6 +328,7 @@ export const accountClaims = (account: Account): { sub: string; [claim: string]:
   ...(account.residentialAddress ? { residential_address: account.residentialAddress } : {}),
 })
 
+/** Every passkey someone has, on whatever domain. To decide by, `passkeysHere` in passkeys.ts. */
 export const listPasskeys = (database: Executor, tenant: string, accountId: string): Promise<Passkey[]> =>
   database
     .select()
@@ -359,12 +360,11 @@ export const recordPasskeyUse = async (
   database: Executor,
   tenant: string,
   id: string,
-  counter: number,
-  backedUp: boolean
+  used: { rpId: string; counter: number; backedUp: boolean }
 ): Promise<void> => {
   await database
     .update(passkeys)
-    .set({ counter, backedUp, lastUsedAt: sql`now()` })
+    .set({ ...used, lastUsedAt: sql`now()` })
     .where(and(eq(passkeys.tenant, tenant), eq(passkeys.id, id)))
 }
 

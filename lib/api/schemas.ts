@@ -92,7 +92,13 @@ export const Status = define(
 export const Issuer = define(
   'Issuer',
   'This service, as it presents itself.',
-  z.object({ name: z.string(), url: z.string() })
+  z.object({
+    name: z.string(),
+    url: z.string(),
+    preview: z
+      .boolean()
+      .describe('Whether this is a preview, at a domain that goes away. A passkey made here goes with it, so do not suggest adding one'),
+  })
 )
 
 export const BrandImage = define(
@@ -230,6 +236,8 @@ export const Passkey = define(
     metadata: ObjectMeta,
     spec: z.object({ displayName: text(100) }),
     status: z.object({
+      domain: z.string().nullable().describe('The domain it was made on, the only one it works on; null for one made before that was kept, until it is next used'),
+      worksHere: z.boolean().describe('Whether it works on this domain. If not, it is still a way in to the account on its own'),
       deviceType: z.enum(['singleDevice', 'multiDevice']),
       backedUp: z.boolean(),
       transports: z.array(z.string()),
@@ -350,7 +358,8 @@ export const Session = define(
           email: z.string(),
           emailVerified: z.boolean(),
           displayName: z.string().nullable(),
-          passkeys: z.number().int().describe('How many they have, so a page can tell what is missing before it asks for more'),
+          passkeys: z.number().int().describe('How many they have that work on this domain, so a page can tell what is missing before it asks for more'),
+          passkeysElsewhere: z.number().int().describe('How many more they have, for other domains'),
         })
         .nullable(),
       issuer: Issuer,
@@ -408,6 +417,9 @@ export const Interaction = define(
     }),
     status: z.object({
       phase: InteractionPhase,
+      passkeySignIn: z
+        .boolean()
+        .describe('Whether to offer signing in with a passkey: somebody has to sign in, and there are passkeys for this domain'),
       account: z
         .object({
           name: z.string(),
@@ -417,7 +429,7 @@ export const Interaction = define(
           gender,
           pronouns,
           locale: Locale.nullable(),
-          passkeys: z.number().int(),
+          passkeys: z.number().int().describe('How many they have that work on this domain'),
           signedInWith: z
             .enum(['Passkey', 'Email'])
             .nullable()
@@ -465,7 +477,7 @@ export const Identification = define(
       next: z
         .enum(['Passkey', 'EmailCode', 'SetUp'])
         .describe(
-          '`Passkey`: their account has one, so ask the browser for it; email them a code if that fails. `EmailCode`: it has none, so a code was sent. `SetUp`: there was no account, so now there is, and they are signed in to it.'
+          '`Passkey`: their account has one that works on this domain, so ask the browser for it; email them a code if that fails. `EmailCode`: it has none, so a code was sent. `SetUp`: there was no account, so now there is, and they are signed in to it.'
         ),
       resendAfterTimestamp: timestamp.nullable().describe('When another code can be sent, where one was'),
     }),
@@ -729,6 +741,7 @@ export type BrandImage = z.infer<typeof BrandImage>
 export type BrandLogo = z.infer<typeof BrandLogo>
 export type AccountSpec = z.infer<typeof AccountSpec>
 export type Account = z.infer<typeof Account>
+export type Issuer = z.infer<typeof Issuer>
 export type Passkey = z.infer<typeof Passkey>
 export type PasskeyList = z.infer<typeof PasskeyList>
 export type PasskeyChallenge = z.infer<typeof PasskeyChallenge>

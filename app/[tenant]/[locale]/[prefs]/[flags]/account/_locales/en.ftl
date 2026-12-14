@@ -36,6 +36,10 @@ passkey-this-device = This Device Only
 passkeys-none = No passkeys yet.
 passkeys-none-note = Without one, you sign in with a code sent to your email.
 passkeys-unsupported = This browser cannot make passkeys.
+passkeys-preview = This is a preview of the site. A passkey you add here works only here.
+# Passkeys for other domains the same account is reached at, such as a staging site.
+passkeys-elsewhere = Added Elsewhere
+passkeys-elsewhere-note = These work only on the site they were added on, not here. Remove any you do not recognize.
 # Asked before one is removed.
 # Variables:
 #   $name (String) - What they call it.

@@ -25,8 +25,8 @@
   margin-block-start: var(--size-px-2);
 }
 
-/* A revision is long, and has nowhere to break: on a phone it goes onto lines of its own. */
-.decided {
+/* A revision, or a domain, is long and has nowhere to break: on a phone it goes onto lines of its own. */
+.long {
   white-space: normal;
   overflow-wrap: anywhere;
 }

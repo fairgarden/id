@@ -2,7 +2,8 @@ import { GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import { AccountPatch, AccountSpec } from '@fairgarden/id/lib/api/schemas'
 import type * as api from '@fairgarden/id/lib/api/schemas'
 import { genderOf } from '@fairgarden/id/lib/gender'
-import { languageOf } from '@fairgarden/id/lib/languages'
+import { languageOf, type LanguageTag } from '@fairgarden/id/lib/languages'
+import { nameIn } from '@fairgarden/id/lib/names'
 import {
   updateProfile,
   type Account,
@@ -13,6 +14,8 @@ import {
 import { mergePatch, parse } from './api-http.ts'
 import type { Executor } from './db.ts'
 import { ApiError } from './errors.ts'
+import { worksHere } from './passkeys.ts'
+import { isPreview, type Site } from './site.ts'
 
 /**
  * Between rows and the API's objects. The API speaks camelCase like any
@@ -77,12 +80,21 @@ export const toProfileUpdate = (spec: api.AccountSpec): ProfileUpdate => ({
   residentialAddress: toStoredAddress(spec.residentialAddress),
 })
 
-export const toApiPasskey = (passkey: Passkey): api.Passkey => ({
+/** This service, as someone reading a language knows it. */
+export const toIssuer = (site: Site, locale: LanguageTag | undefined): api.Issuer => ({
+  name: nameIn(site, locale),
+  url: site.issuer,
+  preview: isPreview(site),
+})
+
+export const toApiPasskey = (site: Site, passkey: Passkey): api.Passkey => ({
   apiVersion: GROUP_VERSION,
   kind: 'Passkey',
   metadata: { name: passkey.id, creationTimestamp: iso(passkey.createdAt) },
   spec: { displayName: passkey.name },
   status: {
+    domain: passkey.rpId,
+    worksHere: worksHere(site, passkey),
     deviceType: passkey.deviceType === 'multiDevice' ? 'multiDevice' : 'singleDevice',
     backedUp: passkey.backedUp,
     transports: passkey.transports,

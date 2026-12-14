@@ -9,8 +9,10 @@ import {
   giveEmail,
   inEnglish,
   introduce,
+  madeElsewhere,
   mockClaims,
   MOCK,
+  onPreview,
   skipPasskey,
   startSignIn,
   uniqueEmail,
@@ -29,6 +31,18 @@ const refusedPasskey = async (page: Page) => {
 }
 
 test.describe('passkeys', () => {
+  // Signing in with one is offered only where somebody has one.
+  test.beforeAll(async ({ browser }) => {
+    const context = await browser.newContext()
+    const page = await context.newPage()
+    await VirtualAuthenticator.attach(page)
+    await startSignIn(page)
+    await giveEmail(page, uniqueEmail('first'))
+    // Their device made it on the way to asking who they are.
+    await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible()
+    await context.close()
+  })
+
   test('are made while signing up, then used in place of an email on another device', async ({ page, request, browser }) => {
     const authenticator = await VirtualAuthenticator.attach(page)
     const email = uniqueEmail('passkey')
@@ -97,6 +111,112 @@ test.describe('passkeys', () => {
     await phone.goto('/account')
     await expect(phone.getByLabel('Name', { exact: true })).toHaveValue('On My Phone')
     await first.close()
+  })
+
+  test('made on another domain are not asked for, and another is offered', async ({ page, request, browser }) => {
+    const email = uniqueEmail('elsewhere')
+    const first = await browser.newContext()
+    const phone = await first.newPage()
+    await VirtualAuthenticator.attach(phone)
+    await startSignIn(phone)
+    await giveEmail(phone, email)
+    await introduce(phone, 'From Elsewhere')
+    await phone.getByRole('button', { name: 'Allow' }).click()
+    await mockClaims(phone)
+    const { link } = await emailFor(request, email, 'verify')
+    await phone.goto(link)
+    await expect(phone.getByRole('heading', { name: 'Your email address is verified' })).toBeVisible()
+    await madeElsewhere(email)
+
+    // The account has none for here, and says so. It still shows the other,
+    // which whoever it belongs to might not know of.
+    await phone.goto('/')
+    await expect(phone.getByText('Add a passkey.')).toBeVisible()
+    await phone.goto('/account/passkeys')
+    await expect(phone.getByText('No passkeys yet.')).toBeVisible()
+    const elsewhere = phone.locator('section', { has: phone.getByRole('heading', { name: 'Added Elsewhere' }) })
+    await expect(elsewhere.getByRole('listitem')).toHaveCount(1)
+    await expect(elsewhere.getByText('elsewhere.example')).toBeVisible()
+
+    // The address is enough for a code: nobody is asked for what cannot work.
+    await startSignIn(page)
+    await giveEmail(page, email)
+    await giveCode(page, request, email)
+    await skipPasskey(page)
+    expect(await mockClaims(page)).toMatchObject({ email, name: 'From Elsewhere' })
+
+    // And can be taken away from here.
+    await elsewhere.getByRole('button', { name: 'Remove' }).click()
+    await phone.getByRole('button', { name: 'Remove Passkey' }).click()
+    await expect(elsewhere).toHaveCount(0)
+    await expect(phone.getByText('No passkeys yet.')).toBeVisible()
+    await first.close()
+  })
+
+  test('are asked for where the first was added after the page was opened', async ({ page, request, browser }) => {
+    const email = uniqueEmail('since')
+    const first = await browser.newContext()
+    const phone = await first.newPage()
+    await VirtualAuthenticator.attach(phone)
+    await startSignIn(phone)
+    await giveEmail(phone, email)
+    await introduce(phone, 'Added Since')
+    await first.close()
+
+    // As the page was told when nobody had one.
+    await page.route(/\/interactions\/[^/]+$/, async (route) => {
+      if (route.request().resourceType() === 'document') return route.continue()
+      const response = await route.fetch()
+      const body = await response.json()
+      body.status.passkeySignIn = false
+      await route.fulfill({ response, json: body })
+    })
+    await startSignIn(page)
+    await expectSignInPage(page)
+    await expect(page.getByRole('button', { name: 'Sign In With a Passkey' })).toHaveCount(0)
+    await giveEmail(page, email)
+    await expect(page.getByRole('heading', { name: 'Use your passkey' })).toBeVisible()
+    // Only the one that asks to verify the address: no code was sent.
+    expect(await emailsTo(request, email)).toBe(1)
+  })
+
+  test('are not suggested on a preview, and asked for once one is added by hand', async ({ page }) => {
+    let challenges = 0
+    page.on('request', (sent) => {
+      if (/passkeychallenges?$/.test(sent.url())) challenges += 1
+    })
+    const authenticator = await VirtualAuthenticator.attach(page)
+    await onPreview(page)
+    await startSignIn(page)
+    await expectSignInPage(page)
+    await expect(page.getByLabel('Email Address')).toHaveAttribute('autocomplete', 'username')
+    await expect(page.getByRole('button', { name: 'Sign In With a Passkey' })).toHaveCount(0)
+
+    // Straight on to who they are, though this device can keep one.
+    await giveEmail(page, uniqueEmail('preview'))
+    await introduce(page, 'On A Preview')
+    await page.getByRole('button', { name: 'Allow' }).click()
+    const { sub } = await mockClaims(page)
+    await page.goto('/')
+    await expect(page.getByText('Verify your email address.')).toBeVisible()
+    await expect(page.getByText('Add a passkey.')).toHaveCount(0)
+    expect(challenges).toBe(0)
+
+    // Someone testing them can still add one.
+    await page.goto('/account/passkeys')
+    await expect(page.getByText('A passkey you add here works only here.')).toBeVisible()
+    await page.getByRole('button', { name: 'Add a Passkey' }).click()
+    await expect(page.getByText('not used yet')).toBeVisible()
+    expect(await authenticator.credentials()).toHaveLength(1)
+
+    // And then it is the way in: from autofill, or the button.
+    await page.context().clearCookies()
+    await startSignIn(page)
+    await expect(async () => {
+      if (page.url().startsWith(MOCK)) return
+      await page.getByRole('button', { name: 'Sign In With a Passkey' }).click({ timeout: 1_000 })
+    }).toPass()
+    expect(await mockClaims(page)).toMatchObject({ sub, amr: expect.arrayContaining(['pop']) })
   })
 
   test('are no hold on an address someone never proved was theirs', async ({ page, request, browser }) => {

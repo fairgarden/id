@@ -182,6 +182,26 @@ export interface Messages {
    */
   PasskeysUnsupported: Message<Record<never, never>>
   /**
+   * ```ftl
+   * passkeys-preview = This is a preview of the site. A passkey you add here works only here.
+   * ```
+   */
+  PasskeysPreview: Message<Record<never, never>>
+  /**
+   * Passkeys for other domains the same account is reached at, such as a staging site.
+   *
+   * ```ftl
+   * passkeys-elsewhere = Added Elsewhere
+   * ```
+   */
+  PasskeysElsewhere: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * passkeys-elsewhere-note = These work only on the site they were added on, not here. Remove any you do not recognize.
+   * ```
+   */
+  PasskeysElsewhereNote: Message<Record<never, never>>
+  /**
    * Asked before one is removed.
    * Variables:
    *   $name (String) - What they call it.

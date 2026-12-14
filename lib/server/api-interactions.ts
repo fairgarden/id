@@ -9,7 +9,6 @@ import {
   findAccount,
   findAccountByEmail,
   isSetUp,
-  listPasskeys,
   normalizeEmail,
   proveEmail,
   updateProfile,
@@ -17,14 +16,16 @@ import {
 } from './accounts.ts'
 import { adapterFor } from './adapter.ts'
 import { prefersHtml } from './api-http.ts'
-import { patchAccount, toApiAccount, toApiPasskey } from './api-resources.ts'
+import { patchAccount, toApiAccount, toApiPasskey, toIssuer } from './api-resources.ts'
 import { defineRoute, type Route, type RouteContext } from './api-route.ts'
 import { fetchDelegatedClaims } from './claims.ts'
 import { clientNameIn } from './clients.ts'
 import { db, type Database } from './db.ts'
 import { ApiError, invalid } from './errors.ts'
 import {
+  anyPasskeyHere,
   authenticationOptions,
+  passkeysHere,
   passkeyStands,
   registrationOptions,
   verifyAuthentication,
@@ -227,7 +228,7 @@ const toInteraction = async (
     },
     spec: {
       prompt: interaction.prompt.name === 'consent' ? 'consent' : 'login',
-      issuer: { name: nameIn(site, context.locale), url: site.issuer },
+      issuer: toIssuer(site, context.locale),
       // Named for the person; what is decided and recorded below goes by the one name.
       client: { ...client, name: clientNameIn(context, client.id) },
       loginHint: typeof interaction.params.login_hint === 'string' ? interaction.params.login_hint : null,
@@ -235,6 +236,7 @@ const toInteraction = async (
     },
     status: {
       phase,
+      passkeySignIn: phase === 'LoginRequired' && (await anyPasskeyHere(database, site)),
       account: account
         ? {
             name: account.id,
@@ -244,7 +246,7 @@ const toInteraction = async (
             gender: toApiAccount(account).spec.gender,
             pronouns: account.pronouns,
             locale: toApiAccount(account).spec.locale,
-            passkeys: (await listPasskeys(database, site.tenant, account.id)).length,
+            passkeys: (await passkeysHere(database, site, account.id)).length,
             signedInWith: signedInWith(interaction),
             passkeysRemoved: interaction.result?.passkeysRemoved === true,
           }
@@ -383,7 +385,7 @@ export const createInteractionIdentification = defineRoute({
   operationId: 'createInteractionIdentification',
   summary: 'Say who is signing in',
   description:
-    'Asks for a passkey where the account has one, and emails a code where it has none. An address with no account gets one, signed in to right away: the address is proven later, when they have time, and no service is told it until then.',
+    'Asks for a passkey where the account has one that works on this domain, and emails a code where it has none. An address with no account gets one, signed in to right away: the address is proven later, when they have time, and no service is told it until then.',
   security: 'interaction',
   body: api.IdentificationCreate,
   responses: {
@@ -413,7 +415,7 @@ export const createInteractionIdentification = defineRoute({
       await signIn(context, created.id)
       return { status: 201, body: answer('SetUp'), cookies: rememberAccount(site, request, created) }
     }
-    if (known && (await listPasskeys(database, site.tenant, known.id)).length > 0) {
+    if (known && (await passkeysHere(database, site, known.id)).length > 0) {
       return { status: 201, body: answer('Passkey') }
     }
     const { resendAfter } = await startEmailChallenge(database, site, interaction.uid, email, localeOf(context))
@@ -615,7 +617,7 @@ export const createInteractionPasskey = defineRoute({
         by: { type: 'Interaction', id: interaction.uid },
       }
     )
-    return { status: 201, body: toApiPasskey(passkey) }
+    return { status: 201, body: toApiPasskey(context.site, passkey) }
   },
 })
 

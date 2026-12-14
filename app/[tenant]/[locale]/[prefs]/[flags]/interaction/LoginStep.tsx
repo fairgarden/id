@@ -39,6 +39,7 @@ export function LoginStep({
 }: {
   interaction: Interaction
   path: (sub?: string) => string
+  /** Whether this browser can. */
   canUsePasskeys: boolean
   onSignedIn: (interaction: Interaction) => void
   /** A code was emailed; the next can be once `resendAfter` passes. */
@@ -52,6 +53,9 @@ export function LoginStep({
   const locale = useLocale()
   const setLocale = useSetLocale()
   const uid = interaction.metadata.name
+  // To whoever has typed nothing yet. An account found to have one is asked for
+  // it either way: it may have been added since this page was opened.
+  const offered = canUsePasskeys && interaction.status.passkeySignIn
   const emailMissing = useText(LocaleInteraction.EmailMissing)
   const emailPlaceholder = useText(LocaleInteraction.EmailAddress.Placeholder)
   const [busy, setBusy] = useState<'passkey' | 'email' | 'code'>()
@@ -60,7 +64,7 @@ export function LoginStep({
   /** The address whose account has a passkey the browser has not given yet. */
   const [wanted, setWanted] = useState<string>()
   /** One was used in this browser before, so it is offered before anything is typed. */
-  const [passkeyFirst, setPasskeyFirst] = useState(() => canUsePasskeys && passkeyWasHere())
+  const [passkeyFirst, setPasskeyFirst] = useState(() => offered && passkeyWasHere())
 
   const passkeys = usePasskeySignIn({
     uid,
@@ -208,7 +212,8 @@ export function LoginStep({
             type="email"
             // An address reads left to right in any language.
             dir="ltr"
-            autoComplete="username webauthn"
+            // What has the browser offer a passkey here: see `offer`.
+            autoComplete={offered ? 'username webauthn' : 'username'}
             defaultValue={loginHint ?? ''}
             placeholder={emailPlaceholder}
             required
@@ -216,7 +221,7 @@ export function LoginStep({
           <FieldError />
         </Field>
         <FormActions>
-          {canUsePasskeys && !passkeyFirst ? passkeyButton('outline') : null}
+          {offered && !passkeyFirst ? passkeyButton('outline') : null}
           <Button
             type="submit"
             size="lg"
