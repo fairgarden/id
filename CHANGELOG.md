@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.1.0-alpha.1
+
 ## 0.1.0-alpha.0
 
 - **Breaking:** A service's rotated secret is pointed at by `FG_ID_SERVICE_<NAME>_ROTATION`, not `_SECRET_CURRENT`, which Vercel flagged as a readable secret; needs `@fairgarden/distribution` 0.1.0-alpha.8 ([#9](https://github.com/fairgarden/id/pull/9))
