@@ -3,6 +3,7 @@
 ## 0.1.0-alpha.2
 
 - Text is as large as the device is set to make it in browsers that support `<meta name="text-scale">`, and the viewport is `width=device-width`, without Next's `initial-scale=1` ([#22](https://github.com/fairgarden/id/pull/22))
+- On Apple devices text starts at 16 px and follows the reader's text size, through design 0.1.0-alpha.7's `DocumentHead` and viewport. The viewport is back at `initial-scale=1`, so a page that runs wider than the screen in large text scrolls sideways instead of zooming out ([#23](https://github.com/fairgarden/id/pull/23))
 
 ## 0.1.0-alpha.1
 

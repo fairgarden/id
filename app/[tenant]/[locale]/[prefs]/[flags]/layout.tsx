@@ -1,10 +1,11 @@
-import type { Metadata, Viewport } from 'next'
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 // Before any component: it says which of their cascade layers comes first.
 import '@fairgarden/design/utils/global.css'
 import '@fairgarden/design/utils/fonts'
 import { Ground } from '@fairgarden/design/foundations/ground'
 import { ClientProvider } from '@fairgarden/design/utils/ClientProvider'
+import { DocumentHead } from '@fairgarden/design/utils/document'
 import { indicators } from '@fairgarden/id/lib/indicators'
 import { pageBrand } from '@fairgarden/id/lib/server/brand'
 import { previewTenantServed } from '@fairgarden/id/lib/server/site'
@@ -29,10 +30,11 @@ export async function generateMetadata({
 }
 
 /**
- * As wide as the device. Next's default `initial-scale=1` is left out, as MDN
- * advises: it matters only to a page wider than the screen, which none is.
+ * The design system's viewport: as wide as the device, at `initial-scale=1`,
+ * so a page that runs wider than the screen in large text scrolls sideways
+ * rather than zooming out and undoing the reader's text size.
  */
-export const viewport: Viewport = { width: 'device-width', initialScale: undefined }
+export { viewport } from '@fairgarden/design/utils/document'
 
 // Every locale, theme and flag combination, so each variant of every page
 // below is prerendered — for the one tenant a deployment serves, when it
@@ -71,13 +73,8 @@ export default indicators.layout(async ({ children, params, locale, prefs }) => 
     // the scrollbar has to itself, and past the end of the page.
     <LocaleProvider.Html locale={locale} data-theme={prefs.theme} data-ground={GROUND} data-scroll-behavior="smooth">
       <head>
-        {/*
-         * Text is as large as the OS or browser is set to make it: the design
-         * system sizes it in rem, off a root left at the browser's size. Here
-         * rather than in the metadata, which can stream into <body> after the
-         * page is first laid out.
-         */}
-        <meta name="text-scale" content="scale" />
+        {/* Text is as large as the device is set to make it, Apple's included. */}
+        <DocumentHead />
       </head>
       <Ground preset={GROUND} render={<body />}>
         <ClientProvider locale={locale}>

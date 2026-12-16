@@ -1,12 +1,12 @@
 /* Beside the sidebar: no wider than a form or a line of text reads well. */
 .page {
-  max-inline-size: 46rem;
+  max-inline-size: calc(46 * var(--fgd-rem));
 }
 
 /* A step alone in the middle, over the gutter the layout keeps at the page's end. */
 .step {
-  inline-size: min(100% + var(--docs-layout-gutter), 30rem);
-  margin-inline: max((100% + var(--docs-layout-gutter) - 30rem) / 2, 0px) auto;
+  inline-size: min(100% + var(--docs-layout-gutter), 30 * var(--fgd-rem));
+  margin-inline: max((100% + var(--docs-layout-gutter) - 30 * var(--fgd-rem)) / 2, 0px) auto;
 }
 
 /*
