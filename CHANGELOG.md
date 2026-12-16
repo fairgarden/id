@@ -2,6 +2,8 @@
 
 ## 0.1.0-alpha.2
 
+- Text is as large as the device is set to make it in browsers that support `<meta name="text-scale">`, and the viewport is `width=device-width`, without Next's `initial-scale=1` ([#22](https://github.com/fairgarden/id/pull/22))
+
 ## 0.1.0-alpha.1
 
 ## 0.1.0-alpha.0
