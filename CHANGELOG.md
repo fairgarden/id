@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.1.0-alpha.4
+
 ## 0.1.0-alpha.3
 
 - The policies pass Regal: extension points keep their body of `false`, with Regal told the constant condition is meant, and long lines are wrapped ([#25](https://github.com/fairgarden/id/pull/25))
