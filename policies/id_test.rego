@@ -16,7 +16,11 @@ test_anyone_may_ask_who_they_are if {
 }
 
 test_signing_in_comes_first if {
-	not id.authz.allow with input as {"user": {"name": null, "authenticated": false}, "verb": "list", "resource": passkeys("a")}
+	not id.authz.allow with input as {
+		"user": {"name": null, "authenticated": false},
+		"verb": "list",
+		"resource": passkeys("a"),
+	}
 }
 
 test_people_manage_their_own_things if {
@@ -30,7 +34,11 @@ test_not_someone_elses if {
 }
 
 test_every_scope_is_offered_by_default if {
-	decision := id.release with input as {"user": {"name": "a"}, "client": {"id": "events", "name": "Events"}, "scopes": ["openid", "phone"]}
+	decision := id.release with input as {
+		"user": {"name": "a"},
+		"client": {"id": "events", "name": "Events"},
+		"scopes": ["openid", "phone"],
+	}
 	decision.scopes == ["openid", "phone"]
 	decision.reasons == {}
 }
