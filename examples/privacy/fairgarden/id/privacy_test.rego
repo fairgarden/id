@@ -1,4 +1,4 @@
-package fairgarden.id_privacy_test
+package fairgarden["id-privacy_test"]
 
 import data.fairgarden.id
 import rego.v1
