@@ -61,7 +61,7 @@ allowed if {
 
 # Nothing, until an organization adds to it.
 deny contains reason if {
-	false
+	false # regal ignore:constant-condition
 	reason := ""
 }
 
@@ -89,7 +89,7 @@ release := {
 
 # Nothing, until an organization adds to it.
 withheld[scope] := reason if {
-	false
+	false # regal ignore:constant-condition
 	scope := ""
 	reason := ""
 }
