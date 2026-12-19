@@ -60,7 +60,10 @@ allowed if {
 }
 
 # Nothing, until an organization adds to it.
-deny contains reason if some reason in set()
+deny contains reason if {
+	false # regal ignore:constant-condition
+	reason := ""
+}
 
 # `release` is asked when a service asks for your information: which of the
 # scopes it asked for it may be offered at all, and why not the others. You
@@ -85,4 +88,8 @@ release := {
 }
 
 # Nothing, until an organization adds to it.
-withheld[scope] := reason if some scope, reason in {}
+withheld[scope] := reason if {
+	false # regal ignore:constant-condition
+	scope := ""
+	reason := ""
+}
