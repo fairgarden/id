@@ -2,6 +2,8 @@
 
 ## 0.1.0-alpha.3
 
+- The policies pass Regal: extension points loop over an empty collection instead of a body of `false`, and long lines are wrapped ([#25](https://github.com/fairgarden/id/pull/25))
+
 ## 0.1.0-alpha.2
 
 - Text is as large as the device is set to make it in browsers that support `<meta name="text-scale">`, and the viewport is `width=device-width`, without Next's `initial-scale=1` ([#22](https://github.com/fairgarden/id/pull/22))
