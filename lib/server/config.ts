@@ -31,6 +31,9 @@ export const OWN_SCOPES = [
   'offline_access',
 ] as const
 
+/** What a scope can be called. */
+const SCOPE_NAME = /^[a-z0-9_.-]+$/i
+
 /** Claims this service issues itself, which no service can supply. */
 export const OWN_CLAIMS = [
   'sub',
@@ -66,6 +69,12 @@ export interface Service {
   claims: Record<string, string[]>
   /** The claims webhook. Defaults to `<url>/api/v1alpha1/claimsreviews`. */
   claimsEndpoint: string | undefined
+  /**
+   * Scopes it is no use without, as procedure is to nobody but a member: a
+   * person who signs in to it shares them, or does not sign in. Said by
+   * whoever enrols it, and never by the service as it asks.
+   */
+  requires: string[]
 }
 
 /** A bucket on S3, or on anything that speaks it. */
@@ -148,7 +157,7 @@ export class ConfigError extends Error {
   }
 }
 
-const env = (name: string): string | undefined => {
+export const env = (name: string): string | undefined => {
   const value = process.env[name]?.trim()
   return value ? value : undefined
 }
@@ -159,7 +168,7 @@ const list = (value: string | undefined): string[] =>
     .map((entry) => entry.trim())
     .filter(Boolean)
 
-const trimSlash = (value: string): string => value.replace(/\/+$/, '')
+export const trimSlash = (value: string): string => value.replace(/\/+$/, '')
 
 /**
  * Where a monolith mounted this app.
@@ -223,7 +232,7 @@ const parseClaims = (service: string, value: string | undefined): Record<string,
   const claims: Record<string, string[]> = {}
   for (const group of (value ?? '').split(/[\s;]+/).filter(Boolean)) {
     const [scope, names = scope] = group.split(':')
-    if (!scope || !/^[a-z0-9_.-]+$/i.test(scope)) {
+    if (!scope || !SCOPE_NAME.test(scope)) {
       throw new ConfigError(`FG_ID_SERVICE_${service}_CLAIMS has an invalid scope in ${JSON.stringify(group)}`)
     }
     if ((OWN_SCOPES as readonly string[]).includes(scope)) {
@@ -310,6 +319,13 @@ export const parseServices = (
       throw new ConfigError(`FG_ID_SERVICE_${name}_CLAIMS needs a URL or CLAIMS_ENDPOINT to ask`)
     }
 
+    const requires = list(get('REQUIRES'))
+    for (const scope of requires) {
+      if (!SCOPE_NAME.test(scope)) {
+        throw new ConfigError(`FG_ID_SERVICE_${name}_REQUIRES has an invalid scope in ${JSON.stringify(scope)}`)
+      }
+    }
+
     const jwksUri = get('JWKS_URI') ?? (url ? `${url}/auth/jwks` : undefined)
     if (!jwksUri) {
       throw new ConfigError(`FG_ID_SERVICE_${name} needs a URL or JWKS_URI, for the keys it signs in with`)
@@ -329,6 +345,7 @@ export const parseServices = (
       postLogoutRedirectUris,
       claims,
       claimsEndpoint,
+      requires,
     })
   }
 
@@ -357,7 +374,7 @@ export const validateServices = (services: Service[]): Service[] => {
 /** The checks a scope a service supplies claims for has to pass, for a service enrolled any way. */
 export const checkClaims = (service: string, claims: Record<string, string[]>): void => {
   for (const [scope, names] of Object.entries(claims)) {
-    if (!/^[a-z0-9_.-]+$/i.test(scope)) throw new ConfigError(`${service} has an invalid scope "${scope}"`)
+    if (!SCOPE_NAME.test(scope)) throw new ConfigError(`${service} has an invalid scope "${scope}"`)
     if ((OWN_SCOPES as readonly string[]).includes(scope)) {
       throw new ConfigError(`${service} claims the "${scope}" scope, which this service answers for itself`)
     }
@@ -375,6 +392,8 @@ interface IdClientDeclaration {
   /** Or each language's: `{ "en": "Members", "es": "Miembros" }`. */
   name?: string | Names
   claims?: string
+  /** Scopes it is no use without, separated by spaces: see `Service`. */
+  requires?: string
 }
 
 /** One app a monolith mounts, as `MONOLITH_APPS` describes it. */
@@ -384,6 +403,8 @@ export interface MountedApp {
   tenant?: boolean
   fairgarden?: { idClient?: IdClientDeclaration }
 }
+
+export const PROCEDURE_PACKAGE = '@fairgarden/procedure'
 
 /**
  * The apps a monolith mounts beside this one: each one's mount, whether it
@@ -427,6 +448,7 @@ export const mountedServiceDefaults = (
       defaults[`${prefix}_NAME`] = typeof client.name === 'string' ? client.name : JSON.stringify(client.name)
     }
     if (client.claims) defaults[`${prefix}_CLAIMS`] = client.claims
+    if (client.requires) defaults[`${prefix}_REQUIRES`] = client.requires
   }
   return defaults
 }
@@ -435,7 +457,7 @@ export const mountedServiceDefaults = (
  * What a mounted app's variables may still say when the deployment serves
  * many tenants: anything but where it is, which only the request knows.
  */
-const PER_DEPLOYMENT = /^_(NAME|CLAIMS|METADATA)$/
+const PER_DEPLOYMENT = /^_(NAME|CLAIMS|REQUIRES|METADATA)$/
 
 /**
  * The environment over `defaults`, where it says anything. For a deployment

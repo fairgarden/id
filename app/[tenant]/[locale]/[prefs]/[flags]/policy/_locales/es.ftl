@@ -25,8 +25,8 @@ built-from-commit = el cambio { $commit }
 signed = Firmado
 signed-with = Con la clave { $id }
 kept-at = Guardado en
-full-policy = Reglamento completo
 download-policy = Descargar para Open Policy Agent
+withheld = La organización se reserva una parte de sus reglas, como sus acuerdos con otras organizaciones. Esa parte no se muestra aquí.
 
 ## The rules themselves
 

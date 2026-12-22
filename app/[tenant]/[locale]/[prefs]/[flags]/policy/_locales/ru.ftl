@@ -25,8 +25,8 @@ built-from-commit = коммита { $commit }
 signed = Подпись
 signed-with = Ключ { $id }
 kept-at = Где хранятся
-full-policy = Правила целиком
 download-policy = Скачать для Open Policy Agent
+withheld = Часть правил организация не публикует, например свои соглашения с другими организациями. Здесь этой части нет.
 
 ## The rules themselves
 

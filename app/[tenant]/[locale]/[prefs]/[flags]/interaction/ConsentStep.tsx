@@ -21,7 +21,9 @@ import styles from './consent.module.css'
 
 /**
  * What a service may see. Nothing sensitive, and nothing kept by another
- * service, is ticked for the person: they choose it, or it is not shared.
+ * service, is ticked for the person: they choose it, or it is not shared. What
+ * the service is no use without says that it is always shared: they agree to
+ * that by going on, or cancel.
  */
 export function ConsentStep({
   interaction,

@@ -378,7 +378,9 @@ export const ScopeRequest = define(
     description: z.string(),
     claims: z.array(z.string()),
     sensitive: z.boolean().describe('Never agreed to on the person’s behalf'),
-    required: z.boolean(),
+    required: z
+      .boolean()
+      .describe('Shared by signing in at all: the account ID, and whatever the service was enrolled as being no use without'),
     source: z.string().nullable().describe('The service that supplies it, when not this one'),
     available: z.boolean().describe('Whether policy lets this service have it at all'),
     reason: z
@@ -647,6 +649,12 @@ export const Policy = define(
             .describe('The Rego, as written'),
         })
       ),
+      withheld: z
+        .number()
+        .int()
+        .min(1)
+        .optional()
+        .describe('How many files of the rules this service goes by are not for everybody, as they are in a private repository or were adopted since on a dashboard: they are in force as the rest is, and are left out of this'),
       settings: z.unknown().describe("The settings the rules read: the policy's data"),
     }),
     status: z.object({

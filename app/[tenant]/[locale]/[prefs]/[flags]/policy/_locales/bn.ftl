@@ -25,8 +25,8 @@ built-from-commit = কমিট { $commit }
 signed = সই
 signed-with = { $id } চাবি দিয়ে
 kept-at = যেখানে রাখা আছে
-full-policy = পুরো নীতিমালা
 download-policy = Open Policy Agent-এর জন্য ডাউনলোড করুন
+withheld = সংগঠন নিজের কিছু নিয়ম প্রকাশ করে না, যেমন অন্য সংগঠনের সঙ্গে চুক্তি। সেই অংশ এখানে দেখানো হয়নি।
 
 ## The rules themselves
 

@@ -25,8 +25,8 @@ built-from-commit = 提交 { $commit }
 signed = 签名
 signed-with = 使用密钥 { $id }
 kept-at = 保存位置
-full-policy = 完整政策
 download-policy = 下载（供 Open Policy Agent 使用）
+withheld = 本机构有一部分政策不对外公开，例如与其他机构的协议。这部分未在此处显示。
 
 ## The rules themselves
 

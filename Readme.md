@@ -152,7 +152,8 @@ There are no public clients.
 The first time a service asks for something, the person sees each scope with
 what it would share, and chooses. `openid` is always shared; `email` and
 `profile` start ticked; `phone`, `address`, `residential_address` and anything
-from another service start unticked, so sharing them is always a choice. What
+from another service start unticked, so sharing them is always a choice, but for
+what a service is enrolled as being no use without (`_REQUIRES`). What
 they refuse is remembered, and the page at `/account/sharing` lists every
 service with what it can see and a way to remove its access, which revokes its
 tokens at once.
@@ -269,9 +270,9 @@ pnpm policy:test                                        # id's rules and tests
 fg-policy test --base policies --dir examples/privacy   # with an organization's on top
 ```
 
-`/policy` shows the policy in force to anyone: every decision in the
-organization's words, every rule, and where each came from, with the whole of
-it to download and check with an `opa` of their own.
+`/policy` shows anyone the rules id goes by: every decision in the
+organization's words, every rule, and where each came from, to download and
+check with an `opa` of their own. What is in a private repository is left out.
 
 Every decision is recorded in `id_policy_decisions`, in OPA's decision log
 format, labelled with the revision of the policy that made it, and kept 400

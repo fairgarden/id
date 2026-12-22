@@ -2,8 +2,11 @@
 
 ## 0.1.0-alpha.4
 
-- `/policy` has the whole policy to download, as `policies/current/bundle` does in the API: the file any `opa` reads, so anyone can check a decision. What decides is the minified one beside it, which is smaller to load; needs `@fairgarden/policy` 0.1.0-alpha.5 and `@fairgarden/distribution` 0.1.0-alpha.13 ([#27](https://github.com/fairgarden/id/pull/27))
+- `/policy` has the rules id goes by to download, as `policies/current/bundle` does in the API: a file any `opa` reads, so anyone can check a decision. What decides is the minified one beside it, which is smaller to load; needs `@fairgarden/policy` 0.1.0-alpha.5 and `@fairgarden/distribution` 0.1.0-alpha.13 ([#27](https://github.com/fairgarden/id/pull/27))
 - `/policy` shows a revision in the right order in Arabic and Urdu ([#27](https://github.com/fairgarden/id/pull/27))
+- What procedure adopts reaches the service without a deployment: it is told, fetches its own part of the policy and keeps it in its database. Nothing decides by it yet. Deployed apart from procedure, `FG_ID_PROCEDURE_URL` says where that is ([#28](https://github.com/fairgarden/id/pull/28))
+- `/policy`, its API and its download show the rules id goes by, and no longer the whole of the organization's policy. Of those, what is in a private repository, or was adopted on a dashboard, is left out, and the page says so ([#28](https://github.com/fairgarden/id/pull/28))
+- A service can be enrolled as being no use without something: whoever signs in to it always shares that, as they do their account ID, and sees so before they agree. Somebody who declined it before is asked once more. Procedure is, without the membership ([#28](https://github.com/fairgarden/id/pull/28))
 
 ## 0.1.0-alpha.3
 

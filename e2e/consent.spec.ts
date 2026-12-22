@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockClaims, MOCK, scope, signUp, uniqueEmail } from './fixtures'
+import { mockClaims, MOCK, refusedBefore, scope, signUp, uniqueEmail } from './fixtures'
 
 interface Review {
   purpose: string
@@ -46,6 +46,43 @@ test.describe('claims another service keeps', () => {
     expect(purposes[0]).toBe('Preview')
     expect(purposes.slice(1).every((purpose) => purpose === 'Release')).toBe(true)
     expect(purposes.length).toBeGreaterThan(1)
+  })
+
+  test('are always shared with a service that is no use without them, which is said first, and asked again of who refused', async ({ page }) => {
+    const email = uniqueEmail('gate')
+    await signUp(page, { email, scope: 'openid email club' })
+    await page.getByRole('button', { name: 'Allow' }).click()
+    expect(await mockClaims(page)).not.toHaveProperty('club')
+
+    const gate = `${MOCK}/login?as=gate&scope=${encodeURIComponent('openid email club')}`
+    await page.goto(gate)
+    await expect(page.getByRole('heading', { name: 'Share with Gate?' })).toBeVisible()
+    // As the account ID is: shown, with what it says, and not to be unticked.
+    await expect(scope(page, 'Club')).toBeChecked()
+    await expect(scope(page, 'Club')).toBeDisabled()
+    await expect(page.getByText('level: gold')).toBeVisible()
+    await expect(page.getByText('Always Shared')).toHaveCount(2)
+    // The way not to is not to sign in.
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    await expect(page.locator('#error')).toHaveText('access_denied')
+
+    await page.goto(gate)
+    await scope(page, 'Email address').uncheck()
+    await page.getByRole('button', { name: 'Allow' }).click()
+    expect((await mockClaims(page)).club).toEqual({ level: 'gold', since: '2020-01-01' })
+
+    // Not asked again of somebody who shared it; and of somebody who had refused, for that alone.
+    await page.goto(gate)
+    expect((await mockClaims(page)).club).toEqual({ level: 'gold', since: '2020-01-01' })
+    await refusedBefore(email, 'gate', 'club')
+    await page.goto(gate)
+    await expect(page.getByRole('heading', { name: 'Share with Gate?' })).toBeVisible()
+    await expect(scope(page, 'Club')).toBeChecked()
+    await expect(page.getByRole('checkbox')).toHaveCount(1)
+    await page.getByRole('button', { name: 'Allow' }).click()
+    const claims = await mockClaims(page)
+    expect(claims.club).toEqual({ level: 'gold', since: '2020-01-01' })
+    expect(claims).not.toHaveProperty('email')
   })
 
   test('a sensitive scope ticked is shared, with what was on file', async ({ page, request }) => {

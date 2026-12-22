@@ -24,6 +24,7 @@ publishes at `https://tickets.example.com/auth/jwks`.
 | `_LOGOUT_URIS` | `<URL>` |
 | `_CLAIMS` | none — see [claims from other services](/overview/claims) |
 | `_CLAIMS_ENDPOINT` | `<URL>/api/v1alpha1/claimsreviews` |
+| `_REQUIRES` | none: the scopes it is no use without, separated by spaces, which are [always shared](/overview/consent) with it |
 
 A service is found by its `_URL`, or by `_REDIRECT_URIS` for one without a
 site of its own, which then needs a `_JWKS_URI`. No other variable of a service
@@ -40,7 +41,8 @@ signs in here:
 
 It is then a service at its mount on this origin — `https://example.org/members`
 — with every other default following from that, a preview's own domain
-included. There is nothing to set: the two share no secret. Any
+included. There is nothing to set: the two share no secret. One that is no use without
+something says so there too, as `"requires": "membership"`. Any
 `FG_ID_SERVICE_<NAME>_*` variable still wins over what is worked out.
 
 ## How a service signs in

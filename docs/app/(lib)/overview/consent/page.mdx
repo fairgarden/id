@@ -14,9 +14,12 @@ phone number — and chooses.
 | `residential_address` | `residential_address` | no — sensitive |
 | `offline_access` | a refresh token | yes |
 | a [service's own scope](/overview/claims) | whatever it supplies | no |
+| whatever the service [is no use without](/overview/services) | as above | always, and cannot be unticked |
 
 Sensitive scopes, and every scope another service supplies, are never agreed
-to on the person's behalf. If [policy](/overview/policy) keeps a scope from a
+to on the person's behalf. A service enrolled as being no use without one, as
+procedure is to nobody but a member, shows it as always shared, and they agree to
+that or cancel. Somebody who refused it before is asked once more. If [policy](/overview/policy) keeps a scope from a
 service, it is shown greyed out with the policy's reason.
 
 ## What is remembered

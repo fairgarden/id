@@ -164,6 +164,12 @@ export const expireChallenge = (interaction: string) =>
     `update id_challenges set expires_at = now() - interval '1 minute' where id = 'interaction:${interaction}:authenticate'`
   )
 
+/** Have a person have refused a service something, as they could before it was enrolled as being no use without it. */
+export const refusedBefore = (email: string, service: string, scope: string) =>
+  changeDatabase(
+    `update id_grant_scopes set granted = false where scope = '${scope}' and grant_id = (select g.id from id_grants g join id_accounts a on a.id = g.account_id where a.email = '${email}' and g.client_id = '${service}')`
+  )
+
 /** Have someone's passkey be of another domain, as it is in a copy of that domain's database. */
 export const madeElsewhere = (email: string) =>
   changeDatabase(

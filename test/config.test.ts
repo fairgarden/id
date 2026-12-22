@@ -71,6 +71,7 @@ describe('parseServices', () => {
       /More than one service supplies/,
     ],
     [{ FG_ID_SERVICE_FG_ID_ACCOUNT_URL: 'https://x.test' }, /reserved ID/],
+    [{ FG_ID_SERVICE_X_URL: 'https://x.test', FG_ID_SERVICE_X_REQUIRES: 'member/ship' }, /FG_ID_SERVICE_X_REQUIRES has an invalid scope/],
   ])('refuses a service it cannot serve: %j', (env, message) => {
     expect(() => parseServices(env)).toThrow(ConfigError)
     expect(() => parseServices(env)).toThrow(message)
@@ -104,6 +105,16 @@ describe('the services a site enrols from its deployment', () => {
       claims: { membership: ['membership'] },
       claimsEndpoint: 'https://acme.org/members/api/v1alpha1/claimsreviews',
     })
+  })
+
+  it('knows what an app is no use without, from the app, or from the environment for one deployed apart', () => {
+    const procedure = { '@fairgarden/procedure': { mount: '/procedure', tenant: true, fairgarden: { idClient: { clientId: 'procedure', requires: 'membership' } } } }
+    const mounted = (env = {}) => parseServices(environmentOver(mountedServiceDefaults(ownDomain, procedure), { single: false }, env))[0]
+    expect(mounted().requires).toEqual(['membership'])
+    expect(mounted({ FG_ID_SERVICE_PROCEDURE_REQUIRES: 'membership email' }).requires).toEqual(['membership', 'email'])
+    const [apart] = parseServices({ FG_ID_SERVICE_PROCEDURE_URL: 'https://p.test', FG_ID_SERVICE_PROCEDURE_REQUIRES: 'membership' })
+    expect(apart.requires).toEqual(['membership'])
+    expect(parseServices({ FG_ID_SERVICE_X_URL: 'https://x.test' })[0].requires).toEqual([])
   })
 
   it('puts the tenant after the mount on a preview, for an app with a tenant segment only', () => {

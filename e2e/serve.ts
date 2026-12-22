@@ -26,7 +26,8 @@ if (process.env.E2E_POLICY) {
   const built = spawnSync(
     path.join(ROOT, 'node_modules', '.bin', 'fg-policy'),
     ['build', '--base', 'policies', '--dir', process.env.E2E_POLICY, '--out', whole, '--minify'],
-    { cwd: ROOT, stdio: 'inherit' }
+    // As where anybody can read them, without asking whether they can.
+    { cwd: ROOT, stdio: 'inherit', env: { ...process.env, FG_POLICY_PUBLIC: 'true' } }
   )
   if (built.status !== 0) process.exit(built.status ?? 1)
   // The two a deployment has: one to decide, and the whole one to show. Built here from the repository, so unsigned.

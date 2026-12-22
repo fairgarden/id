@@ -25,8 +25,8 @@ built-from-commit = الإيداع { $commit }
 signed = التوقيع
 signed-with = بالمفتاح { $id }
 kept-at = محفوظ في
-full-policy = القواعد كاملة
 download-policy = تنزيل لبرنامج Open Policy Agent
+withheld = تحتفظ المنظمة بجزء من قواعدها لنفسها، مثل اتفاقياتها مع منظمات أخرى. هذا الجزء غير معروض هنا.
 
 ## The rules themselves
 

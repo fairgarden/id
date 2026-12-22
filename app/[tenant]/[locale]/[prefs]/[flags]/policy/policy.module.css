@@ -23,6 +23,11 @@
   gap: calc(var(--fgd-space-stack) / 2);
 }
 
+/* A file's path has nowhere to break of its own, and is wider than a phone. */
+.path {
+  overflow-wrap: anywhere;
+}
+
 .source {
   display: flex;
   flex-direction: column;

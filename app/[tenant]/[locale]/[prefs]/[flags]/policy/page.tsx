@@ -84,8 +84,16 @@ function PackageSection({ policy, pkg }: { policy: Policy; pkg: Package }) {
       </ul>
       {pkg.sources.map((source) => (
         <Collapsible key={source.path}>
-          <CollapsibleTrigger openLabel={<LocalePolicy.HideSource path={source.path} />}>
-            <LocalePolicy.ReadSource path={source.path} />
+          <CollapsibleTrigger
+            openLabel={
+              <span className={styles.path}>
+                <LocalePolicy.HideSource path={source.path} />
+              </span>
+            }
+          >
+            <span className={styles.path}>
+              <LocalePolicy.ReadSource path={source.path} />
+            </span>
           </CollapsibleTrigger>
           <CollapsiblePanel>
             <div className={styles.source}>
@@ -144,9 +152,10 @@ function PolicySkeleton() {
 }
 
 /**
- * The policy in force, for everyone it governs: what each decision is for,
+ * The policy id goes by, for everyone it governs: what each decision is for,
  * in the organization's words, the rules themselves, and where they came
- * from. `?revision=` shows one that was in force, for reading a past
+ * from. The rest of the organization's policy is not id's to show, nor is
+ * what the organization does not let everybody read. `?revision=` shows one that was in force, for reading a past
  * decision beside the rules that made it. Anyone may read it, signed in or
  * not.
  */
@@ -271,13 +280,18 @@ function PolicyDetails() {
           ) : null}
           {/* Only the one in force is kept whole: a past one is kept as what it said. */}
           {spec.engine === 'bundle' && status.phase === 'Active' && !revision ? (
-            <SpecListItem label={<LocalePolicy.FullPolicy />}>
+            <SpecListItem label={<Locale.Policy />}>
               <TextLink href={toHref(resourcePath('', 'policies/current/bundle'))} download>
                 <LocalePolicy.DownloadPolicy />
               </TextLink>
             </SpecListItem>
           ) : null}
         </SpecList>
+      ) : null}
+      {spec.withheld ? (
+        <Note>
+          <LocalePolicy.Withheld />
+        </Note>
       ) : null}
 
       {spec.packages.map((pkg) => (

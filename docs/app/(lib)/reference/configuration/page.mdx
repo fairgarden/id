@@ -81,6 +81,7 @@ none. The `FG_POLICY_*` settings are shared by every service.
 | `FG_POLICY_PUBLIC_KEY` | The organization's key, which that policy must be signed with: PEM, a JWK or a JWK Set. |
 | `FG_POLICY_ALLOW_UNSIGNED` | `true` to run an unsigned `FG_POLICY_BUNDLE`, for trying policy locally. |
 | `FG_POLICY_OPA_URL` | An OPA server to ask instead. |
+| `FG_ID_PROCEDURE_URL` | The procedure service that says [what is adopted](/overview/policy#what-is-adopted-since). Mounted beside it in a monolith, worked out. `{tenant}` stands for each site's hostname. |
 | `FG_ID_POLICY_PACKAGE` | Default `fairgarden/id`. |
 | `FG_ID_POLICY_LOG_RETENTION_DAYS` | How long decisions are kept. Default 400. |
 | `FG_ID_POLICY_LOG_STDOUT` | `true` to also write each decision to standard output, as a JSON line. |

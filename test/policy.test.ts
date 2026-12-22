@@ -5,6 +5,7 @@ import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import { and, asc, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toEntry } from '@fairgarden/policy/drizzle'
@@ -166,7 +167,7 @@ describe('policy decisions', () => {
     const organizationKey = publicKey.export({ type: 'spki', format: 'pem' }).toString()
 
     /** policies/ as id ships it, with an organization's on top: examples/privacy, or just a .manifest. */
-    const build = ({ privacy = false } = {}) => {
+    const build = ({ privacy = false, own, open = true }: { privacy?: boolean; own?: string; open?: boolean } = {}) => {
       const root = mkdtempSync(path.join(tmpdir(), 'policy-'))
       cpSync(path.join(ROOT, 'policies'), path.join(root, 'apps/id/policies'), { recursive: true })
       if (privacy) cpSync(path.join(ROOT, 'examples/privacy'), path.join(root, 'policies'), { recursive: true })
@@ -174,11 +175,12 @@ describe('policy decisions', () => {
         mkdirSync(path.join(root, 'policies'))
         writeFileSync(path.join(root, 'policies/.manifest'), '{"metadata":{"organization":"Test Club"}}')
       }
+      if (own) writeFileSync(path.join(root, 'policies/own.rego'), own)
       writeFileSync(path.join(root, 'key.pem'), privateKey.export({ type: 'pkcs8', format: 'pem' }))
       execFileSync(
         path.join(ROOT, 'node_modules', '.bin', 'fg-policy'),
         ['build', '--base', 'apps/*/policies', '--release', '2026.10.01', '--signing-key', 'key.pem', '--minify'],
-        { cwd: root, env: { ...process.env, OPA: opa }, stdio: 'ignore' }
+        { cwd: root, env: { ...process.env, OPA: opa, FG_POLICY_PUBLIC: String(open) }, stdio: 'ignore' }
       )
       return path.join(root, 'policies.tar.gz')
     }
@@ -227,6 +229,44 @@ describe('policy decisions', () => {
         firstUsedAt: expect.any(Date),
       })
       expect(await policy.pastPolicy('2020.01.01+000000000000')).toBeUndefined()
+    })
+
+    it('are shown to anyone as far as id goes by them, and the rest of the organization’s are not', async () => {
+      const own = '# METADATA\n# title: The bylaws\npackage handbook.club.bylaws\n\nimport rego.v1\n\nquorum := 4200\n'
+      const bundle = build({ privacy: true, own })
+      const policy = await load({ FG_POLICY_BUNDLE: bundle, FG_POLICY_PUBLIC_KEY: organizationKey })
+      const { toApiPolicy } = await import('@fairgarden/id/lib/server/api-policy')
+      const state = await policy.currentPolicy()
+      const revision = state.disclosure!.revision
+      for (const shown of [toApiPolicy(state), toApiPolicy((await policy.pastPolicy(revision))!, revision)]) {
+        // Not said to be left out either: it is not one of id's.
+        expect(shown.spec.withheld).toBeUndefined()
+        expect(shown.spec.packages.map(({ name }) => name)).toEqual(['fairgarden.id'])
+        expect(JSON.stringify(shown)).not.toMatch(/bylaws|4200/i)
+      }
+      expect(JSON.stringify(state)).toMatch(/4200/)
+
+      const given = (await download()) as { file: Uint8Array; filename: string }
+      expect(given.filename).toBe(`policy-${revision}.tar.gz`)
+      expect(gunzipSync(readFileSync(bundle)).toString('latin1')).toMatch(/bylaws/i)
+      expect(gunzipSync(given.file).toString('latin1')).not.toMatch(/bylaws|4200/i)
+      // It answers as the whole does, of whatever id decides.
+      const file = path.join(path.dirname(bundle), 'given.tar.gz')
+      writeFileSync(file, given.file)
+      const input = JSON.stringify({ tenant: TENANT, user: { name: 'g' }, client: { id: 'events', name: 'Events' }, scopes: ['openid', 'residential_address'], purpose: 'Preview' })
+      const said = [bundle, file].map((from) => execFileSync(opa, ['eval', '-b', from, '--format', 'raw', '--stdin-input', 'data.fairgarden.id.release'], { input }).toString())
+      expect(said[1]).toBe(said[0])
+    })
+
+    it('are shown to nobody where they are in a private repository, and are in force all the same', async () => {
+      const policy = await load({ FG_POLICY_BUNDLE: build({ privacy: true, open: false }), FG_POLICY_PUBLIC_KEY: organizationKey })
+      const { toApiPolicy } = await import('@fairgarden/id/lib/server/api-policy')
+      const shown = toApiPolicy(await policy.currentPolicy())
+      expect(shown).toMatchObject({ spec: { organization: { organization: 'Example Club' }, packages: [], layers: [], settings: {}, withheld: 2 }, status: { phase: 'Active' } })
+      expect(gunzipSync(((await download()) as { file: Uint8Array }).file).toString('latin1')).not.toContain('Only Members')
+      expect(
+        await policy.decideRelease({ tenant: TENANT, user: { name: 'e' }, client: { id: 'events', name: 'Events' }, scopes: ['openid', 'residential_address'], purpose: 'Preview' })
+      ).toMatchObject({ reasons: { residential_address: 'Only Members may ask where you live.' } })
     })
 
     it('decide minified, and are given whole to anyone who asks', async () => {

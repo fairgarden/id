@@ -110,6 +110,7 @@
         "POSTGRES_URL"
       ]
     },
+    "policyDeliveries": true,
     "env": {
       "FG_TENANT": {
         "description": "Serve this one tenant, by its hostname, on every host, with no tenant in any path; read when building. Leave it out to serve many, each added with `pnpm tenants add`.",
@@ -134,6 +135,17 @@
           "FG_ID_MOCK_EMAIL",
           "RESEND_API_KEY"
         ]
+      },
+      "FG_ID_PROCEDURE_URL": {
+        "description": "Where procedure is, which delivers the policy whenever the organization's documents change, so that no deployment is needed: its FG_PROCEDURE_URL, and its mount point if a monolith serves it. Serving many tenants, {tenant} stands for each one's hostname. Without it, the policy is the one the deployment was built with.",
+        "example": "https://procedures.example.org",
+        "unlessMounted": "@fairgarden/procedure"
+      },
+      "FG_PROCEDURE_SERVICE_ID_URL": {
+        "description": "Where the id service is, for procedure to deliver the policy to: its FG_ID_URL, and its mount point if a monolith serves it.",
+        "deployment": "@fairgarden/procedure",
+        "example": "https://id.example.org",
+        "unlessMounted": "@fairgarden/procedure"
       }
     }
   }

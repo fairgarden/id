@@ -10,7 +10,7 @@ import { ACCOUNT_CLIENT_ID, algorithmOf, SIGNING_ALGORITHMS, type JsonWebKeyWith
 import { db } from './db.ts'
 import { loadKeys, type KeySet } from './keys.ts'
 import { chosenLocale, forgetGender, localePath } from './remember.ts'
-import { claimsByScope } from './scopes.ts'
+import { claimsByScope, requiredBy } from './scopes.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -171,6 +171,19 @@ const fetchKeysOf = (services: Service[]): Configuration['fetch'] => {
       : fetch(url, options)
 }
 
+/**
+ * Have a person asked again for what a service is no use without, where they
+ * refused it before the service was enrolled as that. It is as if they had not
+ * been asked; what they answer is what is kept.
+ */
+export const askAgainFor = (grant: Pick<InstanceType<Provider['Grant']>, 'getRejectedOIDCScope' | 'rejectOIDCScope'>, required: string[]): void => {
+  const refused = grant.getRejectedOIDCScope().split(' ').filter(Boolean)
+  const still = refused.filter((scope) => !required.includes(scope))
+  if (still.length === refused.length) return
+  ;(grant as { rejected?: unknown }).rejected = undefined
+  if (still.length > 0) grant.rejectOIDCScope(still.join(' '))
+}
+
 const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
   const claims = claimsByScope(services)
   const { tenant } = site
@@ -272,6 +285,8 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
         (await findGrantId(tenant, session!.accountId!, client!.clientId))
       if (grantId) {
         const grant = await ctx.oidc.provider.Grant.find(grantId)
+        // Not of somebody who has just answered: what policy keeps from the service is refused whatever they say.
+        if (grant && !result?.consent) askAgainFor(grant, requiredBy(services, client!.clientId))
         if (grant) return grant
       }
       // The account's pages are told nothing they do not show from here, so they ask nothing.

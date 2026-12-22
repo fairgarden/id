@@ -56,6 +56,7 @@ describe('tenants', () => {
       postLogoutRedirectUris: ['https://events.one.test'],
       claims: { tickets: ['seat', 'tickets'] },
       claimsEndpoint: 'https://events.one.test/api/v1alpha1/claimsreviews',
+      requires: [],
     })
     expect(await enrolled(OTHER_SITE)).toBeUndefined()
 

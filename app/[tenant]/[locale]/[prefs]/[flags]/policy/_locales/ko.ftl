@@ -25,8 +25,8 @@ built-from-commit = 커밋 { $commit }
 signed = 서명
 signed-with = 키 { $id } 사용
 kept-at = 보관 위치
-full-policy = 전체 정책
 download-policy = Open Policy Agent용으로 다운로드
+withheld = 단체는 다른 단체와 맺은 협약처럼 일부 내용을 공개하지 않습니다. 그 부분은 여기에 나와 있지 않습니다.
 
 ## The rules themselves
 

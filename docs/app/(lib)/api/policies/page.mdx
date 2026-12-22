@@ -53,20 +53,30 @@ nothing the policy would decide is allowed. With
 the built-in rules, `spec.engine` is `builtin`, and the packages describe
 them, without sources.
 
+It is id's part of the policy: its decisions, and whatever those go by.
+`spec.withheld` is there when some of that is not for everybody, and says how many
+files. They are in force as the rest is, and are left out of the answer: see
+[what it does not show](/overview/policy#what-it-does-not-show).
+
 A past revision's `metadata.creationTimestamp` is when id first loaded it. id
 keeps each revision as soon as it loads it, and keeps trying until it has.
 
 ## The bundle
 
-`policies/current/bundle` answers with the policy itself rather than an object
-about it: the Open Policy Agent bundle the distribution built, as
-`policy-<revision>.tar.gz`. It holds every rule as written, the settings, and
-the signature when there is one, so anyone can ask it what id asks it:
+`policies/current/bundle` answers with the rules themselves rather than an object
+about them: an Open Policy Agent bundle, as `policy-<revision>.tar.gz`. It holds
+the same rules as the answer above, as written, and their settings, so anyone can
+ask it what id asks it. Where the policy is nothing more than that, it is the bundle
+the distribution built, with its signature:
 
 ```bash
 curl -OJ https://id.example.org/api/v1alpha1/policies/current/bundle
 opa eval -b policy-*.tar.gz --stdin-input data.fairgarden.id.release < input.json
 ```
+
+Where the organization keeps some of it to itself, this is the source of the
+rest: any `opa` compiles it as it reads it, and there is no signature, since that
+was on the whole.
 
 The revision in force can be asked for by name as well. One that has been
 replaced has no bundle (`404`): id keeps what each revision said, which

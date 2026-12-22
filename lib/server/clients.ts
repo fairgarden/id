@@ -78,6 +78,8 @@ export const listClients = async (database: Executor, tenant: string): Promise<S
         postLogoutRedirectUris: uriFor('sign-out'),
         claims,
         claimsEndpoint: claimsEndpoint ?? undefined,
+        // Only a deployment says this so far, of the services it enrols itself.
+        requires: [],
       },
     ]
   })

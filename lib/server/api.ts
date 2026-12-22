@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import * as z from 'zod'
 import { negotiateLocale } from '@fairgarden/indicators'
 import { API_GROUP, API_VERSION, GROUP_VERSION } from '@fairgarden/id/lib/api/group'
@@ -19,6 +20,7 @@ import { interactionRoutes } from './api-interactions.ts'
 import { operatorRoutes } from './api-operator.ts'
 import { policyRoutes } from './api-policy.ts'
 import type { Route } from './api-route.ts'
+import { policies, receivingAt } from './policy-deliveries.ts'
 import { ApiError } from './errors.ts'
 import { siteProvider } from './provider.ts'
 import { requireSite, TenantNotFound, type Site } from './site.ts'
@@ -60,6 +62,19 @@ const siteOf = async (request: Request, params: Record<string, string | string[]
   }
 }
 
+/**
+ * Once somebody has their answer, look into whether this deployment has the
+ * policy in force: see `policy-deliveries.ts`. Not in a test, which calls a
+ * route with no request of Next's to come after.
+ */
+const lookIntoPolicy = (site: Site) => {
+  try {
+    after(() => policies.look(receivingAt(site)).catch((error: unknown) => console.error('[id] whether the policy is the one in force could not be looked into', error)))
+  } catch {
+    // Nothing to come after.
+  }
+}
+
 /** A Next route handler for one operation. */
 export const serve =
   (route: Route) =>
@@ -79,6 +94,7 @@ export const serve =
         ? parse(route.body, await readBody(request, route.contentTypes ?? ['application/json']))
         : undefined
       const { provider, services } = await siteProvider(site)
+      lookIntoPolicy(site)
       const result = await route.handle(
         {
           request,
@@ -128,6 +144,17 @@ const KINDS: Record<string, string> = {
   keyrotations: 'KeyRotation',
 }
 
+/**
+ * Where procedure says which version of the organization's policy is in force.
+ * Not one of `ROUTES`: it is `@fairgarden/policy`'s to answer, and the same at
+ * every service. See `policy-deliveries.ts`.
+ */
+const POLICY_DELIVERIES = {
+  group: 'policy.fairgarden.org',
+  version: 'v1alpha1',
+  kind: 'PolicyDelivery',
+}
+
 /** `interactions/{name}/login` -> `interactions/login` */
 const resourceOf = (route: Route) => route.path.replace('/{name}', '')
 
@@ -161,15 +188,18 @@ export const resourceList = () => {
     apiVersion: 'v1',
     kind: 'APIResourceList',
     groupVersion: GROUP_VERSION,
-    resources: [...verbs].map(([name, resourceVerbs]) => ({
-      name,
-      singularName: name.includes('/') ? '' : (KINDS[name]?.toLowerCase() ?? ''),
-      namespaced: false,
-      group: API_GROUP,
-      version: API_VERSION,
-      kind: KINDS[name] ?? '',
-      verbs: [...resourceVerbs],
-    })),
+    resources: [
+      ...[...verbs].map(([name, resourceVerbs]) => ({
+        name,
+        singularName: name.includes('/') ? '' : (KINDS[name]?.toLowerCase() ?? ''),
+        namespaced: false,
+        group: API_GROUP,
+        version: API_VERSION,
+        kind: KINDS[name] ?? '',
+        verbs: [...resourceVerbs],
+      })),
+      { name: 'policydeliveries', singularName: 'policydelivery', namespaced: false, ...POLICY_DELIVERIES, verbs: ['create'] },
+    ],
   })
 }
 
@@ -255,6 +285,25 @@ export const describeApi = (site: Pick<Site, 'name' | 'issuer'>) => {
     }
   }
 
+  const delivery = { 'application/json': { schema: { type: 'object', description: 'A `PolicyDelivery` of `policy.fairgarden.org/v1alpha1`' } } }
+  paths[`/api/${API_VERSION}/policydeliveries`] = {
+    post: {
+      operationId: 'createPolicyDelivery',
+      summary: 'Say which version of the organization’s policy is in force',
+      description:
+        'Called by procedure when something is adopted. This service fetches the policy from there, with the same token, and answers once it has kept it.',
+      tags: ['policydeliveries'],
+      requestBody: { required: true, content: delivery },
+      responses: {
+        200: { description: 'What this service has now, in `response`', content: delivery },
+        default: { description: 'An error', content: { 'application/json': { schema: ref(Status) } } },
+      },
+      security: [{ policyDeliveryToken: [] }],
+      'x-kubernetes-action': 'create',
+      'x-kubernetes-group-version-kind': POLICY_DELIVERIES,
+    },
+  }
+
   return json(200, {
     openapi: '3.1.0',
     info: {
@@ -304,6 +353,12 @@ export const describeApi = (site: Pick<Site, 'name' | 'issuer'>) => {
           type: 'http',
           scheme: 'bearer',
           description: 'The deployment’s `FG_OPERATOR_TOKEN`: a random value set by whoever runs it, which works once.',
+        },
+        policyDeliveryToken: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'Signed by procedure with the key it signs in to this service with, and checked against its `/auth/jwks`.',
         },
         claimsReviewToken: {
           type: 'http',

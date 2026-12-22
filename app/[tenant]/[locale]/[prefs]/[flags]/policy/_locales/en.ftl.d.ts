@@ -171,12 +171,6 @@ export interface Messages {
    */
   KeptAt: Message<Record<never, never>>
   /**
-   * ```ftl
-   * full-policy = Full policy
-   * ```
-   */
-  FullPolicy: Message<Record<never, never>>
-  /**
    * A file holding all of it, which the program that reads such rules opens.
    *
    * ```ftl
@@ -184,6 +178,14 @@ export interface Messages {
    * ```
    */
   DownloadPolicy: Message<Record<never, never>>
+  /**
+   * Where part of it is not for whoever comes by.
+   *
+   * ```ftl
+   * withheld = The organization keeps some of its policy to itself, such as its agreements with others. That part is left out here.
+   * ```
+   */
+  Withheld: Message<Record<never, never>>
   /**
    * Variables:
    *   $path (String) - The file's path.

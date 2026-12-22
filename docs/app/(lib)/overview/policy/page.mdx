@@ -81,18 +81,52 @@ fg-policy test --base policies --dir examples/privacy
 
 ## Anyone may read it
 
-`/policy` shows the policy in force to anyone, signed in or not: what each
+`/policy` shows the rules id goes by to anyone, signed in or not: what each
 decision is for, in the organization's words; every rule, and whether it is
 id's or the organization's; the settings the rules read; the revision, and
 the commit it was built from. The API serves the same as
 [`policies/current`](/api/policies). Reading it asks nothing of the policy, so
 it can be read even when the policy is refused.
 
-The whole of it can be downloaded there too, or from
-[`policies/current/bundle`](/api/policies#the-bundle): the bundle the
-distribution built, with every rule as it was written and the signature when it
-has one. Any `opa` reads it, so anyone can put a question to it and see that id
-answers the same.
+They can be downloaded there too, or from
+[`policies/current/bundle`](/api/policies#the-bundle), as they were written. Any
+`opa` reads that, so anyone can put a question to it and see that id answers the
+same.
+
+### What it does not show
+
+The organization's policy is one, for every service, and id shows its own part:
+its decisions, and whatever those go by. Another service shows its own, as members
+does who may join. Bylaws and procedures are read in procedure, by the
+organization's members.
+
+Of its own part, id shows what anybody can read where it is kept. What is in a
+private repository, or was adopted since on a dashboard, is left out of the page, the
+API and the download, and so is a file that says it is nobody else's to read, as those
+that procedure writes of agreements do. They say that something is left out. It is in force
+all the same, is kept in `id_policy_revisions` for an audit, and gives its reasons on
+the consent screen.
+
+Whether a repository is public is found out as the policy is built.
+`FG_POLICY_PUBLIC=false` there keeps the organization's rules off the page whatever
+its repository is: see *What is not for everybody* in the docs of
+[@fairgarden/policy](https://github.com/fairgarden/policy).
+
+## What is adopted since
+
+An organization's rules change between deployments, on the dashboard of
+procedure, where its documents are kept. Procedure tells id when something is
+adopted, at `/api/v1alpha1/policydeliveries`, and id fetches its part of the
+policy, compiled with its own rules, and keeps it in `id_delivered_policies`. So
+it can decide by it with procedure down.
+
+Mounted beside procedure in a monolith, it works out where that is. Elsewhere,
+`FG_ID_PROCEDURE_URL` says, and it takes a delivery from nobody else: each is
+signed with a key procedure publishes at its `/auth/jwks`. How it works is in the
+docs of [@fairgarden/policy](https://github.com/fairgarden/policy), under
+*Deploying*.
+
+Nothing is decided by it yet: id still runs what it was deployed with.
 
 ## Every decision is recorded
 
