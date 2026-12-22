@@ -38,7 +38,7 @@ passkeys = Llaves de acceso
 privacy = Privacidad
 what-you-share = Lo que comparte
 decisions = Lo que decidió el reglamento
-policy = Reglamento
+policy = Política de privacidad
 
 ## The first page: the services someone has signed in to
 

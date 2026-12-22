@@ -52,6 +52,9 @@ export default defineConfig({
         FG_ID_SERVICE_CLUB_URL: `${MOCK}/club`,
         FG_ID_SERVICE_CLUB_NAME: 'Club',
         FG_ID_SERVICE_CLUB_CLAIMS: 'club',
+        // No use to anybody who does not say what they are to the club.
+        FG_ID_SERVICE_GATE_URL: MOCK,
+        FG_ID_SERVICE_GATE_REQUIRES: 'club',
         // An organization's rules on top of id's own, as a deployment runs them.
         E2E_POLICY: 'examples/privacy',
       },

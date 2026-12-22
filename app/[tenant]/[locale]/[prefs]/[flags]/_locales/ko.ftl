@@ -38,7 +38,7 @@ passkeys = 패스키
 privacy = 개인정보 보호
 what-you-share = 공유하는 정보
 decisions = 정책에 따른 결정
-policy = 정책
+policy = 개인정보 처리방침
 
 ## The first page: the services someone has signed in to
 

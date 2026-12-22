@@ -9,7 +9,8 @@ import type { Service } from './config.ts'
  * A sensitive scope is never ticked for them on the consent screen: they
  * have to choose to share it, every time a new service asks. Scopes supplied
  * by another service are treated the same way, since the data is not ours to
- * hand out without being asked.
+ * hand out without being asked. The exception is what a service is no use
+ * without, which is shown as always shared: see `isAlwaysShared`.
  */
 export interface ScopeInfo {
   name: string
@@ -117,6 +118,17 @@ export const scopeInfo = (services: Service[], name: string): ScopeInfo =>
     required: false,
     source: undefined,
   }
+
+/**
+ * Whether a service is given a scope without a choice of anything but not
+ * signing in: the account ID, for every one of them, and whatever this one was
+ * enrolled as requiring. What policy keeps from it, it is not given all the same.
+ */
+export const isAlwaysShared = (services: Service[], clientId: string, scope: string, available: ReadonlySet<string>): boolean =>
+  scopeInfo(services, scope).required || (requiredBy(services, clientId).includes(scope) && available.has(scope))
+
+/** What a service was enrolled as requiring. */
+export const requiredBy = (services: Service[], clientId: string): string[] => services.find(({ id }) => id === clientId)?.requires ?? []
 
 /** oidc-provider's `claims` setting: which claims each scope releases. */
 export const claimsByScope = (services: Service[]): Record<string, string[]> =>

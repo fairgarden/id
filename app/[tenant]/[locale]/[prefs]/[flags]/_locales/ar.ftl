@@ -38,7 +38,7 @@ passkeys = مفاتيح المرور
 privacy = الخصوصية
 what-you-share = البيانات التي تتم مشاركتها
 decisions = القرارات بحسب القواعد
-policy = القواعد
+policy = سياسة الخصوصية
 
 ## The first page: the services someone has signed in to
 

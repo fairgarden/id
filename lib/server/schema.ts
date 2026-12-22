@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { revisionTable } from '@fairgarden/policy/drizzle'
+import { deliveredPolicyTable, revisionTable } from '@fairgarden/policy/drizzle'
 // Relative, as drizzle-kit resolves no alias; they load nothing else.
 /* eslint-disable no-relative-import-paths/no-relative-import-paths */
 import type { Logos } from '../brand.ts'
@@ -803,3 +803,6 @@ export const policyDecisions = pgTable(
 
 /** Every revision of the organization's policy this service has run, so each decision can be read beside its rules. */
 export const policyRevisions = revisionTable('id_policy_revisions')
+
+/** The policy as the organization's documents have it now, which procedure delivers: see `policy-deliveries.ts`. */
+export const deliveredPolicies = deliveredPolicyTable('id_delivered_policies')

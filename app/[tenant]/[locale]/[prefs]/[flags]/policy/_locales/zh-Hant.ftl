@@ -1,7 +1,31 @@
 policy-none = 沒有這項政策。
-policy-builtin-lede = 政策決定誰可以在這裡查看和變更哪些內容，以及每項服務可以要求您提供什麼。
-policy-lede = { $organization } 為其服務訂立的規則：誰可以查看和變更哪些內容，以及每項服務可以要求您提供什麼。
-policy-unnamed-lede = 本機構為其服務訂立的規則：誰可以查看和變更哪些內容，以及每項服務可以要求您提供什麼。
+privacy-lede = 您的帳戶保存了哪些關於您的資訊、誰會取得這些資訊、保存多久，以及您可以怎麼做。
+kept = 保存了哪些關於您的資訊
+kept-email = 用於讓您登入，以及就您的帳戶與您聯絡。
+kept-profile = 您的姓名、語言以及對您的稱呼方式。性別和人稱代名詞可以不填。
+kept-if-given = 僅在您提供時保存。
+kept-passkeys = 用於驗證的資訊、每個通行密鑰的名稱以及上次使用的時間。您的指紋或臉部資料絕不會離開您的裝置。
+sign-ins = 您在哪裡登入
+kept-sign-ins = 您已登入的每個瀏覽器，以及您從那裡進入的服務。
+kept-decisions = 每次規則允許或拒絕與您帳戶有關的操作，以及原因。
+cookies = Cookie
+kept-cookies = 您的瀏覽器中會保存少量 Cookie：用於保持登入狀態，並記住您的語言和頁面外觀。它們都不會追蹤您到其他網站。
+shared = 誰會取得這些資訊
+shared-note = 服務只能取得您在登入時同意提供的資訊。我們會告訴您它要求什麼、缺少什麼就無法使用，以及規則不允許它取得什麼。
+services-here = 此帳戶可登入的服務
+service-keeps = { $service } 也保存關於您的資訊。其他服務只有在您同意後才能取得。
+shared-hosts = 代管本網站和寄送其電子郵件的公司也會處理這些資訊。
+how-long = 保存多久
+how-long-account = 只要您擁有帳戶
+how-long-shared = { $time }，或直到您停止分享
+choices = 您可以怎麼做
+choice-details = 查看並更正您的資訊
+choice-sharing = 查看每項服務取得什麼，並停止分享
+choice-decisions = 查看與您有關的決定及其原因
+choice-remove = 如需刪除您的帳戶，請聯絡 { $keeper }。與其有關的決定記錄會依上述期限保留。
+about = 我們如何對待所了解的個人資訊
+rules = 背後的規則
+rules-note = 政策決定誰可以在這裡查看和變更哪些內容，以及每項服務可以要求您提供什麼。
 policy-builtin-note = 還沒有機構在這裡訂立政策，因此由服務本身的規則決定。
 policy-recorded = 每項決定都會記錄下來。您可以在帳戶中查看與您有關的決定和結果。
 
@@ -25,13 +49,15 @@ built-from-commit = 提交 { $commit }
 signed = 簽章
 signed-with = 使用金鑰 { $id }
 kept-at = 保存位置
-full-policy = 完整政策
 download-policy = 下載（供 Open Policy Agent 使用）
+withheld = 本機構有一部分政策不對外公開，例如與其他機構的協議。這部分未在此處顯示。
 
 ## The rules themselves
 
 read-source = 查看 { $path }
 hide-source = 隱藏 { $path }
+read-rego = 查看 Rego
+hide-rego = 隱藏 Rego
 layer-organization = 機構訂立
 layer-from = 來自 { $name }
 settings = 設定

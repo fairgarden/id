@@ -5,12 +5,14 @@ import * as client from 'openid-client'
 
 /**
  * Stands in for the services that sign in with the id service, so its
- * browser tests need nothing but itself. Two services on one server:
+ * browser tests need nothing but itself. Three services on one server:
  *
  * - "Mock Service" (`mock`), an ordinary client, as FAPI 2.0 has them: `/login`
  *   signs in, `/` shows the claims it was given, `/userinfo` asks for them
  *   again with its access token, and `/logout` signs out. It signs in with the
  *   key it publishes at /auth/jwks.
+ * - "Gate" (`gate`), the same one again, `/login?as=gate`, enrolled as being no use
+ *   without the `club` scope.
  * - "Club" (`club`), which supplies the `club` scope's claims, answering the
  *   ClaimsReviews the id service sends to /club/api/v1alpha1/claimsreviews and
  *   recording them at /club/reviews.
@@ -32,23 +34,28 @@ interface Session {
   userinfo: Record<string, unknown>
 }
 const sessions = new Map<string, Session>()
-const flows = new Map<string, { verifier: string; nonce: string }>()
+const flows = new Map<string, { as: string; verifier: string; nonce: string }>()
 const reviews: unknown[] = []
 
 // Another each time it starts, as one it lost would be.
 const KID = randomUUID()
 const { privateKey, publicKey } = await generateKeyPair('ES256')
 
-let configuration: Promise<client.Configuration> | undefined
-const oidc = () =>
-  (configuration ??= client
-    .discovery(new URL(ID_URL), 'mock', undefined, client.PrivateKeyJwt({ key: privateKey, kid: KID }), {
+const configurations = new Map<string, Promise<client.Configuration>>()
+const oidc = (as = 'mock') => {
+  const known = configurations.get(as)
+  if (known) return known
+  const found = client
+    .discovery(new URL(ID_URL), as, undefined, client.PrivateKeyJwt({ key: privateKey, kid: KID }), {
       execute: [client.allowInsecureRequests],
     })
     .catch((error: unknown) => {
-      configuration = undefined
+      configurations.delete(as)
       throw error
-    }))
+    })
+  configurations.set(as, found)
+  return found
+}
 
 let jwks: ReturnType<typeof createRemoteJWKSet> | undefined
 const idKeys = async () => (jwks ??= createRemoteJWKSet(new URL((await oidc()).serverMetadata().jwks_uri!)))
@@ -103,11 +110,12 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
   },
 
   'GET /login': async (_req, res, url) => {
-    const configuration = await oidc()
+    const as = url.searchParams.get('as') ?? 'mock'
+    const configuration = await oidc(as)
     const verifier = client.randomPKCECodeVerifier()
     const state = client.randomState()
     const nonce = client.randomNonce()
-    flows.set(state, { verifier, nonce })
+    flows.set(state, { as, verifier, nonce })
     const extra = Object.fromEntries(
       ['prompt', 'login_hint'].flatMap((name) =>
         url.searchParams.has(name) ? [[name, url.searchParams.get(name)!]] : []
@@ -131,7 +139,7 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
     const flow = flows.get(state)
     flows.delete(state)
     if (!flow) return redirect(res, '/?error=unknown_state')
-    const configuration = await oidc()
+    const configuration = await oidc(flow.as)
     const DPoP = client.getDPoPHandle(configuration, await client.randomDPoPKeyPair('ES256'))
     const tokens = await client.authorizationCodeGrant(
       configuration,

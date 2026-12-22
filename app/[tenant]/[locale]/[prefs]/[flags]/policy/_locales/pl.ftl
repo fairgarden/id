@@ -1,7 +1,31 @@
 policy-none = Nie ma takich zasad.
-policy-builtin-lede = Te zasady określają, kto i co może tu widzieć i zmieniać oraz o co może Cię poprosić każda usługa.
-policy-lede = Zasady, które { $organization } stosuje w swoich usługach: kto i co może widzieć i zmieniać oraz o co może Cię poprosić każda usługa.
-policy-unnamed-lede = Zasady, które organizacja stosuje w swoich usługach: kto i co może widzieć i zmieniać oraz o co może Cię poprosić każda usługa.
+privacy-lede = Co Twoje konto o Tobie przechowuje, kto to dostaje, jak długo to trwa i co możesz z tym zrobić.
+kept = Co o Tobie przechowujemy
+kept-email = Aby Cię zalogować i pisać do Ciebie w sprawach konta.
+kept-profile = Twoje imię i nazwisko, język i to, jak się do Ciebie zwracać. Płci i zaimków nie musisz podawać.
+kept-if-given = Tylko jeśli podasz.
+kept-passkeys = To, co służy do ich sprawdzania, nazwa każdego z nich i data ostatniego użycia. Twój odcisk palca ani twarz nigdy nie opuszczają Twojego urządzenia.
+sign-ins = Twoje otwarte sesje
+kept-sign-ins = Każda przeglądarka, w której działa Twoje konto, i usługi otwarte z niej.
+kept-decisions = Każdy przypadek, gdy reguła na coś w sprawie Twojego konta pozwoliła lub tego odmówiła, i dlaczego.
+cookies = Pliki cookie
+kept-cookies = Kilka w Twojej przeglądarce: aby nie trzeba było logować się ponownie i aby zapamiętać język oraz wygląd stron. Żaden nie śledzi Cię w innych witrynach.
+shared = Kto to dostaje
+shared-note = Usługa dostaje tylko to, na co zgodzisz się podczas logowania do niej. Dowiesz się, o co prosi, bez czego nie może działać i czego zasady jej nie dają.
+services-here = Do tych usług logujesz się tym kontem
+service-keeps = Usługa { $service } też przechowuje informacje o Tobie. Inna usługa dostaje je tylko za Twoją zgodą.
+shared-hosts = Te dane przetwarzają też firmy, które utrzymują tę witrynę i dostarczają jej wiadomości e-mail.
+how-long = Jak długo to przechowujemy
+how-long-account = Dopóki masz konto
+how-long-shared = { $time } lub do chwili, gdy przestaniesz udostępniać
+choices = Co możesz zrobić
+choice-details = Zobacz i popraw swoje dane
+choice-sharing = Zobacz, co dostaje każda usługa, i przestań udostępniać
+choice-decisions = Zobacz, co postanowiono w Twojej sprawie i dlaczego
+choice-remove = Aby usunąć konto, zwróć się do: { $keeper }. Zapis tego, co w jego sprawie postanowiono, pozostaje przez czas podany wyżej.
+about = Co robimy z tym, co wiemy o ludziach
+rules = Zasady, które za tym stoją
+rules-note = Te zasady określają, kto i co może tu widzieć i zmieniać oraz o co może Cię poprosić każda usługa.
 policy-builtin-note = Żadna organizacja nie ustaliła tu swoich zasad, więc obowiązują zasady samej usługi.
 policy-recorded = Każda decyzja jest zapisywana. Decyzje, które dotyczą Ciebie, i ich wyniki znajdziesz na swoim koncie.
 
@@ -25,13 +49,15 @@ built-from-commit = commitu { $commit }
 signed = Podpis
 signed-with = Klucz { $id }
 kept-at = Miejsce przechowywania
-full-policy = Pełne zasady
 download-policy = Pobierz dla Open Policy Agent
+withheld = Część zasad organizacja zachowuje dla siebie, na przykład umowy z innymi organizacjami. Tej części tutaj nie ma.
 
 ## The rules themselves
 
 read-source = Pokaż { $path }
 hide-source = Ukryj { $path }
+read-rego = Pokaż Rego
+hide-rego = Ukryj Rego
 layer-organization = Od organizacji
 layer-from = Z { $name }
 settings = Ustawienia

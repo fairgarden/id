@@ -38,7 +38,7 @@ passkeys = 通行密鑰
 privacy = 隱私
 what-you-share = 您分享的資料
 decisions = 依照政策作出的決定
-policy = 政策
+policy = 隱私權政策
 
 ## The first page: the services someone has signed in to
 

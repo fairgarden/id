@@ -38,7 +38,21 @@ is refused — which is when it matters most.
         "sources": [{ "path": "policies/fairgarden/id/privacy.rego", "layer": "policies", "text": "package fairgarden.id…" }]
       }
     ],
-    "settings": {}
+    "pages": [
+      {
+        "title": "Policy 4.1: Passing on what we know about somebody",
+        "words": "Something the club knows about a person may be passed on **only**…",
+        "packages": ["handbook.club.policies.passing-on-what-we-know"]
+      }
+    ],
+    "settings": {},
+    "privacy": {
+      "keeper": "Example Club",
+      "signedInDays": 14,
+      "sharedDays": 365,
+      "decisionsDays": 400,
+      "services": [{ "name": "members", "displayName": "Members", "url": "https://members.example.org", "keepsDetails": true }]
+    }
   },
   "status": { "phase": "Active", "signature": null }
 }
@@ -53,20 +67,38 @@ nothing the policy would decide is allowed. With
 the built-in rules, `spec.engine` is `builtin`, and the packages describe
 them, without sources.
 
+It is id's part of the policy: its decisions, whatever those go by, and the
+organization's own policies on what is known of people. Those are the packages marked
+`about`, and `spec.pages` has them as the organization's documents do, in order: each
+page's title, the words that were adopted, in Markdown, and the packages read from it. A
+page has no `words` where they may not be shown, or there are none.
+
+`spec.privacy` is on `current` alone: what is kept about people here, for how long
+in days, and the services that sign them in.
+
+`spec.withheld` is there when some of that is not for everybody, and says how many
+files. They are in force as the rest is, and are left out of the answer: see
+[what it does not show](/overview/policy#what-it-does-not-show).
+
 A past revision's `metadata.creationTimestamp` is when id first loaded it. id
 keeps each revision as soon as it loads it, and keeps trying until it has.
 
 ## The bundle
 
-`policies/current/bundle` answers with the policy itself rather than an object
-about it: the Open Policy Agent bundle the distribution built, as
-`policy-<revision>.tar.gz`. It holds every rule as written, the settings, and
-the signature when there is one, so anyone can ask it what id asks it:
+`policies/current/bundle` answers with the rules themselves rather than an object
+about them: an Open Policy Agent bundle, as `policy-<revision>.tar.gz`. It holds
+the same rules as the answer above, as written, and their settings, so anyone can
+ask it what id asks it. Where the policy is nothing more than that, it is the bundle
+the distribution built, with its signature:
 
 ```bash
 curl -OJ https://id.example.org/api/v1alpha1/policies/current/bundle
 opa eval -b policy-*.tar.gz --stdin-input data.fairgarden.id.release < input.json
 ```
+
+Where the organization keeps some of it to itself, this is the source of the
+rest: any `opa` compiles it as it reads it, and there is no signature, since that
+was on the whole.
 
 The revision in force can be asked for by name as well. One that has been
 replaced has no bundle (`404`): id keeps what each revision said, which

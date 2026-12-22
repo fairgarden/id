@@ -34,7 +34,7 @@ import {
 import { decideRelease } from './policy.ts'
 import { currentSigningKey } from './provider.ts'
 import { chosenLocale, localePath, rememberAccount } from './remember.ts'
-import { previewOwnScope, scopeInfo } from './scopes.ts'
+import { isAlwaysShared, previewOwnScope, scopeInfo } from './scopes.ts'
 import { emailFor } from './site.ts'
 import {
   pendingEmailChallenge,
@@ -191,7 +191,7 @@ const consentScopes = async (
       description: info.description,
       claims: info.claims,
       sensitive: info.sensitive,
-      required: info.required,
+      required: isAlwaysShared(services, client.id, name, available),
       source: info.source ? nameIn(info.source, locale) : null,
       available: available.has(name),
       reason: available.has(name) ? null : (release.reasons[name] ?? null),
@@ -628,7 +628,7 @@ export const createInteractionConsent = defineRoute({
   operationId: 'createInteractionConsent',
   summary: 'Agree to share some of what a service asked for',
   description:
-    'Scopes left out are refused, and the service is not given them until it asks for consent again (`prompt=consent`), or the person removes its access and signs in again. Follow `status.returnTo`.',
+    'Scopes left out are refused, but for those it always shares (`required`), and the service is not given them until it asks for consent again (`prompt=consent`), or the person removes its access and signs in again. Follow `status.returnTo`.',
   security: 'interaction',
   body: api.ConsentCreate,
   responses: interactionResponses,
@@ -653,7 +653,7 @@ export const createInteractionConsent = defineRoute({
     )
     const chosen = new Set(body.spec.scopes)
     const granted = missing.filter(
-      (scope) => scopeInfo(services, scope).required || (available.has(scope) && chosen.has(scope))
+      (scope) => isAlwaysShared(services, client.id, scope, available) || (available.has(scope) && chosen.has(scope))
     )
     const refused = missing.filter((scope) => !granted.includes(scope))
 

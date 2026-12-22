@@ -38,7 +38,7 @@ passkeys = Ключи доступа
 privacy = Конфиденциальность
 what-you-share = Чем вы делитесь
 decisions = Решения по правилам
-policy = Правила
+policy = Политика конфиденциальности
 
 ## The first page: the services someone has signed in to
 

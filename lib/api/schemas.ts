@@ -378,7 +378,9 @@ export const ScopeRequest = define(
     description: z.string(),
     claims: z.array(z.string()),
     sensitive: z.boolean().describe('Never agreed to on the person’s behalf'),
-    required: z.boolean(),
+    required: z
+      .boolean()
+      .describe('Shared by signing in at all: the account ID, and whatever the service was enrolled as being no use without'),
     source: z.string().nullable().describe('The service that supplies it, when not this one'),
     available: z.boolean().describe('Whether policy lets this service have it at all'),
     reason: z
@@ -645,8 +647,39 @@ export const Policy = define(
           sources: z
             .array(z.object({ path: z.string(), layer: z.string().optional(), text: z.string() }))
             .describe('The Rego, as written'),
+          about: z
+            .literal(true)
+            .optional()
+            .describe('It is the organization’s policy on what is known of people, rather than rules this service decides by. It is as the organization has it now'),
         })
       ),
+      pages: z
+        .array(
+          z.object({
+            title: z.string().describe('As the document prints it, with its number'),
+            words: z.string().optional().describe('As they were adopted, in Markdown: these are binding, and the Rego is how a program reads them. Absent where a policy has no page that may be shown: what its decisions say of themselves is there instead'),
+            packages: z.array(z.string()).describe('The packages read from it, by name'),
+          })
+        )
+        .describe('The packages marked `about`, as the organization’s documents have them, in that order'),
+      privacy: z
+        .object({
+          keeper: z.string().describe('Who keeps it: the site'),
+          signedInDays: z.number().describe('How long somebody stays signed in'),
+          sharedDays: z.number().describe('How long a service has what somebody agreed to share, unless they stop'),
+          decisionsDays: z.number().describe('How long each decision about somebody is kept'),
+          services: z
+            .array(z.object({ name: z.string(), displayName: z.string(), url: z.string().optional(), keepsDetails: z.boolean().describe('Whether it keeps details of its own that it can share with others') }))
+            .describe('The services that sign people in here'),
+        })
+        .optional()
+        .describe('What is kept about people here besides, on `current` alone'),
+      withheld: z
+        .number()
+        .int()
+        .min(1)
+        .optional()
+        .describe('How many files of what these go by are not for everybody, as they are in a private repository, or say so: they are in force as the rest is, and are left out of this'),
       settings: z.unknown().describe("The settings the rules read: the policy's data"),
     }),
     status: z.object({

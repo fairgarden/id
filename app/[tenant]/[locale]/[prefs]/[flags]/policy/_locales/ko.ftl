@@ -1,7 +1,31 @@
 policy-none = 해당 정책이 없습니다.
-policy-builtin-lede = 여기에서 누가 무엇을 보고 바꿀 수 있는지, 그리고 각 서비스가 무엇을 요청할 수 있는지를 정합니다.
-policy-lede = { $organization }에서 서비스에 적용하는 규칙입니다. 누가 무엇을 보고 바꿀 수 있는지, 그리고 각 서비스가 무엇을 요청할 수 있는지를 정합니다.
-policy-unnamed-lede = 단체에서 서비스에 적용하는 규칙입니다. 누가 무엇을 보고 바꿀 수 있는지, 그리고 각 서비스가 무엇을 요청할 수 있는지를 정합니다.
+privacy-lede = 계정에 보관되는 내 정보, 그 정보를 받는 곳, 보관 기간, 그리고 할 수 있는 일을 안내합니다.
+kept = 보관하는 정보
+kept-email = 로그인을 확인하고 계정에 관해 연락드리기 위해 사용합니다.
+kept-profile = 이름, 언어, 그리고 호칭입니다. 성별과 대명사는 입력하지 않으셔도 됩니다.
+kept-if-given = 직접 입력하신 경우에만 보관합니다.
+kept-passkeys = 확인에 필요한 정보, 각각의 이름, 마지막으로 사용한 날짜입니다. 지문이나 얼굴 정보는 기기 밖으로 나가지 않습니다.
+sign-ins = 로그인한 곳
+kept-sign-ins = 로그인되어 있는 각 브라우저와, 그곳에서 이용하신 서비스입니다.
+kept-decisions = 규칙에 따라 계정에 관한 요청이 허용되거나 거부된 기록과 그 이유입니다.
+cookies = 쿠키
+kept-cookies = 브라우저에 몇 개만 저장합니다. 로그인 상태를 유지하고 언어와 화면 모양을 기억하기 위한 것이며, 다른 사이트까지 추적하는 쿠키는 없습니다.
+shared = 정보를 받는 곳
+shared-note = 서비스는 로그인할 때 동의하신 정보만 받습니다. 무엇을 요청하는지, 무엇이 꼭 필요한지, 규칙에 따라 무엇을 받을 수 없는지 알려 드립니다.
+services-here = 이 계정으로 로그인하는 서비스
+service-keeps = { $service }에서도 회원님에 대한 정보를 보관합니다. 다른 서비스는 동의하신 경우에만 그 정보를 받습니다.
+shared-hosts = 이 사이트를 호스팅하고 이메일을 전달하는 회사도 이 정보를 처리합니다.
+how-long = 보관 기간
+how-long-account = 계정이 있는 동안
+how-long-shared = { $time } 또는 공유를 중단하실 때까지
+choices = 할 수 있는 일
+choice-details = 내 정보 확인 및 수정
+choice-sharing = 각 서비스가 받는 정보 확인 및 공유 중단
+choice-decisions = 나에 대한 결정과 그 이유 확인
+choice-remove = 계정을 삭제하려면 { $keeper }에 요청해 주세요. 계정에 관한 결정 기록은 위에 적힌 기간 동안 보관됩니다.
+about = 사람들에 대해 아는 정보를 다루는 방법
+rules = 바탕이 되는 규칙
+rules-note = 여기에서 누가 무엇을 보고 바꿀 수 있는지, 그리고 각 서비스가 무엇을 요청할 수 있는지를 정합니다.
 policy-builtin-note = 여기에는 단체가 정한 정책이 없으므로 서비스의 기본 규칙에 따라 결정됩니다.
 policy-recorded = 모든 결정은 기록됩니다. 본인에 대한 결정과 그 결과는 계정에서 확인하실 수 있습니다.
 
@@ -25,13 +49,15 @@ built-from-commit = 커밋 { $commit }
 signed = 서명
 signed-with = 키 { $id } 사용
 kept-at = 보관 위치
-full-policy = 전체 정책
 download-policy = Open Policy Agent용으로 다운로드
+withheld = 단체는 다른 단체와 맺은 협약처럼 일부 내용을 공개하지 않습니다. 그 부분은 여기에 나와 있지 않습니다.
 
 ## The rules themselves
 
 read-source = { $path } 보기
 hide-source = { $path } 숨기기
+read-rego = Rego 보기
+hide-rego = Rego 숨기기
 layer-organization = 단체가 정한 규칙
 layer-from = { $name }에서 가져옴
 settings = 설정

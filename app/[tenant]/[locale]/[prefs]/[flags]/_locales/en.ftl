@@ -61,7 +61,8 @@ passkeys = Passkeys
 privacy = Privacy
 what-you-share = What you share
 decisions = What policy decided
-policy = Policy
+# What is kept about you, and the rules for it: the page people look for by this name.
+policy = Privacy policy
 
 ## The first page: the services someone has signed in to
 

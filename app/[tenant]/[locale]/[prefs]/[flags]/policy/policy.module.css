@@ -13,6 +13,42 @@
   gap: calc(var(--fgd-space-stack) / 3);
 }
 
+/* A rule in words has its parts on lines of their own. */
+.words {
+  white-space: pre-line;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--fgd-space-stack) / 3);
+  margin: 0;
+  padding-inline-start: 1.25em;
+}
+
+/* What is kept, beside what it is for; and over it, where there is no room for both. */
+.kept {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--fgd-space-stack) / 2);
+  margin: 0;
+}
+
+.keeps {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--fgd-space-stack);
+}
+
+.keeps dt {
+  flex: 1 1 11rem;
+}
+
+.keeps dd {
+  flex: 3 1 20rem;
+  margin: 0;
+}
+
 .muted {
   color: var(--role-muted);
 }
@@ -21,6 +57,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: calc(var(--fgd-space-stack) / 2);
+}
+
+/* A file's path has nowhere to break of its own, and is wider than a phone. */
+.path {
+  overflow-wrap: anywhere;
 }
 
 .source {

@@ -270,14 +270,15 @@ test.describe('while a page loads', () => {
   })
 
   for (const width of [1280, 390]) {
-    test(`the policy loads without moving, as far as its first rules, at ${width} px`, async ({ page }) => {
+    test(`the privacy policy loads without moving what it says of every site, at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await inEnglish(page)
       const letGo = await holdBack(page)
       await page.goto('/policy')
       await expect(page.locator('main [aria-busy=true]')).toHaveCount(1)
       await page.evaluate(() => document.fonts.ready)
-      const top = async () => (await places(page, 'h1, h1 + p, dt, section:first-of-type h2')).join()
+      // As far as what the rules behind it are, which are each site's own.
+      const top = async () => (await places(page, 'h1, h1 + p, :not([aria-busy=true]) > section:nth-of-type(-n + 4) :is(h2, dt)')).join()
       const before = await top()
       letGo()
       await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
@@ -381,7 +382,7 @@ test.describe('while a page loads', () => {
 
   test('a page read from its address has its title before that', async ({ request }) => {
     for (const [path, title] of Object.entries({
-      '/en/policy': 'Policy',
+      '/en/policy': 'Privacy policy',
       '/en/sign-out': 'Sign out',
       '/en/signed-out': 'You are signed out',
       '/en/error': 'Something went wrong',

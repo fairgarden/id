@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { ScrollArea } from '@fairgarden/design/data/scroll-area'
 import { Alert } from '@fairgarden/design/feedback/alert'
-import { Skeleton, SkeletonText } from '@fairgarden/design/feedback/skeleton'
+import { Skeleton } from '@fairgarden/design/feedback/skeleton'
 import { Tag } from '@fairgarden/design/feedback/tag'
 import { SpecList, SpecListItem } from '@fairgarden/design/data/spec-list'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@fairgarden/design/disclosure/collapsible'
@@ -17,9 +17,11 @@ import { localTime } from '@fairgarden/id/lib/client/time'
 import { Link, useHref } from '@fairgarden/id/lib/link'
 import { Loading } from '@fairgarden/id/lib/ui/Loading'
 import { Note, Page, Section, Stack } from '@fairgarden/id/lib/ui/Page'
+import { Words } from '@fairgarden/id/lib/ui/Words'
 import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocalePolicy } from './_locales'
+import { PrivacySections, Services } from './Privacy'
 import styles from './policy.module.css'
 
 type Package = Policy['spec']['packages'][number]
@@ -44,7 +46,9 @@ function RelatedLinks({ related }: { related: Related }) {
 function Code({ label, children }: { label: string; children: string }) {
   return (
     <ScrollArea kind="wide" label={label} className={styles.code}>
-      <pre className={type.typeData}>{children}</pre>
+      <pre className={type.typeData} dir="ltr">
+        {children}
+      </pre>
     </ScrollArea>
   )
 }
@@ -67,50 +71,92 @@ function LayerTag({ policy, path }: { policy: Policy; path: string | undefined }
   )
 }
 
+/**
+ * The organization's own policies on this, as its documents are read: the
+ * words that were adopted, and under them, folded away, the Rego a program
+ * reads them as. Where a policy has no page, what its Rego says in words.
+ */
+function OwnPolicies({ policy }: { policy: Policy }) {
+  return policy.spec.pages.map(({ title, words, packages }) => {
+    const read = policy.spec.packages.filter(({ name }) => packages.includes(name))
+    return (
+      <Stack key={packages[0]}>
+        <h3 className={type.typeSubhead}>
+          <bdi>{title}</bdi>
+        </h3>
+        {words ? <Words>{words}</Words> : null}
+        {read.map((pkg) => (
+          <Stack key={pkg.name}>
+            {read.length > 1 ? (
+              <strong>
+                <bdi>{pkg.title ?? pkg.name}</bdi>
+              </strong>
+            ) : null}
+            {words
+              ? null
+              : pkg.decisions.map(({ path, description }) =>
+                  description ? (
+                    <p key={path} dir="auto" className={styles.words}>
+                      {description}
+                    </p>
+                  ) : null
+                )}
+            <RelatedLinks related={[...pkg.related, ...pkg.decisions.flatMap(({ related }) => related)]} />
+            {pkg.sources.map((source) => (
+              <Source key={source.path} policy={policy} source={source} named={pkg.sources.length > 1} />
+            ))}
+          </Stack>
+        ))}
+      </Stack>
+    )
+  })
+}
+
+/** A file of rules, folded away: by its name, where there is more than one to tell apart. */
+function Source({ policy, source, named = true }: { policy: Policy; source: Package['sources'][number]; named?: boolean }) {
+  return (
+    <Collapsible>
+      <CollapsibleTrigger openLabel={<span className={styles.path}>{named ? <LocalePolicy.HideSource path={source.path} /> : <LocalePolicy.HideRego />}</span>}>
+        <span className={styles.path}>{named ? <LocalePolicy.ReadSource path={source.path} /> : <LocalePolicy.ReadRego />}</span>
+      </CollapsibleTrigger>
+      <CollapsiblePanel>
+        <div className={styles.source}>
+          <LayerTag policy={policy} path={source.layer} />
+          <Code label={source.path}>{source.text}</Code>
+        </div>
+      </CollapsiblePanel>
+    </Collapsible>
+  )
+}
+
 function PackageSection({ policy, pkg }: { policy: Policy; pkg: Package }) {
   return (
-    <Section title={pkg.title ?? pkg.name}>
-      {pkg.description ? <p>{pkg.description}</p> : null}
+    <Stack>
+      <h3 className={type.typeSubhead}>{pkg.title ?? pkg.name}</h3>
+      {pkg.description ? <p dir="auto">{pkg.description}</p> : null}
       <RelatedLinks related={pkg.related} />
       <ul className={styles.list}>
         {pkg.decisions.map((decision) => (
           <li key={decision.path} className={styles.decision}>
             <strong>{decision.title ?? decision.name}</strong>
-            {decision.description ? <span>{decision.description}</span> : null}
+            {decision.description ? <span className={styles.words} dir="auto">{decision.description}</span> : null}
             <RelatedLinks related={decision.related} />
             <span className={`${type.typeData} ${styles.muted}`}>{decision.path}</span>
           </li>
         ))}
       </ul>
       {pkg.sources.map((source) => (
-        <Collapsible key={source.path}>
-          <CollapsibleTrigger openLabel={<LocalePolicy.HideSource path={source.path} />}>
-            <LocalePolicy.ReadSource path={source.path} />
-          </CollapsibleTrigger>
-          <CollapsiblePanel>
-            <div className={styles.source}>
-              <LayerTag policy={policy} path={source.layer} />
-              <Code label={source.path}>{source.text}</Code>
-            </div>
-          </CollapsiblePanel>
-        </Collapsible>
+        <Source key={source.path} policy={policy} source={source} />
       ))}
-    </Section>
+    </Stack>
   )
 }
 
-/** The policy as it usually is: what it is for, and what it decides. */
+/** The page as it usually is. What is the same everywhere is there from the start. */
 function PolicySkeleton() {
   return (
-    <Page
-      title={<Locale.Policy />}
-      // One of three sentences, all about as long as this one: it takes their lines, at any width.
-      lede={
-        <SkeletonText>
-          <LocalePolicy.PolicyUnnamedLede />
-        </SkeletonText>
-      }
-    >
+    <Page title={<Locale.Policy />} lede={<LocalePolicy.PrivacyLede />}>
+      <PrivacySections privacy={undefined} />
       <Loading>
         {/* Which version it is, what it was built from and where it is kept, as `fg-dist policy build` says of each, and the whole of it. */}
         <SpecList>
@@ -144,11 +190,12 @@ function PolicySkeleton() {
 }
 
 /**
- * The policy in force, for everyone it governs: what each decision is for,
- * in the organization's words, the rules themselves, and where they came
- * from. `?revision=` shows one that was in force, for reading a past
- * decision beside the rules that made it. Anyone may read it, signed in or
- * not.
+ * A privacy policy, for everyone who has an account here or is thinking of
+ * it: what is kept about them, who gets it, how long for and what they can do
+ * about it, what the organization's own policies say of that, and then the
+ * rules id goes by, as they run. The rest of the organization's policy is not
+ * id's to show. `?revision=` shows the rules that were in force, for reading
+ * a past decision beside them. Anyone may read it, signed in or not.
  */
 function PolicyDetails() {
   const call = useApi()
@@ -186,22 +233,13 @@ function PolicyDetails() {
   if (!policy) return <PolicySkeleton />
 
   const { spec, status } = policy
-  const organization = text(spec.organization.organization)
   const source = text(spec.organization.source)
   const settings = spec.settings && typeof spec.settings === 'object' && Object.keys(spec.settings).length > 0
 
   return (
     <Page
       title={<Locale.Policy />}
-      lede={
-        spec.engine === 'builtin' ? (
-          <LocalePolicy.PolicyBuiltinLede />
-        ) : organization ? (
-          <LocalePolicy.PolicyLede organization={organization} />
-        ) : (
-          <LocalePolicy.PolicyUnnamedLede />
-        )
-      }
+      lede={revision ? <LocalePolicy.RulesNote /> : <LocalePolicy.PrivacyLede />}
     >
       {status.phase === 'Refused' ? (
         <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocalePolicy.Refused />}>
@@ -238,11 +276,35 @@ function PolicyDetails() {
           </TextLink>
         </Alert>
       ) : null}
-      {spec.engine === 'builtin' ? (
-        <Note>
-          <LocalePolicy.PolicyBuiltinNote />
-        </Note>
-      ) : null}
+      {revision ? null : (
+        <>
+          <PrivacySections privacy={spec.privacy} />
+          {spec.privacy ? <Services services={spec.privacy.services} /> : null}
+          {spec.pages.length > 0 ? (
+            <Section title={<LocalePolicy.About />}>
+              <OwnPolicies policy={policy} />
+            </Section>
+          ) : null}
+        </>
+      )}
+
+      <Section title={<LocalePolicy.Rules />}>
+        {revision ? null : (
+          <p>
+            <LocalePolicy.RulesNote />
+          </p>
+        )}
+        {spec.engine === 'builtin' ? (
+          <Note>
+            <LocalePolicy.PolicyBuiltinNote />
+          </Note>
+        ) : null}
+        {spec.packages
+          .filter((pkg) => revision || !pkg.about)
+          .map((pkg) => (
+            <PackageSection key={pkg.name} policy={policy} pkg={pkg} />
+          ))}
+      </Section>
 
       {spec.engine !== 'builtin' ? (
         <SpecList>
@@ -271,7 +333,7 @@ function PolicyDetails() {
           ) : null}
           {/* Only the one in force is kept whole: a past one is kept as what it said. */}
           {spec.engine === 'bundle' && status.phase === 'Active' && !revision ? (
-            <SpecListItem label={<LocalePolicy.FullPolicy />}>
+            <SpecListItem label={<Locale.Policy />}>
               <TextLink href={toHref(resourcePath('', 'policies/current/bundle'))} download>
                 <LocalePolicy.DownloadPolicy />
               </TextLink>
@@ -279,10 +341,11 @@ function PolicyDetails() {
           ) : null}
         </SpecList>
       ) : null}
-
-      {spec.packages.map((pkg) => (
-        <PackageSection key={pkg.name} policy={policy} pkg={pkg} />
-      ))}
+      {spec.withheld ? (
+        <Note>
+          <LocalePolicy.Withheld />
+        </Note>
+      ) : null}
 
       {settings ? (
         <Section title={<LocalePolicy.Settings />}>
