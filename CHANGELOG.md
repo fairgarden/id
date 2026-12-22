@@ -2,6 +2,9 @@
 
 ## 0.1.0-alpha.4
 
+- `/policy` has the whole policy to download, as `policies/current/bundle` does in the API: the file any `opa` reads, so anyone can check a decision. What decides is the minified one beside it, which is smaller to load; needs `@fairgarden/policy` 0.1.0-alpha.5 and `@fairgarden/distribution` 0.1.0-alpha.13 ([#27](https://github.com/fairgarden/id/pull/27))
+- `/policy` shows a revision in the right order in Arabic and Urdu ([#27](https://github.com/fairgarden/id/pull/27))
+
 ## 0.1.0-alpha.3
 
 - The policies pass Regal: extension points keep their body of `false`, with Regal told the constant condition is meant, and long lines are wrapped ([#25](https://github.com/fairgarden/id/pull/25))

@@ -260,7 +260,7 @@ The built-in rules answer until an organization says otherwise.
 `policies/id.rego` is the same rules in Rego, with places for an
 organization's own (`deny`, `withheld`). In a distribution, the organization
 writes its rules in its `policies/`, the distribution builds them on id's
-once, and id's build takes a copy (`fg-dist policy use`) to run in process —
+once, and id's build takes a copy (`fg-dist policy use --minify`) to run in process —
 no OPA server, nothing to publish. `examples/privacy` is an organization's
 rules to start from.
 
@@ -270,7 +270,8 @@ fg-policy test --base policies --dir examples/privacy   # with an organization's
 ```
 
 `/policy` shows the policy in force to anyone: every decision in the
-organization's words, every rule, and where each came from.
+organization's words, every rule, and where each came from, with the whole of
+it to download and check with an `opa` of their own.
 
 Every decision is recorded in `id_policy_decisions`, in OPA's decision log
 format, labelled with the revision of the policy that made it, and kept 400

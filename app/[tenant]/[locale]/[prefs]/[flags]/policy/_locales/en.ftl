@@ -38,6 +38,9 @@ signed = Signed
 #   $id (String) - The start of the key's id.
 signed-with = With key { $id }
 kept-at = Kept at
+full-policy = Full policy
+# A file holding all of it, which the program that reads such rules opens.
+download-policy = Download for Open Policy Agent
 
 ## The rules themselves
 

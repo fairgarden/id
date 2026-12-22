@@ -9,6 +9,7 @@ not — and every revision id has run.
 | --- | --- |
 | `GET policies/current` | the `Policy` in force |
 | `GET policies/<revision>` | a revision id has run, such as a `PolicyDecision`'s `status.revision`; percent-encode its `+` |
+| `GET policies/current/bundle` | the whole of the policy in force, to download |
 
 Reading it asks nothing of the policy, so it can be read even when the policy
 is refused — which is when it matters most.
@@ -54,3 +55,21 @@ them, without sources.
 
 A past revision's `metadata.creationTimestamp` is when id first loaded it. id
 keeps each revision as soon as it loads it, and keeps trying until it has.
+
+## The bundle
+
+`policies/current/bundle` answers with the policy itself rather than an object
+about it: the Open Policy Agent bundle the distribution built, as
+`policy-<revision>.tar.gz`. It holds every rule as written, the settings, and
+the signature when there is one, so anyone can ask it what id asks it:
+
+```bash
+curl -OJ https://id.example.org/api/v1alpha1/policies/current/bundle
+opa eval -b policy-*.tar.gz --stdin-input data.fairgarden.id.release < input.json
+```
+
+The revision in force can be asked for by name as well. One that has been
+replaced has no bundle (`404`): id keeps what each revision said, which
+`GET policies/<revision>` answers with. There is none for the built-in rules or
+an OPA server's either (`404`), nor while the policy is refused or cannot be
+read (`503`).

@@ -7,6 +7,7 @@ import { sessionRoutes } from './api-account.ts'
 import { brandRoutes } from './api-brand.ts'
 import {
   assertSameOrigin,
+  attachment,
   errorResponse,
   forOidcProvider,
   json,
@@ -94,9 +95,9 @@ export const serve =
         },
         body
       )
-      return 'redirect' in result
-        ? redirect(result.redirect)
-        : json(result.status, result.body, {}, result.cookies)
+      if ('redirect' in result) return redirect(result.redirect)
+      if ('file' in result) return attachment(result.file, result.contentType, result.filename)
+      return json(result.status, result.body, {}, result.cookies)
     } catch (error) {
       return errorResponse(error)
     }
@@ -122,6 +123,7 @@ const KINDS: Record<string, string> = {
   mockmessages: 'MockMessage',
   policydecisions: 'PolicyDecision',
   policies: 'Policy',
+  'policies/bundle': 'Policy',
   brands: 'Brand',
   keyrotations: 'KeyRotation',
 }
@@ -231,6 +233,9 @@ export const describeApi = (site: Pick<Site, 'name' | 'issuer'>) => {
               description: response.description,
               ...(response.schema
                 ? { content: { 'application/json': { schema: ref(response.schema) } } }
+                : {}),
+              ...(response.contentType
+                ? { content: { [response.contentType]: { schema: { type: 'string', format: 'binary' } } } }
                 : {}),
             },
           ])

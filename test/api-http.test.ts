@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
-import { assertSameOrigin, mergePatch, parse, readBody } from '@fairgarden/id/lib/server/api-http'
+import { assertSameOrigin, attachment, mergePatch, parse, readBody } from '@fairgarden/id/lib/server/api-http'
 import { ApiError } from '@fairgarden/id/lib/server/errors'
 import { siteFor } from '@fairgarden/id/lib/server/site'
 
@@ -54,6 +54,19 @@ describe('readBody', () => {
   it('refuses anything else', async () => {
     await expect(readBody(request('a=1', 'application/x-www-form-urlencoded'))).rejects.toMatchObject({ code: 415 })
     await expect(readBody(request('{', 'application/json'))).rejects.toMatchObject({ code: 400 })
+  })
+})
+
+describe('attachment', () => {
+  it('is a file to save, under a name no header or file system trips on', async () => {
+    const response = attachment(new Uint8Array([1, 2, 3]), 'application/gzip', 'policy-26.12.01-alpha.4+3f9a2c1e4b5d.tar.gz')
+    expect(response.headers.get('content-type')).toBe('application/gzip')
+    expect(response.headers.get('content-length')).toBe('3')
+    expect(response.headers.get('content-disposition')).toBe('attachment; filename="policy-26.12.01-alpha.4+3f9a2c1e4b5d.tar.gz"')
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]))
+    expect(attachment(new Uint8Array(), 'text/plain', '../a"b\r\nX: é.txt').headers.get('content-disposition')).toBe(
+      'attachment; filename="..-a-b--X---.txt"'
+    )
   })
 })
 

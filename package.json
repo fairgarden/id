@@ -23,8 +23,8 @@
     "policies"
   ],
   "scripts": {
-    "dev": "fg-dist policy use && next dev -p 3010",
-    "build": "fg-dist policy use && next build",
+    "dev": "fg-dist policy use --minify && next dev -p 3010",
+    "build": "fg-dist policy use --minify && next build",
     "check-env": "fg-dist env check --build",
     "start": "next start",
     "lint": "eslint",

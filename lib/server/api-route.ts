@@ -34,6 +34,13 @@ export type RouteResult =
       /** `Set-Cookie` headers, for what the browser should go by from here on. */
       cookies?: string[]
     }
+  | {
+      /** A file to keep, rather than an object. */
+      file: Uint8Array
+      contentType: string
+      /** What to call it, where it is saved. */
+      filename: string
+    }
   | { redirect: string }
 
 export interface RouteDefinition<Body extends z.ZodType> {
@@ -49,7 +56,8 @@ export interface RouteDefinition<Body extends z.ZodType> {
   security: 'session' | 'interaction' | 'operator' | 'none'
   body?: Body
   contentTypes?: string[]
-  responses: Record<number, { description: string; schema?: z.ZodType }>
+  /** What it answers: an object of this shape, or a file of this type. */
+  responses: Record<number, { description: string; schema?: z.ZodType; contentType?: string }>
   handle(context: RouteContext, body: z.infer<Body>): Promise<RouteResult>
 }
 
