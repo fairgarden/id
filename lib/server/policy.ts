@@ -224,11 +224,30 @@ export const currentPolicy = async (): Promise<PolicyState> => {
     const disclosure = await running.disclose()
     return { engine: running.engine, disclosure }
   } catch (error) {
-    // Refusing it is the organization's key speaking, which anyone may hear.
-    if (error instanceof BundleRejectedError) return { engine: running.engine, refused: error.message }
-    console.error('[id] the policy could not be read', error)
-    return { engine: running.engine, unavailable: true }
+    return { engine: running.engine, ...whyNotRead(error) }
   }
+}
+
+/**
+ * The same with its bundle: the whole of the organization's policy in the
+ * file its distribution built, which any opa reads. There is one wherever a
+ * bundle decides, and none for the built-in rules or an OPA server.
+ */
+export const currentBundle = async (): Promise<PolicyState & { bundle?: Uint8Array }> => {
+  const state = await currentPolicy()
+  if (state.engine !== 'bundle' || !state.disclosure) return state
+  try {
+    return { ...state, bundle: await current().bundle() }
+  } catch (error) {
+    return { engine: state.engine, ...whyNotRead(error) }
+  }
+}
+
+const whyNotRead = (error: unknown): Pick<PolicyState, 'refused' | 'unavailable'> => {
+  // Refusing it is the organization's key speaking, which anyone may hear.
+  if (error instanceof BundleRejectedError) return { refused: error.message }
+  console.error('[id] the policy could not be read', error)
+  return { unavailable: true }
 }
 
 /**

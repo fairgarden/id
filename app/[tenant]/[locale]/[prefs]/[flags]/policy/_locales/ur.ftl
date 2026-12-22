@@ -25,6 +25,8 @@ built-from-commit = کمٹ { $commit }
 signed = دستخط
 signed-with = کلید { $id } سے
 kept-at = محفوظ کرنے کی جگہ
+full-policy = مکمل پالیسی
+download-policy = Open Policy Agent کے لیے ڈاؤن لوڈ کریں
 
 ## The rules themselves
 

@@ -25,6 +25,8 @@ built-from-commit = الإيداع { $commit }
 signed = التوقيع
 signed-with = بالمفتاح { $id }
 kept-at = محفوظ في
+full-policy = القواعد كاملة
+download-policy = تنزيل لبرنامج Open Policy Agent
 
 ## The rules themselves
 

@@ -22,15 +22,15 @@ const next = (args: string[]) => [path.join(ROOT, 'node_modules', '.bin', 'next'
 
 const env: Record<string, string> = { FG_POLICY_BUNDLE: 'none' }
 if (process.env.E2E_POLICY) {
-  const bundle = path.join('e2e', '.data', 'policies.tar.gz')
+  const [whole, minified] = ['policies.tar.gz', 'policies.min.tar.br'].map((name) => path.join('e2e', '.data', name))
   const built = spawnSync(
     path.join(ROOT, 'node_modules', '.bin', 'fg-policy'),
-    ['build', '--base', 'policies', '--dir', process.env.E2E_POLICY, '--out', bundle],
+    ['build', '--base', 'policies', '--dir', process.env.E2E_POLICY, '--out', whole, '--minify'],
     { cwd: ROOT, stdio: 'inherit' }
   )
   if (built.status !== 0) process.exit(built.status ?? 1)
-  // Built here from the repository, as a deployment's is, so unsigned.
-  Object.assign(env, { FG_POLICY_BUNDLE: bundle, FG_POLICY_ALLOW_UNSIGNED: 'true' })
+  // The two a deployment has: one to decide, and the whole one to show. Built here from the repository, so unsigned.
+  Object.assign(env, { FG_POLICY_BUNDLE: minified, FG_POLICY_WHOLE_BUNDLE: whole, FG_POLICY_ALLOW_UNSIGNED: 'true' })
 }
 
 if (!dev) {

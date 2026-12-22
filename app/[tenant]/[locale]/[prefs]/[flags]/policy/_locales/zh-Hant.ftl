@@ -25,6 +25,8 @@ built-from-commit = 提交 { $commit }
 signed = 簽章
 signed-with = 使用金鑰 { $id }
 kept-at = 保存位置
+full-policy = 完整政策
+download-policy = 下載（供 Open Policy Agent 使用）
 
 ## The rules themselves
 

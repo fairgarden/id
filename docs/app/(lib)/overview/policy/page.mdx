@@ -65,8 +65,10 @@ withheld["residential_address"] := "Only Members may ask where you live." if {
 ```
 
 The distribution builds id's rules and the organization's into one policy
-when it deploys, and id's build takes a copy (`fg-dist policy use`), which it
-runs in process — no OPA server, nothing to publish. Built on its own, outside
+when it deploys, and id's build takes a copy (`fg-dist policy use --minify`), which it
+runs in process — no OPA server, nothing to publish. The copy is two files: a
+minified one, which decides, and the whole one, which is only read to show it or
+to give it to somebody. Built on its own, outside
 a distribution, id has no policy to copy, and its built-in rules decide. See
 [@fairgarden/policy](https://github.com/fairgarden/policy) for how the layers
 fit, and `FG_POLICY_*` in [configuration](/reference/configuration#policy) for policy
@@ -85,6 +87,12 @@ id's or the organization's; the settings the rules read; the revision, and
 the commit it was built from. The API serves the same as
 [`policies/current`](/api/policies). Reading it asks nothing of the policy, so
 it can be read even when the policy is refused.
+
+The whole of it can be downloaded there too, or from
+[`policies/current/bundle`](/api/policies#the-bundle): the bundle the
+distribution built, with every rule as it was written and the signature when it
+has one. Any `opa` reads it, so anyone can put a question to it and see that id
+answers the same.
 
 ## Every decision is recorded
 

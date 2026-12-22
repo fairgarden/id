@@ -71,12 +71,13 @@ Without any of these, development keeps them in `FG_ID_DATA_DIR`.
 ## Policy
 
 With none of these, id runs the policy its deployment was built with
-(`.policy/policies.tar.gz`, from `fg-dist policy use`), or its built-in rules
-when there is none. The `FG_POLICY_*` settings are shared by every service.
+(in `.policy/`, from `fg-dist policy use`), or its built-in rules when there is
+none. The `FG_POLICY_*` settings are shared by every service.
 
 | Variable | |
 | --- | --- |
 | `FG_POLICY_BUNDLE` | A policy from elsewhere than this deployment's build: a path or https URL, which must be signed. `none` for the built-in rules. |
+| `FG_POLICY_WHOLE_BUNDLE` | Where the whole policy is, when `FG_POLICY_BUNDLE` is minified (`fg-policy build --minify`): a path or https URL, read only to show it. Without it, `/policy` cannot say what the rules are. |
 | `FG_POLICY_PUBLIC_KEY` | The organization's key, which that policy must be signed with: PEM, a JWK or a JWK Set. |
 | `FG_POLICY_ALLOW_UNSIGNED` | `true` to run an unsigned `FG_POLICY_BUNDLE`, for trying policy locally. |
 | `FG_POLICY_OPA_URL` | An OPA server to ask instead. |

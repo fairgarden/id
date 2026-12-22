@@ -79,6 +79,18 @@ export const json = (
   return response
 }
 
+/** A file, for whoever asked to save. */
+export const attachment = (file: Uint8Array, contentType: string, filename: string) =>
+  new Response(new Uint8Array(file), {
+    status: 200,
+    headers: {
+      ...NO_STORE,
+      'Content-Type': contentType,
+      'Content-Length': String(file.byteLength),
+      'Content-Disposition': `attachment; filename="${filename.replace(/[^\w.+-]/g, '-')}"`,
+    },
+  })
+
 export const redirect = (location: string) =>
   new Response(null, { status: 303, headers: { Location: location, 'Cache-Control': 'no-store' } })
 

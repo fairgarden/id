@@ -10,10 +10,11 @@ import { Tag } from '@fairgarden/design/feedback/tag'
 import { SpecList, SpecListItem } from '@fairgarden/design/data/spec-list'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@fairgarden/design/disclosure/collapsible'
 import type from '@fairgarden/design/utils/type.module.css'
+import { resourcePath } from '@fairgarden/id/lib/api/group'
 import type { Policy } from '@fairgarden/id/lib/api/schemas'
 import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { localTime } from '@fairgarden/id/lib/client/time'
-import { Link } from '@fairgarden/id/lib/link'
+import { Link, useHref } from '@fairgarden/id/lib/link'
 import { Loading } from '@fairgarden/id/lib/ui/Loading'
 import { Note, Page, Section, Stack } from '@fairgarden/id/lib/ui/Page'
 import { useText } from '@fairgarden/localization/locale'
@@ -111,9 +112,9 @@ function PolicySkeleton() {
       }
     >
       <Loading>
-        {/* Which version it is, what it was built from and where it is kept, as `fg-dist policy build` says of each. */}
+        {/* Which version it is, what it was built from and where it is kept, as `fg-dist policy build` says of each, and the whole of it. */}
         <SpecList>
-          {['9ch', '10ch', '7ch'].map((width) => (
+          {['9ch', '10ch', '7ch', '11ch'].map((width) => (
             <SpecListItem key={width} label={<Skeleton width={width} />}>
               <Skeleton width="24ch" />
             </SpecListItem>
@@ -151,6 +152,7 @@ function PolicySkeleton() {
  */
 function PolicyDetails() {
   const call = useApi()
+  const toHref = useHref()
   const messageOf = useMessageOf()
   const none = useText(LocalePolicy.PolicyNone)
   const settingsLabel = useText(LocalePolicy.Settings)
@@ -244,7 +246,12 @@ function PolicyDetails() {
 
       {spec.engine !== 'builtin' ? (
         <SpecList>
-          {spec.revision ? <SpecListItem label={<LocalePolicy.Revision />}>{spec.revision}</SpecListItem> : null}
+          {spec.revision ? (
+            <SpecListItem label={<LocalePolicy.Revision />}>
+              {/* Its parts keep their order on a page read from right to left. */}
+              <bdi>{spec.revision}</bdi>
+            </SpecListItem>
+          ) : null}
           {spec.commit ? (
             <SpecListItem label={<LocalePolicy.BuiltFrom />}>
               <LocalePolicy.BuiltFromCommit commit={spec.commit.slice(0, 7)} />
@@ -259,6 +266,14 @@ function PolicyDetails() {
             <SpecListItem label={<LocalePolicy.KeptAt />}>
               <TextLink href={source} rel="noreferrer">
                 {source.replace(/^https?:\/\//, '')}
+              </TextLink>
+            </SpecListItem>
+          ) : null}
+          {/* Only the one in force is kept whole: a past one is kept as what it said. */}
+          {spec.engine === 'bundle' && status.phase === 'Active' && !revision ? (
+            <SpecListItem label={<LocalePolicy.FullPolicy />}>
+              <TextLink href={toHref(resourcePath('', 'policies/current/bundle'))} download>
+                <LocalePolicy.DownloadPolicy />
               </TextLink>
             </SpecListItem>
           ) : null}

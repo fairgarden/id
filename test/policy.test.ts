@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { generateKeyPairSync } from 'node:crypto'
-import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -8,6 +8,7 @@ import path from 'node:path'
 import { and, asc, eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toEntry } from '@fairgarden/policy/drizzle'
+import type { RouteContext } from '@fairgarden/id/lib/server/api-route'
 import type { AuthorizationInput } from '@fairgarden/id/lib/server/policy'
 import { ROOT, useDatabase } from './helpers/database'
 
@@ -28,6 +29,12 @@ const load = async (env: Record<string, string> = {}) => {
   // Whatever a build left in .policy/, each test says which policy it means.
   Object.assign(process.env, env.FG_POLICY_BUNDLE || env.FG_POLICY_OPA_URL ? {} : { FG_POLICY_BUNDLE: 'none' }, env)
   return import('@fairgarden/id/lib/server/policy')
+}
+
+/** What the API answers someone downloading the policy, from the modules `load` left. */
+const download = async (name = 'current') => {
+  const { readPolicyBundle } = await import('@fairgarden/id/lib/server/api-policy')
+  return readPolicyBundle.handle({ params: { name } } as unknown as RouteContext, undefined)
 }
 
 /** What was recorded about someone on a site, oldest first, as OPA would log it. */
@@ -71,6 +78,7 @@ describe('policy decisions', () => {
   it('come from the built-in rules, and every one is recorded', async () => {
     const policy = await load()
     await agreesWithTheBuiltInRules(policy)
+    await expect(download()).rejects.toMatchObject({ code: 404 })
 
     const b = await recorded('b')
     expect(b).toEqual([
@@ -169,7 +177,7 @@ describe('policy decisions', () => {
       writeFileSync(path.join(root, 'key.pem'), privateKey.export({ type: 'pkcs8', format: 'pem' }))
       execFileSync(
         path.join(ROOT, 'node_modules', '.bin', 'fg-policy'),
-        ['build', '--base', 'apps/*/policies', '--release', '2026.10.01', '--signing-key', 'key.pem'],
+        ['build', '--base', 'apps/*/policies', '--release', '2026.10.01', '--signing-key', 'key.pem', '--minify'],
         { cwd: root, env: { ...process.env, OPA: opa }, stdio: 'ignore' }
       )
       return path.join(root, 'policies.tar.gz')
@@ -221,6 +229,28 @@ describe('policy decisions', () => {
       expect(await policy.pastPolicy('2020.01.01+000000000000')).toBeUndefined()
     })
 
+    it('decide minified, and are given whole to anyone who asks', async () => {
+      const bundle = build({ privacy: true })
+      const policy = await load({
+        FG_POLICY_BUNDLE: bundle.replace(/\.tar\.gz$/, '.min.tar.br'),
+        FG_POLICY_WHOLE_BUNDLE: bundle,
+        FG_POLICY_PUBLIC_KEY: organizationKey,
+      })
+      const input = { tenant: TENANT, user: { name: 'g' }, client: { id: 'events', name: 'Events' }, scopes: ['openid', 'residential_address'], purpose: 'Preview' as const }
+      const decided = await policy.decideRelease(input)
+      expect(decided).toEqual({ scopes: ['openid'], reasons: { residential_address: 'Only Members may ask where you live.' } })
+
+      const revision = (await policy.currentPolicy()).disclosure!.revision
+      const file = { file: readFileSync(bundle), contentType: 'application/gzip', filename: `policy-${revision}.tar.gz` }
+      expect(await download()).toEqual(file)
+      expect(await download(encodeURIComponent(revision))).toEqual(file)
+      await expect(download('2020.01.01+000000000000')).rejects.toMatchObject({ code: 404, message: expect.stringContaining(revision) })
+
+      // Any opa reads it, and answers as id did.
+      const said = execFileSync(opa, ['eval', '-b', bundle, '--format', 'raw', '--stdin-input', 'data.fairgarden.id.release'], { input: JSON.stringify(input) })
+      expect(JSON.parse(said.toString())).toEqual(decided)
+    })
+
     it("are refused when not signed by the organization, and the policy says so", async () => {
       const bundle = build()
       const stranger = generateKeyPairSync('ec', { namedCurve: 'P-256' }).publicKey.export({ type: 'spki', format: 'pem' }).toString()
@@ -233,6 +263,8 @@ describe('policy decisions', () => {
         engine: 'bundle',
         refused: "The bundle's signature is not the organization's.",
       })
+      // What the organization did not sign is not handed out as its policy either.
+      await expect(download()).rejects.toMatchObject({ code: 503, message: "The bundle's signature is not the organization's." })
     })
   })
 })

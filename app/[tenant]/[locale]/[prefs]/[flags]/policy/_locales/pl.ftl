@@ -25,6 +25,8 @@ built-from-commit = commitu { $commit }
 signed = Podpis
 signed-with = Klucz { $id }
 kept-at = Miejsce przechowywania
+full-policy = Pełne zasady
+download-policy = Pobierz dla Open Policy Agent
 
 ## The rules themselves
 

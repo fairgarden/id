@@ -2,7 +2,9 @@ import { GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import * as api from '@fairgarden/id/lib/api/schemas'
 import { defineRoute, type Route } from './api-route.ts'
 import { ApiError } from './errors.ts'
-import { currentPolicy, pastPolicy, type PolicyState } from './policy.ts'
+import { currentBundle, currentPolicy, pastPolicy, type PolicyState } from './policy.ts'
+
+const UNREADABLE = 'The policy could not be read. Nothing it decides can be done until it can.'
 
 /** The policy in force, as the API describes it. */
 export const toApiPolicy = (
@@ -24,7 +26,7 @@ export const toApiPolicy = (
   status: {
     phase: refused ? 'Refused' : unavailable ? 'Unavailable' : disclosure ? 'Active' : 'Undisclosed',
     ...(refused ? { message: refused } : {}),
-    ...(unavailable ? { message: 'The policy could not be read. Nothing it decides can be done until it can.' } : {}),
+    ...(unavailable ? { message: UNREADABLE } : {}),
     signature: disclosure?.signature ?? null,
   },
 })
@@ -61,4 +63,27 @@ export const readPolicy = defineRoute({
   },
 })
 
-export const policyRoutes: Route[] = [readPolicy]
+export const readPolicyBundle = defineRoute({
+  method: 'GET',
+  path: 'policies/{name}/bundle',
+  verb: 'get',
+  operationId: 'readPolicyBundle',
+  summary: 'Download the policy in force',
+  description:
+    "The whole of the organization's policy as an Open Policy Agent bundle, as its distribution built it: any `opa` reads it, so anyone can check a decision for themselves. " +
+    '`current`, or the revision in force. There is none for the built-in rules, for an OPA server’s, or for a revision that has been replaced.',
+  security: 'none',
+  responses: { 200: { description: 'The bundle', contentType: 'application/gzip' } },
+  async handle(context) {
+    const name = decoded(context.params.name)
+    const { disclosure, bundle, refused, unavailable } = await currentBundle()
+    if (refused || unavailable) throw new ApiError(503, 'ServiceUnavailable', refused ?? UNREADABLE)
+    if (!disclosure || !bundle) throw new ApiError(404, 'NotFound', 'No bundle decides here, so there is none to download.')
+    if (name !== 'current' && name !== disclosure.revision) {
+      throw new ApiError(404, 'NotFound', `Only the policy in force can be downloaded, and that is revision ${disclosure.revision}.`)
+    }
+    return { file: bundle, contentType: 'application/gzip', filename: `policy-${disclosure.revision}.tar.gz` }
+  },
+})
+
+export const policyRoutes: Route[] = [readPolicy, readPolicyBundle]

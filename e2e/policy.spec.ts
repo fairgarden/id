@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import { gunzipSync } from 'node:zlib'
 import { expect, test } from '@playwright/test'
 import { scope, signUp, uniqueEmail } from './fixtures'
 
@@ -17,6 +19,24 @@ test.describe("the organization's policy", () => {
     await expect(page.getByText('Only Members may ask where you live.', { exact: false })).toBeVisible()
     await page.getByRole('button', { name: 'Read policies/id.rego' }).click()
     await expect(page.getByText(/^From id /)).toBeVisible()
+  })
+
+  test('is there to download whole, for anyone to check a decision with', async ({ page }) => {
+    await page.goto('/policy')
+    const downloading = page.waitForEvent('download')
+    await page.getByRole('link', { name: 'Download for Open Policy Agent' }).click()
+    const download = await downloading
+    expect(download.suggestedFilename()).toMatch(/^policy-.+\+[0-9a-f]{12}\.tar\.gz$/)
+    // With the rules as they were written, which the one that decides goes without.
+    expect(gunzipSync(await readFile(await download.path())).toString('latin1')).toContain('Only Members may ask where you live.')
+    await expect(page).toHaveURL(/\/policy$/)
+
+    // A past one is kept as what it said, so there is nothing to download.
+    const { spec } = await (await page.request.get('/api/v1alpha1/policies/current')).json()
+    await page.request.get('/api/v1alpha1/sessions/current')
+    await page.goto(`/policy?revision=${encodeURIComponent(spec.revision)}`)
+    await expect(page.getByRole('link', { name: 'Read the policy in force now' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Download for Open Policy Agent' })).toHaveCount(0)
   })
 
   test('is a resource anyone may read, now and as it was', async ({ request }) => {

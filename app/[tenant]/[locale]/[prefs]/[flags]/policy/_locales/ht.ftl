@@ -25,6 +25,8 @@ built-from-commit = chanjman { $commit }
 signed = Siyen
 signed-with = Ak kle { $id }
 kept-at = Kote li ye
+full-policy = Règleman konplè
+download-policy = Telechaje pou Open Policy Agent
 
 ## The rules themselves
 

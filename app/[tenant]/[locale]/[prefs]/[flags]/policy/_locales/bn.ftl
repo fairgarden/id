@@ -25,6 +25,8 @@ built-from-commit = কমিট { $commit }
 signed = সই
 signed-with = { $id } চাবি দিয়ে
 kept-at = যেখানে রাখা আছে
+full-policy = পুরো নীতিমালা
+download-policy = Open Policy Agent-এর জন্য ডাউনলোড করুন
 
 ## The rules themselves
 
