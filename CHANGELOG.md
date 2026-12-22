@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.1.0-alpha.5
+
 ## 0.1.0-alpha.4
 
 - `/policy` has the rules id goes by to download, as `policies/current/bundle` does in the API: a file any `opa` reads, so anyone can check a decision. What decides is the minified one beside it, which is smaller to load; needs `@fairgarden/policy` 0.1.0-alpha.5 and `@fairgarden/distribution` 0.1.0-alpha.13 ([#27](https://github.com/fairgarden/id/pull/27))
