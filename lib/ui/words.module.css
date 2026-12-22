@@ -1,0 +1,39 @@
+/* Words as a document sets them out, to be read: a line no longer than one is read well. */
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--fgd-space-stack) / 2);
+  max-inline-size: var(--fgd-measure-reading);
+}
+
+.words :is(p, ul, ol, blockquote, h4) {
+  margin: 0;
+}
+
+.words :is(ul, ol) {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--fgd-space-stack) / 4);
+  padding-inline-start: 1.5em;
+}
+
+.words .lettered {
+  position: relative;
+  list-style: none;
+  margin-inline-start: -1.5em;
+  padding-inline-start: 2.25em;
+}
+
+.marker {
+  position: absolute;
+  inset-inline-start: 0;
+}
+
+.words blockquote {
+  padding-inline-start: var(--fgd-space-stack);
+  border-inline-start: var(--border-size-2) solid var(--role-hairline);
+}
+
+.words pre {
+  overflow-x: auto;
+}

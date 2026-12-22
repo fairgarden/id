@@ -8,14 +8,22 @@ import { scope, signUp, uniqueEmail } from './fixtures'
 test.describe("the organization's policy", () => {
   test('is shown to anyone, in its own words and in full', async ({ page }) => {
     await page.goto('/policy')
-    await expect(page.getByRole('heading', { name: 'Policy' })).toBeVisible()
-    await expect(page.getByText('Example Club').first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Privacy policy', level: 1 })).toBeVisible()
+    for (const part of ['What is kept about you', 'Who gets it', 'How long it is kept', 'What you can do']) await expect(page.getByRole('heading', { name: part, exact: true })).toBeVisible()
+
+    // The organization's own policy on it, as its documents have it, with the rules it is read as folded away.
+    await expect(page.getByRole('heading', { name: 'Policy 4.1: Passing on what we know about somebody' })).toBeVisible()
+    await expect(page.getByRole('listitem').filter({ hasText: /^\(iii\)\s*the law requires it\.$/ })).toBeVisible()
+    await expect(page.getByText('person-said-yes', { exact: false })).toBeHidden()
+    await page.getByRole('button', { name: 'Read the Rego' }).click()
+    await expect(page.getByText('person-said-yes', { exact: false })).toBeVisible()
+    await page.getByRole('button', { name: 'Hide the Rego' }).click()
     await expect(page.getByText('Who may see and change an account', { exact: true })).toBeVisible()
     await expect(page.getByText('What a service may ask you for', { exact: true })).toBeVisible()
 
     // Each file of rules, and whose it is: the service's, or the organization's.
     await page.getByRole('button', { name: 'Read examples/privacy/fairgarden/id/privacy.rego' }).click()
-    await expect(page.getByText('The organization’s')).toBeVisible()
+    await expect(page.getByText('The organization’s').filter({ visible: true })).toHaveCount(1)
     await expect(page.getByText('Only Members may ask where you live.', { exact: false })).toBeVisible()
     await page.getByRole('button', { name: 'Read policies/id.rego' }).click()
     await expect(page.getByText(/^From id /)).toBeVisible()

@@ -38,7 +38,7 @@ passkeys = Klucze dostępu
 privacy = Prywatność
 what-you-share = Co udostępniasz
 decisions = Decyzje na podstawie zasad
-policy = Zasady
+policy = Polityka prywatności
 
 ## The first page: the services someone has signed in to
 

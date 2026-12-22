@@ -12,30 +12,200 @@ export interface Messages {
   PolicyNone: Message<Record<never, never>>
   /**
    * ```ftl
-   * policy-builtin-lede = What decides who can see and change what here, and what each service may ask of you.
+   * privacy-lede = What your account keeps about you, who gets it, how long it is kept, and what you can do about it.
    * ```
    */
-  PolicyBuiltinLede: Message<Record<never, never>>
+  PrivacyLede: Message<Record<never, never>>
   /**
-   * Variables:
-   *   $organization (String) - Whose rules they are.
+   * ```ftl
+   * kept = What is kept about you
+   * ```
+   */
+  Kept: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * kept-email = To sign you in, and to write to you about your account.
+   * ```
+   */
+  KeptEmail: Message<Record<never, never>>
+  /**
+   * Of someone's name, language, gender and pronouns.
    *
    * ```ftl
-   * policy-lede = The rules { $organization } keeps for its services: who can see and change what, and what each service may ask of you.
+   * kept-profile = Your name, your language, and how to address you. You can leave out your gender and pronouns.
    * ```
    */
-  PolicyLede: Message<{
+  KeptProfile: Message<Record<never, never>>
+  /**
+   * Of a phone number, or an address.
+   *
+   * ```ftl
+   * kept-if-given = Only if you give it.
+   * ```
+   */
+  KeptIfGiven: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * kept-passkeys = What checks them, what each is called, and when it was last used. Your fingerprint or face never leaves your device.
+   * ```
+   */
+  KeptPasskeys: Message<Record<never, never>>
+  /**
+   * Beside it is what is kept of them, or for how long.
+   *
+   * ```ftl
+   * sign-ins = Where you are signed in
+   * ```
+   */
+  SignIns: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * kept-sign-ins = Each browser you are signed in with, and the services you went on to.
+   * ```
+   */
+  KeptSignIns: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * kept-decisions = Each time a rule allowed or refused something about your account, and why.
+   * ```
+   */
+  KeptDecisions: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * cookies = Cookies
+   * ```
+   */
+  Cookies: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * kept-cookies = A few, in your browser: to keep you signed in, and to remember your language and how the pages look. None of them follows you to other sites.
+   * ```
+   */
+  KeptCookies: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * shared = Who gets it
+   * ```
+   */
+  Shared: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * shared-note = A service gets only what you agree to when you sign in to it. You are told what it asks for, what it cannot do without, and what the rules keep from it.
+   * ```
+   */
+  SharedNote: Message<Record<never, never>>
+  /**
+   * Over a list of their names.
+   *
+   * ```ftl
+   * services-here = These services sign you in with this account
+   * ```
+   */
+  ServicesHere: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $service (String) - One of them, such as Members.
+   *
+   * ```ftl
+   * service-keeps = { $service } also keeps details about you. Another service gets those only once you agree.
+   * ```
+   */
+  ServiceKeeps: Message<{
     /**
-     * Whose rules they are.
+     * One of them, such as Members.
      */
-    organization: string
+    service: string
   }>
   /**
    * ```ftl
-   * policy-unnamed-lede = The rules the organization keeps for its services: who can see and change what, and what each service may ask of you.
+   * shared-hosts = The companies that host this site and deliver its email handle it too.
    * ```
    */
-  PolicyUnnamedLede: Message<Record<never, never>>
+  SharedHosts: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * how-long = How long it is kept
+   * ```
+   */
+  HowLong: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * how-long-account = For as long as you have an account
+   * ```
+   */
+  HowLongAccount: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $time (String) - Such as “365 days”.
+   *
+   * ```ftl
+   * how-long-shared = { $time }, or until you stop
+   * ```
+   */
+  HowLongShared: Message<{
+    /**
+     * Such as “365 days”.
+     */
+    time: string
+  }>
+  /**
+   * ```ftl
+   * choices = What you can do
+   * ```
+   */
+  Choices: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * choice-details = See and correct your details
+   * ```
+   */
+  ChoiceDetails: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * choice-sharing = See what each service gets, and stop it
+   * ```
+   */
+  ChoiceSharing: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * choice-decisions = See what was decided about you, and why
+   * ```
+   */
+  ChoiceDecisions: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $keeper (String) - Whose site it is: the organization.
+   *
+   * ```ftl
+   * choice-remove = To have your account removed, ask { $keeper }. What was decided about it stays on record for the time above.
+   * ```
+   */
+  ChoiceRemove: Message<{
+    /**
+     * Whose site it is: the organization.
+     */
+    keeper: string
+  }>
+  /**
+   * The organization's own policies, each with its title and what it says.
+   *
+   * ```ftl
+   * about = What we do with what we know about people
+   * ```
+   */
+  About: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * rules = The rules behind this
+   * ```
+   */
+  Rules: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * rules-note = The rules as they run here: who can see and change what, and what each service may ask you for.
+   * ```
+   */
+  RulesNote: Message<Record<never, never>>
   /**
    * ```ftl
    * policy-builtin-note = No organization has set a policy here, so the service’s own rules decide.
@@ -214,6 +384,20 @@ export interface Messages {
      */
     path: string
   }>
+  /**
+   * The rules a policy is, in Rego, the language a program reads them in: under the policy’s own words.
+   *
+   * ```ftl
+   * read-rego = Read the Rego
+   * ```
+   */
+  ReadRego: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * hide-rego = Hide the Rego
+   * ```
+   */
+  HideRego: Message<Record<never, never>>
   /**
    * A label on a file the organization wrote.
    *

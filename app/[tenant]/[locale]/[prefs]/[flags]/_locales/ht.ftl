@@ -38,7 +38,7 @@ passkeys = Kle aksè
 privacy = Konfidansyalite
 what-you-share = Sa ou pataje
 decisions = Sa règleman an deside
-policy = Règleman
+policy = Règleman sou vi prive
 
 ## The first page: the services someone has signed in to
 

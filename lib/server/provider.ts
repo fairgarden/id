@@ -9,6 +9,7 @@ import { clientNameIn, servicesFor } from './clients.ts'
 import { ACCOUNT_CLIENT_ID, algorithmOf, SIGNING_ALGORITHMS, type JsonWebKeyWithKid, type Service } from './config.ts'
 import { db } from './db.ts'
 import { loadKeys, type KeySet } from './keys.ts'
+import { LIFETIME_DAYS, seconds } from './lifetimes.ts'
 import { chosenLocale, forgetGender, localePath } from './remember.ts'
 import { claimsByScope, requiredBy } from './scopes.ts'
 import type { Site } from './site.ts'
@@ -308,8 +309,8 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
       Interaction: 60 * 60,
       // All there is for a service: it is not replaced as it nears its end.
       RefreshToken: 90 * 24 * 60 * 60,
-      Session: 14 * 24 * 60 * 60,
-      Grant: 365 * 24 * 60 * 60,
+      Session: seconds(LIFETIME_DAYS.session),
+      Grant: seconds(LIFETIME_DAYS.grant),
     },
   }
 

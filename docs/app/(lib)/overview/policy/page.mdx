@@ -79,16 +79,46 @@ pnpm policy:test        # id's own rules and tests
 fg-policy test --base policies --dir examples/privacy
 ```
 
-## Anyone may read it
+## A privacy policy, for anyone to read
 
-`/policy` shows the rules id goes by to anyone, signed in or not: what each
-decision is for, in the organization's words; every rule, and whether it is
-id's or the organization's; the settings the rules read; the revision, and
-the commit it was built from. The API serves the same as
-[`policies/current`](/api/policies). Reading it asks nothing of the policy, so
-it can be read even when the policy is refused.
+People know `/policy` as the privacy policy, and that is its title. Anyone may
+read it, signed in or not. It says, in their language:
 
-They can be downloaded there too, or from
+- what is kept about them, and what for;
+- who gets it: only what they agree to, and which services sign people in here;
+- how long each thing is kept, from this deployment's own settings;
+- what they can do about it, with links to where they do it.
+
+Then come the rules id goes by: what each decision is for, in the organization's
+words; every rule, and whether it is id's or the organization's; the settings the
+rules read; the revision, and the commit it was built from. The API serves the
+same as [`policies/current`](/api/policies). Reading it asks nothing of the policy,
+so it can be read even when the policy is refused.
+
+There is no way to delete an account in id yet, so the page tells people to ask the
+organization.
+
+### The organization's own policies on it
+
+An organization that has a policy on what it does with what it knows about
+people has it here too, in its own words. id shows each that answers one of these
+[standards](https://github.com/fairgarden/policy), or that says so of itself, with
+`custom.shown_by: fairgarden.id` in its METADATA:
+
+- `documents.fairgarden.org/policies/personal-information`
+- `documents.fairgarden.org/policies/membership-list`
+
+It is read as it is in procedure: the words that were adopted, from the `page.md`
+beside the policy, with the Rego a program reads them as folded away under them. Those
+words are what is binding. `examples/privacy/records/passing-on` is one. Where a
+policy has no page, what its METADATA says of the decision is there instead.
+
+What was [adopted since](#what-is-adopted-since) id was deployed is shown as it is
+now. id decides nothing by these.
+
+### Downloading the rules
+
+The rules can be downloaded from the page, or from
 [`policies/current/bundle`](/api/policies#the-bundle), as they were written. Any
 `opa` reads that, so anyone can put a question to it and see that id answers the
 same.
@@ -96,20 +126,25 @@ same.
 ### What it does not show
 
 The organization's policy is one, for every service, and id shows its own part:
-its decisions, and whatever those go by. Another service shows its own, as members
-does who may join. Bylaws and procedures are read in procedure, by the
+what it decides, and what is done with what is known of people. Another service shows
+its own, as members does who may join. Bylaws and procedures are read in procedure, by the
 organization's members.
 
-Of its own part, id shows what anybody can read where it is kept. What is in a
-private repository, or was adopted since on a dashboard, is left out of the page, the
-API and the download, and so is a file that says it is nobody else's to read, as those
-that procedure writes of agreements do. They say that something is left out. It is in force
-all the same, is kept in `id_policy_revisions` for an audit, and gives its reasons on
-the consent screen.
+Its own part is shown wherever that is kept, in a private repository too: people are
+owed it. What those rules go by besides, a bylaw say, is shown only where anybody can
+read it already, in a public repository. These are left out of the page, the
+API and the download, which say that something is:
 
-Whether a repository is public is found out as the policy is built.
-`FG_POLICY_PUBLIC=false` there keeps the organization's rules off the page whatever
-its repository is: see *What is not for everybody* in the docs of
+- what is in a private repository, or was adopted on a dashboard, and is not id's own part;
+- a policy that says it is only for the organization, with `custom.withheld: true`, as those
+  procedure writes of agreements do;
+- a page that has the words of one of those on it as well: the policy's own METADATA
+  says it instead.
+
+They are in force all the same, are kept in `id_policy_revisions` for an audit, and
+give their reasons on the consent screen.
+
+How a build finds out what is public is in *What is not for everybody* in the docs of
 [@fairgarden/policy](https://github.com/fairgarden/policy).
 
 ## What is adopted since

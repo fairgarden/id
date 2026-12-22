@@ -38,7 +38,7 @@ passkeys = پاس کیز
 privacy = رازداری
 what-you-share = آپ کیا شیئر کرتے ہیں
 decisions = پالیسی کے فیصلے
-policy = پالیسی
+policy = رازداری کی پالیسی
 
 ## The first page: the services someone has signed in to
 

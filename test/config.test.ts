@@ -168,6 +168,14 @@ describe('getConfig and the site a request is for', () => {
     (await import('@fairgarden/id/lib/server/site')).resolveSite(segment, new Headers(headers))
   const siteModule = () => import('@fairgarden/id/lib/server/site')
 
+  it('is at its own domain, whatever port or scheme a request says it came to', async () => {
+    // The same for whoever asks, as what is signed says it: nobody else's word for it.
+    expect(await site('host~acme.org', { host: 'acme.org:1234', 'x-forwarded-proto': 'http' })).toMatchObject({ base: 'https://acme.org' })
+    process.env.FG_ID_URL = 'http://garden.lan:8080'
+    expect(await site('host~acme.org', { host: 'acme.org:1234', 'x-forwarded-proto': 'https' })).toMatchObject({ base: 'http://acme.org:8080' })
+    expect(await site('host~acme.localhost', { host: 'acme.localhost:3000', 'x-forwarded-proto': 'http' })).toMatchObject({ base: 'http://acme.localhost:3000' })
+  })
+
   it("serves a tenant on its own domain, at the request's origin and the mount", async () => {
     process.env.MONOLITH_MOUNTS = JSON.stringify({ '@fairgarden/id': '/id' })
     expect(await site('host~acme.org', { host: 'acme.org', 'x-forwarded-proto': 'https' })).toMatchObject({

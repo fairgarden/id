@@ -38,7 +38,7 @@ passkeys = পাসকি
 privacy = গোপনীয়তা
 what-you-share = আপনি যা শেয়ার করেন
 decisions = নীতিমালা অনুযায়ী সিদ্ধান্ত
-policy = নীতিমালা
+policy = গোপনীয়তা নীতি
 
 ## The first page: the services someone has signed in to
 

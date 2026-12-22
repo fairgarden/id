@@ -38,7 +38,7 @@ passkeys = Passkeys
 privacy = Datenschutz
 what-you-share = Was Sie teilen
 decisions = Entscheidungen nach den Regeln
-policy = Regeln
+policy = Datenschutzerklärung
 
 ## The first page: the services someone has signed in to
 

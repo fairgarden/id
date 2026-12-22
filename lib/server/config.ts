@@ -227,6 +227,19 @@ export const isLocalHost = (hostname: string): boolean =>
   hostname === '127.0.0.1' ||
   hostname === '[::1]'
 
+/**
+ * Scheme, host and port of the site a request came to. Which port, and whether
+ * it was https, is only what whoever sent it says, and what a site is called is
+ * signed and kept: so anywhere but on a computer it is being worked on, that is
+ * https on the usual port, unless `FG_ID_URL` is somewhere else.
+ */
+export const originAt = (host: string, scheme: string): string => {
+  const { hostname } = new URL(`http://${host}`)
+  if (isLocalHost(hostname) || process.env.NODE_ENV === 'development') return `${scheme}://${host}`
+  const known = new URL(publicUrl())
+  return isLocalHost(known.hostname) ? `https://${hostname}` : `${known.protocol}//${hostname}${known.port ? `:${known.port}` : ''}`
+}
+
 /** `membership:membership,roles profile:nickname` -> { membership: [...], profile: [...] } */
 const parseClaims = (service: string, value: string | undefined): Record<string, string[]> => {
   const claims: Record<string, string[]> = {}

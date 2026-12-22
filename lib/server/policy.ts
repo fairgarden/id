@@ -7,12 +7,15 @@ import {
   type Disclosure,
   type EngineName,
   type Policy,
+  type PolicySource,
 } from '@fairgarden/policy'
 import { drizzleRevisions, toRow } from '@fairgarden/policy/drizzle'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
 import { ApiError } from './errors.ts'
+import { policies, receivingAt } from './policy-deliveries.ts'
 import { policyDecisions, policyRevisions } from './schema.ts'
+import type { Site } from './site.ts'
 
 /**
  * Every authorization decision this service makes, through
@@ -194,6 +197,33 @@ const BUILT_IN: Disclosure = {
       sources: [],
     },
   ],
+}
+
+/**
+ * The organization's policies this service is about, wherever they are kept:
+ * what is done with what is known of somebody. Its page says them with what
+ * the service keeps, and is a privacy policy, whatever it is called here.
+ */
+export const ABOUT = ['documents.fairgarden.org/policies/personal-information', 'documents.fairgarden.org/policies/membership-list'] as const
+
+const opened = new WeakMap<PolicySource, Promise<Disclosure | undefined>>()
+
+/**
+ * The organization's policy as its documents have it now, where procedure has
+ * delivered it since this service was deployed: to say, and not to decide by.
+ * Nobody goes without the page for it.
+ */
+export const latestPolicy = async (site: Site): Promise<Disclosure | undefined> => {
+  try {
+    const source = await policies.sourceFor(receivingAt(site))
+    if (!source) return undefined
+    const reading = opened.get(source) ?? createPolicy<IdDecisions>({ package: getConfig().policy.package, source, builtIn }).disclose()
+    opened.set(source, reading)
+    return await reading
+  } catch (error) {
+    console.error('[id] the policy that was delivered could not be read', error)
+    return undefined
+  }
 }
 
 export interface PolicyState {

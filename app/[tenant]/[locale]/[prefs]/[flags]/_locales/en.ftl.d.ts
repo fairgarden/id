@@ -223,8 +223,10 @@ export interface Messages {
    */
   Decisions: Message<Record<never, never>>
   /**
+   * What is kept about you, and the rules for it: the page people look for by this name.
+   *
    * ```ftl
-   * policy = Policy
+   * policy = Privacy policy
    * ```
    */
   Policy: Message<Record<never, never>>
