@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.1.0-alpha.6
+
 ## 0.1.0-alpha.5
 
 - **Breaking:** What another service is given from an account, and how long things are kept, are decided by the organization's own documents: whichever policy there answers `accounts.fairgarden.org/policies/sharing` and `…/retention`. What procedure adopts decides as soon as it is delivered. The rules in `policies/`, and the `withheld` and `deny` an organization added to them, are gone, and the service does not start with `FG_ID_POLICY_PACKAGE` set. Without a policy on it, sharing is up to each person, as it was. Needs `@fairgarden/policy` 0.1.0-alpha.6 ([#31](https://github.com/fairgarden/id/pull/31))
