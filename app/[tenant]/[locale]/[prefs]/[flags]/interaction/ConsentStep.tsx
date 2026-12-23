@@ -166,7 +166,7 @@ function ScopeDetails({
           <LocaleInteraction.ScopeEmpty />
         </span>
       ) : null}
-      {!scope.available && scope.reason ? <span className={styles.missing}>{scope.reason}</span> : null}
+      {scope.available ? null : <span className={styles.missing}>{scope.reason ?? <LocaleInteraction.ScopeUnexplained />}</span>}
       <span className={styles.tags}>
         {scope.required ? (
           <Tag>

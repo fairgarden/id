@@ -53,6 +53,7 @@ CLAUDE.md
 
 # browser tests
 /e2e/.data
+/e2e/.new
 /test-results
 /playwright-report
 

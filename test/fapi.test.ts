@@ -12,6 +12,7 @@ import { adapterFor } from '@fairgarden/id/lib/server/adapter'
 import { saveClient } from '@fairgarden/id/lib/server/clients'
 import { db } from '@fairgarden/id/lib/server/db'
 import { handleOidc } from '@fairgarden/id/lib/server/oidc'
+import { policies } from '@fairgarden/id/lib/server/policy-deliveries'
 import { forgetTenants, saveTenant, siteFor } from '@fairgarden/id/lib/server/site'
 import { useDatabase } from './helpers/database'
 
@@ -218,6 +219,34 @@ describe('FAPI 2.0', () => {
     for (const _ of [1, 2]) {
       const fresh = await client.refreshTokenGrant(oidc, tokens.refresh_token!, undefined, { DPoP })
       expect(fresh.refresh_token).toBe(tokens.refresh_token)
+    }
+  })
+
+  it('gives a service no more of what somebody agreed to once the organization’s documents say it may not have it', async () => {
+    let closed = false
+    const opa = await listen(async (req, res) => {
+      let body = ''
+      for await (const chunk of req) body += chunk
+      const { facts } = body ? JSON.parse(body).input : { facts: {} }
+      res.setHeader('content-type', 'application/json')
+      res.end(JSON.stringify(req.url?.includes('/sharing/') ? { result: { allow: !closed || facts['which-detail'] !== 'email', reasons: {}, missing: [] } } : {}))
+    })
+    servers.push(opa.server)
+    const asked = vi.spyOn(policies, 'sourceFor').mockResolvedValue({ engine: 'server', url: opa.url })
+    try {
+      const { oidc, checks, back } = await authorize('one.test', 'openid email profile')
+      const DPoP = client.getDPoPHandle(oidc, await client.randomDPoPKeyPair('ES256'))
+      const tokens = await client.authorizationCodeGrant(oidc, back, checks, undefined, { DPoP })
+      expect(tokens.claims()).toMatchObject({ sub: account['one.test'], email: 'ann@example.com' })
+      const me = async () => client.fetchUserInfo(oidc, tokens.access_token, account['one.test'], { DPoP })
+      expect(await me()).toMatchObject({ email: 'ann@example.com', email_verified: true })
+      closed = true
+      const now = await me()
+      expect(now).not.toHaveProperty('email')
+      expect(now).not.toHaveProperty('email_verified')
+      expect(now).toHaveProperty('updated_at')
+    } finally {
+      asked.mockRestore()
     }
   })
 

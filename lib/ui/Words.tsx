@@ -14,9 +14,11 @@ const COMPONENTS: ComponentProps<typeof Markdown>['components'] = {
   h4: Heading,
   h5: Heading,
   h6: Heading,
-  // Another of the organization's pages is among its files, and nowhere to go from here.
+  // Another of the policies on this page, or somewhere on the web. Anything else is among the organization's files, and nowhere to go from here.
   a: ({ href, children }) =>
-    href && /^(?:https?|mailto):/i.test(href) ? (
+    href?.startsWith('#') ? (
+      <TextLink href={href}>{children}</TextLink>
+    ) : href && /^(?:https?|mailto):/i.test(href) ? (
       <TextLink href={href} rel="noreferrer">
         {children}
       </TextLink>

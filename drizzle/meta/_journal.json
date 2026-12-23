@@ -71,6 +71,13 @@
       "when": 1797899414927,
       "tag": "0009_delivered_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797986406488,
+      "tag": "0010_setting_up",
+      "breakpoints": true
     }
   ]
 }

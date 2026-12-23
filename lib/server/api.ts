@@ -17,6 +17,7 @@ import {
   redirect,
 } from './api-http.ts'
 import { interactionRoutes } from './api-interactions.ts'
+import { invitationRoutes } from './api-invitations.ts'
 import { operatorRoutes } from './api-operator.ts'
 import { policyRoutes } from './api-policy.ts'
 import type { Route } from './api-route.ts'
@@ -46,6 +47,7 @@ export const ROUTES: Route[] = [
   ...policyRoutes,
   ...brandRoutes,
   ...operatorRoutes,
+  ...invitationRoutes,
 ]
 
 type Params = Promise<Record<string, string | string[] | undefined> | undefined>
@@ -142,6 +144,7 @@ const KINDS: Record<string, string> = {
   'policies/bundle': 'Policy',
   brands: 'Brand',
   keyrotations: 'KeyRotation',
+  invitations: 'Invitation',
 }
 
 /**
@@ -212,6 +215,7 @@ const SECURITY: Record<Route['security'], Array<Record<string, string[]>>> = {
   session: [{ session: [] }],
   interaction: [{ interaction: [] }],
   operator: [{ operator: [] }],
+  service: [{ invitationToken: [] }],
   none: [],
 }
 
@@ -353,6 +357,12 @@ export const describeApi = (site: Pick<Site, 'name' | 'issuer'>) => {
           type: 'http',
           scheme: 'bearer',
           description: 'The deployment’s `FG_OPERATOR_TOKEN`: a random value set by whoever runs it, which works once.',
+        },
+        invitationToken: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'Signed by the service that keeps the membership with the key it signs in with, and checked against its keys: `typ` is `fg-invitation+jwt`, `iss` its client ID, `aud` this issuer, `sub` whom it invites, with a `jti`. It works once, within two minutes.',
         },
         policyDeliveryToken: {
           type: 'http',

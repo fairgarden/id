@@ -147,6 +147,9 @@ export const createAccount = async (
   return withAddresses(database, account)
 }
 
+/** Whether somebody may be given an account at all, asked before they are: see `admitAccount` in `organization.ts`. */
+export type Admit = (tx: Transaction) => Promise<(accountId: string) => Promise<void>>
+
 export interface Proven {
   account: Account
   created: boolean
@@ -176,7 +179,7 @@ export const proveEmail = async (
   database: Database,
   tenant: string,
   email: string,
-  options: { holder?: string; locale?: string } = {}
+  options: { holder?: string; locale?: string; admit?: Admit } = {}
 ): Promise<Proven> => {
   // An account leaving the address just as this looks for it is the one way
   // to find neither room for a new one nor one that has it. The code is used
@@ -191,14 +194,19 @@ const settle = async (
   tx: Transaction,
   tenant: string,
   email: string,
-  { holder, locale }: { holder?: string; locale?: string }
+  { holder, locale, admit }: { holder?: string; locale?: string; admit?: Admit }
 ): Promise<Proven | undefined> => {
+  // Refused, the code is used up all the same: whoever sent it has nothing to use it for.
+  const admitted = admit && !(await findAccountByEmail(tx, tenant, email)) ? await admit(tx) : undefined
   const [created] = await tx
     .insert(accounts)
     .values({ tenant, id: randomUUID(), email, emailVerified: true, locale })
     .onConflictDoNothing()
     .returning()
-  if (created) return { account: (await withAddresses(tx, created))!, created: true, passkeysRemoved: false }
+  if (created) {
+    await admitted?.(created.id)
+    return { account: (await withAddresses(tx, created))!, created: true, passkeysRemoved: false }
+  }
 
   // Held until this commits: a passkey being added or used meanwhile waits,
   // and then finds what it stood on gone (`standing`, in passkeys.ts).

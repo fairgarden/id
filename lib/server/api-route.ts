@@ -53,7 +53,7 @@ export interface RouteDefinition<Body extends z.ZodType> {
   summary: string
   description?: string
   /** How the caller is identified, for the OpenAPI document. */
-  security: 'session' | 'interaction' | 'operator' | 'none'
+  security: 'session' | 'interaction' | 'operator' | 'service' | 'none'
   body?: Body
   contentTypes?: string[]
   /** What it answers: an object of this shape, or a file of this type. */

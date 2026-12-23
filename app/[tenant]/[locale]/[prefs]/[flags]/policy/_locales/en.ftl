@@ -54,6 +54,13 @@ choice-remove = To have your account removed, ask { $keeper }. What was decided 
 
 # The organization's own policies, each with its title and what it says.
 about = What we do with what we know about people
+# Under one of them, where it is in the organization's documents: a link, which only its members can go on from.
+# Variables:
+#   $number (String) - Such as “3.2”, or “3.2(1)”.
+cited-bylaws = Section { $number } of the bylaws (for members)
+# Variables:
+#   $place (String) - Such as “Personal information, 1.2”.
+cited-procedures = { $place }, in the policies and procedures (for members)
 rules = The rules behind this
 rules-note = The rules as they run here: who can see and change what, and what each service may ask you for.
 policy-builtin-note = No organization has set a policy here, so the service’s own rules decide.

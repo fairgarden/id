@@ -765,9 +765,12 @@ export const sweepExpired = async (database: Executor): Promise<void> => {
     .where(lt(policyDecisions.decidedAt, sql`now() - ${retentionDays} * interval '1 day'`))
 }
 
-/** Sweep on roughly one write in a hundred, without making the caller wait. */
+let sweptAt = 0
+
+/** Sweep on roughly one write in a hundred, and at least once a day however few there are, without making the caller wait. */
 const maybeSweep = (database: Executor): void => {
-  if (Math.random() >= 0.01) return
+  if (Math.random() >= 0.01 && Date.now() - sweptAt < 24 * 60 * 60 * 1000) return
+  sweptAt = Date.now()
   sweepExpired(database).catch((error: unknown) =>
     console.error('[id] sweeping expired rows failed', error)
   )

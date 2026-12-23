@@ -85,3 +85,21 @@ scope-required = সব সময় শেয়ার করা হয়
 scope-sensitive = সংবেদনশীল
 scope-source = { $source } থেকে
 scope-unavailable = { $client } এটি পাবে না
+scope-unexplained = সংগঠনের নীতি এর অনুমতি দেয় না।
+
+## A site nobody has set up yet
+
+# Variables:
+#   $issuer (String)
+login-lede-accounts = আপনার { $issuer } অ্যাকাউন্ট ব্যবহার করতে আপনার ইমেইল ঠিকানা লিখুন।
+setup-key = সেট-আপ কি
+setup-key-note = এখানে এখনও কারও অ্যাকাউন্ট নেই। যিনি প্রথমটি খুলবেন, তিনিই এই সাইটটি সেট আপ করবেন, এই কাজের জন্য তাঁকে দেওয়া কি দিয়ে।
+setup-key-again = শুধু যদি আপনিই এই সাইটটি খুলে থাকেন এবং আপনার অ্যাকাউন্টে আর ঢুকতে না পারেন: এর কি এবং এমন একটি ঠিকানা দিন যা আপনি পড়তে পারেন।
+setup-key-missing = সেট-আপ কি লিখুন।
+setup-key-wrong = এটি এই সাইটের কি নয়।
+setup-none-title = এই সাইটটি এখনও তৈরি নয়
+# Variables:
+#   $variable (String) - FG_SETUP_KEY, the name of a setting.
+setup-none = যিনি এই সাইটটি অনলাইনে এনেছেন, তিনি এর জন্য একটি সেট-আপ কি ({ $variable }) না দেওয়া পর্যন্ত এখানে কেউ অ্যাকাউন্ট খুলতে পারবেন না।
+setup-opening = এই সাইটটি এখনও সেট আপ করা হচ্ছে। এর সদস্যদের আমন্ত্রণ জানানো হলে নতুন অ্যাকাউন্ট খোলা যাবে।
+setup-refused = এই ঠিকানায় কোনো অ্যাকাউন্ট নেই, আর এই সাইটটি সেট আপ হয়ে গেলে নতুন অ্যাকাউন্ট খোলা যাবে।

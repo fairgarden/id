@@ -1,0 +1,51 @@
+# Setting a site up
+
+Nobody has an account on a new site until somebody opens it, with a key that
+only whoever runs the deployment has.
+
+## Opening it
+
+Set `FG_SETUP_KEY` to a random value of 24 characters or more, and keep it
+until the first account is made:
+
+```bash
+openssl rand -base64 32
+```
+
+The sign-in page then asks for the key beside the email address. Whoever gives
+it has the first account, and sets the organization up. Once they have verified
+their address the key is of no use, and can be taken out.
+
+Until then it opens the site again: somebody who mistyped their address, and has
+lost the browser they were signed in with, could get back in no other way. The page
+goes on asking for the key, and says who it is for. Whoever gives it then is the one
+setting the organization up, with a new account. The one before stays, and is no
+more than anybody's.
+
+A deployment that serves many tenants has a key for each, made from
+`FG_ID_SECRET`. `pnpm tenants add` prints it, and so does this:
+
+```bash
+pnpm tenants key example.org
+```
+
+On a local host with no key set, no site needs opening. A public one with none
+says so on its sign-in page, and nobody can have an account there. Sites that
+had accounts before there was a key are set up already.
+
+## Until it is set up
+
+Whoever opened it is the only one with an account. Nobody without the key can have one,
+so nobody can ask to join, or be let in, before there are rules to join by.
+
+They say who the members are in the service that keeps the membership: the one
+whose claims include `membership`. That service alone is told who they are, as
+`organizer: true` in the ID token. Where no service supplies `membership`,
+opening the site is all there is to set up.
+
+## Inviting the members
+
+That service [asks this one to invite](/api/invitations) each member, by
+email. With the first invitation the site is set up, and anybody can have an
+account from then on. Having an account makes nobody a member: that is decided
+where the membership is kept.

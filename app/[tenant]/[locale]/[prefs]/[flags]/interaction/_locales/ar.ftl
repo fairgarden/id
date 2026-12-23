@@ -85,3 +85,21 @@ scope-required = مشاركة دائمة
 scope-sensitive = معلومات حساسة
 scope-source = من { $source }
 scope-unavailable = غير متاح لخدمة { $client }
+scope-unexplained = سياسة المؤسسة لا تسمح بذلك.
+
+## A site nobody has set up yet
+
+# Variables:
+#   $issuer (String)
+login-lede-accounts = يرجى إدخال عنوان بريدك الإلكتروني لاستخدام حسابك في { $issuer }.
+setup-key = مفتاح الإعداد
+setup-key-note = لا يملك أحد حسابًا هنا بعد. من ينشئ الحساب الأول يتولى إعداد هذا الموقع، بالمفتاح الذي حصل عليه لهذا الغرض.
+setup-key-again = فقط إن كنت من فتح هذا الموقع ولم تعد تستطيع الدخول إلى حسابك: يرجى إدخال مفتاحه وعنوان بريد يمكنك قراءته.
+setup-key-missing = يرجى إدخال مفتاح الإعداد.
+setup-key-wrong = هذا ليس مفتاح هذا الموقع.
+setup-none-title = هذا الموقع ليس جاهزًا بعد
+# Variables:
+#   $variable (String) - FG_SETUP_KEY, the name of a setting.
+setup-none = لا يمكن لأحد أن يملك حسابًا هنا حتى يحدد من نشر هذا الموقع مفتاح إعداد له ({ $variable }).
+setup-opening = ما زال إعداد هذا الموقع جاريًا. يمكن إنشاء حسابات جديدة عند دعوة أعضائه.
+setup-refused = لا يوجد حساب بهذا العنوان، ويمكن إنشاء حسابات جديدة عند اكتمال إعداد هذا الموقع.

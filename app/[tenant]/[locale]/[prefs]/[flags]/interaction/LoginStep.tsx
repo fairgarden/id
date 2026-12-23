@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
-import { Field, FieldError, FieldLabel } from '@fairgarden/design/forms/field'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@fairgarden/design/forms/field'
 import { Form, FormActions } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import type { EmailChallenge, Identification, Interaction } from '@fairgarden/id/lib/api/schemas'
@@ -27,6 +27,9 @@ import { cameTooLate, usePasskeySignIn } from './usePasskeySignIn'
  * offers it in the email field, and there is a button, which comes first in a
  * browser one was used in before. A new person has none yet, so elsewhere the
  * email field does.
+ *
+ * On a site nobody has opened yet, the first account takes the key that opens
+ * it. Until that one has set the organization up, only it can sign in.
  */
 export function LoginStep({
   interaction,
@@ -58,6 +61,12 @@ export function LoginStep({
   const offered = canUsePasskeys && interaction.status.passkeySignIn
   const emailMissing = useText(LocaleInteraction.EmailMissing)
   const emailPlaceholder = useText(LocaleInteraction.EmailAddress.Placeholder)
+  const keyMissing = useText(LocaleInteraction.SetupKeyMissing)
+  const keyWrong = useText(LocaleInteraction.SetupKeyWrong)
+  const refused = useText(LocaleInteraction.SetupRefused)
+  // Whether somebody new can have an account, and what it takes.
+  const { stage, setupKey } = interaction.status.site
+  const anybody = stage === 'SetUp' || (stage === 'Unopened' && setupKey === 'NotAsked')
   const [busy, setBusy] = useState<'passkey' | 'email' | 'code'>()
   const [error, setError] = useState<string>()
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -121,11 +130,14 @@ export function LoginStep({
     setErrors({})
     const email = String(values.email ?? '').trim()
     if (!email) return setErrors({ email: emailMissing })
+    const key = setupKey === 'Asked' ? String(values.setupKey ?? '').trim() : undefined
+    // Asked again of whoever opened the site and has lost their way in: anybody else has none to give.
+    if (key === '' && stage === 'Unopened') return setErrors({ setupKey: keyMissing })
     setBusy('email')
     try {
       const { status } = await call<Identification>(path('identification'), {
         method: 'POST',
-        body: { spec: { email } },
+        body: { spec: { email, ...(key ? { setupKey: key } : {}) } },
       })
       switch (status.next) {
         case 'SetUp':
@@ -139,7 +151,9 @@ export function LoginStep({
           return await askForPasskey()
       }
     } catch (failure) {
-      if (failure instanceof ApiFailure && failure.field('spec.email')) setErrors({ email: messageOf(failure) })
+      if (failure instanceof ApiFailure && failure.field('spec.setupKey')) setErrors({ setupKey: keyWrong })
+      else if (failure instanceof ApiFailure && failure.code === 403 && failure.field('spec.email')) setErrors({ email: refused })
+      else if (failure instanceof ApiFailure && failure.field('spec.email')) setErrors({ email: messageOf(failure) })
       else setError(messageOf(failure))
       setBusy(undefined)
     }
@@ -198,10 +212,20 @@ export function LoginStep({
   return (
     <Page
       title={<LocaleInteraction.LoginTitle client={client.name} />}
-      lede={<LocaleInteraction.LoginLede issuer={issuer.name} />}
+      lede={anybody ? <LocaleInteraction.LoginLede issuer={issuer.name} /> : <LocaleInteraction.LoginLedeAccounts issuer={issuer.name} />}
     >
       {notice}
       {alert}
+      {setupKey === 'Missing' ? (
+        <Alert status="warning" statusLabel={<LocaleInteraction.StatusWarning />} title={<LocaleInteraction.SetupNoneTitle />}>
+          <LocaleInteraction.SetupNone variable="FG_SETUP_KEY" />
+        </Alert>
+      ) : null}
+      {stage === 'Opening' ? (
+        <Note>
+          <LocaleInteraction.SetupOpening />
+        </Note>
+      ) : null}
       {passkeyFirst ? <Stack>{passkeyButton('solid')}</Stack> : null}
       <Form errors={errors} onFormSubmit={identify} busy={busy === 'email'}>
         <Field name="email">
@@ -220,6 +244,16 @@ export function LoginStep({
           />
           <FieldError />
         </Field>
+        {setupKey === 'Asked' ? (
+          <Field name="setupKey">
+            <FieldLabel marker={stage === 'Unopened' ? undefined : <Locale.Optional />}>
+              <LocaleInteraction.SetupKey />
+            </FieldLabel>
+            <Input dir="ltr" autoComplete="off" autoCapitalize="off" spellCheck={false} required={stage === 'Unopened'} />
+            <FieldDescription>{stage === 'Unopened' ? <LocaleInteraction.SetupKeyNote /> : <LocaleInteraction.SetupKeyAgain />}</FieldDescription>
+            <FieldError />
+          </Field>
+        ) : null}
         <FormActions>
           {offered && !passkeyFirst ? passkeyButton('outline') : null}
           <Button

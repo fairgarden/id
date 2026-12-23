@@ -13,3 +13,15 @@ verify-intro = 欢迎使用 { $name }。您的账户已经可以使用了。只�
 verify-why = 在您完成验证之前，您登录的服务不会得知您的电子邮箱地址，有些服务可能会要求您先完成验证。
 verify-link = 验证我的电子邮箱地址
 verify-ignore = 此链接在 { $days } 天内有效。如果这个账户不是您创建的，可以不用理会这封邮件。没有经过验证，任何人都不能使用您的电子邮箱地址。
+
+## Telling a member of the organization that they can come in
+
+# Variables:
+#   $name (String)
+invite-subject = { $name } 邀请您
+# Variables:
+#   $name (String)
+invite-intro = 您在 { $name } 的成员名单上。请使用此电子邮箱地址登录，查看您的成员资格并参与其中。
+invite-how = 第一次使用？登录时就会创建您的账户，不需要记住任何密码。
+invite-link = 接受邀请
+invite-ignore = 如果您没有预料到这封邮件，可以不用理会。

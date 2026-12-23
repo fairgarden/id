@@ -3,11 +3,14 @@ import { defineConfig, devices } from '@playwright/test'
 /**
  * Browser tests for the id service, run against a production build with a
  * mock service to sign in to (e2e/mock-service.ts). Nothing outside this
- * repository is needed: `pnpm test:e2e`.
+ * repository is needed: `pnpm test:e2e`. The servers start in order, so the last
+ * serves the build of the one before.
  */
 
 const ID = 'http://localhost:3110'
 const MOCK = 'http://localhost:3111'
+/** The same build, on a site nobody has opened yet. */
+const NEW = 'http://localhost:3112'
 
 export default defineConfig({
   testDir: 'e2e',
@@ -55,8 +58,28 @@ export default defineConfig({
         // No use to anybody who does not say what they are to the club.
         FG_ID_SERVICE_GATE_URL: MOCK,
         FG_ID_SERVICE_GATE_REQUIRES: 'club',
-        // An organization's rules on top of id's own, as a deployment runs them.
+        // An organization's documents, as a deployment goes by them.
         E2E_POLICY: 'examples/privacy',
+      },
+    },
+    {
+      command: 'node e2e/serve.ts',
+      url: `${NEW}/.well-known/openid-configuration`,
+      timeout: 120_000,
+      reuseExistingServer: !process.env.CI,
+      env: {
+        ID_PORT: '3112',
+        FG_TENANT: 'localhost',
+        FG_ID_URL: NEW,
+        FG_ID_NAME: 'New Garden',
+        FG_ID_DATA_DIR: 'e2e/.new',
+        FG_ID_EMBEDDED_DATABASE_PORT: '54412',
+        FG_ID_EMBEDDED_S3_PORT: '54413',
+        // Whoever opens it has this, and the service that keeps the membership invites the rest.
+        FG_SETUP_KEY: 'the-key-to-the-new-garden-gate',
+        FG_ID_SERVICE_MEMBERS_URL: MOCK,
+        FG_ID_SERVICE_MEMBERS_CLAIMS: 'membership',
+        E2E_SKIP_BUILD: '1',
       },
     },
   ],

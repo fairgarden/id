@@ -85,3 +85,21 @@ scope-required = Zawsze udostępniane
 scope-sensitive = Dane wrażliwe
 scope-source = Z usługi { $source }
 scope-unavailable = Niedostępne dla usługi { $client }
+scope-unexplained = Zasady organizacji na to nie pozwalają.
+
+## A site nobody has set up yet
+
+# Variables:
+#   $issuer (String)
+login-lede-accounts = Podaj adres e-mail, żeby użyć swojego konta { $issuer }.
+setup-key = Klucz konfiguracji
+setup-key-note = Nikt nie ma tu jeszcze konta. Osoba, która założy pierwsze, konfiguruje tę stronę za pomocą otrzymanego do tego klucza.
+setup-key-again = Tylko dla osoby, która otworzyła tę stronę i nie może wrócić na swoje konto: należy podać klucz i adres, z którego można odczytać pocztę.
+setup-key-missing = Podaj klucz konfiguracji.
+setup-key-wrong = To nie jest klucz tej strony.
+setup-none-title = Ta strona nie jest jeszcze gotowa
+# Variables:
+#   $variable (String) - FG_SETUP_KEY, the name of a setting.
+setup-none = Nikt nie może mieć tu konta, dopóki osoba, która uruchomiła tę stronę, nie nada jej klucza konfiguracji ({ $variable }).
+setup-opening = Ta strona jest jeszcze konfigurowana. Nowe konta będzie można zakładać, gdy zostaną zaproszeni jej członkowie.
+setup-refused = Nie ma konta z tym adresem, a nowe będzie można zakładać, gdy ta strona zostanie skonfigurowana.

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import http from 'node:http'
-import { createRemoteJWKSet, exportJWK, generateKeyPair, jwtVerify } from 'jose'
+import { createRemoteJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose'
 import * as client from 'openid-client'
 
 /**
@@ -16,6 +16,9 @@ import * as client from 'openid-client'
  * - "Club" (`club`), which supplies the `club` scope's claims, answering the
  *   ClaimsReviews the id service sends to /club/api/v1alpha1/claimsreviews and
  *   recording them at /club/reviews.
+ *
+ * It is also the service that keeps the membership on a site being set up:
+ * `POST /invite` has the id service there invite somebody.
  *
  * Run with `node e2e/mock-service.ts`; Playwright starts it.
  */
@@ -215,6 +218,25 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
         reasons: { 'club.handicap': 'Handicaps stay in the clubhouse.' },
       },
     })
+  },
+
+  'POST /invite': async (req, res) => {
+    const { to, ...spec } = JSON.parse(await readBody(req)) as { to: string; email: string; locale?: string }
+    const token = await new SignJWT()
+      .setProtectedHeader({ alg: 'ES256', kid: KID, typ: 'fg-invitation+jwt' })
+      .setIssuer('members')
+      .setAudience(to)
+      .setSubject(spec.email)
+      .setJti(randomUUID())
+      .setIssuedAt()
+      .setExpirationTime('60s')
+      .sign(privateKey)
+    const answer = await fetch(`${to}/api/v1alpha1/invitations`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ spec: { ...spec, url: BASE } }),
+    })
+    json(res, answer.status, await answer.json())
   },
 
   'GET /club/reviews': async (_req, res, url) => {

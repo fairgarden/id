@@ -10,7 +10,7 @@ import rego.v1
 
 # One of the club's own policies, as the procedure service writes them: its
 # words are on page.md, and are what is binding. It answers the standard for
-# what is done with what is known of people, so id's page shows it with what
+# what is done with what is known of people, so id’s page shows it with what
 # id keeps. id decides nothing by it.
 
 # METADATA

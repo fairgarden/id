@@ -2,6 +2,12 @@
 
 ## 0.1.0-alpha.5
 
+- **Breaking:** What another service is given from an account, and how long things are kept, are decided by the organization's own documents: whichever policy there answers `accounts.fairgarden.org/policies/sharing` and `…/retention`. What procedure adopts decides as soon as it is delivered. The rules in `policies/`, and the `withheld` and `deny` an organization added to them, are gone, and the service does not start with `FG_ID_POLICY_PACKAGE` set. Without a policy on it, sharing is up to each person, as it was. Needs `@fairgarden/policy` 0.1.0-alpha.6 ([#31](https://github.com/fairgarden/id/pull/31))
+- **Breaking:** A new site is opened with a key, `FG_SETUP_KEY`, or for each of many tenants the one `pnpm tenants key` prints. Whoever has it makes the first account and sets the organization up, and nobody else can have an account until the first member is invited. Until they have verified their address the key opens it again, for somebody who mistyped it. Sites with accounts already are set up, and a local host needs no key ([#31](https://github.com/fairgarden/id/pull/31))
+- What somebody agreed to share is checked against the organization's documents each time it is given out, not only when they agreed, and is remembered no longer than those say now. While the policy cannot be read, a service is told who somebody is and nothing else ([#31](https://github.com/fairgarden/id/pull/31))
+- The service that keeps the membership can have members invited by email, with `POST /api/v1alpha1/invitations` ([#31](https://github.com/fairgarden/id/pull/31))
+- `/policy` says the organization's policies on accounts and personal information without their numbers in the documents, with a link for members to where each is in the bylaws or the policies and procedures. The rules id goes by are no longer listed under it: they are beside each decision in `/account/decisions`, and in the download ([#31](https://github.com/fairgarden/id/pull/31))
+
 ## 0.1.0-alpha.4
 
 - `/policy` has the rules id goes by to download, as `policies/current/bundle` does in the API: a file any `opa` reads, so anyone can check a decision. What decides is the minified one beside it, which is smaller to load; needs `@fairgarden/policy` 0.1.0-alpha.5 and `@fairgarden/distribution` 0.1.0-alpha.13 ([#27](https://github.com/fairgarden/id/pull/27))

@@ -85,3 +85,21 @@ scope-required = 一律分享
 scope-sensitive = 敏感資料
 scope-source = 來自 { $source }
 scope-unavailable = 不能提供給 { $client }
+scope-unexplained = 該組織的政策不允許。
+
+## A site nobody has set up yet
+
+# Variables:
+#   $issuer (String)
+login-lede-accounts = 請輸入電子郵件地址，以使用您的 { $issuer } 帳戶。
+setup-key = 設定金鑰
+setup-key-note = 這裡還沒有人有帳戶。建立第一個帳戶的人負責設定這個網站，需要使用為此收到的金鑰。
+setup-key-again = 僅當這個網站由您開通而您無法再進入自己的帳戶時：請輸入網站的金鑰和一個您能收信的地址。
+setup-key-missing = 請輸入設定金鑰。
+setup-key-wrong = 這不是這個網站的金鑰。
+setup-none-title = 這個網站尚未準備好
+# Variables:
+#   $variable (String) - FG_SETUP_KEY, the name of a setting.
+setup-none = 在架設這個網站的人為它指定設定金鑰（{ $variable }）之前，任何人都不能在這裡擁有帳戶。
+setup-opening = 這個網站仍在設定中。開始邀請成員後，就可以建立新帳戶。
+setup-refused = 沒有使用該地址的帳戶。這個網站設定完成後，就可以建立新帳戶。
