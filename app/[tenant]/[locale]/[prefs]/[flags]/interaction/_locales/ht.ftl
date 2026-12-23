@@ -85,3 +85,21 @@ scope-required = Toujou pataje
 scope-sensitive = Enfòmasyon sansib
 scope-source = Soti nan { $source }
 scope-unavailable = Pa disponib pou { $client }
+scope-unexplained = Règ òganizasyon an pa pèmèt sa.
+
+## A site nobody has set up yet
+
+# Variables:
+#   $issuer (String)
+login-lede-accounts = Antre adrès imèl ou pou w sèvi ak kont { $issuer } ou.
+setup-key = Kle konfigirasyon
+setup-key-note = Pèsonn poko gen kont isit la. Moun ki kreye premye a ap mete sit sa a sou pye, ak kle yo te ba li pou sa.
+setup-key-again = Sèlman si se ou ki te ouvri sit sa a epi ou pa ka antre nan kont ou ankò: mete kle a ak yon adrès imèl ou ka li.
+setup-key-missing = Antre kle konfigirasyon an.
+setup-key-wrong = Se pa kle sit sa a.
+setup-none-title = Sit sa a poko pare
+# Variables:
+#   $variable (String) - FG_SETUP_KEY, the name of a setting.
+setup-none = Pèsonn pa ka gen kont isit la toutotan moun ki mete sit sa a sou entènèt pa ba li yon kle konfigirasyon ({ $variable }).
+setup-opening = Y ap toujou mete sit sa a sou pye. Moun ap ka kreye nouvo kont lè yo envite manm li yo.
+setup-refused = Pa gen kont ak adrès sa a, epi moun ap ka kreye nouvo kont lè sit sa a fin pare.

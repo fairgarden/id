@@ -19,9 +19,11 @@ import { prefersHtml } from './api-http.ts'
 import { patchAccount, toApiAccount, toApiPasskey, toIssuer } from './api-resources.ts'
 import { defineRoute, type Route, type RouteContext } from './api-route.ts'
 import { fetchDelegatedClaims } from './claims.ts'
+import type { Service } from './config.ts'
 import { clientNameIn } from './clients.ts'
 import { db, type Database } from './db.ts'
 import { ApiError, invalid } from './errors.ts'
+import { admitAccount, keyAskedAt, standingOf } from './organization.ts'
 import {
   anyPasskeyHere,
   authenticationOptions,
@@ -31,11 +33,11 @@ import {
   verifyAuthentication,
   verifyRegistration,
 } from './passkeys.ts'
-import { decideRelease } from './policy.ts'
+import { decideRelease, isUnexplained, retentionAt } from './policy.ts'
 import { currentSigningKey } from './provider.ts'
 import { chosenLocale, localePath, rememberAccount } from './remember.ts'
-import { isAlwaysShared, previewOwnScope, scopeInfo } from './scopes.ts'
-import { emailFor } from './site.ts'
+import { isAlwaysShared, isOursById, previewOwnScope, scopeInfo } from './scopes.ts'
+import { emailFor, type Site } from './site.ts'
 import {
   pendingEmailChallenge,
   startEmailChallenge,
@@ -151,10 +153,9 @@ const consentScopes = async (
 ): Promise<api.ScopeRequest[]> => {
   const missing = scopesToAsk(interaction)
   const previously = await previousAnswers(provider, interaction)
-  const release = await decideRelease({
-    tenant: site.tenant,
+  const release = await decideRelease(site, {
     user: { name: account.id },
-    client,
+    client: { ...client, ours: isOursById(site, services, client.id) },
     scopes: missing,
     purpose: 'Preview',
   })
@@ -194,7 +195,8 @@ const consentScopes = async (
       required: isAlwaysShared(services, client.id, name, available),
       source: info.source ? nameIn(info.source, locale) : null,
       available: available.has(name),
-      reason: available.has(name) ? null : (release.reasons[name] ?? null),
+      // Where the policy gives none, the page says so in its own language.
+      reason: available.has(name) || isUnexplained(release.reasons[name]) ? null : (release.reasons[name] ?? null),
       preview,
       previously: previously.get(name) ?? null,
     }
@@ -205,6 +207,12 @@ const consentScopes = async (
 const signedInWith = (interaction: OidcInteraction): 'Passkey' | 'Email' | null => {
   const amr = interaction.result?.login?.amr
   return amr?.includes('pop') ? 'Passkey' : amr?.includes('otp') ? 'Email' : null
+}
+
+/** How far along the site is, and whether a new account takes the key it is opened with. */
+const stageAt = async (database: Database, site: Site): Promise<api.Interaction['status']['site']> => {
+  const standing = await standingOf(database, site.tenant)
+  return { stage: standing.stage, setupKey: await keyAskedAt(database, site, standing) }
 }
 
 const toInteraction = async (
@@ -237,6 +245,7 @@ const toInteraction = async (
     status: {
       phase,
       passkeySignIn: phase === 'LoginRequired' && (await anyPasskeyHere(database, site)),
+      site: phase === 'LoginRequired' ? await stageAt(database, site) : { stage: 'SetUp', setupKey: 'NotAsked' },
       account: account
         ? {
             name: account.id,
@@ -385,11 +394,12 @@ export const createInteractionIdentification = defineRoute({
   operationId: 'createInteractionIdentification',
   summary: 'Say who is signing in',
   description:
-    'Asks for a passkey where the account has one that works on this domain, and emails a code where it has none. An address with no account gets one, signed in to right away: the address is proven later, when they have time, and no service is told it until then.',
+    'Asks for a passkey where the account has one that works on this domain, and emails a code where it has none. An address with no account gets one, signed in to right away: the address is proven later, when they have time, and no service is told it until then. On a site nobody has opened yet, the first takes `spec.setupKey`, and the rest are refused until it is set up. Until whoever opened it has verified their address, the key opens it again.',
   security: 'interaction',
   body: api.IdentificationCreate,
   responses: {
     201: { description: 'What to do next', schema: api.Identification },
+    403: { description: 'The site is not set up yet, and this is not the key it is opened with', schema: api.Status },
     429: { description: 'A code was sent too recently, or too often', schema: api.Status },
   },
   async handle(context, body) {
@@ -410,7 +420,12 @@ export const createInteractionIdentification = defineRoute({
     const known = await findAccountByEmail(database, site.tenant, email)
     const created = known
       ? undefined
-      : await createAccount(database, site.tenant, { email, locale: localeOf(context) })
+      : await database.transaction(async (tx) => {
+          const admitted = await admitAccount(tx, site, { key: body.spec.setupKey, services: context.services })
+          const account = await createAccount(tx, site.tenant, { email, locale: localeOf(context) })
+          if (account) await admitted(account.id)
+          return account
+        })
     if (created) {
       await signIn(context, created.id)
       return { status: 201, body: answer('SetUp'), cookies: rememberAccount(site, request, created) }
@@ -548,6 +563,7 @@ export const createInteractionLogin = defineRoute({
     const { account, passkeysRemoved } = await proveEmail(database, tenant, email, {
       holder: interaction.session?.accountId,
       locale: spec.locale ?? localeOf(context),
+      admit: (tx) => admitAccount(tx, context.site, { services: context.services }),
     })
     await signIn(context, account.id, { amr: ['otp'], passkeysRemoved })
     return signedIn(context, account, spec.locale)
@@ -642,10 +658,9 @@ export const createInteractionConsent = defineRoute({
     const missing = scopesToAsk(interaction)
     const available = new Set(
       (
-        await decideRelease({
-          tenant: site.tenant,
+        await decideRelease(site, {
           user: { name: accountId },
-          client,
+          client: { ...client, ours: isOursById(site, services, client.id) },
           scopes: missing,
           purpose: 'Consent',
         })
@@ -670,6 +685,8 @@ export const createInteractionConsent = defineRoute({
     ;(grant as { rejected?: unknown }).rejected = undefined
     const rejected = [...new Set([...stillRefused, ...refused])]
     if (rejected.length) grant.rejectOIDCScope(rejected.join(' '))
+    // For as long as what they share is kept here: see `ttl` in provider.ts.
+    await retentionAt(site)
     const grantId = await grant.save()
 
     await provider.interactionResult(

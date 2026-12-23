@@ -13,3 +13,15 @@ verify-intro = { $name }에 오신 것을 환영합니다. 계정은 지금 바�
 verify-why = 인증하시기 전에는 로그인하시는 서비스에 이메일 주소를 알려 주지 않습니다. 일부 서비스는 먼저 인증해 달라고 할 수 있습니다.
 verify-link = 내 이메일 주소 인증하기
 verify-ignore = 이 링크는 { $days }일 동안 사용할 수 있습니다. 이 계정을 만들지 않으셨다면 이 이메일은 무시하셔도 됩니다. 인증하지 않으면 아무도 이 이메일 주소를 사용할 수 없습니다.
+
+## Telling a member of the organization that they can come in
+
+# Variables:
+#   $name (String)
+invite-subject = { $name }에서 초대합니다
+# Variables:
+#   $name (String)
+invite-intro = 귀하는 { $name }의 회원 명단에 있습니다. 이 이메일 주소로 로그인하여 회원 정보를 확인하고 참여해 주세요.
+invite-how = 처음이신가요? 로그인하면 계정이 만들어지며, 기억해야 할 비밀번호가 없습니다.
+invite-link = 초대 수락하기
+invite-ignore = 예상하지 못한 이메일이라면 무시하셔도 됩니다.

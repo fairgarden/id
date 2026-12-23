@@ -1,6 +1,6 @@
 import { deliveredPolicies as delivered, receivePolicy } from '@fairgarden/policy/delivery'
 import { drizzleDeliveries } from '@fairgarden/policy/drizzle'
-import { env, getConfig, mountedApps, PROCEDURE_PACKAGE, publicUrl, trimSlash } from './config.ts'
+import { env, mountedApps, PROCEDURE_PACKAGE, publicUrl, trimSlash } from './config.ts'
 import { db } from './db.ts'
 import { deliveredPolicies } from './schema.ts'
 import { appUrl, type Site } from './site.ts'
@@ -14,9 +14,7 @@ import { appUrl, type Site } from './site.ts'
  * decide, and the whole of it to show. So it decides by itself, whether or
  * not procedure can be reached then. The contract is `@fairgarden/policy`'s:
  * see its `delivery.ts`.
- *
- * Nothing here decides by it yet: `policy.ts` still runs what the service was
- * deployed with. `policies.sourceFor(receivingAt(site))` is what it would run.
+ * `policies.sourceFor(receivingAt(site))` is what `policy.ts` goes by.
  */
 
 /**
@@ -25,7 +23,7 @@ import { appUrl, type Site } from './site.ts'
  * beside this one in a monolith, where it is as it works that out itself.
  * Undefined where there is none, and nothing is ever delivered.
  */
-const procedureUrl = (site: Site): string | undefined => {
+export const procedureUrl = (site: Site): string | undefined => {
   const configured = env('FG_ID_PROCEDURE_URL')
   if (configured) return trimSlash(configured.replaceAll('{tenant}', site.tenant))
   const procedure = mountedApps()[PROCEDURE_PACKAGE]
@@ -41,4 +39,4 @@ export const policies = delivered({ store })
 
 /** `POST /api/v1alpha1/policydeliveries`: procedure saying which version is in force. */
 export const takeDelivery = async (site: Site, request: Request): Promise<Response> =>
-  receivePolicy(request, { ...receivingAt(site), only: [getConfig().policy.package], store })
+  receivePolicy(request, { ...receivingAt(site), only: ['org/fairgarden/accounts'], store })

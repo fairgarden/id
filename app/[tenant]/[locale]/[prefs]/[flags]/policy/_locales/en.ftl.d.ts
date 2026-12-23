@@ -195,6 +195,35 @@ export interface Messages {
    */
   About: Message<Record<never, never>>
   /**
+   * Under one of them, where it is in the organization's documents: a link, which only its members can go on from.
+   * Variables:
+   *   $number (String) - Such as “3.2”, or “3.2(1)”.
+   *
+   * ```ftl
+   * cited-bylaws = Section { $number } of the bylaws (for members)
+   * ```
+   */
+  CitedBylaws: Message<{
+    /**
+     * Such as “3.2”, or “3.2(1)”.
+     */
+    number: string
+  }>
+  /**
+   * Variables:
+   *   $place (String) - Such as “Personal information, 1.2”.
+   *
+   * ```ftl
+   * cited-procedures = { $place }, in the policies and procedures (for members)
+   * ```
+   */
+  CitedProcedures: Message<{
+    /**
+     * Such as “Personal information, 1.2”.
+     */
+    place: string
+  }>
+  /**
    * ```ftl
    * rules = The rules behind this
    * ```

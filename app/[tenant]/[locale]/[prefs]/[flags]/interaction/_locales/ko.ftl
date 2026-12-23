@@ -85,3 +85,21 @@ scope-required = 항상 공유
 scope-sensitive = 민감한 정보
 scope-source = { $source }에서 제공
 scope-unavailable = { $client }에 제공할 수 없음
+scope-unexplained = 단체의 정책에서 허용하지 않습니다.
+
+## A site nobody has set up yet
+
+# Variables:
+#   $issuer (String)
+login-lede-accounts = { $issuer } 계정을 사용하려면 이메일 주소를 입력하세요.
+setup-key = 설정 키
+setup-key-note = 아직 아무도 계정이 없습니다. 첫 계정을 만드는 분이 전달받은 키로 이 사이트를 설정합니다.
+setup-key-again = 이 사이트를 처음 여신 분이 계정에 다시 들어갈 수 없는 경우에만 사용하세요. 사이트의 키와 메일을 읽을 수 있는 주소를 입력해 주세요.
+setup-key-missing = 설정 키를 입력해 주세요.
+setup-key-wrong = 이 사이트의 키가 아닙니다.
+setup-none-title = 이 사이트는 아직 준비되지 않았습니다
+# Variables:
+#   $variable (String) - FG_SETUP_KEY, the name of a setting.
+setup-none = 이 사이트를 개설한 분이 설정 키({ $variable })를 지정하기 전에는 아무도 계정을 만들 수 없습니다.
+setup-opening = 이 사이트는 아직 설정 중입니다. 회원 초대가 시작되면 새 계정을 만들 수 있습니다.
+setup-refused = 이 주소로 된 계정이 없습니다. 새 계정은 이 사이트의 설정이 끝나면 만들 수 있습니다.

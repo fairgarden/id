@@ -10,8 +10,10 @@ import { ACCOUNT_CLIENT_ID, algorithmOf, SIGNING_ALGORITHMS, type JsonWebKeyWith
 import { db } from './db.ts'
 import { loadKeys, type KeySet } from './keys.ts'
 import { LIFETIME_DAYS, seconds } from './lifetimes.ts'
+import { organizerClaim } from './organization.ts'
 import { chosenLocale, forgetGender, localePath } from './remember.ts'
-import { claimsByScope, requiredBy } from './scopes.ts'
+import { retentionLast, stillReleased } from './policy.ts'
+import { claimsByScope, isOursById, requiredBy } from './scopes.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -256,25 +258,37 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
       ctx.redirect(page(ctx, site, '/error', { error: out.error, description: out.error_description }))
     },
     async findAccount(ctx: KoaContextWithOIDC, sub: string) {
-      const account = await findAccount(await db(), tenant, sub)
+      const database = await db()
+      const account = await findAccount(database, tenant, sub)
       if (!account) return undefined
       return {
         accountId: account.id,
         async claims(_use, scope) {
           const client = ctx.oidc.client
+          const agreed = scope.split(' ').filter(Boolean)
+          // What the documents let this service have now, whatever they did when it was agreed to.
+          const given = client
+            ? await stillReleased(site, {
+                user: { name: account.id },
+                client: { id: client.clientId, name: client.clientName ?? client.clientId, ours: isOursById(site, services, client.clientId) },
+                scopes: agreed,
+              })
+            : agreed
+          const kept = agreed.filter((one) => !given.includes(one)).flatMap((one) => claims[one] ?? [])
           const { claims: delegated } = client
             ? await fetchDelegatedClaims({
                 site,
                 services,
                 subject: account.id,
                 client: { id: client.clientId, name: client.clientName ?? client.clientId },
-                scopes: new Set(scope.split(' ')),
+                scopes: new Set(given),
                 purpose: 'Release',
                 signingJwk: keys.jwks.keys[0],
               })
             : { claims: {} }
           // Ours last, so a service can never overwrite them.
-          return { ...delegated, ...accountClaims(account) }
+          const all = { ...delegated, ...accountClaims(account), ...(await organizerClaim(database, tenant, services, { client: client?.clientId, sub: account.id })) }
+          return Object.fromEntries(Object.entries(all).filter(([claim]) => !kept.includes(claim))) as typeof all
         },
       }
     },
@@ -310,7 +324,8 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
       // All there is for a service: it is not replaced as it nears its end.
       RefreshToken: 90 * 24 * 60 * 60,
       Session: seconds(LIFETIME_DAYS.session),
-      Grant: seconds(LIFETIME_DAYS.grant),
+      // As long as the organization's documents say, where they do: worked out just before each is saved.
+      Grant: () => seconds(retentionLast(tenant).sharedDays),
     },
   }
 

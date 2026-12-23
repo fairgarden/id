@@ -49,7 +49,7 @@ pnpm --filter @fairgarden/id-docs dev   # http://localhost:3034
 pnpm test                               # unit tests (vitest)
 pnpm exec playwright install chromium   # once
 pnpm test:e2e                           # browser tests (Playwright)
-pnpm policy:test                        # the Rego policies (needs the opa CLI)
+pnpm policy:test                        # the example policies (needs the opa CLI)
 ```
 
 Nothing outside this repository is needed. The browser tests build the
@@ -256,27 +256,31 @@ Authorization goes through one place, `lib/server/policy.ts`, built on
 [@fairgarden/policy](https://github.com/fairgarden/policy): `authz` (may this person do this
 to this resource — a Kubernetes SubjectAccessReview's attributes) and
 `release` (which scopes may this service be offered, and why not the others).
-The built-in rules answer until an organization says otherwise.
 
-`policies/id.rego` is the same rules in Rego, with places for an
-organization's own (`deny`, `withheld`). In a distribution, the organization
-writes its rules in its `policies/`, the distribution builds them on id's
-once, and id's build takes a copy (`fg-dist policy use --minify`) to run in process —
-no OPA server, nothing to publish. `examples/privacy` is an organization's
-rules to start from.
+Who may see and change an account is id's own rule, which no policy changes.
+What another service is given is the organization's to say, in its documents:
+`release` asks the policy that answers
+`accounts.fairgarden.org/policies/sharing` about each thing a service asks for,
+and `accounts.fairgarden.org/policies/retention` says how long things are
+kept. Where the documents say nothing of it, it is up to each person.
+
+The documents are the distribution's `policies/`, kept with
+[procedure](https://github.com/fairgarden/procedure). id's build takes a copy
+(`fg-dist policy use --minify`) to run in process, and procedure tells it what
+is adopted after that. `examples/privacy` is what two such policies look like:
 
 ```bash
-pnpm policy:test                                        # id's rules and tests
-fg-policy test --base policies --dir examples/privacy   # with an organization's on top
+pnpm policy:test   # fg-policy test --dir examples/privacy
 ```
 
-`/policy` shows anyone the rules id goes by: every decision in the
-organization's words, every rule, and where each came from, to download and
-check with an `opa` of their own. What is in a private repository is left out.
+`/policy` is the privacy policy: what is kept, who gets it and how long for,
+then the organization's own policies on it, in the words that were adopted. The
+rules behind them are folded away, and there to download and check with an
+`opa` of one's own. What is in a private repository is left out.
 
 Every decision is recorded in `id_policy_decisions`, in OPA's decision log
 format, labelled with the revision of the policy that made it, and kept 400
-days (`FG_ID_POLICY_LOG_RETENTION_DAYS`); every revision is kept in
+days (`FG_ID_POLICY_LOG_RETENTION_DAYS`), or less where the documents say so; every revision is kept in
 `id_policy_revisions`, so a decision can be read beside its rules.
 `pnpm policy:log` exports them as JSON lines for an audit, and
 `FG_ID_POLICY_LOG_STDOUT=true` also writes each to standard output for a log

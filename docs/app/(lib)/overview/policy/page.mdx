@@ -2,9 +2,10 @@
 
 Every authorization decision the id service makes goes through
 `lib/server/policy.ts`, which uses
-[@fairgarden/policy](https://github.com/fairgarden/policy): each decision is
-asked the way Open Policy Agent expects, so the built-in rules can be replaced
-by Rego without touching anything that asks, and every one is recorded.
+[@fairgarden/policy](https://github.com/fairgarden/policy). Who may see and
+change an account is id's own rule. What another service is given from one is
+the organization's to say, in its [documents](#what-it-asks-of-the-organizations-documents).
+Every decision is recorded.
 
 ## The decisions
 
@@ -19,65 +20,81 @@ Kubernetes SubjectAccessReview's attributes:
 }
 ```
 
-Answer `{ "allow": true }`, or `{ "allow": false, "reason": "…" }`.
+The answer is `{ "allow": true }`, or `{ "allow": false, "reason": "…" }`. Only
+whoever an account belongs to may see or change it, and no policy changes that.
 
 **`release`** — which of the scopes a service asked for may it be offered,
 and why not the others?
 
 ```json
-{ "user": { "name": "…" }, "client": { "id": "events", "name": "Events" }, "scopes": ["openid", "residential_address"], "purpose": "Consent" }
+{ "user": { "name": "…" }, "client": { "id": "events", "name": "Events", "ours": false }, "scopes": ["openid", "residential_address"], "purpose": "Consent" }
 ```
 
-`purpose` is `Preview` while the consent screen is shown, and `Consent` when
-the person's answer is recorded.
+`purpose` is `Preview` while the consent screen is shown, `Consent` when the
+person's answer is recorded, and `Release` each time what they agreed to is given
+out: in an ID token, and from the userinfo endpoint. So what the organization
+stops sharing stops going out then, to services people agreed to before as well.
 
-Answer `{ "scopes": ["openid"], "reasons": { "residential_address": "Only Members may ask where you live." } }`.
+`ours` is whether the organization runs the service itself: on its own domain or
+one under it.
+
+The answer is `{ "scopes": ["openid"], "reasons": { "residential_address": "Only the club’s own services may ask where you live." } }`.
 
 ## Reasons are shown
 
 A person is never refused something unexplained. Every reason `release` gives
 is shown on the consent screen beside the scope it withholds, and so is every
 reason another service's own policy gives in its
-[claims review](/overview/claims).
+[claims review](/overview/claims). Where the policy says no and not why, the screen
+says so in the person's language.
 
-## The organization's rules
+## What it asks of the organization's documents
 
-id's decisions are the built-in rules until an organization says otherwise.
-`policies/id.rego` is those rules in Rego, with two places for an
-organization's own:
+An organization's policies are kept with
+[procedure](https://github.com/fairgarden/procedure), each with its words and the
+Rego a program reads them as. id has no rules file of its own to add to. It asks
+whichever policy answers a [standard](https://github.com/fairgarden/policy) of its
+own subject, whatever the policy is called:
 
-```rego
-deny contains <reason>          # refuse a request id's rules would allow
-withheld[<scope>] := <reason>   # keep a scope from a service, and say why
-```
+| Standard | Asked |
+| --- | --- |
+| `accounts.fairgarden.org/policies/sharing` | About each scope a service asks for but `openid` and `offline_access`: may it be given this? |
+| `accounts.fairgarden.org/policies/retention` | How long is what somebody did here kept? |
 
-The organization writes them in its distribution's `policies/`, in package
-`fairgarden.id` — `examples/privacy` has one, keeping residential addresses
-from every service but Members:
+**Sharing** is asked with these facts, as if the person agrees: nothing is given
+to a service until they have.
 
-```rego
-package fairgarden.id
+| Fact | |
+| --- | --- |
+| `which-detail` | What it asks for: `email`, `profile`, `phone`, `address`, `residence`, `membership`, or another scope's own name |
+| `person-agreed` | `true` |
+| `service-is-ours` | Whether the organization runs the service |
 
-withheld["residential_address"] := "Only Members may ask where you live." if {
-	"residential_address" in input.scopes
-	input.client.id != "members"
-}
-```
+What it says no to is withheld, with its reasons. Where the documents say nothing
+of it, it is up to the person alone.
 
-The distribution builds id's rules and the organization's into one policy
-when it deploys, and id's build takes a copy (`fg-dist policy use --minify`), which it
-runs in process — no OPA server, nothing to publish. The copy is two files: a
-minified one, which decides, and the whole one, which is only read to show it or
-to give it to somebody. Built on its own, outside
-a distribution, id has no policy to copy, and its built-in rules decide. See
-[@fairgarden/policy](https://github.com/fairgarden/policy) for how the layers
-fit, and `FG_POLICY_*` in [configuration](/reference/configuration#policy) for policy
-from elsewhere.
+**Retention** may say `sharing-days`, how long what somebody agreed to share is
+remembered, and `decision-days`, how long each decision about their account is.
+id keeps things for as long as the documents say, and never longer than it would
+by itself: a year, and `FG_ID_POLICY_LOG_RETENTION_DAYS`. When they come to say less,
+what is kept already is let go that much sooner, within a day.
+
+Other standards under `accounts.fairgarden.org` say what id cannot check by
+itself: who may have an account, how one is closed, and what is done when
+something gets out. Those are only shown, on the page below.
+
+`examples/privacy` has one of each kind, as procedure writes them:
 
 ```bash
-pnpm policy:test        # id's own rules and tests
-fg-policy test --base policies --dir examples/privacy
+pnpm policy:test   # fg-policy test --dir examples/privacy
 ```
+
+The distribution builds the documents into one policy when it deploys, and id's
+build takes a copy (`fg-dist policy use --minify`), which it runs in process: no
+OPA server, nothing to publish. The copy is two files: a minified one, which
+decides, and the whole one, which is only read to show it or to give it to
+somebody. See `FG_POLICY_*` in [configuration](/reference/configuration#policy) for
+a policy from elsewhere.
 
 ## A privacy policy, for anyone to read
 
@@ -89,36 +106,41 @@ read it, signed in or not. It says, in their language:
 - how long each thing is kept, from this deployment's own settings;
 - what they can do about it, with links to where they do it.
 
-Then come the rules id goes by: what each decision is for, in the organization's
-words; every rule, and whether it is id's or the organization's; the settings the
-rules read; the revision, and the commit it was built from. The API serves the
-same as [`policies/current`](/api/policies). Reading it asks nothing of the policy,
-so it can be read even when the policy is refused.
+Then come the organization's own policies on it. The API serves the same as
+[`policies/current`](/api/policies), with the rules, the revision and the commit it
+was built from. Reading it asks nothing of the policy, so it can be read even when
+the policy is refused.
 
 There is no way to delete an account in id yet, so the page tells people to ask the
 organization.
 
 ### The organization's own policies on it
 
-An organization that has a policy on what it does with what it knows about
-people has it here too, in its own words. id shows each that answers one of these
-[standards](https://github.com/fairgarden/policy), or that says so of itself, with
-`custom.shown_by: fairgarden.id` in its METADATA:
+An organization that has a policy on accounts, or on what it does with what it
+knows about people, has it here too, in its own words. id shows each that answers
+one of these [standards](https://github.com/fairgarden/policy), or that says so of
+itself, with `custom.shown_by: fairgarden.id` in its METADATA:
 
+- any under `accounts.fairgarden.org/policies/`
 - `documents.fairgarden.org/policies/personal-information`
 - `documents.fairgarden.org/policies/membership-list`
 
 It is read as it is in procedure: the words that were adopted, from the `page.md`
 beside the policy, with the Rego a program reads them as folded away under them. Those
-words are what is binding. `examples/privacy/records/passing-on` is one. Where a
-policy has no page, what its METADATA says of the decision is there instead.
+words are what is binding. Where a policy has no page, what its METADATA says of the
+decision is there instead.
+
+The number a policy has in the documents is left off its title, since these come from
+all over them. Whoever is signed in has a link under it to where it is in the bylaws or
+the policies and procedures, by that number, in procedure. Only members can open those,
+and it says so: id does not know who is one.
 
 What was [adopted since](#what-is-adopted-since) id was deployed is shown as it is
-now. id decides nothing by these.
+now.
 
 ### Downloading the rules
 
-The rules can be downloaded from the page, or from
+The rules behind them can be downloaded from the page, or from
 [`policies/current/bundle`](/api/policies#the-bundle), as they were written. Any
 `opa` reads that, so anyone can put a question to it and see that id answers the
 same.
@@ -152,16 +174,14 @@ How a build finds out what is public is in *What is not for everybody* in the do
 An organization's rules change between deployments, on the dashboard of
 procedure, where its documents are kept. Procedure tells id when something is
 adopted, at `/api/v1alpha1/policydeliveries`, and id fetches its part of the
-policy, compiled with its own rules, and keeps it in `id_delivered_policies`. So
-it can decide by it with procedure down.
+policy and keeps it in `id_delivered_policies`. It decides by that from then on,
+with procedure down too.
 
 Mounted beside procedure in a monolith, it works out where that is. Elsewhere,
 `FG_ID_PROCEDURE_URL` says, and it takes a delivery from nobody else: each is
 signed with a key procedure publishes at its `/auth/jwks`. How it works is in the
 docs of [@fairgarden/policy](https://github.com/fairgarden/policy), under
 *Deploying*.
-
-Nothing is decided by it yet: id still runs what it was deployed with.
 
 ## Every decision is recorded
 
@@ -185,4 +205,5 @@ about them too, as [`policydecisions`](/api/policydecisions).
 
 If the policy cannot be evaluated — it cannot be read, it was refused, the
 OPA server is down — the answer is no: the API says `503`, and nothing is
-released.
+released. Somebody can still sign in to a service they agreed to share with before,
+which is told their account ID and nothing else until the policy can be read.

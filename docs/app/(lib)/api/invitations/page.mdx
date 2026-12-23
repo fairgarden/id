@@ -1,0 +1,38 @@
+# Invitations
+
+Telling somebody that they can have an account, for the service that keeps the
+membership.
+
+| | |
+| --- | --- |
+| `POST invitations` | send one |
+
+```json
+{
+  "kind": "Invitation",
+  "spec": { "email": "ana@example.org", "url": "https://example.org/members", "locale": "es" }
+}
+```
+
+- `email` — whom to write to.
+- `url` — where the email leads: an address of the service that sends it, and
+  nowhere else.
+- `locale` — the language to write in. The site's own, unless given.
+
+It answers `201` once the email is sent, and keeps nothing of it. The first one
+says that the site is [set up](/overview/setting-up): anybody can have an
+account from then on. `409` says that nobody has opened the site yet.
+
+## Who may ask
+
+The service whose claims include `membership`, with a bearer token signed by
+the key it signs in with, as an ES256, PS256 or EdDSA JWT:
+
+| | |
+| --- | --- |
+| `typ` | `fg-invitation+jwt`, in the header |
+| `iss` | its client ID |
+| `aud` | this site's issuer |
+| `sub` | the address it invites, as in `spec.email` |
+| `iat`, `exp` | within two minutes |
+| `jti` | a random value: each token works once |

@@ -386,7 +386,7 @@ export const ScopeRequest = define(
     reason: z
       .string()
       .nullable()
-      .describe('Why policy keeps it from this service, in words to show the person'),
+      .describe('Why policy keeps it from this service, in words to show the person. Null where it is available, and where the policy does not say'),
     preview: z.array(z.string()).nullable().describe('What would be shared, where known'),
     previously: z
       .enum(['granted', 'refused'])
@@ -422,6 +422,16 @@ export const Interaction = define(
       passkeySignIn: z
         .boolean()
         .describe('Whether to offer signing in with a passkey: somebody has to sign in, and there are passkeys for this domain'),
+      site: z
+        .object({
+          stage: z
+            .enum(['Unopened', 'Opening', 'SetUp'])
+            .describe('`Unopened`: nobody has an account here yet. `Opening`: whoever opened it is setting it up, and nobody else can have one, but with the key where it is still asked. `SetUp`: anybody can'),
+          setupKey: z
+            .enum(['Asked', 'Missing', 'NotAsked'])
+            .describe('Whether a new account takes the key this site is opened with: the first one, and one in its place until whoever opened it has verified their address. `Missing` where whoever runs it has set none'),
+        })
+        .describe('Whether somebody new can have an account'),
       account: z
         .object({
           name: z.string(),
@@ -464,7 +474,13 @@ const email = z.email().max(254)
 export const IdentificationCreate = define(
   'IdentificationCreate',
   'Say who is signing in, by their email address.',
-  request('Identification', z.object({ email }))
+  request(
+    'Identification',
+    z.object({
+      email,
+      setupKey: z.string().max(200).optional().describe('What a new site is opened with, for the first account on it: `status.site` of the sign-in says when'),
+    })
+  )
 )
 
 export const Identification = define(
@@ -650,18 +666,33 @@ export const Policy = define(
           about: z
             .literal(true)
             .optional()
-            .describe('It is the organization’s policy on what is known of people, rather than rules this service decides by. It is as the organization has it now'),
+            .describe('It is the organization’s policy on accounts, or on what is known of people, as its documents have it now'),
         })
       ),
       pages: z
         .array(
           z.object({
-            title: z.string().describe('As the document prints it, with its number'),
+            id: z.string().describe('What to link to it by'),
+            title: z.string().describe('As the document prints it, without its number, which means something only there'),
+            cited: z
+              .object({
+                in: z.enum(['bylaws', 'procedures']),
+                chapter: z.string().optional().describe('The chapter of the policies and procedures it is in'),
+                number: z.string().optional().describe('As it is numbered there: `2.5`'),
+                item: z.string().optional().describe('Which item of that, where it is only one'),
+              })
+              .optional()
+              .describe('Where it is in the organization’s documents'),
+            policy: z
+              .object({ id: z.string(), of: z.string().optional().describe('The namespace of the organization that wrote it, where that is one this organization follows') })
+              .optional()
+              .describe('The policy it is there: `<documents>/policies/<id>`'),
             words: z.string().optional().describe('As they were adopted, in Markdown: these are binding, and the Rego is how a program reads them. Absent where a policy has no page that may be shown: what its decisions say of themselves is there instead'),
             packages: z.array(z.string()).describe('The packages read from it, by name'),
           })
         )
         .describe('The packages marked `about`, as the organization’s documents have them, in that order'),
+      documents: z.string().optional().describe('Where the organization’s documents are kept, for its members to read'),
       privacy: z
         .object({
           keeper: z.string().describe('Who keeps it: the site'),
@@ -766,6 +797,33 @@ export const KeyRotation = define(
   })
 )
 
+export const InvitationCreate = define(
+  'InvitationCreate',
+  'Invite somebody to have an account.',
+  z.object({
+    apiVersion: apiVersion.optional(),
+    kind: z.literal('Invitation').optional(),
+    spec: z.strictObject({
+      email: z.string().max(320).describe('Whom to write to: also the `sub` of the token this is sent with'),
+      url: z.url().max(2000).describe('Where the invitation leads, on the service that sends it'),
+      locale: z.string().max(35).optional().describe('The language to write in, as a BCP 47 tag; the site’s own where it is not one of those there are'),
+    }),
+  })
+)
+
+export const Invitation = define(
+  'Invitation',
+  'An invitation that was sent. Nothing of it is kept here.',
+  z.object({
+    apiVersion,
+    kind: z.literal('Invitation'),
+    metadata: z.object({ creationTimestamp: timestamp }),
+    spec: z.object({ email: z.string(), url: z.string(), locale: z.string().optional() }),
+  })
+)
+
+export type Invitation = z.infer<typeof Invitation>
+export type InvitationCreate = z.infer<typeof InvitationCreate>
 export type Status = z.infer<typeof Status>
 export type StatusReason = z.infer<typeof StatusReason>
 export type Address = z.infer<typeof Address>

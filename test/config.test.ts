@@ -317,22 +317,25 @@ describe('getConfig and the site a request is for', () => {
 
   it("takes the organization's policy from the settings every service shares", async () => {
     process.env.FG_POLICY_BUNDLE = 'none'
-    expect((await load()).policy).toEqual({ source: undefined, package: 'fairgarden/id' })
+    expect((await load()).policy).toEqual({ source: undefined })
 
     vi.resetModules()
     delete process.env.FG_POLICY_BUNDLE
     process.env.FG_POLICY_OPA_URL = 'http://opa:8181'
-    expect((await load()).policy).toEqual({ source: { engine: 'server', url: 'http://opa:8181' }, package: 'fairgarden/id' })
+    expect((await load()).policy).toEqual({ source: { engine: 'server', url: 'http://opa:8181' } })
 
     vi.resetModules()
     delete process.env.FG_POLICY_OPA_URL
     process.env.FG_POLICY_BUNDLE = 'policies.tar.gz'
     process.env.FG_POLICY_PUBLIC_KEY = '{"kty":"EC"}'
-    process.env.FG_ID_POLICY_PACKAGE = 'acme.id'
     expect((await load()).policy).toEqual({
       source: { engine: 'bundle', source: 'policies.tar.gz', publicKey: '{"kty":"EC"}' },
-      package: 'acme/id',
     })
+  })
+
+  it('does not go on without the rules of its own an organization gave it before', async () => {
+    process.env.FG_ID_POLICY_PACKAGE = 'example.id'
+    await expect(load()).rejects.toThrow(/FG_ID_POLICY_PACKAGE is no longer read/)
   })
 
   it('refuses a bundle it has no key to check', async () => {

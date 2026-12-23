@@ -485,6 +485,89 @@ export interface Messages {
   ScopeUnavailable: Message<{
     client: string
   }>
+  /**
+   * Over that, where the policy gives no reason of its own.
+   *
+   * ```ftl
+   * scope-unexplained = The organization’s policy doesn't allow it.
+   * ```
+   */
+  ScopeUnexplained: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $issuer (String)
+   *
+   * ```ftl
+   * login-lede-accounts = Enter your email address to use your { $issuer } account.
+   * ```
+   */
+  LoginLedeAccounts: Message<{
+    issuer: string
+  }>
+  /**
+   * ```ftl
+   * setup-key = Set-Up Key
+   * ```
+   */
+  SetupKey: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * setup-key-note = Nobody has an account here yet. Whoever makes the first one sets this site up, with the key they were given for it.
+   * ```
+   */
+  SetupKeyNote: Message<Record<never, never>>
+  /**
+   * In its place once somebody has opened the site, until they have verified their address.
+   *
+   * ```ftl
+   * setup-key-again = Only if you opened this site and can't get back into your account: enter its key and an address you can read.
+   * ```
+   */
+  SetupKeyAgain: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * setup-key-missing = Enter the set-up key.
+   * ```
+   */
+  SetupKeyMissing: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * setup-key-wrong = That is not the key for this site.
+   * ```
+   */
+  SetupKeyWrong: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * setup-none-title = This site is not ready yet
+   * ```
+   */
+  SetupNoneTitle: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $variable (String) - FG_SETUP_KEY, the name of a setting.
+   *
+   * ```ftl
+   * setup-none = Nobody can have an account here until whoever put this site online gives it a set-up key ({ $variable }).
+   * ```
+   */
+  SetupNone: Message<{
+    /**
+     * FG_SETUP_KEY, the name of a setting.
+     */
+    variable: string
+  }>
+  /**
+   * ```ftl
+   * setup-opening = This site is still being set up. New accounts open once its members are invited.
+   * ```
+   */
+  SetupOpening: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * setup-refused = There is no account with that address, and new ones open once this site is set up.
+   * ```
+   */
+  SetupRefused: Message<Record<never, never>>
 }
 
 declare const messages: LocaleMessages<Messages>

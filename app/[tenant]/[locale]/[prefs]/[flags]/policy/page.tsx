@@ -13,6 +13,7 @@ import type from '@fairgarden/design/utils/type.module.css'
 import { resourcePath } from '@fairgarden/id/lib/api/group'
 import type { Policy } from '@fairgarden/id/lib/api/schemas'
 import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { useSession } from '@fairgarden/id/lib/client/session'
 import { localTime } from '@fairgarden/id/lib/client/time'
 import { Link, useHref } from '@fairgarden/id/lib/link'
 import { Loading } from '@fairgarden/id/lib/ui/Loading'
@@ -77,14 +78,20 @@ function LayerTag({ policy, path }: { policy: Policy; path: string | undefined }
  * reads them as. Where a policy has no page, what its Rego says in words.
  */
 function OwnPolicies({ policy }: { policy: Policy }) {
-  return policy.spec.pages.map(({ title, words, packages }) => {
+  // Each is where a link to it says, once there is something there.
+  useEffect(() => {
+    const { hash } = window.location
+    if (hash.length > 1) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView()
+  }, [])
+  return policy.spec.pages.map(({ id, title, words, packages, ...page }) => {
     const read = policy.spec.packages.filter(({ name }) => packages.includes(name))
     return (
-      <Stack key={packages[0]}>
-        <h3 className={type.typeSubhead}>
+      <Stack key={id}>
+        <h3 id={id} className={type.typeSubhead}>
           <bdi>{title}</bdi>
         </h3>
         {words ? <Words>{words}</Words> : null}
+        <Cited documents={policy.spec.documents} {...page} />
         {read.map((pkg) => (
           <Stack key={pkg.name}>
             {read.length > 1 ? (
@@ -110,6 +117,26 @@ function OwnPolicies({ policy }: { policy: Policy }) {
       </Stack>
     )
   })
+}
+
+/**
+ * Where it is in the organization's documents, for somebody who can open them
+ * there: they are for its members, and this says so to whoever is signed in,
+ * as nothing here knows who is one.
+ */
+function Cited({ documents, cited, policy }: Pick<Policy['spec']['pages'][number], 'cited' | 'policy'> & { documents: string | undefined }) {
+  const { session } = useSession()
+  if (!documents || !cited || !policy || !session?.status.account) return null
+  const number = `${cited.number ?? ''}${cited.item ? `(${cited.item})` : ''}`
+  const place = [cited.chapter, number].filter(Boolean).join(', ')
+  if (!place) return null
+  return (
+    <span className={type.typeCaption}>
+      <TextLink href={`${documents}/${policy.of ? `parents/${encodeURIComponent(policy.of)}/` : ''}policies/${encodeURIComponent(policy.id)}`}>
+        {cited.in === 'bylaws' ? <LocalePolicy.CitedBylaws number={number} /> : <LocalePolicy.CitedProcedures place={place} />}
+      </TextLink>
+    </span>
+  )
 }
 
 /** A file of rules, folded away: by its name, where there is more than one to tell apart. */
@@ -166,24 +193,6 @@ function PolicySkeleton() {
             </SpecListItem>
           ))}
         </SpecList>
-        <Section title={<Skeleton width="16ch" />}>
-          <p>
-            <Skeleton />
-          </p>
-          <ul className={styles.list}>
-            {['20ch', '26ch'].map((title) => (
-              <li key={title} className={styles.decision}>
-                <strong>
-                  <Skeleton width={title} />
-                </strong>
-                <Skeleton width="80%" />
-                <span className={type.typeData}>
-                  <Skeleton width="22ch" />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Section>
       </Loading>
     </Page>
   )
@@ -192,10 +201,10 @@ function PolicySkeleton() {
 /**
  * A privacy policy, for everyone who has an account here or is thinking of
  * it: what is kept about them, who gets it, how long for and what they can do
- * about it, what the organization's own policies say of that, and then the
- * rules id goes by, as they run. The rest of the organization's policy is not
- * id's to show. `?revision=` shows the rules that were in force, for reading
- * a past decision beside them. Anyone may read it, signed in or not.
+ * about it, and what the organization's own policies say of that, which are
+ * the ones id goes by. The rest of the organization's policy is not id's to
+ * show. `?revision=` shows the rules that were in force, for reading a past
+ * decision beside them. Anyone may read it, signed in or not.
  */
 function PolicyDetails() {
   const call = useApi()
@@ -288,23 +297,18 @@ function PolicyDetails() {
         </>
       )}
 
-      <Section title={<LocalePolicy.Rules />}>
-        {revision ? null : (
-          <p>
-            <LocalePolicy.RulesNote />
-          </p>
-        )}
-        {spec.engine === 'builtin' ? (
-          <Note>
-            <LocalePolicy.PolicyBuiltinNote />
-          </Note>
-        ) : null}
-        {spec.packages
-          .filter((pkg) => revision || !pkg.about)
-          .map((pkg) => (
+      {revision ? (
+        <Section title={<LocalePolicy.Rules />}>
+          {spec.engine === 'builtin' ? (
+            <Note>
+              <LocalePolicy.PolicyBuiltinNote />
+            </Note>
+          ) : null}
+          {spec.packages.map((pkg) => (
             <PackageSection key={pkg.name} policy={policy} pkg={pkg} />
           ))}
-      </Section>
+        </Section>
+      ) : null}
 
       {spec.engine !== 'builtin' ? (
         <SpecList>
@@ -347,7 +351,7 @@ function PolicyDetails() {
         </Note>
       ) : null}
 
-      {settings ? (
+      {revision && settings ? (
         <Section title={<LocalePolicy.Settings />}>
           <Collapsible>
             <CollapsibleTrigger openLabel={<LocalePolicy.HideSettings />}>

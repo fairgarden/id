@@ -54,5 +54,6 @@ describe('policy deliveries', () => {
     expect(kept).toMatchObject({ version: 2, revision: 'a2' })
     expect(new Uint8Array(kept!.whole!)).toEqual(second.whole)
     expect(await store.peek('two.test', 'a')).toBeUndefined()
+    expect(await store.last('one.test')).toMatchObject({ base: 'a', version: 2 })
   })
 })

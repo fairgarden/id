@@ -1,3 +1,4 @@
+import { and, eq, gt, lt, sql } from 'drizzle-orm'
 import {
   BundleRejectedError,
   createPolicy,
@@ -7,26 +8,36 @@ import {
   type Disclosure,
   type EngineName,
   type Policy,
+  type PolicyOptions,
   type PolicySource,
 } from '@fairgarden/policy'
 import { drizzleRevisions, toRow } from '@fairgarden/policy/drizzle'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
 import { ApiError } from './errors.ts'
+import { LIFETIME_DAYS } from './lifetimes.ts'
 import { policies, receivingAt } from './policy-deliveries.ts'
-import { policyDecisions, policyRevisions } from './schema.ts'
+import { grants, policyDecisions, policyRevisions } from './schema.ts'
 import type { Site } from './site.ts'
 
 /**
  * Every authorization decision this service makes, through
- * `@fairgarden/policy`: the built-in rules below, or the organization's
- * signed policy (`FG_POLICY_BUNDLE`), or an OPA server (`FG_POLICY_OPA_URL`).
- * Each decision is a rule in the package `FG_ID_POLICY_PACKAGE`
- * (`fairgarden/id`); policies/id.rego is those rules as id ships them, for
- * the organization to build on. Every decision is recorded in
- * `id_policy_decisions` for audits, labelled with the revision that made it,
- * and every revision in `id_policy_revisions`, so the two can be read side
- * by side. If a decision cannot be made, the answer is no.
+ * `@fairgarden/policy`. Two kinds of rule make them.
+ *
+ * Who may see and change an account is this service's own rule, below, and
+ * nobody's policy changes it: only whoever it belongs to.
+ *
+ * What another service is given from an account is the organization's to say,
+ * in its documents: the policy there that answers the standard
+ * `accounts.fairgarden.org/policies/sharing` is asked of each thing a service
+ * asks for. They decide as they are now, where procedure has delivered them,
+ * or else as this service was deployed with them. Where they say nothing of
+ * it, it is up to the person alone.
+ *
+ * Every decision is recorded in `id_policy_decisions` for audits, labelled
+ * with the revision that made it, and every revision in
+ * `id_policy_revisions`, so the two can be read side by side. If a decision
+ * cannot be made, the answer is no.
  */
 
 /**
@@ -62,19 +73,39 @@ export interface ReleaseInput {
   /** The site the person is signing in on: a tenant's hostname. */
   tenant: string
   user: { name: string }
-  client: { id: string; name: string }
+  client: {
+    id: string
+    name: string
+    /** Whether the organization runs it itself: see `isOurs`. */
+    ours: boolean
+  }
   scopes: string[]
-  /** `Preview` while the consent screen is shown, `Consent` when the answer is recorded. */
-  purpose: 'Preview' | 'Consent'
+  /** `Preview` while the consent screen is shown, `Consent` when the answer is recorded, `Release` each time what they agreed to is given out. */
+  purpose: 'Preview' | 'Consent' | 'Release'
+}
+
+/** What a standard of the organization's documents is asked with. */
+interface Asked<Facts> {
+  tenant: string
+  facts: Facts
 }
 
 type IdDecisions = {
-  authz: { input: AuthorizationInput; result: { allow?: boolean; reason?: string } | boolean }
-  release: {
-    input: ReleaseInput
-    result: { scopes?: string[]; reasons?: Record<string, string> } | string[]
+  authz: { input: AuthorizationInput; result: { allow: boolean; reason?: string } }
+  release: { input: ReleaseInput; result: Release }
+  /** May this one detail go to this service, if they agree to it? */
+  sharing: {
+    input: Asked<{ 'which-detail': string; 'person-agreed': boolean; 'service-is-ours': boolean }>
+    result: { allow?: boolean; reasons?: Record<string, string>; missing?: string[] }
   }
+  /** How long what somebody did here is kept. */
+  retention: { input: Asked<Record<never, never>>; result: { terms?: Record<string, unknown> } }
 }
+
+const STANDARDS = {
+  sharing: 'accounts.fairgarden.org/policies/sharing',
+  retention: 'accounts.fairgarden.org/policies/retention',
+} as const
 
 export interface Decision {
   allowed: boolean
@@ -88,14 +119,27 @@ export interface Release {
   reasons: Record<string, string>
 }
 
+/** What each scope is of somebody, as a policy names it. Another service's is by its own name: `membership`. */
+const DETAILS: Readonly<Record<string, string>> = { residential_address: 'residence' }
+const detailOf = (scope: string) => DETAILS[scope] ?? scope.replaceAll('_', '-')
+
+/** What tells a service nothing of somebody but that it is them: signing in, and staying so. */
+const NO_DETAIL = ['openid', 'offline_access']
+
+/** Where the documents say no, and not why. */
+const UNSAID = 'The organization’s policy does not allow it.'
+const UNSETTLED = 'The organization’s policy asks something of it that this site cannot tell.'
+
+/** Whether a reason is only that there is none: for the record, and for a page to say in the language it is in. */
+export const isUnexplained = (reason: string | undefined): boolean => reason === UNSAID || reason === UNSETTLED
+
 /**
- * Built in: anyone may ask who they are and read the mock mailbox (which is
- * only there locally); everything else needs someone signed in, acting on
- * their own things. A service may be offered any scope; the person decides.
- * policies/id.rego says the same in Rego, before an organization adds to it.
+ * This service's own rules. Anyone may ask who they are and read the mock
+ * mailbox (which is only there locally); everything else needs someone signed
+ * in, acting on their own things.
  */
-const builtIn = {
-  authz: ({ user, resource }: AuthorizationInput) => {
+const builtIn: PolicyOptions<IdDecisions>['builtIn'] = {
+  authz: ({ user, resource }) => {
     if (resource.resource === 'sessions' || resource.resource === 'mockmessages') return { allow: true }
     if (!user.authenticated) return { allow: false, reason: 'Sign in first.' }
     if (resource.owner !== undefined && resource.owner !== user.name) {
@@ -103,7 +147,21 @@ const builtIn = {
     }
     return { allow: true }
   },
-  release: ({ scopes }: ReleaseInput) => ({ scopes, reasons: {} }),
+  release: async ({ tenant, client, scopes }, ask) => {
+    const released: Release = { scopes: [], reasons: {} }
+    for (const scope of scopes) {
+      const { allow, reasons = {}, missing = [] } = NO_DETAIL.includes(scope)
+        ? { allow: true }
+        : // As if they agree to it: nothing goes anywhere until they have.
+          await ask('sharing', { tenant, facts: { 'which-detail': detailOf(scope), 'person-agreed': true, 'service-is-ours': client.ours } })
+      if (allow === true) released.scopes.push(scope)
+      else released.reasons[scope] = Object.values(reasons).join(' ') || (missing.length > 0 ? UNSETTLED : UNSAID)
+    }
+    return released
+  },
+  // Where the documents say nothing.
+  sharing: () => ({ allow: true }),
+  retention: () => ({ terms: {} }),
 }
 
 const revisions = drizzleRevisions(db, policyRevisions)
@@ -111,36 +169,46 @@ const revisions = drizzleRevisions(db, policyRevisions)
 /**
  * The decision log, with the tenant each decision was made for, which every
  * input here names, so a person's decisions are read back from their own
- * site's alone.
+ * site's alone. How long things are kept is read, and decided about nobody.
  */
 const decisionLog: DecisionLogger = async (entry) => {
+  if (entry.path.endsWith('/retention/decision') && entry.error === undefined) return
   const tenant = (entry.input as { tenant?: unknown } | undefined)?.tenant
   if (typeof tenant !== 'string') throw new Error(`The ${entry.path} decision names no tenant`)
   await (await db()).insert(policyDecisions).values({ ...toRow(entry), tenant })
 }
 
-let policy: Policy<IdDecisions> | undefined
-
-const current = (): Policy<IdDecisions> => {
-  if (policy) return policy
-  const { policy: settings, policyLog } = getConfig()
-  policy = createPolicy<IdDecisions>({
-    package: settings.package,
-    source: settings.source,
+const policyFrom = (source: PolicySource | undefined): Policy<IdDecisions> => {
+  const { policyLog } = getConfig()
+  return createPolicy<IdDecisions>({
+    name: 'fairgarden/id',
+    standards: STANDARDS,
+    source,
     builtIn,
     loggers: [decisionLog, ...(policyLog.stdout ? [jsonLinesLogger()] : [])],
     onRevision: revisions.record,
     labels: { service: 'id' },
   })
+}
+
+let deployed: Policy<IdDecisions> | undefined
+/** What this service was deployed with. */
+const asDeployed = (): Policy<IdDecisions> => (deployed ??= policyFrom(getConfig().policy.source))
+
+const delivered = new WeakMap<PolicySource, Policy<IdDecisions>>()
+
+/** What a site goes by: the organization's documents as they are now, where procedure has delivered them since this service was deployed. */
+const policyAt = async (site: Site): Promise<Policy<IdDecisions>> => {
+  const source = await policies.sourceFor(receivingAt(site))
+  if (!source) return asDeployed()
+  const policy = delivered.get(source) ?? policyFrom(source)
+  delivered.set(source, policy)
   return policy
 }
 
-const decide = async <K extends keyof IdDecisions & string>(
-  decision: K,
-  input: IdDecisions[K]['input']
-): Promise<IdDecisions[K]['result']> => {
+const deciding = async <T>(decision: Promise<T>): Promise<T> => {
   try {
-    return await current().decide(decision, input)
+    return await decision
   } catch (error) {
     if (!(error instanceof PolicyUnavailableError)) throw error
     console.error('[id] policy could not be evaluated', error.cause)
@@ -149,82 +217,126 @@ const decide = async <K extends keyof IdDecisions & string>(
 }
 
 export const authorize = async (input: AuthorizationInput): Promise<Decision> => {
-  const result = await decide('authz', input)
-  return typeof result === 'boolean'
-    ? { allowed: result }
-    : { allowed: result.allow === true, reason: result.reason }
+  const { allow, reason } = await deciding(asDeployed().decide('authz', input))
+  return { allowed: allow, ...(reason ? { reason } : {}) }
 }
 
-export const decideRelease = async (input: ReleaseInput): Promise<Release> => {
-  const result = await decide('release', input)
-  const allowed = new Set(Array.isArray(result) ? result : (result.scopes ?? []))
-  return {
-    // `openid` is what signing in is; policy decides what comes with it.
-    scopes: input.scopes.filter((scope) => scope === 'openid' || allowed.has(scope)),
-    reasons: Array.isArray(result) ? {} : (result.reasons ?? {}),
+export const decideRelease = async (site: Site, input: Omit<ReleaseInput, 'tenant'>): Promise<Release> => {
+  const policy = await policyAt(site)
+  const released = await deciding(policy.decide('release', { tenant: site.tenant, ...input }))
+  if (Date.now() - (swept.get(site.tenant) ?? 0) >= DAY_MS) {
+    swept.set(site.tenant, Date.now())
+    sweep(site).catch((error: unknown) => console.error('[id] sweeping old decisions failed', error))
+  }
+  return released
+}
+
+/**
+ * Which of what somebody agreed to a service is given now: they may have
+ * agreed before the organization's documents said otherwise. Where that
+ * cannot be decided it is told who they are and no more, so they can still
+ * sign in.
+ */
+export const stillReleased = async (site: Site, input: Omit<ReleaseInput, 'tenant' | 'purpose'>): Promise<string[]> => {
+  const details = input.scopes.filter((scope) => !NO_DETAIL.includes(scope))
+  if (details.length === 0) return input.scopes
+  try {
+    return (await decideRelease(site, { ...input, purpose: 'Release' })).scopes
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error
+    return input.scopes.filter((scope) => NO_DETAIL.includes(scope))
   }
 }
 
-/** The built-in rules, described as an organization's policy describes its own. */
-const BUILT_IN: Disclosure = {
-  revision: 'builtin',
-  organization: {},
-  layers: [],
-  data: {},
-  packages: [
+export interface Retention {
+  /** What they let a service have. */
+  sharedDays: number
+  /** What was decided about their account. */
+  decisionsDays: number
+}
+
+const settled = new Map<string, Retention>()
+
+/** How long things are kept on a site, as this service last worked that out: for where nothing can be waited for. */
+export const retentionLast = (tenant: string): Retention => settled.get(tenant) ?? { sharedDays: LIFETIME_DAYS.grant, decisionsDays: getConfig().policyLog.retentionDays }
+
+/**
+ * How long things are kept on a site: as long as this service would, and no
+ * longer than the organization's documents say. Where those cannot be read,
+ * no longer than they last said.
+ */
+export const retentionAt = async (site: Site): Promise<Retention> => {
+  const { tenant } = site
+  try {
+    const { terms = {} } = await (await policyAt(site)).decide('retention', { tenant, facts: {} })
+    const within = (days: number, said: unknown) => (typeof said === 'number' && said > 0 ? Math.min(days, said) : days)
+    const retention = {
+      sharedDays: within(LIFETIME_DAYS.grant, terms['sharing-days']),
+      decisionsDays: within(getConfig().policyLog.retentionDays, terms['decision-days']),
+    }
+    settled.set(tenant, retention)
+    return retention
+  } catch (error) {
+    if (!(error instanceof PolicyUnavailableError)) throw error
+    return retentionLast(tenant)
+  }
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+const swept = new Map<string, number>()
+
+/**
+ * With the first decision here and then once a day, forget what was decided
+ * longer ago than a site keeps it, and end what was shared for longer than it
+ * is kept now: it was agreed to before the documents said so. The rest is
+ * swept with everything else that is over: see `adapter.ts`.
+ */
+export const sweep = async (site: Site): Promise<void> => {
+  const { tenant } = site
+  const { decisionsDays, sharedDays } = await retentionAt(site)
+  const database = await db()
+  await database.delete(policyDecisions).where(and(eq(policyDecisions.tenant, tenant), lt(policyDecisions.decidedAt, sql`now() - ${decisionsDays} * interval '1 day'`)))
+  const end = sql`${grants.issuedAt} + ${sharedDays} * interval '1 day'`
+  await database.update(grants).set({ expiresAt: end }).where(and(eq(grants.tenant, tenant), gt(grants.expiresAt, end)))
+}
+
+/** This service's own rules, described as an organization's policy describes its own. */
+export const OWN: Disclosure['packages'][number] = {
+  name: 'fairgarden.id',
+  title: 'Your account',
+  description: 'Who may see and change an account, and what each service may be offered from it when you sign in.',
+  related: [],
+  decisions: [
     {
-      name: 'fairgarden.id',
-      title: 'Your account',
-      description:
-        'Who may see and change an account, and what each service may be offered from it when you sign in.',
+      name: 'authz',
+      path: 'fairgarden/id/authz',
+      title: 'Who may see and change an account',
+      description: 'Only you can see or change your account, your passkeys and the services you share with.',
       related: [],
-      decisions: [
-        {
-          name: 'authz',
-          path: 'fairgarden/id/authz',
-          title: 'Who may see and change an account',
-          description: 'Only you can see or change your account, your passkeys and the services you share with.',
-          related: [],
-        },
-        {
-          name: 'release',
-          path: 'fairgarden/id/release',
-          title: 'What a service may ask you for',
-          description: 'A service is offered everything it asks for. You choose what to share.',
-          related: [],
-        },
-      ],
-      sources: [],
+    },
+    {
+      name: 'release',
+      path: 'fairgarden/id/release',
+      title: 'What a service may ask you for',
+      description: 'A service is offered everything it asks for that the organization’s own policy allows. You choose what to share.',
+      related: [],
     },
   ],
+  sources: [],
 }
+
+const BUILT_IN: Disclosure = { revision: 'builtin', organization: {}, layers: [], data: {}, packages: [OWN] }
 
 /**
  * The organization's policies this service is about, wherever they are kept:
- * what is done with what is known of somebody. Its page says them with what
- * the service keeps, and is a privacy policy, whatever it is called here.
+ * what an account is, and what is done with what is known of somebody. Its
+ * page says them with what the service keeps, and is a privacy policy,
+ * whatever it is called here.
  */
-export const ABOUT = ['documents.fairgarden.org/policies/personal-information', 'documents.fairgarden.org/policies/membership-list'] as const
+export const ABOUT = ['accounts.fairgarden.org/policies/', 'documents.fairgarden.org/policies/personal-information', 'documents.fairgarden.org/policies/membership-list'] as const
 
-const opened = new WeakMap<PolicySource, Promise<Disclosure | undefined>>()
-
-/**
- * The organization's policy as its documents have it now, where procedure has
- * delivered it since this service was deployed: to say, and not to decide by.
- * Nobody goes without the page for it.
- */
-export const latestPolicy = async (site: Site): Promise<Disclosure | undefined> => {
-  try {
-    const source = await policies.sourceFor(receivingAt(site))
-    if (!source) return undefined
-    const reading = opened.get(source) ?? createPolicy<IdDecisions>({ package: getConfig().policy.package, source, builtIn }).disclose()
-    opened.set(source, reading)
-    return await reading
-  } catch (error) {
-    console.error('[id] the policy that was delivered could not be read', error)
-    return undefined
-  }
-}
+/** What it asks of the organization's policy, and the name a policy says it is shown by. */
+export const OURS = ['fairgarden/id', ...Object.values(STANDARDS).map((standard) => `org/fairgarden/accounts/policies/${standard.split('/').pop()}`)]
 
 export interface PolicyState {
   engine: EngineName
@@ -247,8 +359,9 @@ export interface PolicyState {
  * nothing of the policy, so it can be read even when the policy is refused
  * and nothing else can be decided.
  */
-export const currentPolicy = async (): Promise<PolicyState> => {
-  const running = current()
+export const currentPolicy = async (site: Site): Promise<PolicyState> => stateOf(await policyAt(site))
+
+const stateOf = async (running: Policy<IdDecisions>): Promise<PolicyState> => {
   if (running.engine === 'builtin') return { engine: 'builtin', disclosure: BUILT_IN }
   try {
     const disclosure = await running.disclose()
@@ -263,14 +376,24 @@ export const currentPolicy = async (): Promise<PolicyState> => {
  * file its distribution built, which any opa reads. There is one wherever a
  * bundle decides, and none for the built-in rules or an OPA server.
  */
-export const currentBundle = async (): Promise<PolicyState & { bundle?: Uint8Array }> => {
-  const state = await currentPolicy()
+export const currentBundle = async (site: Site): Promise<PolicyState & { bundle?: Uint8Array }> => {
+  const running = await policyAt(site)
+  const state = await stateOf(running)
   if (state.engine !== 'bundle' || !state.disclosure) return state
   try {
-    return { ...state, bundle: await current().bundle() }
+    return { ...state, bundle: await running.bundle() }
   } catch (error) {
     return { engine: state.engine, ...whyNotRead(error) }
   }
+}
+
+const hasDecidedBy = async (tenant: string, revision: string): Promise<boolean> => {
+  const [one] = await (await db())
+    .select({ id: policyDecisions.id })
+    .from(policyDecisions)
+    .where(and(eq(policyDecisions.tenant, tenant), sql`${policyDecisions.labels} ->> 'revision' = ${revision}`))
+    .limit(1)
+  return one !== undefined
 }
 
 const whyNotRead = (error: unknown): Pick<PolicyState, 'refused' | 'unavailable'> => {
@@ -283,10 +406,13 @@ const whyNotRead = (error: unknown): Pick<PolicyState, 'refused' | 'unavailable'
 /**
  * A revision of the organization's policy this service has run, for reading
  * a past decision beside the rules that made it. Each is kept as soon as it
- * is first loaded.
+ * is first loaded. Where a deployment serves several sites, it is one that has
+ * decided something on this one: what another organization adopted is not this
+ * one's to show.
  */
-export const pastPolicy = async (revision: string): Promise<PolicyState | undefined> => {
+export const pastPolicy = async (site: Pick<Site, 'tenant' | 'single'>, revision: string): Promise<PolicyState | undefined> => {
   if (revision === 'builtin') return { engine: 'builtin', disclosure: BUILT_IN }
+  if (!site.single && !(await hasDecidedBy(site.tenant, revision))) return undefined
   const found = await revisions.find(revision)
   if (!found) return undefined
   const { firstUsedAt, ...disclosure } = found

@@ -109,6 +109,46 @@ export interface Messages {
   VerifyIgnore: Message<{
     days: number | NumberValue
   }>
+  /**
+   * Variables:
+   *   $name (String)
+   *
+   * ```ftl
+   * invite-subject = { $name } invites you
+   * ```
+   */
+  InviteSubject: Message<{
+    name: string
+  }>
+  /**
+   * Variables:
+   *   $name (String)
+   *
+   * ```ftl
+   * invite-intro = You are on the list of members of { $name }. Sign in with this email address to see your membership and take part.
+   * ```
+   */
+  InviteIntro: Message<{
+    name: string
+  }>
+  /**
+   * ```ftl
+   * invite-how = New here? Your account is made when you sign in, and there is no password to remember.
+   * ```
+   */
+  InviteHow: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * invite-link = Accept the Invitation
+   * ```
+   */
+  InviteLink: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * invite-ignore = If you were not expecting this, you can ignore this email.
+   * ```
+   */
+  InviteIgnore: Message<Record<never, never>>
 }
 
 declare const messages: LocaleMessages<Messages>

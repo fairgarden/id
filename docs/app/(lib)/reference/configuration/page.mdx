@@ -50,6 +50,7 @@ Without any of these, development keeps them in `FG_ID_DATA_DIR`.
 | Variable | |
 | --- | --- |
 | `FG_ID_SECRET` | [Encrypts the keys](/overview/keys) in the database. Required with any but the embedded one. Rotated, it is `FG_ID_SECRET_A` to `_C`, with `FG_ID_ROTATION` naming the one that encrypts; all of them decrypt. |
+| `FG_SETUP_KEY` | [Opens a new site](/overview/setting-up): the first account is made with it. A random value of 24 characters or more, and of no use once the site is open. |
 | `FG_OPERATOR_TOKEN` | Has the service [replace its keys](/overview/keys), once, for whoever sends it. A secret: `pnpm dist env operator-token` sets one nobody can read back. |
 | `FG_ID_KEY_ROTATION_DAYS` | Default 30. |
 | `FG_ID_JWKS` | Signing keys, instead of the database; the first ES256, PS256 or EdDSA. |
@@ -70,18 +71,18 @@ Without any of these, development keeps them in `FG_ID_DATA_DIR`.
 
 ## Policy
 
-With none of these, id runs the policy its deployment was built with
-(in `.policy/`, from `fg-dist policy use`), or its built-in rules when there is
-none. The `FG_POLICY_*` settings are shared by every service.
+With none of these, id goes by the policy its deployment was built with
+(in `.policy/`, from `fg-dist policy use`), or by what procedure has
+[delivered since](/overview/policy#what-is-adopted-since). With no policy at all,
+what a service is given is up to each person. The `FG_POLICY_*` settings are shared by every service.
 
 | Variable | |
 | --- | --- |
-| `FG_POLICY_BUNDLE` | A policy from elsewhere than this deployment's build: a path or https URL, which must be signed. `none` for the built-in rules. |
+| `FG_POLICY_BUNDLE` | A policy from elsewhere than this deployment's build: a path or https URL, which must be signed. `none` for no policy. |
 | `FG_POLICY_WHOLE_BUNDLE` | Where the whole policy is, when `FG_POLICY_BUNDLE` is minified (`fg-policy build --minify`): a path or https URL, read only to show it. Without it, `/policy` cannot say what the rules are. |
 | `FG_POLICY_PUBLIC_KEY` | The organization's key, which that policy must be signed with: PEM, a JWK or a JWK Set. |
 | `FG_POLICY_ALLOW_UNSIGNED` | `true` to run an unsigned `FG_POLICY_BUNDLE`, for trying policy locally. |
 | `FG_POLICY_OPA_URL` | An OPA server to ask instead. |
 | `FG_ID_PROCEDURE_URL` | The procedure service that says [what is adopted](/overview/policy#what-is-adopted-since). Mounted beside it in a monolith, worked out. `{tenant}` stands for each site's hostname. |
-| `FG_ID_POLICY_PACKAGE` | Default `fairgarden/id`. |
-| `FG_ID_POLICY_LOG_RETENTION_DAYS` | How long decisions are kept. Default 400. |
+| `FG_ID_POLICY_LOG_RETENTION_DAYS` | How long decisions are kept, unless the organization's [retention policy](/overview/policy#what-it-asks-of-the-organizations-documents) says less. Default 400. |
 | `FG_ID_POLICY_LOG_STDOUT` | `true` to also write each decision to standard output, as a JSON line. |

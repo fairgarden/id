@@ -119,6 +119,19 @@ export const logos = pgTable(
   ]
 )
 
+/**
+ * How far along a site that somebody opened with its set-up key is in being
+ * set up: see `organization.ts`. One that had accounts before that has none.
+ */
+export const organizations = pgTable('id_organizations', {
+  tenant: text('tenant').primaryKey(),
+  /** The account of whoever opened it. */
+  openedBy: text('opened_by').notNull(),
+  openedAt: at('opened_at').notNull().defaultNow(),
+  /** When its members were first invited: until then nobody else can have an account. */
+  setUpAt: at('set_up_at'),
+})
+
 export const accounts = pgTable(
   'id_accounts',
   {

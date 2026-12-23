@@ -23,3 +23,15 @@ verify-ignore = { $days ->
     [many] Link działa przez { $days } dni. Jeśli to nie Twoje konto, zignoruj tę wiadomość: bez potwierdzenia nikt nie może używać Twojego adresu.
    *[other] Link działa przez { $days } dnia. Jeśli to nie Twoje konto, zignoruj tę wiadomość: bez potwierdzenia nikt nie może używać Twojego adresu.
 }
+
+## Telling a member of the organization that they can come in
+
+# Variables:
+#   $name (String)
+invite-subject = Zaproszenie od { $name }
+# Variables:
+#   $name (String)
+invite-intro = Jesteś na liście członków { $name }. Zaloguj się tym adresem e-mail, żeby zobaczyć swoje członkostwo i wziąć udział.
+invite-how = Pierwszy raz tutaj? Konto powstaje przy logowaniu i nie trzeba pamiętać żadnego hasła.
+invite-link = Przyjmij zaproszenie
+invite-ignore = Jeśli nie spodziewasz się tej wiadomości, możesz ją zignorować.

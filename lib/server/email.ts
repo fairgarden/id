@@ -137,3 +137,29 @@ export const verificationEmail = async (
     ]),
   }
 }
+
+/** Tells somebody on the organization's list of members that they can come in: the service that keeps it says whom, and where to. */
+export const invitationEmail = async (
+  site: Pick<Site, 'name'>,
+  { to, link, locale = DEFAULT_LANGUAGE }: { to: string; link: string; locale?: LanguageTag }
+): Promise<Message> => {
+  const { name } = site
+  const [subject, intro, how, label, ignore] = await Promise.all([
+    LocaleApi.InviteSubject.text({ name }, { locale }),
+    LocaleApi.InviteIntro.text({ name }, { locale }),
+    LocaleApi.InviteHow.text(undefined, { locale }),
+    LocaleApi.InviteLink.text(undefined, { locale }),
+    LocaleApi.InviteIgnore.text(undefined, { locale }),
+  ])
+  return {
+    to,
+    subject,
+    text: [intro, '', how, '', label, link, '', ignore].join('\n'),
+    html: page(locale, [
+      `<p style="${INK}">${escape(intro)}</p>`,
+      `<p style="${INK}">${escape(how)}</p>`,
+      button(link, label),
+      `<p style="${SMALL}">${escape(ignore)}</p>`,
+    ]),
+  }
+}

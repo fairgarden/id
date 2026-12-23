@@ -13,3 +13,15 @@ verify-intro = Le damos la bienvenida a { $name }. Su cuenta ya está lista para
 verify-why = Hasta que lo haga, no daremos su dirección a los servicios en los que inicie sesión, y es posible que algunos le pidan confirmarla primero.
 verify-link = Confirmar mi correo electrónico
 verify-ignore = El enlace funciona durante { $days } días. Si usted no creó esta cuenta, puede ignorar este correo: nadie puede usar su dirección sin confirmarla.
+
+## Telling a member of the organization that they can come in
+
+# Variables:
+#   $name (String)
+invite-subject = { $name } le invita
+# Variables:
+#   $name (String)
+invite-intro = Usted está en la lista de miembros de { $name }. Inicie sesión con este correo electrónico para ver su membresía y participar.
+invite-how = ¿Es su primera vez aquí? Su cuenta se crea al iniciar sesión, y no hay que recordar ninguna contraseña.
+invite-link = Aceptar la invitación
+invite-ignore = Si no esperaba este correo, puede ignorarlo.

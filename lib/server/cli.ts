@@ -13,6 +13,7 @@ import { countUnreadableKeys, describeKeys, generateSigningKey, replaceKeys, res
 import { declaredMigrations, migrate, readMigrations, rollback, status } from '@fairgarden/distribution/migrations'
 import { getConfig, type JsonWebKeyWithKid } from './config.ts'
 import { listClients, removeClient, saveClient } from './clients.ts'
+import { isOpenedUnproven, setupKeysOf, standingOf } from './organization.ts'
 import { KEY_USES, policyDecisions, tenants, type KeyUse } from './schema.ts'
 import { forgetTenants, saveTenant } from './site.ts'
 import { describeStorage } from './storage.ts'
@@ -62,6 +63,7 @@ const USAGE = `Usage:
   pnpm tenants add HOST [--name N]   serve a tenant, under a name of its own; one with a name for
                                      each language is '{"en": "Acme", "es": "Acme Mundial"}',
                                      here and for a service
+  pnpm tenants key HOST              what the first account on a new site is made with
   pnpm tenants remove HOST           stop serving it; its rows stay
   pnpm tenants logo HOST FILE [--dark FILE] [--service ID]
                                      show a logo of its own, SVG or PNG, on the whole site, or for
@@ -268,6 +270,14 @@ Object.assign(commands, {
   },
 })
 
+/** Print what opens a new site, for whoever is to set its organization up. */
+const sayKey = (tenant: string, why = 'Nobody has an account there yet. Whoever is to set it up makes the first one with this key') => {
+  const single = process.env.FG_TENANT === tenant
+  const [key] = setupKeysOf({ tenant, single })
+  if (!key) return console.log(single ? 'It has no key to open it with: set FG_SETUP_KEY.' : 'Its key is made from FG_ID_SECRET, which is not set here.')
+  console.log(`${why}:\n\n  ${key}\n`)
+}
+
 Object.assign(commands, {
   async 'tenants list'() {
     await withConnection(async ({ database }) => {
@@ -285,6 +295,18 @@ Object.assign(commands, {
     await withConnection(async ({ database }) => {
       await saveTenant(database, tenant, name)
       console.log(`Serving ${tenant}. Running instances notice within a minute.`)
+      if ((await standingOf(database, tenant)).stage === 'Unopened') sayKey(tenant)
+    })
+  },
+
+  async 'tenants key'(args: string[]) {
+    const tenant = tenantOf(args[0])
+    await withConnection(async ({ database }) => {
+      const standing = await standingOf(database, tenant)
+      const { stage } = standing
+      if (stage === 'Unopened') sayKey(tenant)
+      else if (await isOpenedUnproven(database, tenant, standing)) sayKey(tenant, 'It is open, and whoever opened it has not verified their address. If they cannot get back in, this key opens it again')
+      else console.log(stage === 'SetUp' ? `${tenant} is set up: nothing takes a key any more.` : `${tenant} is open, and being set up: its key was used.`)
     })
   },
 

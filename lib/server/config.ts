@@ -38,6 +38,7 @@ const SCOPE_NAME = /^[a-z0-9_.-]+$/i
 export const OWN_CLAIMS = [
   'sub',
   'amr',
+  'organizer',
   'email',
   'email_verified',
   'name',
@@ -121,6 +122,8 @@ export interface Config {
    * keys kept in the database are encrypted with. See `sealing.ts`.
    */
   secrets: Secrets
+  /** `FG_SETUP_KEY`: what the first account on a new site is made with. See `organization.ts`. */
+  setupKey: string | undefined
   /** `FG_OPERATOR_TOKEN`: what whoever runs the deployment has it do something with, once. See `operator.ts`. */
   operatorToken: string | undefined
   keys: {
@@ -138,7 +141,7 @@ export interface Config {
    * undefined for the built-in rules; and the Rego package holding this
    * service's rules, as a path.
    */
-  policy: { source: PolicySource | undefined; package: string }
+  policy: { source: PolicySource | undefined }
   /** How long decisions are kept, and whether they also go to standard output. */
   policyLog: { retentionDays: number; stdout: boolean }
   /**
@@ -541,10 +544,13 @@ const parseJwks = (value: string | undefined): Config['keys']['jwks'] => {
 }
 
 const policySettings = (): Config['policy'] => {
+  // What it named kept things from other services, and is no longer asked: going on without it would give them away.
+  if (env('FG_ID_POLICY_PACKAGE')) {
+    throw new ConfigError("FG_ID_POLICY_PACKAGE is no longer read. What a service is given is decided by the organization's documents: whichever policy there answers accounts.fairgarden.org/policies/sharing. Take the variable away once one does.")
+  }
   try {
     return {
       source: policySourceFromEnv(),
-      package: (env('FG_ID_POLICY_PACKAGE') ?? 'fairgarden/id').replace(/\./g, '/'),
     }
   } catch (error) {
     throw new ConfigError((error as Error).message)
@@ -617,6 +623,7 @@ export const getConfig = (): Config => {
       origins: list(env('FG_ID_PASSKEY_ORIGINS')),
     },
     secrets: secretsOf('FG_ID_SECRET'),
+    setupKey: env('FG_SETUP_KEY'),
     operatorToken: env('FG_OPERATOR_TOKEN'),
     keys: {
       jwks: parseJwks(env('FG_ID_JWKS')),

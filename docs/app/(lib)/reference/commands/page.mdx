@@ -43,6 +43,7 @@ For a deployment serving many tenants. `--tenant HOST` defaults to `FG_TENANT`.
 ```bash
 pnpm tenants list
 pnpm tenants add HOST [--name N]
+pnpm tenants key HOST              # what the first account on a new site is made with
 pnpm tenants remove HOST           # stop serving it; its rows stay
 pnpm tenants logo HOST FILE [--dark FILE] [--service ID]
 pnpm tenants logo HOST --remove [--service ID]
@@ -55,13 +56,12 @@ pnpm clients remove ID
 ## Policy
 
 ```bash
-pnpm policy:test                   # policies/*_test.rego
-pnpm policy:build                  # id's rules alone, to policies.tar.gz, for trying locally
+pnpm policy:test                   # the example's, in examples/privacy
 pnpm policy:log [--subject SUB] [--decision NAME] [--since 24h] [--limit N]
 ```
 
-`policy:test` and `policy:build` are `fg-policy`, from
-[@fairgarden/policy](https://github.com/fairgarden/policy), and need the opa
+`policy:test` is `fg-policy`, from
+[@fairgarden/policy](https://github.com/fairgarden/policy), and needs the opa
 CLI, or `OPA` set to its path. `policy:log` prints recorded decisions, oldest
 first, as OPA decision log JSON lines: what an audit is handed.
 

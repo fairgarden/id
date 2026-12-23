@@ -243,10 +243,15 @@ test.describe('the account', () => {
     const list = await (await page.request.get('/api/v1alpha1/policydecisions')).json()
     expect(list.kind).toBe('PolicyDecisionList')
     expect(list.items.length).toBeGreaterThan(1)
-    // Only this person's decisions, each as it was recorded, under the revision that made it.
+    // Only this person's decisions, each as it was recorded, under the revision that made it: the documents say what
+    // a service gets, and nothing of who may see an account.
     for (const item of list.items) {
       expect((item.spec.input as { user: { name: string } }).user.name).toBe(sub)
-      expect(item.status).toMatchObject({ engine: 'bundle', revision: expect.stringMatching(/\+[0-9a-f]{12}$/), error: null })
+      expect(item.status).toMatchObject(
+        item.spec.decision === 'release'
+          ? { engine: 'bundle', revision: expect.stringMatching(/\+[0-9a-f]{12}$/), error: null }
+          : { engine: 'builtin', revision: 'builtin', error: null }
+      )
     }
     const kinds = new Set(list.items.map((item: { spec: { decision: string } }) => item.spec.decision))
     expect(kinds).toEqual(new Set(['authz', 'release']))
@@ -284,8 +289,8 @@ test.describe('the account', () => {
     expect(exported.map((entry) => entry.input.purpose)).toEqual(expect.arrayContaining(['Preview', 'Consent']))
     expect(exported[0]).toMatchObject({ path: 'fairgarden/id/release', labels: { service: 'id' } })
 
-    // Each decision leads to the rules that made it.
-    const revision = list.items[0].status.revision as string
+    // Each one shown, of what a service was given, leads to the rules that made it.
+    const revision = releases.items[0].status.revision as string
     await page.getByRole('link', { name: `Policy ${revision}` }).first().click()
     await expect(page).toHaveURL(/\/policy\?revision=/)
     await expect(page.getByText(`Revision ${revision}`, { exact: false })).toBeVisible()

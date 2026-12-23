@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { generateKeyPairSync } from 'node:crypto'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -23,11 +23,14 @@ const passkeys = (owner?: string): AuthorizationInput['resource'] => ({
 })
 const person = (name: string | null) => ({ name, authenticated: name !== null })
 const TENANT = 'one.test'
+const AT = { ...SITE, tenant: TENANT }
+const EVENTS = { id: 'events', name: 'Events', ours: false }
+const MEMBERS = { id: 'members', name: 'Members', ours: true }
 
 const load = async (env: Record<string, string> = {}) => {
   vi.resetModules()
   for (const key of Object.keys(process.env)) {
-    if (key.startsWith('FG_POLICY_') || key === 'FG_ID_POLICY_PACKAGE') delete process.env[key]
+    if (key.startsWith('FG_POLICY_')) delete process.env[key]
   }
   // Whatever a build left in .policy/, each test says which policy it means.
   Object.assign(process.env, env.FG_POLICY_BUNDLE || env.FG_POLICY_OPA_URL ? {} : { FG_POLICY_BUNDLE: 'none' }, env)
@@ -52,8 +55,8 @@ const recorded = async (subject: string, tenant = TENANT) => {
   return rows.map(toEntry)
 }
 
-/** The decisions every engine has to agree on: the starter policy is the built-in rules. */
-const agreesWithTheBuiltInRules = async (policy: Awaited<ReturnType<typeof load>>) => {
+/** What is so whatever an organization's documents say. */
+const keepsToItsOwnRules = async (policy: Awaited<ReturnType<typeof load>>) => {
   expect(
     await policy.authorize({ tenant: TENANT, user: person(null), verb: 'get', resource: { ...passkeys(), resource: 'sessions' } })
   ).toMatchObject({ allowed: true })
@@ -67,9 +70,6 @@ const agreesWithTheBuiltInRules = async (policy: Awaited<ReturnType<typeof load>
     allowed: false,
     reason: 'That belongs to someone else.',
   })
-  expect(
-    await policy.decideRelease({ tenant: TENANT, user: { name: 'a' }, client: { id: 'x', name: 'X' }, scopes: ['openid', 'phone'], purpose: 'Consent' })
-  ).toEqual({ scopes: ['openid', 'phone'], reasons: {} })
 }
 
 describe('policy decisions', () => {
@@ -80,7 +80,8 @@ describe('policy decisions', () => {
 
   it('come from the built-in rules, and every one is recorded', async () => {
     const policy = await load()
-    await agreesWithTheBuiltInRules(policy)
+    await keepsToItsOwnRules(policy)
+    expect(await policy.decideRelease(AT, { user: { name: 'a' }, client: EVENTS, scopes: ['openid', 'phone'], purpose: 'Consent' })).toEqual({ scopes: ['openid', 'phone'], reasons: {} })
     await expect(download()).rejects.toMatchObject({ code: 404 })
 
     const b = await recorded('b')
@@ -113,17 +114,10 @@ describe('policy decisions', () => {
         for await (const chunk of req) body += chunk
         const { input } = JSON.parse(body)
         res.setHeader('content-type', 'application/json')
-        if (req.url === '/v1/data/fairgarden/id/release') {
-          // Keep phone numbers from everyone, and say why.
-          res.end(JSON.stringify({
-            result: {
-              scopes: input.scopes.filter((scope: string) => scope !== 'phone'),
-              reasons: { phone: 'Phone numbers stay here.' },
-            },
-          }))
-          return
-        }
-        res.end(JSON.stringify({ result: { allow: input.user.authenticated } }))
+        // Keep phone numbers from everyone, and say why. Of anything else it is asked, nothing is said.
+        const said = req.url === '/v1/data/org/fairgarden/accounts/policies/sharing/decision'
+        const isPhone = said && input.facts['which-detail'] === 'phone'
+        res.end(JSON.stringify(said ? { result: { allow: !isPhone, reasons: isPhone ? { phone: 'Phone numbers stay here.' } : {}, missing: [] } } : {}))
       })
       await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
       url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -135,7 +129,7 @@ describe('policy decisions', () => {
     it('are asked of it, with its reasons passed on and recorded', async () => {
       const policy = await load({ FG_POLICY_OPA_URL: url })
       expect(
-        await policy.decideRelease({ tenant: TENANT, user: { name: 'c' }, client: { id: 'x', name: 'X' }, scopes: ['openid', 'email', 'phone'], purpose: 'Preview' })
+        await policy.decideRelease(AT, { user: { name: 'c' }, client: EVENTS, scopes: ['openid', 'email', 'phone'], purpose: 'Preview' })
       ).toEqual({ scopes: ['openid', 'email'], reasons: { phone: 'Phone numbers stay here.' } })
       const [entry] = await recorded('c')
       expect(entry).toMatchObject({
@@ -149,18 +143,18 @@ describe('policy decisions', () => {
       server.close()
       const policy = await load({ FG_POLICY_OPA_URL: url })
       vi.spyOn(console, 'error').mockImplementation(() => undefined)
-      await expect(
-        policy.authorize({ tenant: TENANT, user: person('d'), verb: 'list', resource: passkeys('d') })
-      ).rejects.toMatchObject({ code: 503 })
+      await expect(policy.decideRelease(AT, { user: { name: 'd' }, client: EVENTS, scopes: ['email'], purpose: 'Consent' })).rejects.toMatchObject({ code: 503 })
       const [entry] = await recorded('d')
       expect(entry.error).toBeTruthy()
       expect(entry).not.toHaveProperty('result')
+      // An account is its owner's all the same, which is no organization's to say.
+      await keepsToItsOwnRules(policy)
     })
   })
 
-  // The shipped Rego, built into a signed bundle and run the way a deployment
-  // runs the organization's. Needs the opa CLI to build, so it is skipped
-  // where there is none.
+  // An organization's documents, built into a signed bundle and run the way a
+  // deployment runs them. Needs the opa CLI to build, so it is skipped where
+  // there is none.
   const opa = process.env.OPA ?? 'opa'
   const hasOpa = spawnSync(opa, ['version']).status === 0
 
@@ -168,209 +162,213 @@ describe('policy decisions', () => {
     const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
     const organizationKey = publicKey.export({ type: 'spki', format: 'pem' }).toString()
 
-    /** policies/ as id ships it, with an organization's on top: examples/privacy, or just a .manifest. */
-    const build = ({ privacy = false, records = privacy, own, beside = {} }: { privacy?: boolean; /** With what the example's documents say of people's details, and not only its rules for id. */ records?: boolean; own?: string; beside?: Record<string, string> } = {}) => {
+    /** One of the organization's policies, as its documents keep them. */
+    const policyOf = (id: string, title: string, standard: string, kind: string, rules: string, { description = title, custom = '' } = {}) => `# METADATA
+# title: ${title}
+# related_resources:
+#   - ref: "file://./page.md"
+#     description: "The words it is read from, as adopted: binding"
+${custom}package handbook.club.policies["${id}"]
+
+import rego.v1
+
+${rules}
+# METADATA
+# title: ${title}
+# description: |-
+#   ${description}
+# entrypoint: true
+# custom:
+#   kind: ${kind}
+#   standard: ${standard}
+`
+    const SHARING = 'policies/records/sharing/sharing.rego'
+    const sharing = (custom = '') =>
+      policyOf(
+        'sharing',
+        'What another service is given',
+        'accounts.fairgarden.org/policies/sharing',
+        'permission',
+        `reasons["where-they-live"] := "Only our own services may ask where you live." if {
+	input.facts["which-detail"] == "residence"
+	not input.facts["service-is-ours"]
+}
+`,
+        { description: 'It may be given anything but where they live, unless it is ours.', custom }
+      ) + 'decision := {"allow": count(reasons) == 0, "reasons": reasons, "missing": []}\n'
+    const DOCUMENTS = {
+      'policies/.manifest': '{"metadata":{"organization":"Example Club"}}',
+      [SHARING]: sharing(),
+      'policies/records/sharing/page.md': '# Policy 4.2: What another service is given\n\n<!-- policy: "sharing" -->\n\nAnother service is given **nothing** of where they live.\n\n---\n\n[Comments on Policy 4.2, which are not binding](./comments.md)\n',
+      'policies/records/page.md': '# Chapter 4: What we know\n',
+      'policies/kept.rego': policyOf('kept', 'How long it is kept', 'accounts.fairgarden.org/policies/retention', 'statement', '') + 'decision := {"statement": "Not long.", "terms": {"sharing-days": 90, "decision-days": 1000}, "missing": []}\n',
+      'policies/bylaws.rego': '# METADATA\n# title: The bylaws\npackage handbook.club.bylaws\n\nimport rego.v1\n\nquorum := 4200\n',
+    }
+
+    /** The documents, or what is given in their place, with whatever is beside them. */
+    const build = (files: Record<string, string> = DOCUMENTS) => {
       const root = mkdtempSync(path.join(tmpdir(), 'policy-'))
-      cpSync(path.join(ROOT, 'policies'), path.join(root, 'apps/id/policies'), { recursive: true })
-      if (privacy) cpSync(path.join(ROOT, 'examples/privacy'), path.join(root, 'policies'), { recursive: true })
-      else {
-        mkdirSync(path.join(root, 'policies'))
-        writeFileSync(path.join(root, 'policies/.manifest'), '{"metadata":{"organization":"Test Club"}}')
-      }
-      if (!records) rmSync(path.join(root, 'policies/records'), { recursive: true, force: true })
-      if (own) writeFileSync(path.join(root, 'policies/own.rego'), own)
-      for (const [file, text] of Object.entries(beside)) {
+      for (const [file, text] of Object.entries(files)) {
         mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
         writeFileSync(path.join(root, file), text)
       }
       writeFileSync(path.join(root, 'key.pem'), privateKey.export({ type: 'pkcs8', format: 'pem' }))
-      execFileSync(
-        path.join(ROOT, 'node_modules', '.bin', 'fg-policy'),
-        ['build', '--base', 'apps/*/policies', '--release', '2026.10.01', '--signing-key', 'key.pem', '--minify'],
-        { cwd: root, env: { ...process.env, OPA: opa }, stdio: 'ignore' }
-      )
+      execFileSync(path.join(ROOT, 'node_modules', '.bin', 'fg-policy'), ['build', '--release', '2026.10.01', '--signing-key', 'key.pem', '--minify'], {
+        cwd: root,
+        env: { ...process.env, OPA: opa },
+        stdio: 'ignore',
+      })
       return path.join(root, 'policies.tar.gz')
     }
+    const runs = (bundle: string, more: Record<string, string> = {}) => load({ FG_POLICY_BUNDLE: bundle, FG_POLICY_PUBLIC_KEY: organizationKey, ...more })
+    const asking = (client: typeof EVENTS, name = 'e') => ({ user: { name }, client, scopes: ['openid', 'email', 'residential_address', 'offline_access'], purpose: 'Preview' as const })
+    const KEPT_BACK = { scopes: ['openid', 'email', 'offline_access'], reasons: { residential_address: 'Only our own services may ask where you live.' } }
 
-    it('agree with the built-in rules, as id ships them', async () => {
-      const bundle = build()
-      await agreesWithTheBuiltInRules(await load({ FG_POLICY_BUNDLE: bundle, FG_POLICY_PUBLIC_KEY: organizationKey }))
-      // Named by what is in it, after the release it belongs to.
-      expect((await recorded('b')).at(-1)?.labels).toMatchObject({
-        engine: 'bundle',
-        revision: expect.stringMatching(/^2026\.10\.01\+[0-9a-f]{12}$/),
-      })
+    it('are as the service has them, where the documents say nothing of it', async () => {
+      const policy = await runs(build({ 'policies/.manifest': '{"metadata":{"organization":"Quiet Club"}}', 'policies/bylaws.rego': DOCUMENTS['policies/bylaws.rego'].replace('quorum', '# METADATA\n# entrypoint: true\nquorum') }))
+      await keepsToItsOwnRules(policy)
+      expect((await policy.decideRelease(AT, asking(EVENTS, 'q'))).scopes).toEqual(asking(EVENTS).scopes)
+      expect(await policy.retentionAt(AT)).toEqual({ sharedDays: 365, decisionsDays: 400 })
     })
 
-    it("follow an organization's rules, and say why", async () => {
-      const bundle = build({ privacy: true })
-      const policy = await load({ FG_POLICY_BUNDLE: bundle, FG_POLICY_PUBLIC_KEY: organizationKey })
-      const asked = ['openid', 'residential_address']
-      expect(
-        await policy.decideRelease({ tenant: TENANT, user: { name: 'e' }, client: { id: 'events', name: 'Events' }, scopes: asked, purpose: 'Preview' })
-      ).toEqual({ scopes: ['openid'], reasons: { residential_address: 'Only Members may ask where you live.' } })
-      expect(
-        await policy.decideRelease({ tenant: TENANT, user: { name: 'e' }, client: { id: 'members', name: 'Members' }, scopes: asked, purpose: 'Preview' })
-      ).toEqual({ scopes: asked, reasons: {} })
+    it('are what the documents say of what a service is given, and why; and never of whose an account is', async () => {
+      const policy = await runs(build())
+      await keepsToItsOwnRules(policy)
+      expect(await policy.decideRelease(AT, asking(EVENTS))).toEqual(KEPT_BACK)
+      expect(await policy.decideRelease(AT, asking(MEMBERS))).toEqual({ scopes: asking(MEMBERS).scopes, reasons: {} })
 
-      const { disclosure } = await policy.currentPolicy()
-      const revision = disclosure!.revision
-      expect(disclosure).toMatchObject({
-        revision: expect.stringMatching(/^2026\.10\.01\+[0-9a-f]{12}$/),
-        organization: { organization: 'Example Club' },
-        layers: [{ path: 'apps/id/policies', role: 'base' }, { path: 'policies', role: 'organization' }],
-      })
-      expect(disclosure?.packages[0].sources.map((source) => source.path)).toEqual([
-        'apps/id/policies/id.rego',
-        'policies/fairgarden/id/privacy.rego',
-      ])
-      expect(disclosure?.packages[0].decisions.map((decision) => decision.title)).toEqual([
-        'Who may see and change an account',
-        'What a service may ask you for',
-      ])
+      // Named by what is in it, after the release it belongs to; with each thing the documents were asked.
+      const [entry] = await recorded('e')
+      expect(entry).toMatchObject({ path: 'fairgarden/id/release', labels: { engine: 'bundle', revision: expect.stringMatching(/^2026\.10\.01\+[0-9a-f]{12}$/) } })
+      const { db } = await import('@fairgarden/id/lib/server/db')
+      const { policyDecisions } = await import('@fairgarden/id/lib/server/schema')
+      const asked = await (await db()).select().from(policyDecisions).where(eq(policyDecisions.path, 'org/fairgarden/accounts/policies/sharing/decision'))
+      expect(asked.map(({ input }) => (input as { facts: Record<string, unknown> }).facts)).toEqual(
+        expect.arrayContaining([{ 'which-detail': 'residence', 'person-agreed': true, 'service-is-ours': false }, { 'which-detail': 'residence', 'person-agreed': true, 'service-is-ours': true }])
+      )
 
       // Kept, so a decision it made can be read beside it after it is replaced.
-      expect(await policy.pastPolicy(revision)).toMatchObject({
-        engine: 'bundle',
-        disclosure: { revision, organization: { organization: 'Example Club' } },
-        firstUsedAt: expect.any(Date),
-      })
-      expect(await policy.pastPolicy('2020.01.01+000000000000')).toBeUndefined()
+      const { disclosure } = await policy.currentPolicy(AT)
+      expect(await policy.pastPolicy(AT, disclosure!.revision)).toMatchObject({ engine: 'bundle', disclosure: { revision: disclosure!.revision, organization: { organization: 'Example Club' } }, firstUsedAt: expect.any(Date) })
+      expect(await policy.pastPolicy(AT, '2020.01.01+000000000000')).toBeUndefined()
+      // One of many sites is shown what has decided something there, and not what another organization went by.
+      const shared = { ...AT, single: false }
+      expect(await policy.pastPolicy(shared, disclosure!.revision)).toBeDefined()
+      expect(await policy.pastPolicy({ ...shared, tenant: 'other.test' }, disclosure!.revision)).toBeUndefined()
     })
 
-    it('are shown to anyone as far as id goes by them, and the rest of the organization’s are not', async () => {
-      const own = '# METADATA\n# title: The bylaws\npackage handbook.club.bylaws\n\nimport rego.v1\n\nquorum := 4200\n'
-      const bundle = build({ privacy: true, own })
-      const policy = await load({ FG_POLICY_BUNDLE: bundle, FG_POLICY_PUBLIC_KEY: organizationKey })
-      const { toApiPolicy } = await import('@fairgarden/id/lib/server/api-policy')
-      const state = await policy.currentPolicy()
-      const revision = state.disclosure!.revision
-      for (const shown of [toApiPolicy(state, SITE), toApiPolicy((await policy.pastPolicy(revision))!, SITE, revision)]) {
-        // Not said to be left out either: it is not one of id's.
-        expect(shown.spec.withheld).toBeUndefined()
-        expect(shown.spec.packages.map(({ name }) => name)).toEqual(['fairgarden.id', 'handbook.club.policies.passing-on-what-we-know'])
-        expect(JSON.stringify(shown)).not.toMatch(/bylaws|4200/i)
-      }
-      expect(JSON.stringify(state)).toMatch(/4200/)
+    it('are asked again each time something is given out, whatever was agreed to before; and with no answer, only who somebody is goes', async () => {
+      const policy = await runs(build())
+      const agreed = { user: { name: 'r' }, client: EVENTS, scopes: ['openid', 'email', 'residential_address', 'offline_access'] }
+      expect(await policy.stillReleased(AT, agreed)).toEqual(KEPT_BACK.scopes)
+      expect((await recorded('r')).at(-1)).toMatchObject({ path: 'fairgarden/id/release', input: { purpose: 'Release' } })
+      // With nothing asked for but that, there is nothing to decide.
+      expect(await policy.stillReleased(AT, { ...agreed, user: { name: 's' }, scopes: ['openid', 'offline_access'] })).toEqual(['openid', 'offline_access'])
+      expect(await recorded('s')).toEqual([])
 
-      const given = (await download()) as { file: Uint8Array; filename: string }
-      expect(given.filename).toBe(`policy-${revision}.tar.gz`)
-      expect(gunzipSync(readFileSync(bundle)).toString('latin1')).toMatch(/bylaws/i)
-      expect(gunzipSync(given.file).toString('latin1')).not.toMatch(/bylaws|4200/i)
-      // It answers as the whole does, of whatever id decides.
-      const file = path.join(path.dirname(bundle), 'given.tar.gz')
-      writeFileSync(file, given.file)
-      const input = JSON.stringify({ tenant: TENANT, user: { name: 'g' }, client: { id: 'events', name: 'Events' }, scopes: ['openid', 'residential_address'], purpose: 'Preview' })
-      const said = [bundle, file].map((from) => execFileSync(opa, ['eval', '-b', from, '--format', 'raw', '--stdin-input', 'data.fairgarden.id.release'], { input }).toString())
-      expect(said[1]).toBe(said[0])
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      const broken = await load({ FG_POLICY_BUNDLE: '/nowhere/policies.tar.gz', FG_POLICY_ALLOW_UNSIGNED: 'true' })
+      expect(await broken.stillReleased(AT, agreed)).toEqual(['openid', 'offline_access'])
     })
 
-    it('are shown from a private repository too, with what the organization does with what is known of people', async () => {
-      const own = `# METADATA
-# title: What we do with what we know
-# description: So nobody has to wonder.
-# related_resources:
-#   - ref: "file://./page.md"
-#     description: "The words it is read from, as adopted: binding"
-package handbook.club.policies["passing-on"]
+    it('end what was shared for longer than the documents now say', async () => {
+      const policy = await runs(build())
+      const { db } = await import('@fairgarden/id/lib/server/db')
+      const { accounts, grants } = await import('@fairgarden/id/lib/server/schema')
+      const day = 24 * 60 * 60 * 1000
+      const at = (days: number) => new Date(Date.now() + days * day)
+      const [ann] = await (await db()).insert(accounts).values({ tenant: TENANT, id: 'sharing', email: 'sharing@example.com' }).returning()
+      const kept = { tenant: TENANT, accountId: ann.id, clientId: 'events' }
+      await (await db()).insert(grants).values([
+        { ...kept, id: 'long-ago', issuedAt: at(-100), expiresAt: at(265) },
+        { ...kept, id: 'lately', issuedAt: at(-10), expiresAt: at(355) },
+        { ...kept, id: 'short', issuedAt: at(-10), expiresAt: at(20) },
+      ])
+      await policy.sweep(AT)
+      const ends = new Map((await (await db()).select().from(grants).where(eq(grants.tenant, TENANT))).map(({ id, expiresAt }) => [id, Math.round((expiresAt.getTime() - Date.now()) / day)]))
+      expect([ends.get('long-ago'), ends.get('lately'), ends.get('short')]).toEqual([-10, 80, 20])
+    })
 
-import rego.v1
+    it('keep things no longer than the documents say, and no longer than this service would', async () => {
+      const policy = await runs(build())
+      expect(policy.retentionLast(TENANT)).toEqual({ sharedDays: 365, decisionsDays: 400 })
+      expect(await policy.retentionAt(AT)).toEqual({ sharedDays: 90, decisionsDays: 400 })
+      expect(policy.retentionLast(TENANT)).toEqual({ sharedDays: 90, decisionsDays: 400 })
+    })
 
-import data.handbook.club.bylaws
-
-# METADATA
-# title: What we do with what we know
-# description: |-
-#   It may be passed on only if both are true:
-#
-#   (a) they said yes;
-# entrypoint: true
-# custom:
-#   kind: permission
-#   standard: documents.fairgarden.org/policies/personal-information
-decision := {"allow": bylaws.quorum > 1, "reasons": {}, "missing": []}
-`
-      const bundle = build({
-        privacy: true,
-        records: false,
-        beside: {
-          'policies/passing-on/passing-on.rego': own,
-          'policies/passing-on/page.md': '# Section 4.2\n\n<!-- section: { policy: "passing-on" } -->\n\nWhat we know is passed on **only** if they said yes.\n\n---\n\n[Comments on Section 4.2, which are not binding](./comments.md)\n',
-          'policies/bylaws.rego': 'package handbook.club.bylaws\n\nimport rego.v1\n\nquorum := 4200\n',
-        },
-      })
-      await load({ FG_POLICY_BUNDLE: bundle, FG_POLICY_PUBLIC_KEY: organizationKey })
+    it('are shown to anyone as the organization’s documents say them, and the rest of those are not', async () => {
+      const bundle = build()
+      await runs(bundle, { FG_ID_PROCEDURE_URL: 'https://procedures.{tenant}' })
       const { readPolicy } = await import('@fairgarden/id/lib/server/api-policy')
       const service = { id: 'members', name: 'Members', names: { es: 'Miembros' }, url: 'https://members.test', claims: { membership: ['membership'] } }
       const read = async (name: string) => ((await readPolicy.handle({ params: { name }, site: SITE, services: [service, { ...service, id: 'events', name: 'Events', names: {}, url: undefined, claims: {} }], locale: 'es' } as unknown as RouteContext, undefined)) as { body: Policy }).body
       const { spec } = await read('current')
-      expect(spec.packages.map(({ name, about }) => [name, about])).toEqual([['fairgarden.id', undefined], ['handbook.club.policies.passing-on', true]])
-      expect(spec.packages[1].decisions[0].description).toContain('(a) they said yes;')
-      // As its document prints it, without what is there for a program or to go somewhere else.
-      expect(spec.pages).toEqual([{ title: 'Section 4.2: What we do with what we know', words: 'What we know is passed on **only** if they said yes.', packages: ['handbook.club.policies.passing-on'] }])
-      expect(spec.packages[1]).not.toHaveProperty('page')
-      expect(spec.packages[0].sources.map(({ path }) => path)).toContain('policies/fairgarden/id/privacy.rego')
-      // What that goes by is not for everybody, and is said to be left out.
-      expect(JSON.stringify(spec)).not.toContain('4200')
-      expect(spec.withheld).toBe(1)
+      expect(spec.packages.filter(({ about }) => about).map(({ name }) => name)).toEqual(['handbook.club.policies.kept', 'handbook.club.policies.sharing'])
+      expect(spec.packages[0]).toMatchObject({ name: 'fairgarden.id', decisions: [{ name: 'authz' }, { name: 'release' }] })
+      // By its title, with where it is in the documents beside it, and without what is there for a program or to go somewhere else.
+      expect(spec.pages).toEqual([
+        { id: 'sharing', title: 'What another service is given', cited: { in: 'procedures', chapter: 'What we know', number: '4.2' }, policy: { id: 'sharing' }, words: 'Another service is given **nothing** of where they live.', packages: ['handbook.club.policies.sharing'] },
+        { id: 'kept', title: 'How long it is kept', policy: { id: 'kept' }, packages: ['handbook.club.policies.kept'] },
+      ])
+      expect(spec.documents).toBe(`https://procedures.${SITE.tenant}`)
+      expect(spec.packages.find(({ about }) => about)).not.toHaveProperty('page')
+      expect(JSON.stringify(spec)).not.toMatch(/bylaws|4200/i)
       // And what is kept, that no rule says.
       expect(spec.privacy).toEqual({
         keeper: 'FairGarden',
         signedInDays: 14,
-        sharedDays: 365,
+        sharedDays: 90,
         decisionsDays: 400,
         services: [{ name: 'members', displayName: 'Miembros', url: 'https://members.test', keepsDetails: true }, { name: 'events', displayName: 'Events', keepsDetails: false }],
       })
       // A past one is its rules alone: what is kept is said as it is now.
       expect((await read(spec.revision!)).spec.privacy).toBeUndefined()
 
-      // Closed to everybody else since, it is gone from all of them: the page, what was run before, and the file.
-      const everything = async () => [JSON.stringify(await read('current')), JSON.stringify(await read(spec.revision!)), gunzipSync(((await download()) as { file: Uint8Array }).file).toString('latin1')]
-      for (const words of await everything()) expect(words).toContain('they said yes')
-      const since = build({ privacy: true, records: false, beside: { 'policies/passing-on/passing-on.rego': own.replace('package', '# custom:\n#   withheld: true\npackage').replace('import data.handbook.club.bylaws\n', '').replace('bylaws.quorum > 1', 'true') } })
+      // Given to whoever asks, it answers as the whole does of whatever id asks.
+      const given = (await download()) as { file: Uint8Array; filename: string }
+      expect(given.filename).toBe(`policy-${spec.revision}.tar.gz`)
+      expect(gunzipSync(readFileSync(bundle)).toString('latin1')).toMatch(/bylaws/i)
+      expect(gunzipSync(given.file).toString('latin1')).not.toMatch(/bylaws|4200/i)
+      const file = path.join(path.dirname(bundle), 'given.tar.gz')
+      writeFileSync(file, given.file)
+      const input = JSON.stringify({ tenant: TENANT, facts: { 'which-detail': 'residence', 'person-agreed': true, 'service-is-ours': false } })
+      const said = [bundle, file].map((from) => execFileSync(opa, ['eval', '-b', from, '--format', 'raw', '--stdin-input', 'data.org.fairgarden.accounts.policies.sharing.decision'], { input }).toString())
+      expect(JSON.parse(said[0])).toMatchObject({ allow: false, reasons: KEPT_BACK.reasons && { 'where-they-live': KEPT_BACK.reasons.residential_address } })
+      expect(said[1]).toBe(said[0])
+    })
+
+    it('are the documents’ as they are now, once those are delivered; and what they close is closed', async () => {
+      const policy = await runs(build())
+      const { readPolicy } = await import('@fairgarden/id/lib/server/api-policy')
+      const read = async (name: string) => ((await readPolicy.handle({ params: { name }, site: SITE, services: [], locale: 'en' } as unknown as RouteContext, undefined)) as { body: Policy }).body
+      const before = (await read('current')).spec.revision!
+      const everything = async () => [JSON.stringify(await read('current')), JSON.stringify(await read(before)), gunzipSync(((await download()) as { file: Uint8Array }).file).toString('latin1')]
+      for (const words of await everything()) expect(words).toContain('nothing** of where they live')
+
+      const since = build({ ...DOCUMENTS, [SHARING]: sharing('# custom:\n#   withheld: true\n').replace('== "residence"', '== "email"').replace('Only our own services may ask where you live.', 'We write to them for you.') })
       const { policies } = await import('@fairgarden/id/lib/server/policy-deliveries')
       vi.spyOn(policies, 'sourceFor').mockResolvedValue({ engine: 'bundle', source: readFileSync(since), publicKey: organizationKey })
-      for (const words of await everything()) {
-        expect(words).toContain('Only Members')
-        expect(words).not.toContain('they said yes')
-      }
+      expect(await policy.decideRelease(AT, asking(EVENTS, 'h'))).toEqual({ scopes: ['openid', 'residential_address', 'offline_access'], reasons: { email: 'We write to them for you.' } })
+      for (const words of await everything()) expect(words).not.toContain('of where they live')
       vi.restoreAllMocks()
     })
 
-    it('decide minified, and are given whole to anyone who asks', async () => {
-      const bundle = build({ privacy: true, records: false })
-      const policy = await load({
-        FG_POLICY_BUNDLE: bundle.replace(/\.tar\.gz$/, '.min.tar.br'),
-        FG_POLICY_WHOLE_BUNDLE: bundle,
-        FG_POLICY_PUBLIC_KEY: organizationKey,
-      })
-      const input = { tenant: TENANT, user: { name: 'g' }, client: { id: 'events', name: 'Events' }, scopes: ['openid', 'residential_address'], purpose: 'Preview' as const }
-      const decided = await policy.decideRelease(input)
-      expect(decided).toEqual({ scopes: ['openid'], reasons: { residential_address: 'Only Members may ask where you live.' } })
-
-      const revision = (await policy.currentPolicy()).disclosure!.revision
-      const file = { file: readFileSync(bundle), contentType: 'application/gzip', filename: `policy-${revision}.tar.gz` }
-      expect(await download()).toEqual(file)
+    it('are made by the minified bundle, and shown from the whole one', async () => {
+      const bundle = build()
+      const policy = await runs(bundle.replace(/\.tar\.gz$/, '.min.tar.br'), { FG_POLICY_WHOLE_BUNDLE: bundle })
+      expect(await policy.decideRelease(AT, asking(EVENTS, 'g'))).toEqual(KEPT_BACK)
+      const revision = (await policy.currentPolicy(AT)).disclosure!.revision
+      const file = await download()
       expect(await download(encodeURIComponent(revision))).toEqual(file)
       await expect(download('2020.01.01+000000000000')).rejects.toMatchObject({ code: 404, message: expect.stringContaining(revision) })
-
-      // Any opa reads it, and answers as id did.
-      const said = execFileSync(opa, ['eval', '-b', bundle, '--format', 'raw', '--stdin-input', 'data.fairgarden.id.release'], { input: JSON.stringify(input) })
-      expect(JSON.parse(said.toString())).toEqual(decided)
     })
 
-    it("are refused when not signed by the organization, and the policy says so", async () => {
-      const bundle = build()
+    it('are no when it is not signed by the organization, and the policy says so', async () => {
       const stranger = generateKeyPairSync('ec', { namedCurve: 'P-256' }).publicKey.export({ type: 'spki', format: 'pem' }).toString()
-      const policy = await load({ FG_POLICY_BUNDLE: bundle, FG_POLICY_PUBLIC_KEY: stranger })
+      const policy = await runs(build(), { FG_POLICY_PUBLIC_KEY: stranger })
       vi.spyOn(console, 'error').mockImplementation(() => undefined)
-      await expect(policy.authorize({ tenant: TENANT, user: person('f'), verb: 'list', resource: passkeys('f') })).rejects.toMatchObject({
-        code: 503,
-      })
-      expect(await policy.currentPolicy()).toEqual({
-        engine: 'bundle',
-        refused: "The bundle's signature is not the organization's.",
-      })
+      await expect(policy.decideRelease(AT, asking(EVENTS))).rejects.toMatchObject({ code: 503 })
+      expect(await policy.currentPolicy(AT)).toEqual({ engine: 'bundle', refused: "The bundle's signature is not the organization's." })
       // What the organization did not sign is not handed out as its policy either.
       await expect(download()).rejects.toMatchObject({ code: 503, message: "The bundle's signature is not the organization's." })
     })

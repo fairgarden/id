@@ -1,7 +1,8 @@
 import { pronounsOf } from '@fairgarden/id/lib/gender'
 import { languageOf } from '@fairgarden/id/lib/languages'
 import type { Account } from './accounts.ts'
-import type { Service } from './config.ts'
+import { isLocalHost, type Service } from './config.ts'
+import type { Site } from './site.ts'
 
 /**
  * What each scope releases, in the words a person is asked to agree to.
@@ -30,7 +31,7 @@ const OWN: Array<Omit<ScopeInfo, 'source'>> = [
     title: 'Your account ID',
     description: 'Lets it recognise you when you come back.',
     // How they signed in: `pop` (and `mfa`) for a passkey, `otp` for email.
-    claims: ['sub', 'amr'],
+    claims: ['sub', 'amr', 'organizer'],
     sensitive: false,
     required: true,
   },
@@ -126,6 +127,22 @@ export const scopeInfo = (services: Service[], name: string): ScopeInfo =>
  */
 export const isAlwaysShared = (services: Service[], clientId: string, scope: string, available: ReadonlySet<string>): boolean =>
   scopeInfo(services, scope).required || (requiredBy(services, clientId).includes(scope) && available.has(scope))
+
+/**
+ * Whether the organization runs a service itself: it is on the site's own
+ * domain, or one under it, as whatever a monolith mounts beside this is. What
+ * a policy lets the organization's own services have can be more than anybody
+ * else's: see `policy.ts`.
+ */
+export const isOurs = ({ tenant, base }: Pick<Site, 'tenant' | 'base'>, { url }: Pick<Service, 'url'>): boolean => {
+  if (!url || !URL.canParse(url)) return false
+  const { hostname, origin } = new URL(url)
+  // Everything on one computer has the same host, whoever's it is.
+  return origin === base || (!isLocalHost(hostname) && (hostname === tenant || hostname.endsWith(`.${tenant}`)))
+}
+
+/** The same of a client, by the name it signs in with. */
+export const isOursById = (site: Pick<Site, 'tenant' | 'base'>, services: readonly Service[], id: string): boolean => services.some((service) => service.id === id && isOurs(site, service))
 
 /** What a service was enrolled as requiring. */
 export const requiredBy = (services: Service[], clientId: string): string[] => services.find(({ id }) => id === clientId)?.requires ?? []

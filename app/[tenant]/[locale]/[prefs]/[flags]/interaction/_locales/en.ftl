@@ -126,3 +126,23 @@ scope-source = From { $source }
 # Variables:
 #   $client (String)
 scope-unavailable = Not Available to { $client }
+# Over that, where the policy gives no reason of its own.
+scope-unexplained = The organization’s policy doesn't allow it.
+
+## A site nobody has set up yet
+
+# Variables:
+#   $issuer (String)
+login-lede-accounts = Enter your email address to use your { $issuer } account.
+setup-key = Set-Up Key
+setup-key-note = Nobody has an account here yet. Whoever makes the first one sets this site up, with the key they were given for it.
+# In its place once somebody has opened the site, until they have verified their address.
+setup-key-again = Only if you opened this site and can't get back into your account: enter its key and an address you can read.
+setup-key-missing = Enter the set-up key.
+setup-key-wrong = That is not the key for this site.
+setup-none-title = This site is not ready yet
+# Variables:
+#   $variable (String) - FG_SETUP_KEY, the name of a setting.
+setup-none = Nobody can have an account here until whoever put this site online gives it a set-up key ({ $variable }).
+setup-opening = This site is still being set up. New accounts open once its members are invited.
+setup-refused = There is no account with that address, and new ones open once this site is set up.

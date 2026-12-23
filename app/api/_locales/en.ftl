@@ -34,3 +34,15 @@ verify-link = Verify My Email Address
 # Variables:
 #   $days (Number)
 verify-ignore = The link works for { $days } days. If you did not make this account, you can ignore this email: nobody can use your address without verifying it.
+
+## Telling a member of the organization that they can come in
+
+# Variables:
+#   $name (String)
+invite-subject = { $name } invites you
+# Variables:
+#   $name (String)
+invite-intro = You are on the list of members of { $name }. Sign in with this email address to see your membership and take part.
+invite-how = New here? Your account is made when you sign in, and there is no password to remember.
+invite-link = Accept the Invitation
+invite-ignore = If you were not expecting this, you can ignore this email.

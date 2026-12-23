@@ -19,8 +19,7 @@
     "localization.ts",
     "proxy.ts",
     "drizzle",
-    "drizzle.config.ts",
-    "policies"
+    "drizzle.config.ts"
   ],
   "scripts": {
     "dev": "fg-dist policy use --minify && next dev -p 3010",
@@ -43,8 +42,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "policy:build": "fg-policy build",
-    "policy:test": "fg-policy test",
+    "policy:test": "fg-policy test --dir examples/privacy",
     "policy:log": "node lib/server/cli.ts policy log",
     "changelog": "fg-dist changelog",
     "dist": "fg-dist",
@@ -58,7 +56,7 @@
     "@fairgarden/indicators": "^0.1.0-alpha.3",
     "@fairgarden/localization": "^0.1.0-alpha.1",
     "@fairgarden/monolith": "^0.1.0-alpha.0",
-    "@fairgarden/policy": "^0.1.0-alpha.5",
+    "@fairgarden/policy": "^0.1.0-alpha.6",
     "@simplewebauthn/browser": "^14.0.0",
     "@simplewebauthn/server": "^14.1.0",
     "@vercel/blob": "^2.9.0",
@@ -122,6 +120,10 @@
         "required": "deployed",
         "generate": "secret",
         "rotate": true
+      },
+      "FG_SETUP_KEY": {
+        "description": "Opens a new site: whoever has it makes the first account, and sets the organization up. Nobody else can have an account until its members are invited. Serving many tenants, each has a key of its own, from `pnpm tenants key`. Pick a random value of 24 characters or more, and keep it until you have made that account: nothing shows it again. It is of no use after.",
+        "sensitive": true
       },
       "FG_OPERATOR_TOKEN": {
         "description": "A random value that has the running service do one thing, once, for whoever set it: replace its keys after a leak, say. Set a new one each time.",
