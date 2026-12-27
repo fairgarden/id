@@ -16,8 +16,6 @@ returning = Retour à { $client }…
 link-failed = Ce lien n’a pas marché.
 other-browser = Continuez dans votre autre navigateur
 other-browser-lede = Vous avez commencé à vous connecter dans un autre navigateur. Retournez-y pour ouvrir le lien reçu par e-mail, ou pour taper le code de l’e-mail.
-ended = Cette demande de connexion n’est plus valable
-ended-lede = Elle a expiré ou elle a déjà servi. Retournez là où vous vouliez vous connecter et recommencez.
 
 ## Which language to go on in
 
@@ -56,6 +54,15 @@ mock-mailbox-title = Développement local.
 mock-mailbox-note = Aucun e-mail n’est envoyé d’ici.
 mock-mailbox-link = Le lire dans la boîte mail de test
 
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = Qui se connecte ?
+whose-lede-typed = Vous avez tapé { $typed }, mais cette connexion est pour { $email }.
+whose-lede = Cette connexion est pour { $email }.
+whose-note = Si cette adresse n’est pas la vôtre, ou si elle contient une erreur, recommencez.
+go-on-as = Continuer avec { $email }
+start-again = Recommencer
+
 ## A new account's name and gender
 
 profile-title = Bienvenue
@@ -93,6 +100,7 @@ scope-source = Source : { $source }
 scope-unavailable = Non disponible pour { $client }
 scope-unexplained = La politique de l’organisation ne le permet pas.
 legal-name-shown = C’est votre nom légal. Vous pouvez partager un nom préféré à la place.
+legal-name-locked = C’est votre nom légal, et il est verrouillé. Pour en utiliser un autre, demandez un changement depuis votre compte.
 preferred-name-everywhere = Il est conservé dans votre compte. Chaque service avec lequel vous partagez votre profil le verra à votre prochaine connexion à ce service.
 preferred-name-missing = Entrez le nom que vous préférez.
 use-name = Utiliser ce nom

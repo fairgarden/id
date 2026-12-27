@@ -80,6 +80,8 @@ preferred another has to put theirs right.
 Undoing `0012_checking_details` forgets what was asked, locked and done, and that
 anybody's preferred name was checked. Nobody's details change.
 
+Undoing `0013_usernames` forgets [who had which username](/overview/usernames#while-it-is-deployed), and that they were taken.
+
 Where the migrations are, the journal table they are recorded in
 (`id_migrations`) and the lock they run under are declared in `package.json`,
 under `fairgarden.migrations`. That is what lets a monolith migrate this app

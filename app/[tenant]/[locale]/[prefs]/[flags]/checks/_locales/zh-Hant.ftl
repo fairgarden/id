@@ -64,6 +64,25 @@ were-told = 已透過電子郵件告知對方。對方可以在自己的帳戶�
 lock-now = 鎖定
 unlock-now = 解鎖
 
+## Giving somebody a username
+
+# A username is what services have for somebody in the address of their page, such as “maya-o”. It is made of
+# the name they go by, and they ask here where that one is somebody else’s.
+# Variables:
+#   $username (String) - The one that their name makes.
+username-theirs = 此人的名字產生「{ $username }」，但已被使用。
+username-none-made = 無法用此人的名字產生使用者名稱。
+answer-username = 有此人可以使用的使用者名稱嗎？
+answer-given = 可以使用這個
+given-username = 使用者名稱
+given-note = 請與此人的名字相近。只能使用文字和連字號，不能有數字。
+# Variables:
+#   $username (String) - As it will be, of what was typed.
+given-becomes = 將會是「{ $username }」。
+given-missing = 請用一種文字和連字號書寫，不要有數字。
+given-taken = 「{ $username }」已被使用。請換一個試試。
+given-unavailable = 暫時無法給任何人使用者名稱。請過一會兒再試。
+
 ## Putting something right with nobody having asked
 
 person-lede = 適用於不使用電腦的人。請輸入其完整的電子郵件地址。

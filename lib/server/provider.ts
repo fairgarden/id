@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import Provider, { errors, interactionPolicy, type ClientMetadata, type Configuration, type KoaContextWithOIDC } from 'oidc-provider'
 import { resourcePath } from '@fairgarden/id/lib/api/group'
 import { accountCallbackUrl, pageUrl } from '@fairgarden/id/lib/pages'
-import { accountClaims, findAccount } from './accounts.ts'
+import { accountClaims, findAccount, withUsername } from './accounts.ts'
 import { adapterFor, findGrantId } from './adapter.ts'
 import { fetchDelegatedClaims } from './claims.ts'
 import { clientNameIn, servicesFor } from './clients.ts'
@@ -17,6 +17,7 @@ import { chosenLocale, forgetGender, localePath } from './remember.ts'
 import { retentionLast, stillReleased } from './policy.ts'
 import { askedIn, claimsByScope, isOursById, requiredBy } from './scopes.ts'
 import type { Site } from './site.ts'
+import { resealUsernameKeys } from './username-digests.ts'
 import { resealVerifications } from './verifications.ts'
 
 /**
@@ -77,6 +78,7 @@ const current = async (site: Site): Promise<State> => {
         const keys = await loadKeys(database, site)
         // As the keys are, with the secret before this one on its way out.
         await resealVerifications(database).catch((error: unknown) => logError('[id] sealing what was verified again failed', error))
+        await resealUsernameKeys(database).catch((error: unknown) => logError('[id] sealing what usernames are kept with again failed', error))
         const services = await servicesFor(site, database)
         const version = `${keys.version}/${versionOf(site, services)}`
         const state: State =
@@ -155,7 +157,7 @@ const leaving = (ctx: KoaContextWithOIDC, site: Site, services: Service[]): stri
 }
 
 /** Pages rendered by the app rather than by oidc-provider, so they share its design, in the language chosen. */
-const page = (ctx: KoaContextWithOIDC, site: Site, path: string, params: Record<string, string | undefined>) => {
+const page = (ctx: KoaContextWithOIDC, site: Site, path: string, params: Record<string, string | undefined> = {}) => {
   const locale = chosenLocale(ctx.get('cookie'))
   const search = new URLSearchParams(
     Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1]))
@@ -280,12 +282,19 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
       // redirects to the page.
       url: (_ctx, interaction) => resourcePath(site.basePath, `interactions/${interaction.uid}`),
     },
-    async renderError(ctx, out) {
+    async renderError(ctx, out, error) {
+      // From a tab whose sign-in ran out, or went on in another: nothing went wrong, and the service did nothing.
+      if (error instanceof errors.SessionNotFound) {
+        // Where everybody gets here, it is the cookie that doesn't come: the reason tells.
+        console.warn('[id] a sign-in was over:', out.error_description)
+        return ctx.redirect(page(ctx, site, '/sign-in-ended'))
+      }
       ctx.redirect(page(ctx, site, '/error', { error: out.error, description: out.error_description }))
     },
     async findAccount(ctx: KoaContextWithOIDC, sub: string, token?: object) {
       const database = await db()
-      const account = await findAccount(database, tenant, sub)
+      const found = await findAccount(database, tenant, sub)
+      const account = found && (await withUsername(database, found))
       if (!account) {
         // Whoever is signed in is in it no more. Given a token, oidc-provider
         // says so itself; given a session, it would go on with nobody.

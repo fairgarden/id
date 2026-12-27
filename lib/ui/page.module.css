@@ -37,3 +37,16 @@
 .note {
   color: var(--role-muted);
 }
+
+/* For an address, which has nowhere of its own to break, however wide the page. */
+.wraps,
+.wrapsLabel {
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* In a button, whose words are otherwise a line or two, and keep clear of its edge by themselves. */
+.wrapsLabel {
+  padding-block: var(--size-px-2);
+}

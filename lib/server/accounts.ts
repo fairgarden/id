@@ -1,24 +1,30 @@
 import { randomUUID } from 'node:crypto'
-import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, notExists, or, sql, type SQL } from 'drizzle-orm'
 import { displayNameOf, nameFrom, sameLetters, type PersonNames } from '@fairgarden/id/lib/display-name'
 import { genderOf, pronounsOf, type Gender } from '@fairgarden/id/lib/gender'
 import { passOn } from './adapter.ts'
 import type { Database, Executor, Transaction } from './db.ts'
-import { changedIn, followChange, locksOf, passDetailsOn, refuseLocked, type Locks } from './details.ts'
+import { changedIn, followChange, followUsername, locksOf, passDetailsOn, refuseLocked, type Locks } from './details.ts'
 import { ApiError } from './errors.ts'
+import { logError } from './log.ts'
 import { passedOnHere, sameHolder } from './passing.ts'
 import { NOT_SENSITIVE } from './scopes.ts'
 import {
   accounts,
   addresses,
   emailVerifications,
+  grants,
+  interactions,
   passkeys,
+  sessions,
   verifications,
   type AddressKind,
   type StoredAddress,
   type VerificationMethod,
   type VerifiedDetail,
 } from './schema.ts'
+import { canAskFor, giveUsername, isSettled, passUsernameOn, settleUsername, standingOf, usernamesOf, type Username } from './usernames.ts'
+import { NoKeyError } from './username-digests.ts'
 import { digestOf, sealedDigest, verifiedOf, type Checkable, type DetailValue, type Verified } from './verifications.ts'
 
 /**
@@ -37,7 +43,7 @@ import { digestOf, sealedDigest, verifiedOf, type Checkable, type DetailValue, t
 type AccountRow = typeof accounts.$inferSelect
 
 /** A person, with their addresses as the OIDC claims they are released as. */
-interface Person extends Omit<AccountRow, 'oldAddress' | 'oldResidentialAddress' | 'shownName' | 'passedOnAt'> {
+interface Person extends Omit<AccountRow, 'oldAddress' | 'oldResidentialAddress' | 'shownName' | 'passedOnAt' | 'usernameAgreedAt'> {
   address: StoredAddress | null
   residentialAddress: StoredAddress | null
 }
@@ -45,6 +51,10 @@ interface Person extends Omit<AccountRow, 'oldAddress' | 'oldResidentialAddress'
 export interface Account extends Person {
   verified: Verified
   locks: Locks
+  /** Whether they said yes to the username in use, which shows their legal name. */
+  usernameAgreed: boolean
+  /** Every one they have or had. Which they have now is for `standingOf` to say. */
+  usernames: Username[]
 }
 
 /** The details that somebody can check, as they read. */
@@ -56,6 +66,16 @@ export const checkable = ({ legalName, preferredName, address, residentialAddres
 })
 export type Passkey = typeof passkeys.$inferSelect
 export type { StoredAddress }
+
+/**
+ * What of an account its owner can't change by themselves. The lock on a
+ * preferred name is on the name somebody goes by: where there is none that is
+ * their legal name, which is locked with it, and to add another is a change to
+ * ask for as well. Not the other way about: a legal name that is locked by
+ * itself is as it was checked, and says nothing of what they are called.
+ */
+export const lockedFor = ({ locks, preferredName }: Pick<Account, 'locks' | 'preferredName'>): Locks =>
+  locks.preferred_name && nameFrom(preferredName) === null ? { ...locks, legal_name: locks.legal_name ?? locks.preferred_name } : locks
 
 /** An address as a claim: only the parts there are, with the whole of it as lines. */
 const toClaim = (row: typeof addresses.$inferSelect): StoredAddress => {
@@ -94,7 +114,7 @@ const withAddresses = async (
   row: AccountRow | undefined
 ): Promise<Account | undefined> => {
   if (!row || !sameHolder(row.tenant, row.id, row.passedOnAt)) return undefined
-  const { oldAddress: _address, oldResidentialAddress: _residential, shownName: _shown, passedOnAt: _passedOnAt, ...account } = row
+  const { oldAddress: _address, oldResidentialAddress: _residential, shownName: _shown, passedOnAt, usernameAgreedAt, ...account } = row
   const kept = await database
     .select()
     .from(addresses)
@@ -104,7 +124,50 @@ const withAddresses = async (
     return found ? toClaim(found) : null
   }
   const person = { ...account, ...namesIn(row), address: of('mailing'), residentialAddress: of('residential') }
-  return { ...person, verified: await verifiedOf(database, row, checkable(person)), locks: await locksOf(database, row) }
+  // A yes from before it passed on was somebody else's: the release before this knows of none to take back.
+  const usernameAgreed = usernameAgreedAt !== null && !(passedOnAt && passedOnAt >= usernameAgreedAt)
+  return {
+    ...person,
+    username: usernameAgreedAt !== null && !usernameAgreed ? null : row.username,
+    usernameAgreed,
+    usernames: await usernamesOf(database, row),
+    verified: await verifiedOf(database, row, checkable(person)),
+    locks: await locksOf(database, row),
+  }
+}
+
+let unsettled = false
+/**
+ * An account that is held, with the username it comes to: see usernames.ts.
+ * `before` is the account as it was. No username is a reason for anything else
+ * not to be saved, so where that fails there is none, and it is looked at
+ * again the next time the account is read.
+ */
+const withItsUsername = async (tx: Transaction, before: Account, now: Account, agreesTo?: string): Promise<Account> => {
+  try {
+    return await tx.transaction(async (within) => {
+      const account = await settleUsername(within, now, agreesTo)
+      await followUsername(within, account, { asksOn: canAskFor(account), renamed: displayNameOf(before) !== displayNameOf(account) })
+      return account
+    })
+  } catch (error) {
+    if (!unsettled) logError('[id] could not find out somebody’s username, which is said once', error)
+    unsettled = true
+    return now
+  }
+}
+
+/**
+ * An account with its username, for what tells of one: made now where it can
+ * be and is not there yet, as when that failed before. Nothing they told us
+ * is changed, so it does not count as a change to it.
+ */
+export const withUsername = async (database: Executor, account: Account): Promise<Account> => {
+  if (isSettled(account)) return account
+  return database.transaction(async (tx) => {
+    const now = await hold(tx, account.tenant, account.id)
+    return now ? withItsUsername(tx, now, now) : account
+  })
 }
 
 /**
@@ -173,6 +236,13 @@ export const findAccountByEmail = async (
   return withAddresses(database, account)
 }
 
+/** Whose username this is now: nobody's, for one that somebody had before the one they have. */
+export const findAccountByUsername = async (database: Executor, tenant: string, username: string): Promise<Account | undefined> => {
+  const [row] = await database.select().from(accounts).where(and(eq(accounts.tenant, tenant), eq(accounts.username, username)))
+  const account = await withAddresses(database, row)
+  return account && standingOf(account).username === username ? account : undefined
+}
+
 /**
  * An account for an address nobody has proven yet, so someone can start
  * before they open their mail. Undefined when the address has one already.
@@ -193,6 +263,36 @@ export const createAccount = async (
     .onConflictDoNothing()
     .returning()
   return withAddresses(database, account)
+}
+
+/**
+ * Delete an account that was made in a sign-in somebody starts again, with all
+ * they entered into it. Its address may be a slip of the keyboard, and whoever
+ * has that one would find their name there once they prove it.
+ *
+ * Only one that nobody can ever have come in to anywhere else. A service knows
+ * it from then on, and signing out leaves no session or grant to tell by. A
+ * code and a link both prove the address, so while that is not proven the one
+ * way in is a passkey: none that it has was ever used, nor one that it had (see
+ * `deletePasskey`). Whoever adds another way to sign in has to have it leave
+ * something to be asked for here.
+ *
+ * Runs in a transaction that holds the account, so none of that can come about
+ * meanwhile.
+ */
+export const deleteUnused = async (tx: Transaction, tenant: string, id: string): Promise<void> => {
+  const within = [
+    tx.select({ id: sessions.id }).from(sessions).where(and(eq(sessions.tenant, tenant), eq(sessions.accountId, id))),
+    tx.select({ id: grants.id }).from(grants).where(and(eq(grants.tenant, tenant), eq(grants.accountId, id))),
+    tx
+      .select({ id: interactions.id })
+      .from(interactions)
+      .where(and(eq(interactions.tenant, tenant), or(eq(interactions.loginAccountId, id), eq(interactions.sessionAccountId, id)))),
+    tx.select({ id: passkeys.id }).from(passkeys).where(and(eq(passkeys.tenant, tenant), eq(passkeys.accountId, id), isNotNull(passkeys.lastUsedAt))),
+  ]
+  await tx
+    .delete(accounts)
+    .where(and(eq(accounts.tenant, tenant), eq(accounts.id, id), eq(accounts.emailVerified, false), ...within.map((found) => notExists(found))))
 }
 
 /** What each of these goes by, and nothing else of them: read together, and none that has passed on since this request first read of it. */
@@ -299,6 +399,7 @@ const settle = async (
       .delete(verifications)
       .where(and(eq(verifications.tenant, tenant), eq(verifications.accountId, found.id)))
     await passDetailsOn(tx, { tenant, id: found.id })
+    await passUsernameOn(tx, { tenant, id: found.id })
     await tx
       .delete(emailVerifications)
       .where(and(eq(emailVerifications.tenant, tenant), eq(emailVerifications.accountId, found.id)))
@@ -310,7 +411,8 @@ const settle = async (
 /**
  * The person signed in to an account proved its address, if it is still the
  * one it has. The address is part of the update: looked at first, it could be
- * changed to somebody else's before this marked it proven.
+ * changed to somebody else's before this marked it proven. A username that
+ * waited for this is made with it.
  */
 export const verifyEmail = async (
   database: Executor,
@@ -318,14 +420,15 @@ export const verifyEmail = async (
   id: string,
   email: string
 ): Promise<Account | undefined> => {
-  const [account] = await database
+  const [row] = await database
     .update(accounts)
     .set({ emailVerified: true, updatedAt: sql`now()` })
     .where(
       and(eq(accounts.tenant, tenant), eq(accounts.id, id), sql`lower(${accounts.email}) = lower(${email})`)
     )
     .returning()
-  return withAddresses(database, account)
+  const account = await withAddresses(database, row)
+  return account && withUsername(database, account)
 }
 
 /**
@@ -388,7 +491,7 @@ const write = async (tx: Transaction, before: Account, { address, residentialAdd
     .returning()
   if (address !== undefined) await saveAddress(tx, row, 'mailing', address)
   if (residentialAddress !== undefined) await saveAddress(tx, row, 'residential', residentialAddress)
-  return (await withAddresses(tx, row))!
+  return withItsUsername(tx, before, (await withAddresses(tx, row))!)
 }
 
 /**
@@ -410,11 +513,53 @@ export const updateProfile = (
     const given = Object.fromEntries(Object.entries(update).filter(([, value]) => value !== undefined))
     const after = checkable({ ...before, ...given })
     const changed = changedIn(before, checkable(before), after)
-    refuseLocked(before.locks, changed)
+    refuseLocked(lockedFor(before), changed)
     const account = await write(tx, before, update)
     await followChange(tx, account, changed, after)
     return account
   })
+
+/** What services are told of them is another, so it counts as a change. */
+const changedNow = async (tx: Transaction, { tenant, id }: Account): Promise<Account> => {
+  await tx.update(accounts).set({ updatedAt: sql`now()` }).where(and(eq(accounts.tenant, tenant), eq(accounts.id, id)))
+  return (await findAccount(tx, tenant, id))!
+}
+
+/**
+ * Somebody started to join, as the service that keeps the membership says: it
+ * is kept for good, and they have a username from here on, if one can be made
+ * now. Said again, it changes nothing. Undefined for an account there is not.
+ */
+export const startJoining = (database: Database, tenant: string, id: string): Promise<Account | undefined> =>
+  database.transaction(async (tx) => {
+    const before = await hold(tx, tenant, id)
+    if (!before) return undefined
+    if (before.joiningSince) return withItsUsername(tx, before, before)
+    const [since] = await tx
+      .update(accounts)
+      .set({ joiningSince: sql`now()` })
+      .where(and(eq(accounts.tenant, tenant), eq(accounts.id, id)))
+      .returning({ joiningSince: accounts.joiningSince })
+    const after = await withItsUsername(tx, before, { ...before, ...since })
+    return after.username === null ? after : changedNow(tx, after)
+  })
+
+/** Somebody says that this username may show their legal name, if it is the one they would have: it is theirs then, or found to be taken. */
+export const agreeToUsername = async (tx: Transaction, before: Account, username: string): Promise<Account> => {
+  const after = await withItsUsername(tx, before, before, username)
+  return after.username === before.username ? after : changedNow(tx, after)
+}
+
+/** Give somebody a username that is not made of their name, with their account held: for checks.ts, which asks whether whoever does may. Undefined where it is taken. */
+export const giveUsernameTo = async (tx: Transaction, account: Account, username: string): Promise<Account | undefined> => {
+  const given = await giveUsername(tx, account, username).catch((error: unknown) => {
+    if (!(error instanceof NoKeyError)) throw error
+    logError('[id] could not give somebody a username', error)
+    const message = 'No username can be given out right now. Try again shortly.'
+    throw new ApiError(503, 'ServiceUnavailable', message, { causes: [{ field: 'spec.username', reason: 'UsernameUnavailable', message }] })
+  })
+  return given && changedNow(tx, given)
+}
 
 const COLUMNS = { legal_name: 'legalName', preferred_name: 'preferredName', mailing_address: 'address', residential_address: 'residentialAddress' } as const
 
@@ -481,27 +626,33 @@ export const formatAddress = (address: StoredAddress): string => {
  * and is not told how it was, by whom or when. `email_shown` and
  * `phone_number_shown` are the same address and number again, for a service
  * that may show them to the people who use it: without one, it was not let.
+ * `preferred_username` is the one in use, where there is one: which they had
+ * before that is told to nobody, and neither is why there is none.
  */
-export const accountClaims = (account: Account): { sub: string; [claim: string]: unknown } => ({
-  sub: account.id,
-  email: account.emailVerified ? account.email : null,
-  email_verified: account.emailVerified,
-  ...(account.emailVerified ? { email_shown: account.email } : {}),
-  ...(displayNameOf(account) ? { name: displayNameOf(account) } : {}),
-  ...(nameFrom(account.preferredName) ? { nickname: nameFrom(account.preferredName) } : {}),
-  ...(nameFrom(account.legalName) ? { legal_name: nameFrom(account.legalName), legal_name_verified: account.verified.legal_name } : {}),
-  ...(genderOf(account.gender) ? { gender: genderOf(account.gender) } : {}),
-  pronouns: pronounsOf(account),
-  ...(account.locale ? { locale: account.locale } : {}),
-  updated_at: Math.floor(account.updatedAt.getTime() / 1000),
-  ...(account.phoneNumber
-    ? { phone_number: account.phoneNumber, phone_number_verified: false, phone_number_shown: account.phoneNumber }
-    : {}),
-  ...(account.address ? { address: account.address, address_verified: account.verified.mailing_address } : {}),
-  ...(account.residentialAddress
-    ? { residential_address: account.residentialAddress, residential_address_verified: account.verified.residential_address }
-    : {}),
-})
+export const accountClaims = (account: Account): { sub: string; [claim: string]: unknown } => {
+  const { username } = standingOf(account)
+  return {
+    sub: account.id,
+    email: account.emailVerified ? account.email : null,
+    email_verified: account.emailVerified,
+    ...(account.emailVerified ? { email_shown: account.email } : {}),
+    ...(displayNameOf(account) ? { name: displayNameOf(account) } : {}),
+    ...(nameFrom(account.preferredName) ? { nickname: nameFrom(account.preferredName) } : {}),
+    ...(username ? { preferred_username: username } : {}),
+    ...(nameFrom(account.legalName) ? { legal_name: nameFrom(account.legalName), legal_name_verified: account.verified.legal_name } : {}),
+    ...(genderOf(account.gender) ? { gender: genderOf(account.gender) } : {}),
+    pronouns: pronounsOf(account),
+    ...(account.locale ? { locale: account.locale } : {}),
+    updated_at: Math.floor(account.updatedAt.getTime() / 1000),
+    ...(account.phoneNumber
+      ? { phone_number: account.phoneNumber, phone_number_verified: false, phone_number_shown: account.phoneNumber }
+      : {}),
+    ...(account.address ? { address: account.address, address_verified: account.verified.mailing_address } : {}),
+    ...(account.residentialAddress
+      ? { residential_address: account.residentialAddress, residential_address_verified: account.verified.residential_address }
+      : {}),
+  }
+}
 
 /** Passkeys, the first made first: none whose account has passed on since this request first read of it. */
 const readPasskeys = async (database: Executor, tenant: string, which: SQL): Promise<Passkey[]> => {
@@ -562,15 +713,29 @@ export const renamePasskey = async (
   return passkey
 }
 
+/**
+ * Remove a passkey. That it was used may be all there is to say that somebody
+ * came in to an account whose address isn't proven, so the sign-in that the
+ * account was made in, if it is still open somewhere, ends with it: that one
+ * could delete the account (see `deleteUnused`).
+ */
 export const deletePasskey = async (
   database: Executor,
   tenant: string,
   accountId: string,
   id: string
-): Promise<boolean> => {
-  const deleted = await database
-    .delete(passkeys)
-    .where(and(eq(passkeys.tenant, tenant), eq(passkeys.id, id), eq(passkeys.accountId, accountId)))
-    .returning({ id: passkeys.id })
-  return deleted.length > 0
-}
+): Promise<boolean> =>
+  database.transaction(async (tx) => {
+    // The account first, as whatever deletes one takes it: the other way around, the two could wait for each other.
+    await tx.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.tenant, tenant), eq(accounts.id, accountId))).for('update')
+    const [removed] = await tx
+      .delete(passkeys)
+      .where(and(eq(passkeys.tenant, tenant), eq(passkeys.id, id), eq(passkeys.accountId, accountId)))
+      .returning({ lastUsedAt: passkeys.lastUsedAt })
+    if (removed?.lastUsedAt) {
+      // Nothing was proven in it: see `signIn` in api-interactions.ts.
+      const made = sql`${interactions.state} #>> '{result,login,amr}' is null`
+      await tx.delete(interactions).where(and(eq(interactions.tenant, tenant), eq(interactions.loginAccountId, accountId), made))
+    }
+    return removed !== undefined
+  })

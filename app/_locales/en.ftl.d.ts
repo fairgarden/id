@@ -5,7 +5,7 @@ import type { LocaleMessages, Message } from '@fairgarden/localization'
 /** The messages of en.ftl as components, each taking its variables as props. */
 export interface Messages {
   /**
-   * One of the four details somebody else can check, as a heading of its own.
+   * One of the details somebody else can check, as a heading of its own.
    *
    * ```ftl
    * detail-legal-name = Legal name
@@ -30,6 +30,14 @@ export interface Messages {
    * ```
    */
   DetailResidentialAddress: Message<Record<never, never>>
+  /**
+   * What an address has for somebody, as in “members.example.org/maya-o”: it is made of their name, and nobody checks it but whoever gives them another where it is taken.
+   *
+   * ```ftl
+   * detail-username = Username
+   * ```
+   */
+  DetailUsername: Message<Record<never, never>>
   /**
    * Each is said of the detail named over it, whichever that is.
    *

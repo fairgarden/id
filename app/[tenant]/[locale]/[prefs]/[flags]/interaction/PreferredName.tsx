@@ -18,7 +18,10 @@ export function PreferredName({
   account,
   ...typing
 }: Typing & { interaction: Interaction; account: NonNullable<Interaction['status']['account']> }) {
-  const offered = showsLegalName(account)
+  // Locked, it is the name they go by that is: another is asked for, from their account.
+  const locked = account.locks.some(({ detail }) => detail === 'PreferredName')
+  const showsLegal = showsLegalName(account)
+  const offered = showsLegal && !locked
   const said = useRef<HTMLParagraphElement>(null)
   const shown = useRef(account.displayName)
   // They go by another name now, and the button they pressed may be gone: to what is said of it.
@@ -35,7 +38,7 @@ export function PreferredName({
   if (!offered) {
     return (
       <p ref={said} tabIndex={-1} className={`${type.typeSmall} ${styles.under}`}>
-        {goes ?? (legalName === 'Asked' ? <LocaleInteraction.LegalNameChoice /> : <LocaleInteraction.LegalNameKept />)}
+        {locked && showsLegal ? <LocaleInteraction.LegalNameLocked /> : null} {goes ?? (locked && showsLegal ? null : legalName === 'Asked' ? <LocaleInteraction.LegalNameChoice /> : <LocaleInteraction.LegalNameKept />)}
       </p>
     )
   }

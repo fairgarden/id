@@ -163,7 +163,7 @@ tokens at once.
 | `openid` | `sub`, `amr` |
 | `email` | `email`, `email_verified`; the address is `null` until it is verified |
 | `email_shown` | `email_shown`: the verified address, for the service to show the other people who use it |
-| `profile` | `name`, `nickname`, `locale`, `gender`, `pronouns`, `updated_at` |
+| `profile` | `name`, `nickname`, `preferred_username`, `locale`, `gender`, `pronouns`, `updated_at` |
 | `legal_name` | `legal_name`, `legal_name_verified` |
 | `phone` | `phone_number`, `phone_number_verified` |
 | `phone_shown` | `phone_number_shown`: the number, for the service to show the other people who use it |
@@ -173,6 +173,10 @@ tokens at once.
 
 `name` is the name they prefer (`nickname`), or their legal one where they gave no
 other. With a preferred name, the legal one leaves this service by `legal_name` alone.
+`preferred_username` is their username, for the address of their page and a name tag. They
+get one once the service that keeps the membership says that they started to join, and
+their address is verified. It is made of the name they prefer and follows it, is never
+anybody else's, and shows a legal name only once they say that it may.
 
 `email_shown` and `phone_shown` are asked about only by themselves: `prompt=consent`
 with `openid` and one or both, when somebody sets out to show them. Any other
@@ -275,7 +279,8 @@ and `accounts.fairgarden.org/policies/retention` says how long things are
 kept. Where the documents say nothing of it, it is up to each person. Three more,
 `verifying`, `correcting` and `locking`, say who may check somebody's name or address,
 put it right and lock it: an officer, once the person asked, and nobody, where they say
-nothing.
+nothing. Whoever may lock a preferred name can also lock the name on somebody's name tag,
+checked or not.
 
 The documents are the distribution's `policies/`, kept with
 [procedure](https://github.com/fairgarden/procedure). id's build takes a copy

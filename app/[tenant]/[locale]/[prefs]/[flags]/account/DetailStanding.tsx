@@ -10,7 +10,7 @@ import { Form } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import { Dialog, DialogActions, DialogBody, DialogClose, DialogDescription, DialogPopup, DialogTitle, DialogTopBar } from '@fairgarden/design/overlays/dialog'
 import type { Account, Address, DetailName, DetailRequest, DetailRequestList, DetailValue } from '@fairgarden/id/lib/api/schemas'
-import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { ApiFailure, unlessGone, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { useNameCheck } from '@fairgarden/id/lib/client/preferred-name'
 import { localTime } from '@fairgarden/id/lib/client/time'
 import { nameFrom } from '@fairgarden/id/lib/display-name'
@@ -80,6 +80,8 @@ export function DetailStanding({
   const request = requests.find(({ spec }) => spec.detail === detail)
   const asked = request?.status.phase === 'Waiting' ? request : undefined
   const change = asked?.spec.change
+  /** The lock is on the name they go by, and that is their legal one: there is nothing here to be verified. */
+  const goesByLegal = detail === 'PreferredName' && lock && !value
   /** What there is to press: what they asked already, or what they can still ask. */
   const offers: Wanted[] = asked ? [change ? 'change' : 'check'] : [...(value && !verified ? ['check' as const] : []), ...(lock ? ['change' as const] : [])]
   return (
@@ -115,14 +117,18 @@ export function DetailStanding({
           <Badge status="info">
             <LocaleAccount.StandingWaiting />
           </Badge>
-        ) : value || lock ? (
+        ) : goesByLegal ? null : value || lock ? (
           <Verified verified={verified} />
         ) : (
           <Said>
             <LocaleAccount.StandingNone />
           </Said>
         )}
-        {lock ? <Said>{change ? <LocaleAccount.StandingChange /> : <Locale.LockedSince since={localTime(lock.since)} />}</Said> : null}
+        {lock ? (
+          <Said>
+            {change ? <LocaleAccount.StandingChange /> : goesByLegal ? <LocaleAccount.StandingLegal /> : lock.onNameTag ? <LocaleAccount.StandingTag /> : <Locale.LockedSince since={localTime(lock.since)} />}
+          </Said>
+        ) : null}
       </Standing>
     </div>
   )
@@ -171,6 +177,7 @@ function Asking({ detail, wants, busy, onBusy, account, requests, typed, onAsked
   const toasts = useToastManager()
   const action = useText(LocaleAccount.SendRequest)
   const missing = useText(Locale.LegalNameMissing)
+  const noOther = useText(LocaleAccount.OtherNameMissing)
   const changedMeanwhile = useText(LocaleAccount.AskStale)
   const unlockedMeanwhile = useText(LocaleAccount.AskUnlocked)
   const now = valueOf(account, detail)
@@ -214,7 +221,7 @@ function Asking({ detail, wants, busy, onBusy, account, requests, typed, onAsked
     if (!changing) return ask()
     const value = wanted()
     if (!isName(detail)) return ask(value)
-    const fault = detail === 'LegalName' ? (value.name ? check.legalFault(value.name) : missing) : check.faultOf(name, { legalName: account.spec.legalName, kept: now?.name })
+    const fault = !value.name && !now ? noOther : detail === 'LegalName' ? (value.name ? check.legalFault(value.name) : missing) : check.faultOf(name, { legalName: account.spec.legalName, kept: now?.name })
     setErrors(fault ? { name: fault } : {})
     if (fault || (detail === 'PreferredName' && check.asksOf(name, { kept: now?.name, action }))) return
     return ask(value)
@@ -228,7 +235,7 @@ function Asking({ detail, wants, busy, onBusy, account, requests, typed, onAsked
       </DialogTopBar>
       <DialogBody>
         <Form id={form} errors={errors} onFormSubmit={submit} busy={busy}>
-          <DialogDescription>{wants === 'change' ? <LocaleAccount.ChangeNote /> : detail === 'PreferredName' ? <LocaleAccount.AskNotePreferred /> : <LocaleAccount.AskNote {...known} how={detail === 'MailingAddress' ? 'letter' : 'show'} />}</DialogDescription>
+          <DialogDescription>{wants === 'change' ? lock?.onNameTag ? <LocaleAccount.ChangeNoteTag /> : <LocaleAccount.ChangeNote /> : detail === 'PreferredName' ? <LocaleAccount.AskNotePreferred /> : <LocaleAccount.AskNote {...known} how={detail === 'MailingAddress' ? 'letter' : 'show'} />}</DialogDescription>
           {lock ? (
             <Said>
               <Locale.LockedSince since={localTime(lock.since)} />
@@ -247,7 +254,7 @@ function Asking({ detail, wants, busy, onBusy, account, requests, typed, onAsked
                   check.forget()
                 }}
               />
-              {detail === 'PreferredName' ? (
+              {detail === 'PreferredName' && now ? (
                 <FieldDescription>
                   <LocaleAccount.ChangeEmpty />
                 </FieldDescription>
@@ -281,19 +288,17 @@ function Asking({ detail, wants, busy, onBusy, account, requests, typed, onAsked
             aria-busy={busy || undefined}
             onClick={() =>
               send(
-                () => call(`detailrequests/${asked.metadata.name}`, { method: 'DELETE' }).catch((failure: unknown) => {
-                  // Decided or taken back meanwhile: there is nothing waiting any more.
-                  if (!(failure instanceof ApiFailure && failure.code === 404)) throw failure
-                }),
+                // Decided or taken back meanwhile: there is nothing waiting any more.
+                () => call(`detailrequests/${asked.metadata.name}`, { method: 'DELETE' }).catch(unlessGone),
                 <LocaleAccount.RequestCanceled />
               )
             }
           >
-            <LocaleAccount.CancelRequest />
+            {busy ? <Locale.Sending /> : <LocaleAccount.CancelRequest />}
           </Button>
         ) : (
           <Button type="submit" form={form} variant="solid" disabled={busy} focusableWhenDisabled aria-busy={busy || undefined}>
-            <LocaleAccount.SendRequest />
+            {busy ? <Locale.Sending /> : <LocaleAccount.SendRequest />}
           </Button>
         )}
       </DialogActions>

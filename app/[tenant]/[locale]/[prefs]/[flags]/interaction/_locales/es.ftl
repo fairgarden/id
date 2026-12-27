@@ -12,8 +12,6 @@ returning = Volviendo a { $client }…
 link-failed = Ese enlace no funcionó.
 other-browser = Continúe en el otro navegador
 other-browser-lede = Usted empezó a iniciar sesión en otro navegador. Abra allí el enlace que le enviamos por correo, o escriba allí el código del correo.
-ended = Este inicio de sesión ya no es válido
-ended-lede = Venció o ya se completó. Vuelva al lugar donde estaba iniciando sesión y empiece de nuevo.
 
 ## Which language to go on in
 
@@ -52,6 +50,15 @@ mock-mailbox-title = Desarrollo local.
 mock-mailbox-note = Desde aquí no se envían correos.
 mock-mailbox-link = Leerlo en el buzón de prueba
 
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = ¿Quién inicia sesión?
+whose-lede-typed = Escribió { $typed }, pero este inicio de sesión es para { $email }.
+whose-lede = Este inicio de sesión es para { $email }.
+whose-note = Si esa dirección no es la suya o tiene un error, empiece de nuevo.
+go-on-as = Continuar como { $email }
+start-again = Empezar de nuevo
+
 ## A new account's name and gender
 
 profile-title = Le damos la bienvenida
@@ -85,6 +92,7 @@ scope-source = Viene de { $source }
 scope-unavailable = No disponible para { $client }
 scope-unexplained = La política de la organización no lo permite.
 legal-name-shown = Este es su nombre legal. En su lugar, puede compartir un nombre preferido.
+legal-name-locked = Este es su nombre legal, y está bloqueado. Para usar otro, solicite un cambio desde su cuenta.
 preferred-name-everywhere = Se guarda en su cuenta. Cada servicio con el que comparte su perfil lo verá la próxima vez que inicie sesión en él.
 preferred-name-missing = Escriba el nombre que prefiere.
 use-name = Usar este nombre

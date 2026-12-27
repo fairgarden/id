@@ -20,6 +20,8 @@ standing-none = لا يوجد ما يمكن التحقق منه بعد
 standing-waiting = بانتظار المراجعة
 # After “Verified”, of a detail they cannot change by themselves, and what they asked for instead.
 standing-change = مقفل. التغيير بانتظار القبول.
+standing-tag = مقفل. هو على بطاقة اسمك.
+standing-legal = مقفل. يُستخدم اسمك القانوني.
 standing-unsaved = لن يبقى متحققًا منه بعد الحفظ.
 # Buttons.
 ask-check = طلب التحقق
@@ -39,6 +41,7 @@ ask-note = { $which ->
 }
 ask-note-preferred = سيرى من يراجع البيانات هنا هذا الاسم، ويحدد إن كان الناس يعرفونك به.
 change-note = هذا البيان مقفل ليبقى كما تمت مراجعته. تستمر الخدمات في تلقي ما هو موجود الآن حتى يقبل أحد المراجعين هنا التغيير الذي طلبته. ويمكنك التوقف عن مشاركته في أي وقت.
+change-note-tag = الاسم الذي على بطاقة اسمك مقفل لتبقى البطاقة صحيحة. تستمر الخدمات في تلقيه حتى يقبل أحد المراجعين هنا التغيير الذي طلبته. ويمكنك التوقف عن مشاركته في أي وقت.
 change-seen = { $which ->
     [none] سيرى من يراجع البيانات هنا ما هو موجود الآن وما تطلبه.
     [legal] سيرى من يراجع البيانات هنا ما هو موجود الآن وما تطلبه، واسمك القانوني «{ $name }»، لعدم وجود اسم مفضّل لديك.
@@ -50,12 +53,84 @@ request-canceled = تم إلغاء الطلب.
 ask-stale = تغيّر هذا بعد فتح الصفحة. يظهر الآن كما هو، مع ما كتبته. يرجى الاطلاع عليه ثم إرساله من جديد.
 ask-unlocked = القفل مفتوح الآن، لذا يمكنك إجراء التغيير بنفسك. يرجى إغلاق هذه النافذة: ما كتبته موجود في الصفحة وجاهز للحفظ.
 
+## Their username
+
+# A username is what services have for somebody in the address of their page, such as “maya-o”, and what is
+# on their name tag. It is made of the name they go by: nobody types one. Under its heading, “Username”:
+username-note = يمكن للخدمات استخدامه في عنوان صفحتك وعلى بطاقة الاسم. يتكوّن من الاسم الذي تُعرف به، ويتغيّر معه.
+username-unproven = يمكنك الحصول على اسم مستخدم بعد التحقق من عنوان بريدك الإلكتروني في أعلى هذه الصفحة.
+username-legal = سيُظهر هذا اسمك القانوني لكل من لديه عنوان صفحتك أو يرى بطاقة اسمك.
+# Of one that is somebody else’s. Say no more about whose, and nothing that sounds like their fault.
+username-taken = هناك من يُعرف بهذا الاسم بالفعل، لذلك يرجى اختيار ما يميّز اسمك.
+username-too-many = كانت لديك أسماء مستخدم كثيرة. يرجى العودة إلى اسم استخدمته من قبل، أو طلب اسم ممن يراجع البيانات هنا.
+username-not-made = لا يمكن تكوين اسم مستخدم من هذا الاسم. يرجى استخدام اسم آخر، أو طلب اسم ممن يراجع البيانات هنا.
+username-unavailable = تعذّرت معرفة اسم المستخدم الخاص بك. يرجى فتح هذه الصفحة مرة أخرى بعد قليل.
+username-too-many-tries = جرّبت أسماء كثيرة يُعرف بها آخرون بالفعل. يمكنك المحاولة من جديد عند { DATETIME($at, timeStyle: "short") }.
+username-asked = سيجد من يراجع البيانات هنا اسم مستخدم لك.
+# In place of a username.
+username-none = لا يوجد بعد
+# After a username, in small letters. Keep each short: there is room for one line on a phone.
+username-is-taken = مأخوذ
+username-not-used = غير مستخدم
+username-once-saved = بعد الحفظ، إن لم يكن لأحد
+username-once-verified = بعد التحقق، إن لم يكن لأحد
+username-waiting = في انتظار الرد
+# Buttons.
+use-it = استخدام هذا الاسم
+use-another-name = استخدام اسم آخر
+get-username = الحصول على اسم مستخدم
+use-legal-name = استخدام اسمي القانوني
+# After “Saved.”, when the name they saved makes one that is somebody else’s.
+username-taken-now = هناك من يُعرف بهذا الاسم بالفعل، لذلك ليس لديك اسم مستخدم بعد. يرجى الاطلاع على «اسم المستخدم» في هذه الصفحة.
+username-legal-now = بهذا الاسم سيُظهر اسم المستخدم اسمك القانوني، لذلك ليس لديك اسم مستخدم بعد. يرجى الاطلاع على «اسم المستخدم» في هذه الصفحة.
+username-none-now = ليس لديك اسم مستخدم بهذا الاسم. يرجى الاطلاع على «اسم المستخدم» في هذه الصفحة.
+# After “Saved.”
+# Variables:
+#   $username (String) - Such as “maya-o”.
+username-now = اسم المستخدم الخاص بك هو «{ $username }».
+username-changed = تغيّر هذا بعد فتح الصفحة.
+# In the window that those buttons open.
+username-would-be = سيكون اسم المستخدم الخاص بك «{ $username }».
+username-taken-by = هناك من يُعرف باسم «{ $username }» بالفعل، لذلك يرجى اختيار ما يميّز اسمك.
+shows-legal = هذا يُظهر اسمك القانوني.
+shows-legal-note = يستطيع قراءته كل من لديه عنوان صفحتك أو يرى بطاقة اسمك. وتتلقاه الخدمات التي تشارك معها ملفك الشخصي، ولا يمكن التراجع عن ذلك.
+# A question, and the ways there are.
+ways = ما الذي يميّز اسمك؟
+way-initial = الحرف الأول من اسم أوسط
+way-initial-note = بين اسمك الأول واسم عائلتك.
+way-last = المزيد من اسم عائلتك
+way-last-note = بالقدر الذي تريده.
+way-other = اسم آخر يناديك به الناس
+way-other-note = لا بأس بلقب إذا كان الناس يستخدمونه.
+way-ask = سؤال من يراجع البيانات هنا
+way-ask-note = سيرى الاسم الذي تُعرف به، ويجد اسم مستخدم قريبًا منه. وستصلك رسالة بالبريد الإلكتروني.
+# Under a way, what it comes to: the name they would go by, and their username then.
+# Variables:
+#   $name (String) - Such as “Maya J. O.”
+#   $username (String) - Such as “maya-j-o”.
+way-comes-to = ستُعرف باسم «{ $name }»، ويكون اسم المستخدم الخاص بك «{ $username }».
+username-locked = اسمك المفضّل مقفل، لذلك يرجى سؤال من يراجع البيانات هنا.
+middle-initial = الحرف الأول من الاسم الأوسط
+last-name = اسم العائلة أو جزء منه
+save-preferred-name = حفظ الاسم
+changes-preferred = يغيّر هذا اسمك المفضّل الذي يراه الآخرون.
+# What is wrong with what they typed there.
+initial-missing = يرجى إدخال حرف واحد.
+last-name-missing = يرجى إدخال جزء من اسم عائلتك.
+other-name-missing = يرجى إدخال اسم يناديك به الناس.
+username-none-of = لا يمكن تكوين اسم مستخدم من هذا. يرجى كتابة كل كلمة بأبجدية واحدة.
+# Variables: as above.
+username-same = ما زال هذا يعطي «{ $username }». يرجى إضافة حرف أو حرفين.
+username-taken-too = هناك أيضًا من يُعرف باسم «{ $username }». يرجى تجربة شيء آخر.
+
 ## What others did to their details
 
 done-lede = ما فعله من يراجعون البيانات هنا ببياناتك. لا أحد غيرك يرى هذه القائمة.
 done-none = لم يُجرَ أي شيء على بياناتك بعد.
 done-none-note = للتحقق من أحد بياناتك، يمكنك طلب ذلك بجانبه.
 done-refused = لم يُقبل التغيير الذي طلبته.
+# Of a username they asked for and were not given.
+done-no-username = لم يُعطَ أي اسم مستخدم.
 
 ## Passkeys
 
@@ -70,6 +145,7 @@ passkey-this-device = على هذا الجهاز فقط
 passkeys-none = لا توجد مفاتيح مرور بعد.
 passkeys-none-note = من دون مفتاح مرور، يكون تسجيل الدخول برمز نرسله إلى بريدك الإلكتروني.
 passkeys-unsupported = لا يمكن إنشاء مفاتيح مرور في هذا المتصفح.
+passkey-already = لدى هذا الجهاز مفتاح مرور لحسابك بالفعل.
 passkeys-preview = هذه نسخة معاينة من الموقع. مفتاح المرور الذي يُضاف هنا لا يعمل إلا هنا.
 passkeys-elsewhere = أُضيفت في مكان آخر
 passkeys-elsewhere-note = لا تعمل هذه المفاتيح إلا في الموقع الذي أُضيفت فيه، وليس هنا. ينبغي إزالة أي مفتاح غير معروف.

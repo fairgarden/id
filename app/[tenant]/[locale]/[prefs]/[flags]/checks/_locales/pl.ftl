@@ -64,6 +64,25 @@ were-told = Ta osoba dostała e-mail. Na swoim koncie może przeczytać to oraz 
 lock-now = Zablokuj
 unlock-now = Odblokuj
 
+## Giving somebody a username
+
+# A username is what services have for somebody in the address of their page, such as “maya-o”. It is made of
+# the name they go by, and they ask here where that one is somebody else’s.
+# Variables:
+#   $username (String) - The one that their name makes.
+username-theirs = Z tego imienia powstaje „{ $username }”, a to jest już zajęte.
+username-none-made = Z tego imienia nie da się utworzyć nazwy użytkownika.
+answer-username = Czy jest taka, którą ta osoba może mieć?
+answer-given = Może mieć tę
+given-username = Nazwa użytkownika
+given-note = Niech będzie bliska imieniu. Tylko litery i łączniki, bez cyfr.
+# Variables:
+#   $username (String) - As it will be, of what was typed.
+given-becomes = Będzie to „{ $username }”.
+given-missing = Napisz ją literami i łącznikami, w jednym alfabecie i bez cyfr.
+given-taken = „{ $username }” jest już zajęta. Spróbuj innej.
+given-unavailable = Teraz nie można nikomu nadać nazwy użytkownika. Spróbuj ponownie za jakiś czas.
+
 ## Putting something right with nobody having asked
 
 person-lede = Dla osób, które nie używają komputera. Wpisz ich pełny adres e-mail.

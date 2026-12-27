@@ -71,7 +71,8 @@ export const giveEmail = async (page: Page, email: string) => {
 export const giveCode = async (page: Page, request: APIRequestContext, email: string) => {
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible()
   const { code } = await emailFor(request, email)
-  await page.getByLabel('Code').fill(code)
+  // The field, and not a toast that has the word in it.
+  await page.getByRole('textbox', { name: 'Code' }).fill(code)
   await page.getByRole('button', { name: 'Continue' }).click()
 }
 
@@ -128,11 +129,23 @@ export const existingPerson = async (
 /** On one of the account's pages, with an address they have not proven: open what is left to do about it, beside it. */
 export const openAddress = (page: Page) => page.getByRole('button', { name: 'Verify Address' }).click()
 
+/** The account signed in on a page. */
+const accountOn = async (page: Page): Promise<string> => {
+  const { status } = (await (await page.request.get('/api/v1alpha1/sessions/current')).json()) as { status: { account: { name: string } } }
+  return status.account.name
+}
+
 /** Have the service that keeps the membership give somebody roles, by the account signed in on a page. */
 export const giveRoles = async (page: Page, roles: string[]) => {
-  const { status } = (await (await page.request.get('/api/v1alpha1/sessions/current')).json()) as { status: { account: { name: string } } }
-  const answer = await page.request.post(`${MOCK}/roles`, { data: { subject: status.account.name, roles } })
+  const answer = await page.request.post(`${MOCK}/roles`, { data: { subject: await accountOn(page), roles } })
   expect(answer.ok()).toBe(true)
+}
+
+/** Have that service say that they started to join, which is when there is a username for them. */
+export const startJoining = async (page: Page) => {
+  const answer = await page.request.post(`${MOCK}/join`, { data: { subject: await accountOn(page) } })
+  expect(answer.status()).toBe(200)
+  return (await answer.json()) as { status: { username?: string } }
 }
 
 /** A consent screen checkbox, by the scope's title. */

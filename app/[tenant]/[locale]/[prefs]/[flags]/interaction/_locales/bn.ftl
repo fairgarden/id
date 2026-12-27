@@ -12,8 +12,6 @@ returning = আপনাকে { $client }-এ ফিরিয়ে নেও�
 link-failed = লিংকটি কাজ করেনি।
 other-browser = আপনার অন্য ব্রাউজারে গিয়ে শেষ করুন
 other-browser-lede = এই সাইন ইন অন্য একটি ব্রাউজারে শুরু হয়েছিল। ইমেইলের লিংকটি সেই ব্রাউজারে খুলুন, অথবা ইমেইলের কোডটি সেখানে লিখুন।
-ended = এই সাইন ইন আর চালু নেই
-ended-lede = এটির মেয়াদ শেষ হয়ে গেছে, অথবা সাইন ইন আগেই হয়ে গেছে। যেখান থেকে সাইন ইন করছিলেন, সেখানে ফিরে গিয়ে আবার শুরু করুন।
 
 ## Which language to go on in
 
@@ -52,6 +50,15 @@ mock-mailbox-title = লোকাল ডেভেলপমেন্ট।
 mock-mailbox-note = এখান থেকে ইমেইল পাঠানো হয় না।
 mock-mailbox-link = পরীক্ষামূলক মেইলবক্সে পড়ুন
 
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = কে সাইন ইন করছেন?
+whose-lede-typed = আপনি { $typed } লিখেছেন, কিন্তু এই সাইন ইনটি { $email } ঠিকানার জন্য।
+whose-lede = এই সাইন ইনটি { $email } ঠিকানার জন্য।
+whose-note = ঠিকানাটি আপনার না হলে, বা তাতে কোনো ভুল থাকলে, আবার শুরু করুন।
+go-on-as = { $email } হিসেবে এগিয়ে যান
+start-again = আবার শুরু করুন
+
 ## A new account's name and gender
 
 profile-title = স্বাগতম
@@ -85,6 +92,7 @@ scope-source = { $source } থেকে
 scope-unavailable = { $client } এটি পাবে না
 scope-unexplained = সংগঠনের নীতি এর অনুমতি দেয় না।
 legal-name-shown = এটি আপনার আইনি নাম। এর বদলে আপনি পছন্দের একটি নাম শেয়ার করতে পারেন।
+legal-name-locked = এটি আপনার আইনি নাম, আর এটি লক করা। অন্য নাম ব্যবহার করতে আপনার অ্যাকাউন্ট থেকে পরিবর্তনের অনুরোধ করুন।
 preferred-name-everywhere = এটি আপনার অ্যাকাউন্টে রাখা হয়। যেসব সেবার সঙ্গে আপনি প্রোফাইল শেয়ার করেন, পরের বার সাইন ইন করলে সেগুলো এটি দেখতে পাবে।
 preferred-name-missing = আপনার পছন্দের নাম লিখুন।
 use-name = এই নাম ব্যবহার করুন

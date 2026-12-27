@@ -648,6 +648,8 @@ test.describe('checking details', () => {
       const at = await field.boundingBox()
       await expect(why).toBeVisible()
       expect(await field.boundingBox(), `${width} px`).toEqual(at)
+      // Under the address on a phone, and as wide as there is room for.
+      if (width === 390) expect((await why.boundingBox())!.width).toBeGreaterThan(300)
       expect(asked, `${width} px`).toBe(1)
     }
     // Nor is anything asked twice by a page that has to wait for it.
@@ -735,6 +737,29 @@ test.describe('checking details', () => {
     await staysBens(refused)
     await says(page, /Couldn.t save\./)
     expect((await api(maya.page, 'get', 'accounts/me')).body.spec.legalName).toBe('Maya Third')
+    await page.unrouteAll({ behavior: 'wait' })
+
+    // And where the form goes while what is there by now is asked for.
+    await page.goto('/checks/person')
+    await open(maya.email, 'Maya O.')
+    await api(maya.page, 'patch', 'accounts/me', { spec: { legalName: 'Maya Fifth' } })
+    let held = true
+    await page.route('**/detailrecords', async (route) => {
+      const slow = held
+      held = false
+      const response = await route.fetch()
+      if (slow) await new Promise((done) => setTimeout(done, 1500))
+      await route.fulfill({ response }).catch(() => undefined)
+    })
+    const lookedAgain = page.waitForRequest('**/detailrecords')
+    const known = page.waitForResponse('**/detailrecords')
+    await putRight('Maya Sixth', false)
+    await lookedAgain
+    await open(ben.email, 'Benny')
+    await staysBens(known)
+    await says(page, /Couldn.t save\./)
+    await says(page, 'Maya O. · Legal name')
+    expect((await api(maya.page, 'get', 'accounts/me')).body.spec.legalName).toBe('Maya Fifth')
   })
 
   test('shows each request as itself, going back and forth between two', async ({ browser }) => {

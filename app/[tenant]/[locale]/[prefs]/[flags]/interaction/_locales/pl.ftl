@@ -12,8 +12,6 @@ returning = Wracamy do usługi { $client }…
 link-failed = Ten link nie zadziałał.
 other-browser = Dokończ w drugiej przeglądarce
 other-browser-lede = To logowanie zaczęło się w innej przeglądarce. Otwórz w niej link z e-maila albo wpisz tam kod z e-maila.
-ended = To logowanie nie jest już aktywne
-ended-lede = Czas na logowanie minął albo zostało ono już dokończone. Wróć do miejsca, z którego się logujesz, i zacznij od nowa.
 
 ## Which language to go on in
 
@@ -52,6 +50,15 @@ mock-mailbox-title = Środowisko lokalne.
 mock-mailbox-note = E-maile nie są stąd wysyłane.
 mock-mailbox-link = Przeczytaj wiadomość w testowej skrzynce
 
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = Kto się loguje?
+whose-lede-typed = Wpisany adres to { $typed }, ale to logowanie jest dla { $email }.
+whose-lede = To logowanie jest dla { $email }.
+whose-note = Jeśli to nie Twój adres albo jest w nim błąd, zacznij od nowa.
+go-on-as = Dalej jako { $email }
+start-again = Zacznij od nowa
+
 ## A new account's name and gender
 
 profile-title = Witamy
@@ -85,6 +92,7 @@ scope-source = Z usługi { $source }
 scope-unavailable = Niedostępne dla usługi { $client }
 scope-unexplained = Zasady organizacji na to nie pozwalają.
 legal-name-shown = To Twoje imię i nazwisko z dokumentów. Zamiast nich możesz udostępnić preferowane imię.
+legal-name-locked = To Twoje imię i nazwisko z dokumentów, i są zablokowane. Aby używać innego imienia, poproś o zmianę na swoim koncie.
 preferred-name-everywhere = Zapiszemy je na Twoim koncie. Każda usługa, której udostępniasz swój profil, zobaczy je przy Twoim następnym logowaniu do niej.
 preferred-name-missing = Podaj imię, które wolisz.
 use-name = Użyj tego imienia

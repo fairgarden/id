@@ -7,13 +7,16 @@ status-information = Информация
 load-failed = Не удалось загрузить.
 save-failed = Не удалось сохранить.
 saving = Сохраняем…
+sending = Отправляем…
 loading = Загрузка…
 optional = (необязательно)
 cancel = Отмена
 go-to-account = Перейти в аккаунт
 something-went-wrong = Что-то пошло не так
 error-unreachable = Нет связи с сервером. Проверьте подключение к интернету и попробуйте ещё раз.
+error-unanswered = Ответ не пришёл, поэтому неизвестно, дошло ли это. Проверьте подключение к интернету и попробуйте ещё раз.
 error-unknown = Что-то пошло не так. Попробуйте ещё раз.
+try-again = Попробовать ещё раз
 
 ## The bar over every page, and the sidebar beside an account's
 
@@ -119,6 +122,7 @@ scope-email-shown = Адрес электронной почты, который
     .description = Его увидят другие люди, которые пользуются сервисом { $client }.
 scope-profile = Профиль
     .description = Ваше имя и то, как к вам обращаться: язык, пол и местоимения.
+    .with-username = Ваше имя, имя пользователя и то, как к вам обращаться: язык, пол и местоимения.
 scope-legal-name = Имя и фамилия по документам
     .description = Ваши имя и фамилия, как в официальных документах.
 scope-phone = Номер телефона
@@ -136,11 +140,14 @@ scope-offline-access = Постоянный доступ
 
 verified = Подтверждено
 not-verified = Не подтверждено
+# Of a username that somebody asked for, as somebody else has the one of their name.
+username-given = Имя пользователя дано.
 # A button beside their email address, which opens what is left to do.
 verify-address = Подтвердить адрес
 # What a detail reads, beside what it would: “Now”, “Change to”.
 reads-now = Сейчас
 reads-then = Изменить на
+reads-nothing = Пока ничего
 # In place of what a detail would read, where they ask for it to be gone.
 taken-away = Ничего: данные будут удалены.
 # A group in the sidebar, for people who check other people's details, and its
@@ -187,6 +194,11 @@ sign-in-loading = Вход
 sign-in-title = Войдите в свой аккаунт
 sign-in-lede = Здесь можно посмотреть, чем вы делитесь с каждым сервисом, и изменить ключи доступа и свои данные.
 sign-in-note = Войдите с ключом доступа или с кодом, который мы пришлём вам на электронную почту. Вы здесь впервые? Мы создадим вам аккаунт.
+
+## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
+
+sign-in-ended = Этот вход больше не действует
+sign-in-ended-lede = Время на вход истекло, или им уже воспользовались. Вернитесь на страницу, с которой вы входили, и начните заново.
 
 ## An error the provider could not hand back to the service
 

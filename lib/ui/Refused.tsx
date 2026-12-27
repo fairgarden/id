@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Alert } from '@fairgarden/design/feedback/alert'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { Failure } from './Failure'
 
 /**
  * That something was not saved, and why. It goes right over the button for it:
@@ -16,8 +16,8 @@ export function Refused({ children }: { children: ReactNode }) {
     alert.current?.scrollIntoView({ block: 'nearest' })
   }, [])
   return (
-    <Alert ref={alert} status="danger" statusLabel={<Locale.StatusError />} title={<Locale.SaveFailed />}>
+    <Failure ref={alert} title={<Locale.SaveFailed />}>
       {children}
-    </Alert>
+    </Failure>
   )
 }

@@ -24,12 +24,18 @@ interface Owner {
   id: string
 }
 
-/** Each detail that is locked: since when, and what that lock is called where it is lifted. */
-export type Locks = Partial<Record<VerifiedDetail, { id: string; since: Date }>>
+/** A lock: since when, what it is called where it is lifted, and whether it is there as the detail is on their name tag. */
+export interface Lock {
+  id: string
+  since: Date
+  onNameTag: boolean
+}
+/** Each detail that is locked. */
+export type Locks = Partial<Record<VerifiedDetail, Lock>>
 
 export const locksOf = async (database: Executor, { tenant, id }: Owner): Promise<Locks> => {
   const rows = await database
-    .select({ detail: detailLocks.detail, id: detailLocks.id, since: detailLocks.lockedAt })
+    .select({ detail: detailLocks.detail, id: detailLocks.id, since: detailLocks.lockedAt, onNameTag: detailLocks.onNameTag })
     .from(detailLocks)
     .where(and(eq(detailLocks.tenant, tenant), eq(detailLocks.accountId, id)))
   return Object.fromEntries(rows.map(({ detail, ...lock }) => [detail, lock]))
@@ -87,6 +93,18 @@ export const followChange = async (tx: Transaction, owner: Owner, changed: reado
     .update(detailRequests)
     .set({ kind: 'check', ...NO_VALUE })
     .where(and(ofDetails(owner, changed), isNull(detailRequests.decidedAt)))
+}
+
+/**
+ * A username is asked for while there is none by the name somebody goes by.
+ * Once there is, or another way on, nothing is asked any more; and what was
+ * answered was of the name they had then.
+ */
+export const followUsername = async (tx: Transaction, { tenant, id }: Owner, { asksOn, renamed }: { asksOn: boolean; renamed: boolean }): Promise<void> => {
+  if (asksOn && !renamed) return
+  const own = and(eq(detailRequests.tenant, tenant), eq(detailRequests.accountId, id), eq(detailRequests.detail, 'username'))
+  if (!asksOn) await tx.delete(detailRequests).where(and(own, isNull(detailRequests.decidedAt)))
+  if (renamed) await tx.delete(detailRequests).where(and(own, isNotNull(detailRequests.decidedAt)))
 }
 
 /**

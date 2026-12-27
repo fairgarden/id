@@ -117,6 +117,22 @@ export interface Messages {
    */
   StandingChange: Message<Record<never, never>>
   /**
+   * The same, as short, of the name that is on their name tag.
+   *
+   * ```ftl
+   * standing-tag = Locked. It is on your name tag.
+   * ```
+   */
+  StandingTag: Message<Record<never, never>>
+  /**
+   * The same, as short, of a preferred name where they have none: the lock is on the name they go by.
+   *
+   * ```ftl
+   * standing-legal = Locked. You go by your legal name.
+   * ```
+   */
+  StandingLegal: Message<Record<never, never>>
+  /**
    * After “Verified”, as they type something else there. Keep it short: there is room for one line on a phone.
    *
    * ```ftl
@@ -194,6 +210,14 @@ export interface Messages {
    */
   ChangeNote: Message<Record<never, never>>
   /**
+   * The same, where it is locked as it is on their name tag.
+   *
+   * ```ftl
+   * change-note-tag = The name on your name tag is locked, so that the tag stays right. Services keep getting it until somebody who checks details here accepts your change. You can still stop sharing it.
+   * ```
+   */
+  ChangeNoteTag: Message<Record<never, never>>
+  /**
    * Variables: as above.
    *
    * ```ftl
@@ -241,6 +265,369 @@ export interface Messages {
    */
   AskUnlocked: Message<Record<never, never>>
   /**
+   * A username is what services have for somebody in the address of their page, such as “maya-o”, and what is
+   * on their name tag. It is made of the name they go by: nobody types one. Under its heading, “Username”:
+   *
+   * ```ftl
+   * username-note = Services can use this in the address of your page and on a name tag. It is made of the name you go by, and changes with it.
+   * ```
+   */
+  UsernameNote: Message<Record<never, never>>
+  /**
+   * The address is at the top of the page, with a button to verify it.
+   *
+   * ```ftl
+   * username-unproven = You can have a username once you have verified your email address, at the top of this page.
+   * ```
+   */
+  UsernameUnproven: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * username-legal = This would show your legal name to anybody who has the address of your page or sees your name tag.
+   * ```
+   */
+  UsernameLegal: Message<Record<never, never>>
+  /**
+   * Of one that is somebody else’s. Say no more about whose, and nothing that sounds like their fault.
+   *
+   * ```ftl
+   * username-taken = Somebody already goes by this name, so choose what sets yours apart.
+   * ```
+   */
+  UsernameTaken: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * username-too-many = You have had many usernames. Go back to a name you went by before, or ask whoever checks details here for one.
+   * ```
+   */
+  UsernameTooMany: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * username-not-made = No username can be made of this name. Go by another name, or ask whoever checks details here for one.
+   * ```
+   */
+  UsernameNotMade: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * username-unavailable = We could not find out your username. Open this page again in a while.
+   * ```
+   */
+  UsernameUnavailable: Message<Record<never, never>>
+  /**
+   * After many names, one after the other, that others go by already.
+   * Variables:
+   *   $at (Date) - When they can go on, within the hour.
+   *
+   * ```ftl
+   * username-too-many-tries = You tried many names that somebody already goes by. You can try again at { DATETIME($at, timeStyle: "short") }.
+   * ```
+   */
+  UsernameTooManyTries: Message<{
+    /**
+     * When they can go on, within the hour.
+     */
+    at: Date | DateValue
+  }>
+  /**
+   * ```ftl
+   * username-asked = Whoever checks details here will find a username for you.
+   * ```
+   */
+  UsernameAsked: Message<Record<never, never>>
+  /**
+   * In place of a username.
+   *
+   * ```ftl
+   * username-none = None yet
+   * ```
+   */
+  UsernameNone: Message<Record<never, never>>
+  /**
+   * After a username, in small letters. Keep each short: there is room for one line on a phone.
+   *
+   * ```ftl
+   * username-is-taken = Taken
+   * ```
+   */
+  UsernameIsTaken: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * username-not-used = Not in use
+   * ```
+   */
+  UsernameNotUsed: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * username-once-saved = Once you save, if nobody has it
+   * ```
+   */
+  UsernameOnceSaved: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * username-once-verified = Once verified, if nobody has it
+   * ```
+   */
+  UsernameOnceVerified: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * username-waiting = Waiting for an answer
+   * ```
+   */
+  UsernameWaiting: Message<Record<never, never>>
+  /**
+   * Buttons.
+   *
+   * ```ftl
+   * use-it = Use It
+   * ```
+   */
+  UseIt: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * use-another-name = Use Another Name
+   * ```
+   */
+  UseAnotherName: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * get-username = Get a Username
+   * ```
+   */
+  GetUsername: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * use-legal-name = Use My Legal Name
+   * ```
+   */
+  UseLegalName: Message<Record<never, never>>
+  /**
+   * After “Saved.”, when the name they saved makes one that is somebody else’s.
+   *
+   * ```ftl
+   * username-taken-now = Somebody already goes by that name, so you have no username yet. See “Username” on this page.
+   * ```
+   */
+  UsernameTakenNow: Message<Record<never, never>>
+  /**
+   * The same, when it makes one that they are asked about first.
+   *
+   * ```ftl
+   * username-legal-now = With that name, your username would show your legal name, so you have none yet. See “Username” on this page.
+   * ```
+   */
+  UsernameLegalNow: Message<Record<never, never>>
+  /**
+   * The same, when they have none by it for any other reason, which is said there.
+   *
+   * ```ftl
+   * username-none-now = You have no username with that name. See “Username” on this page.
+   * ```
+   */
+  UsernameNoneNow: Message<Record<never, never>>
+  /**
+   * After “Saved.”
+   * Variables:
+   *   $username (String) - Such as “maya-o”.
+   *
+   * ```ftl
+   * username-now = Your username is “{ $username }”.
+   * ```
+   */
+  UsernameNow: Message<{
+    /**
+     * Such as “maya-o”.
+     */
+    username: string
+  }>
+  /**
+   * When it was settled in another window, before it is said what it is now.
+   *
+   * ```ftl
+   * username-changed = This changed after the page opened.
+   * ```
+   */
+  UsernameChanged: Message<Record<never, never>>
+  /**
+   * In the window that those buttons open.
+   *
+   * ```ftl
+   * username-would-be = Your username would be “{ $username }”.
+   * ```
+   */
+  UsernameWouldBe: Message<{
+    username: string | number | NumberValue | Date | DateValue
+  }>
+  /**
+   * ```ftl
+   * username-taken-by = Somebody already goes by “{ $username }”, so choose what sets yours apart.
+   * ```
+   */
+  UsernameTakenBy: Message<{
+    username: string | number | NumberValue | Date | DateValue
+  }>
+  /**
+   * ```ftl
+   * shows-legal = This shows your legal name.
+   * ```
+   */
+  ShowsLegal: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * shows-legal-note = Anybody who has the address of your page or sees your name tag can read it. Services you share your profile with are told it, and that can’t be taken back.
+   * ```
+   */
+  ShowsLegalNote: Message<Record<never, never>>
+  /**
+   * A question, and the ways there are.
+   *
+   * ```ftl
+   * ways = What sets yours apart?
+   * ```
+   */
+  Ways: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-initial = A middle initial
+   * ```
+   */
+  WayInitial: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-initial-note = The first letter of a middle name.
+   * ```
+   */
+  WayInitialNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-last = More of your last name
+   * ```
+   */
+  WayLast: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-last-note = As much of it as you like.
+   * ```
+   */
+  WayLastNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-other = Another name people call you
+   * ```
+   */
+  WayOther: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-other-note = A nickname is fine if people use it.
+   * ```
+   */
+  WayOtherNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-ask = Ask whoever checks details here
+   * ```
+   */
+  WayAsk: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * way-ask-note = They see the name you go by, and find a username close to it. You are told by email.
+   * ```
+   */
+  WayAskNote: Message<Record<never, never>>
+  /**
+   * Under a way, what it comes to: the name they would go by, and their username then.
+   * Variables:
+   *   $name (String) - Such as “Maya J. O.”
+   *   $username (String) - Such as “maya-j-o”.
+   *
+   * ```ftl
+   * way-comes-to = You go by “{ $name }”, and your username is “{ $username }”.
+   * ```
+   */
+  WayComesTo: Message<{
+    /**
+     * Such as “Maya J. O.”
+     */
+    name: string
+    /**
+     * Such as “maya-j-o”.
+     */
+    username: string
+  }>
+  /**
+   * ```ftl
+   * username-locked = Your preferred name is locked, so ask whoever checks details here.
+   * ```
+   */
+  UsernameLocked: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * middle-initial = Middle Initial
+   * ```
+   */
+  MiddleInitial: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * last-name = Last Name, or Part of It
+   * ```
+   */
+  LastName: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * save-preferred-name = Save Name
+   * ```
+   */
+  SavePreferredName: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * changes-preferred = This changes your preferred name, which other people see.
+   * ```
+   */
+  ChangesPreferred: Message<Record<never, never>>
+  /**
+   * What is wrong with what they typed there.
+   *
+   * ```ftl
+   * initial-missing = Enter one letter.
+   * ```
+   */
+  InitialMissing: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * last-name-missing = Enter some of your last name.
+   * ```
+   */
+  LastNameMissing: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * other-name-missing = Enter a name people call you.
+   * ```
+   */
+  OtherNameMissing: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * username-none-of = No username can be made of this. Write each word in one alphabet.
+   * ```
+   */
+  UsernameNoneOf: Message<Record<never, never>>
+  /**
+   * Variables: as above.
+   *
+   * ```ftl
+   * username-same = This still makes “{ $username }”. Add a letter or two.
+   * ```
+   */
+  UsernameSame: Message<{
+    username: string | number | NumberValue | Date | DateValue
+  }>
+  /**
+   * ```ftl
+   * username-taken-too = Somebody already goes by “{ $username }” too. Try something else.
+   * ```
+   */
+  UsernameTakenToo: Message<{
+    username: string | number | NumberValue | Date | DateValue
+  }>
+  /**
    * ```ftl
    * done-lede = What people who check details here did to yours. Only you can see this list.
    * ```
@@ -264,6 +651,14 @@ export interface Messages {
    * ```
    */
   DoneRefused: Message<Record<never, never>>
+  /**
+   * Of a username they asked for and were not given.
+   *
+   * ```ftl
+   * done-no-username = No username was given.
+   * ```
+   */
+  DoneNoUsername: Message<Record<never, never>>
   /**
    * ```ftl
    * passkey-name = Passkey Name
@@ -351,6 +746,14 @@ export interface Messages {
    * ```
    */
   PasskeysUnsupported: Message<Record<never, never>>
+  /**
+   * When they add one where there is one already.
+   *
+   * ```ftl
+   * passkey-already = This device already has a passkey for your account.
+   * ```
+   */
+  PasskeyAlready: Message<Record<never, never>>
   /**
    * ```ftl
    * passkeys-preview = This is a preview of the site. A passkey you add here works only here.

@@ -37,7 +37,7 @@ test('no page can be framed, says where someone came from, or is for a browser t
     'x-frame-options': 'DENY',
     'referrer-policy': 'no-referrer',
   }
-  for (const page of [...ACCOUNT_PAGES, '/policy', '/login', '/interaction/any', '/sign-out', '/verify-email', '/error', '/not-a-page']) {
+  for (const page of [...ACCOUNT_PAGES, '/policy', '/login', '/interaction/any', '/sign-out', '/sign-in-ended', '/verify-email', '/error', '/not-a-page']) {
     for (const locale of ['', '/fr']) {
       const path = `${locale}${page}`.replace(/(.)\/$/, '$1')
       expect((await request.get(path)).headers(), path).toMatchObject(guarded)
@@ -422,6 +422,8 @@ test.describe('while a page loads', () => {
       '/en/policy': 'Privacy policy',
       '/en/sign-out': 'Sign out',
       '/en/signed-out': 'You are signed out',
+      '/en/sign-in-ended': 'This sign-in has ended',
+      '/fr/sign-in-ended': 'Cette demande de connexion n’est plus valable',
       '/en/error': 'Something went wrong',
       '/en/verify-email': 'Verifying',
     })) {

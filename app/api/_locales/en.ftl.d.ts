@@ -152,7 +152,7 @@ export interface Messages {
   /**
    * Variables:
    *   $name (String)
-   *   $detail (String) - One of the four above.
+   *   $detail (String) - One of those that somebody else can check.
    *
    * ```ftl
    * detail-subject = Your { $name } account: { $detail }
@@ -160,7 +160,7 @@ export interface Messages {
    */
   DetailSubject: Message<{
     /**
-     * One of the four above.
+     * One of those that somebody else can check.
      */
     detail: string
     name: string
@@ -189,6 +189,20 @@ export interface Messages {
    * ```
    */
   DetailRefused: Message<Record<never, never>>
+  /**
+   * Of a username they asked for, as somebody else has the one of their name.
+   *
+   * ```ftl
+   * username-found = A username was found for you. See it in your account.
+   * ```
+   */
+  UsernameFound: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * username-turned-down = No username yet. The reason is in your account.
+   * ```
+   */
+  UsernameTurnedDown: Message<Record<never, never>>
   /**
    * A button.
    *

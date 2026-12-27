@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Badge } from '@fairgarden/design/feedback/badge'
 import type from '@fairgarden/design/utils/type.module.css'
-import type { DetailName, DetailValue } from '@fairgarden/id/lib/api/schemas'
+import type { AskedName, DetailValue } from '@fairgarden/id/lib/api/schemas'
 import { Locale as LocaleDetails } from '@fairgarden/id/app/_locales'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import styles from './standing.module.css'
@@ -12,7 +12,8 @@ export const DETAIL_NAMES = {
   PreferredName: <LocaleDetails.DetailPreferredName />,
   MailingAddress: <LocaleDetails.DetailMailingAddress />,
   ResidentialAddress: <LocaleDetails.DetailResidentialAddress />,
-} as const satisfies Record<DetailName, ReactNode>
+  Username: <LocaleDetails.DetailUsername />,
+} as const satisfies Record<AskedName, ReactNode>
 
 /** Verified or not, in a word: the one that is has a mark too. */
 export function Verified({ verified }: { verified: boolean }) {
@@ -65,12 +66,12 @@ export function Whole({ half = false, children }: { half?: boolean; children: st
   )
 }
 
-/** What a detail reads, on as many lines as it has. */
-export function Reads({ value }: { value: DetailValue | null | undefined }) {
+/** What a detail reads, on as many lines as it has; or what is said where it reads nothing. */
+export function Reads({ value, nothing = <Locale.TakenAway /> }: { value: DetailValue | null | undefined; nothing?: ReactNode }) {
   const said = value?.name ?? value?.address?.formatted
   return (
     // Whichever way it is read itself, it starts where the page's own words do.
-    <p className={`${type.typeBody} ${styles.lines}`}>{said ? <bdi>{said}</bdi> : <Locale.TakenAway />}</p>
+    <p className={`${type.typeBody} ${styles.lines}`}>{said ? <bdi>{said}</bdi> : nothing}</p>
   )
 }
 
@@ -82,7 +83,7 @@ export function BothSides({ now, then }: { now: DetailValue | null; then: Detail
         <Said>
           <Locale.ReadsNow />
         </Said>
-        <Reads value={now} />
+        <Reads value={now} nothing={<Locale.ReadsNothing />} />
       </div>
       <div>
         <Said>

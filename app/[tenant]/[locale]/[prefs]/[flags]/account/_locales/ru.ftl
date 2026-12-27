@@ -20,6 +20,8 @@ standing-none = Пока нечего подтверждать
 standing-waiting = Ожидает проверки
 # After “Verified”, of a detail they cannot change by themselves, and what they asked for instead.
 standing-change = Заблокировано. Изменение ожидает.
+standing-tag = Заблокировано. Это имя на вашем бейдже.
+standing-legal = Заблокировано. Используется имя по документам.
 standing-unsaved = После сохранения не будет подтверждено.
 # Buttons.
 ask-check = Попросить проверить
@@ -39,6 +41,7 @@ ask-note = { $which ->
 }
 ask-note-preferred = Тот, кто проверяет здесь данные, увидит это имя и скажет, знают ли вас под ним.
 change-note = Эти данные заблокированы, чтобы они оставались такими, какими их проверили. Сервисы получают то, что указано сейчас, пока тот, кто проверяет здесь данные, не примет ваше изменение. Перестать ими делиться можно в любой момент.
+change-note-tag = Имя на вашем бейдже заблокировано, чтобы бейдж оставался верным. Сервисы получают его, пока тот, кто проверяет здесь данные, не примет ваше изменение. Перестать им делиться можно в любой момент.
 change-seen = { $which ->
     [none] Тот, кто проверяет здесь данные, увидит, что указано сейчас и о чём вы просите.
     [legal] Тот, кто проверяет здесь данные, увидит, что указано сейчас, о чём вы просите, и ваши имя и фамилию по документам, «{ $name }», так как предпочитаемого имени у вас нет.
@@ -50,12 +53,84 @@ request-canceled = Запрос отменён.
 ask-stale = Это изменилось после открытия страницы. Показано то, что есть сейчас, вместе с тем, что вы ввели. Посмотрите и отправьте ещё раз.
 ask-unlocked = Теперь это разблокировано, и вы можете изменить всё сами. Закройте это окно: введённое вами есть на странице, осталось сохранить.
 
+## Their username
+
+# A username is what services have for somebody in the address of their page, such as “maya-o”, and what is
+# on their name tag. It is made of the name they go by: nobody types one. Under its heading, “Username”:
+username-note = Сервисы могут использовать его в адресе вашей страницы и на бейдже. Оно складывается из имени, которым вас называют, и меняется вместе с ним.
+username-unproven = Вы сможете получить имя пользователя, когда подтвердите адрес электронной почты вверху этой страницы.
+username-legal = Так имя и фамилию по документам увидит любой, у кого есть адрес вашей страницы или кто видит ваш бейдж.
+# Of one that is somebody else’s. Say no more about whose, and nothing that sounds like their fault.
+username-taken = Кто-то уже пользуется таким именем, поэтому выберите, чем будет отличаться ваше.
+username-too-many = У вас уже было много имён пользователя. Вернитесь к имени, которым пользовались раньше, или попросите того, кто проверяет здесь данные.
+username-not-made = Из этого имени нельзя составить имя пользователя. Укажите другое имя или попросите того, кто проверяет здесь данные.
+username-unavailable = Не удалось узнать ваше имя пользователя. Откройте эту страницу ещё раз чуть позже.
+username-too-many-tries = Вы попробовали много имён, которыми кто-то уже пользуется. Снова попробовать можно в { DATETIME($at, timeStyle: "short") }.
+username-asked = Тот, кто проверяет здесь данные, найдёт для вас имя пользователя.
+# In place of a username.
+username-none = Пока нет
+# After a username, in small letters. Keep each short: there is room for one line on a phone.
+username-is-taken = Занято
+username-not-used = Не используется
+username-once-saved = После сохранения, если свободно
+username-once-verified = После подтверждения, если свободно
+username-waiting = Ждёт ответа
+# Buttons.
+use-it = Использовать
+use-another-name = Указать другое имя
+get-username = Получить имя пользователя
+use-legal-name = Использовать имя по документам
+# After “Saved.”, when the name they saved makes one that is somebody else’s.
+username-taken-now = Кто-то уже пользуется таким именем, поэтому имени пользователя у вас пока нет. Посмотрите «Имя пользователя» на этой странице.
+username-legal-now = С таким именем имя пользователя показало бы ваши имя и фамилию по документам, поэтому его у вас пока нет. Посмотрите «Имя пользователя» на этой странице.
+username-none-now = С таким именем у вас нет имени пользователя. Посмотрите «Имя пользователя» на этой странице.
+# After “Saved.”
+# Variables:
+#   $username (String) - Such as “maya-o”.
+username-now = Ваше имя пользователя: «{ $username }».
+username-changed = Это изменилось после открытия страницы.
+# In the window that those buttons open.
+username-would-be = Ваше имя пользователя будет таким: «{ $username }».
+username-taken-by = Кто-то уже пользуется именем «{ $username }», поэтому выберите, чем будет отличаться ваше.
+shows-legal = Здесь видно ваше имя по документам.
+shows-legal-note = Его может прочитать любой, у кого есть адрес вашей страницы или кто видит ваш бейдж. Его узнают сервисы, с которыми вы делитесь профилем, и отменить это нельзя.
+# A question, and the ways there are.
+ways = Чем будет отличаться ваше?
+way-initial = Первая буква второго имени или отчества
+way-initial-note = Между именем и фамилией.
+way-last = Больше букв фамилии
+way-last-note = Сколько захотите.
+way-other = Другое имя, которым вас называют
+way-other-note = Прозвище подойдёт, если вас так зовут.
+way-ask = Спросить того, кто проверяет здесь данные
+way-ask-note = Этот человек увидит, как вас называют, и подберёт похожее имя пользователя. Вам придёт электронное письмо.
+# Under a way, what it comes to: the name they would go by, and their username then.
+# Variables:
+#   $name (String) - Such as “Maya J. O.”
+#   $username (String) - Such as “maya-j-o”.
+way-comes-to = Вас будут знать как «{ $name }», а имя пользователя будет «{ $username }».
+username-locked = Ваше предпочитаемое имя заблокировано, поэтому спросите того, кто проверяет здесь данные.
+middle-initial = Первая буква второго имени или отчества
+last-name = Фамилия или её часть
+save-preferred-name = Сохранить имя
+changes-preferred = Это изменит ваше предпочитаемое имя, которое видят другие.
+# What is wrong with what they typed there.
+initial-missing = Введите одну букву.
+last-name-missing = Введите часть своей фамилии.
+other-name-missing = Введите имя, которым вас называют.
+username-none-of = Из этого нельзя составить имя пользователя. Пишите каждое слово буквами одного алфавита.
+# Variables: as above.
+username-same = Получается всё то же «{ $username }». Добавьте одну-две буквы.
+username-taken-too = Имя «{ $username }» тоже уже занято. Попробуйте что-нибудь другое.
+
 ## What others did to their details
 
 done-lede = Что сделали с вашими данными те, кто их здесь проверяет. Этот список видите только вы.
 done-none = С вашими данными пока никто ничего не делал.
 done-none-note = Чтобы подтвердить данные, попросите об этом рядом с ними.
 done-refused = Изменение, о котором вы просили, не принято.
+# Of a username they asked for and were not given.
+done-no-username = Имя пользователя не дали.
 
 ## Passkeys
 
@@ -70,6 +145,7 @@ passkey-this-device = Только на этом устройстве
 passkeys-none = Ключей доступа пока нет.
 passkeys-none-note = Без них вы входите с кодом, который мы присылаем на электронную почту.
 passkeys-unsupported = В этом браузере нельзя создать ключ доступа.
+passkey-already = На этом устройстве уже есть ключ доступа к вашему аккаунту.
 passkeys-preview = Это предварительная версия сайта. Ключ доступа, добавленный здесь, работает только здесь.
 passkeys-elsewhere = Добавлены в другом месте
 passkeys-elsewhere-note = Эти ключи работают только на том сайте, где их добавили, а не здесь. Удалите те, которые вам незнакомы.

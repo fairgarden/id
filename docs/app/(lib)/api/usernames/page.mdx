@@ -1,0 +1,55 @@
+# Usernames
+
+Hearing that somebody started to join, from the service that keeps the membership. That is
+when they get [a username](/overview/usernames#who-gets-one).
+
+| | |
+| --- | --- |
+| `POST usernames` | say it |
+
+```json
+{
+  "apiVersion": "id.fairgarden.org/v1alpha1",
+  "kind": "Username",
+  "spec": { "subject": "7e0c…" }
+}
+```
+
+`subject` is their account, the `sub` that the service knows them by. Send it once they ask to
+join, or become a member in another way.
+
+It answers `200`:
+
+```json
+{
+  "apiVersion": "id.fairgarden.org/v1alpha1",
+  "kind": "Username",
+  "spec": { "subject": "7e0c…" },
+  "status": { "username": "maya-o" }
+}
+```
+
+- `status.username` is there where they have one and share their `profile` with the service.
+  Without it, the answer doesn't say why: that is for the person, in their account.
+- It is kept for as long as the account is the same person's. A username that can't be made
+  yet is made once it can, and comes as `preferred_username` with the next sign-in.
+- An account that [passes on](/overview/signing-in#proving-the-address-later) forgets it. So
+  say it again whenever somebody who joined signs in and has no `preferred_username`: it is
+  also what mends one that never arrived.
+- Sent again, it answers what is so by then, and changes nothing. So send it again whenever it
+  may not have arrived.
+- `404` says that there is no such account.
+
+## Who may ask
+
+The service whose claims include `membership`, with a bearer token signed by
+the key it signs in with, as an ES256, PS256 or EdDSA JWT:
+
+| | |
+| --- | --- |
+| `typ` | `fg-username+jwt`, in the header |
+| `iss` | its client ID |
+| `aud` | this site's issuer |
+| `sub` | the account, as in `spec.subject` |
+| `iat`, `exp` | within two minutes, and 5 seconds more for clocks that differ |
+| `jti` | a random value: each token works once |

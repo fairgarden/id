@@ -1,6 +1,6 @@
 'use client'
 
-import { use, useState, type SetStateAction } from 'react'
+import { use, useState, type ReactNode, type SetStateAction } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@fairgarden/design/actions/button'
 import { useToastManager } from '@fairgarden/design/feedback/toast'
@@ -10,7 +10,7 @@ import { Fieldset, FieldsetLegend } from '@fairgarden/design/forms/fieldset'
 import { Form, FormActions } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import type { Account, Address, DetailName, DetailRequest, DetailRequestList, DetailValue } from '@fairgarden/id/lib/api/schemas'
-import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { ApiFailure, LESS_PATIENCE, sendAndLook, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { plainDigits } from '@fairgarden/id/lib/client/digits'
 import { aboutLegalNameToo, useNameCheck } from '@fairgarden/id/lib/client/preferred-name'
 import { displayNameOf, nameFrom, showsLegalName } from '@fairgarden/id/lib/display-name'
@@ -27,6 +27,8 @@ import { Whole } from '@fairgarden/id/lib/ui/Standing'
 import { LocaleAccount } from './_locales'
 import { ADDRESS_PARTS, AddressFields, Answer, sameAddress, tidy, Waiting } from './AddressFields'
 import { AskingDialog, DetailStanding, valueOf, type Asks } from './DetailStanding'
+import { UsernameDialog } from './UsernameDialog'
+import { UsernameStanding, type Settling } from './UsernameStanding'
 
 /** Every part, so a merge patch clears the parts left empty. */
 const addressPatch = (address: Address | null) =>
@@ -60,6 +62,15 @@ const wantedIn = (typed: Typed): Record<DetailName, DetailValue> => ({
 })
 const sameValue = (a: DetailValue | null, b: DetailValue | null) => nameFrom(a?.name) === nameFrom(b?.name) && sameAddress(a?.address ?? null, b?.address ?? null)
 const sameGender = (a: Pick<Account['spec'], 'gender' | 'pronouns'>, b: typeof a) => a.gender === b.gender && a.pronouns === b.pronouns
+/** What is said of a username that the name they saved has them without, where there is anything to do or to wait for about it. */
+const NOW_WITHOUT: Partial<Record<NonNullable<Account['status']['usernameHeld']>['reason'], ReactNode>> = {
+  LegalName: <LocaleAccount.UsernameLegalNow />,
+  Taken: <LocaleAccount.UsernameTakenNow />,
+  TooMany: <LocaleAccount.UsernameNoneNow />,
+  NotMade: <LocaleAccount.UsernameNoneNow />,
+  TooManyTries: <LocaleAccount.UsernameNoneNow />,
+  Unavailable: <LocaleAccount.UsernameNoneNow />,
+}
 const isLockedIn = (account: Account, detail: DetailName) => account.status.locks.some((lock) => lock.detail === detail)
 
 /**
@@ -137,6 +148,8 @@ export function ProfileSection({
   const [drafts, setDrafts] = useState<Partial<Record<DetailName, DetailValue>>>({})
   const [asks, setAsks] = useState<Asks>()
   const [asking, setAsking] = useState(false)
+  const [settles, setSettles] = useState<{ what: Settling; from?: HTMLElement }>({ what: 'ways' })
+  const [settling, setSettling] = useState(false)
   const standing = (detail: DetailName) => (
     <DetailStanding
       detail={detail}
@@ -198,43 +211,57 @@ export function ProfileSection({
     const phoneNumber = plainDigits(typed.phoneNumber).trim() || null
     // Nor what is locked: that is as it is, whatever has come of it since this loaded.
     const changed = DETAILS.filter((detail) => !isLockedIn(account, detail) && !sameValue(wanted[detail], valueOf(account, detail)))
-    try {
-      const updated = await call<Account>('accounts/me', {
-        method: 'PATCH',
-        merge: true,
-        body: {
-          // Refused if the account changed in another tab since this loaded.
-          metadata: { resourceVersion: account.metadata.resourceVersion },
-          // What they changed and nothing else, so that this undoes nothing somebody else did.
-          spec: {
-            ...(sameGender(spec, gender.answer) ? {} : gender.answer),
-            ...(phoneNumber === spec.phoneNumber ? {} : { phoneNumber }),
-            // To name a language is to choose it, for this browser too.
-            locale,
-            ...Object.fromEntries(
-              changed.map((detail) => {
-                const { name, address = null } = wanted[detail]
-                return [`${detail[0].toLowerCase()}${detail.slice(1)}`, name === undefined ? addressPatch(address) : name]
-              })
-            ),
-          },
-        },
-      })
+    /** Whether all that is sent is there: then it is saved, whatever was or was not heard of it. */
+    const isSaved = (now: Account) =>
+      changed.every((detail) => sameValue(wanted[detail], valueOf(now, detail))) && sameGender(now.spec, gender.answer) && now.spec.phoneNumber === phoneNumber && now.spec.locale === locale
+    const saved = async (updated: Account) => {
       // What they asked of a detail can be over with it. Where that can't be told now, it is saved all the same.
-      const asked = await call<DetailRequestList>('detailrequests').catch(() => undefined)
+      const asked = await call<DetailRequestList>('detailrequests', { patience: LESS_PATIENCE }).catch(() => undefined)
       setTyped(typedFrom(updated))
       setUnder(updated)
       onChanged({ account: updated, ...(asked ? { requests: asked.items } : {}) })
+      const { displayName, usernameHeld: held } = updated.status
+      const isNews = held && (displayName !== account.status.displayName || held.reason !== account.status.usernameHeld?.reason)
       // At the foot of the window, as the button is: the top of the form may be a screen away.
-      toasts.add({ id: 'saved', status: 'success', title: <LocaleAccount.Saved /> })
+      toasts.add({ id: 'saved', status: 'success', title: <LocaleAccount.Saved />, description: isNews ? NOW_WITHOUT[held.reason] : undefined })
       // The answer brought the cookies; this page is the one thing still in
       // the old language, or agreeing with the old gender.
       if (locale !== page) setPageLocale(locale)
       else router.refresh()
+    }
+    try {
+      const updated = await sendAndLook(
+        () =>
+          call<Account>('accounts/me', {
+            method: 'PATCH',
+            merge: true,
+            body: {
+              // Refused if the account changed in another tab since this loaded.
+              metadata: { resourceVersion: account.metadata.resourceVersion },
+              // What they changed and nothing else, so that this undoes nothing somebody else did.
+              spec: {
+                ...(sameGender(spec, gender.answer) ? {} : gender.answer),
+                ...(phoneNumber === spec.phoneNumber ? {} : { phoneNumber }),
+                // To name a language is to choose it, for this browser too.
+                locale,
+                ...Object.fromEntries(
+                  changed.map((detail) => {
+                    const { name, address = null } = wanted[detail]
+                    return [`${detail[0].toLowerCase()}${detail.slice(1)}`, name === undefined ? addressPatch(address) : name]
+                  })
+                ),
+              },
+            },
+          }),
+        () => call<Account>('accounts/me', { patience: LESS_PATIENCE }).then((now) => (isSaved(now) ? now : undefined))
+      )
+      await saved(updated)
     } catch (failure) {
       if (failure instanceof ApiFailure && failure.code === 409) {
         // Changed or locked meanwhile, by somebody who may or in another window: it is shown as it is now, for them to look at and save again.
         const now = await refetch().catch(() => undefined)
+        // Or by them, just before, and nobody heard.
+        if (now && isSaved(now)) return saved(now)
         const locked = now ? changed.filter((detail) => isLockedIn(now, detail)) : []
         setDrafts((before) => ({ ...before, ...Object.fromEntries(locked.map((detail) => [detail, wanted[detail]])) }))
         return setError(!now ? messageOf(failure) : locked.length > 0 ? lockedMeanwhile : changedMeanwhile)
@@ -363,6 +390,18 @@ export function ProfileSection({
             <AddressFields prefix="residential" address={typed.residential} onChange={typeAddress('residential')} readOnly={residentialLocked} />
           )}
         </Fieldset>
+        {/* Whoever has not started to join has nothing of this, so it is under all that is there from the start: nothing moves once it is known. */}
+        {account.status.username !== null || account.status.usernameHeld ? (
+          <UsernameStanding
+            account={account}
+            requests={requests}
+            typed={names}
+            onSettle={(what, from) => {
+              setSettles({ what, from })
+              setSettling(true)
+            }}
+          />
+        ) : null}
         <NameQuestion asked={check.asked} />
         {error ? <Refused>{error}</Refused> : null}
         {waiting ? null : (
@@ -393,6 +432,7 @@ export function ProfileSection({
         }}
         onClose={() => setAsking(false)}
       />
+      <UsernameDialog open={settling} {...settles} account={account} requests={requests} onChanged={onChanged} onStale={refetch} onClose={() => setSettling(false)} />
     </>
   )
 }
@@ -425,6 +465,8 @@ export function ProfileSkeleton() {
               preferredNameVerified: false,
               mailingAddressVerified: false,
               residentialAddressVerified: false,
+              username: null,
+              usernameHeld: null,
               locks: [],
               email: '',
               emailVerified: true,

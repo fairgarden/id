@@ -28,6 +28,10 @@ standing-none = Nothing to verify yet
 standing-waiting = Waiting to be checked
 # After “Verified”, of a detail they cannot change by themselves, and what they asked for instead.
 standing-change = Locked. Your change is waiting.
+# The same, as short, of the name that is on their name tag.
+standing-tag = Locked. It is on your name tag.
+# The same, as short, of a preferred name where they have none: the lock is on the name they go by.
+standing-legal = Locked. You go by your legal name.
 # After “Verified”, as they type something else there. Keep it short: there is room for one line on a phone.
 standing-unsaved = No longer verified once you save.
 # Buttons.
@@ -48,6 +52,8 @@ ask-note = { $which ->
 }
 ask-note-preferred = Whoever checks details here will see this name, and say whether people know you by it.
 change-note = This is locked, so that it stays as it was checked. Services keep getting what is there now until somebody who checks details here accepts your change. You can still stop sharing it.
+# The same, where it is locked as it is on their name tag.
+change-note-tag = The name on your name tag is locked, so that the tag stays right. Services keep getting it until somebody who checks details here accepts your change. You can still stop sharing it.
 # Variables: as above.
 change-seen = { $which ->
     [none] Whoever checks details here will see what is there now and what you ask for.
@@ -61,12 +67,91 @@ request-canceled = Request canceled.
 ask-stale = This changed after the page opened. It is shown as it is now, with what you typed. Look at it, then send it again.
 ask-unlocked = This is unlocked now, so you can change it yourself. Close this: what you typed is on the page, for you to save.
 
+## Their username
+
+# A username is what services have for somebody in the address of their page, such as “maya-o”, and what is
+# on their name tag. It is made of the name they go by: nobody types one. Under its heading, “Username”:
+username-note = Services can use this in the address of your page and on a name tag. It is made of the name you go by, and changes with it.
+# The address is at the top of the page, with a button to verify it.
+username-unproven = You can have a username once you have verified your email address, at the top of this page.
+username-legal = This would show your legal name to anybody who has the address of your page or sees your name tag.
+# Of one that is somebody else’s. Say no more about whose, and nothing that sounds like their fault.
+username-taken = Somebody already goes by this name, so choose what sets yours apart.
+username-too-many = You have had many usernames. Go back to a name you went by before, or ask whoever checks details here for one.
+username-not-made = No username can be made of this name. Go by another name, or ask whoever checks details here for one.
+username-unavailable = We could not find out your username. Open this page again in a while.
+# After many names, one after the other, that others go by already.
+# Variables:
+#   $at (Date) - When they can go on, within the hour.
+username-too-many-tries = You tried many names that somebody already goes by. You can try again at { DATETIME($at, timeStyle: "short") }.
+username-asked = Whoever checks details here will find a username for you.
+# In place of a username.
+username-none = None yet
+# After a username, in small letters. Keep each short: there is room for one line on a phone.
+username-is-taken = Taken
+username-not-used = Not in use
+username-once-saved = Once you save, if nobody has it
+username-once-verified = Once verified, if nobody has it
+username-waiting = Waiting for an answer
+# Buttons.
+use-it = Use It
+use-another-name = Use Another Name
+get-username = Get a Username
+use-legal-name = Use My Legal Name
+# After “Saved.”, when the name they saved makes one that is somebody else’s.
+username-taken-now = Somebody already goes by that name, so you have no username yet. See “Username” on this page.
+# The same, when it makes one that they are asked about first.
+username-legal-now = With that name, your username would show your legal name, so you have none yet. See “Username” on this page.
+# The same, when they have none by it for any other reason, which is said there.
+username-none-now = You have no username with that name. See “Username” on this page.
+# After “Saved.”
+# Variables:
+#   $username (String) - Such as “maya-o”.
+username-now = Your username is “{ $username }”.
+# When it was settled in another window, before it is said what it is now.
+username-changed = This changed after the page opened.
+# In the window that those buttons open.
+username-would-be = Your username would be “{ $username }”.
+username-taken-by = Somebody already goes by “{ $username }”, so choose what sets yours apart.
+shows-legal = This shows your legal name.
+shows-legal-note = Anybody who has the address of your page or sees your name tag can read it. Services you share your profile with are told it, and that can’t be taken back.
+# A question, and the ways there are.
+ways = What sets yours apart?
+way-initial = A middle initial
+way-initial-note = The first letter of a middle name.
+way-last = More of your last name
+way-last-note = As much of it as you like.
+way-other = Another name people call you
+way-other-note = A nickname is fine if people use it.
+way-ask = Ask whoever checks details here
+way-ask-note = They see the name you go by, and find a username close to it. You are told by email.
+# Under a way, what it comes to: the name they would go by, and their username then.
+# Variables:
+#   $name (String) - Such as “Maya J. O.”
+#   $username (String) - Such as “maya-j-o”.
+way-comes-to = You go by “{ $name }”, and your username is “{ $username }”.
+username-locked = Your preferred name is locked, so ask whoever checks details here.
+middle-initial = Middle Initial
+last-name = Last Name, or Part of It
+save-preferred-name = Save Name
+changes-preferred = This changes your preferred name, which other people see.
+# What is wrong with what they typed there.
+initial-missing = Enter one letter.
+last-name-missing = Enter some of your last name.
+other-name-missing = Enter a name people call you.
+username-none-of = No username can be made of this. Write each word in one alphabet.
+# Variables: as above.
+username-same = This still makes “{ $username }”. Add a letter or two.
+username-taken-too = Somebody already goes by “{ $username }” too. Try something else.
+
 ## What others did to their details
 
 done-lede = What people who check details here did to yours. Only you can see this list.
 done-none = Nobody has done anything to your details yet.
 done-none-note = To have one verified, ask for it beside that detail.
 done-refused = The change you asked for was not accepted.
+# Of a username they asked for and were not given.
+done-no-username = No username was given.
 
 ## Passkeys
 
@@ -86,6 +171,8 @@ passkey-this-device = This Device Only
 passkeys-none = No passkeys yet.
 passkeys-none-note = Without one, you sign in with a code sent to your email.
 passkeys-unsupported = This browser cannot make passkeys.
+# When they add one where there is one already.
+passkey-already = This device already has a passkey for your account.
 passkeys-preview = This is a preview of the site. A passkey you add here works only here.
 # Passkeys for other domains the same account is reached at, such as a staging site.
 passkeys-elsewhere = Added Elsewhere

@@ -5,6 +5,7 @@ detail-legal-name = আইনি নাম
 detail-preferred-name = পছন্দের নাম
 detail-mailing-address = চিঠিপত্রের ঠিকানা
 detail-residential-address = বাসার ঠিকানা
+detail-username = ব্যবহারকারীর নাম
 
 # Each is said of the detail named over it, whichever that is.
 detail-verified = পরীক্ষা করা হয়েছে, এবং যাচাই হয়েছে।

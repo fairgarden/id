@@ -38,6 +38,8 @@ detail-subject = 您的 { $name } 账户：{ $detail }
 detail-intro = { $name } 负责核对资料的人处理了您的一项资料：
 detail-turned-down = 未验证。原因请在您的账户中查看。
 detail-refused = 您申请的更改未被接受。原因请在您的账户中查看。
+username-found = 已为您找到一个用户名。请在您的账户中查看。
+username-turned-down = 暂时还没有用户名。原因请在您的账户中查看。
 # A button.
 detail-link = 查看处理情况
 # Variables:

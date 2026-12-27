@@ -20,6 +20,8 @@ standing-none = 아직 인증할 내용이 없습니다
 standing-waiting = 확인을 기다리는 중
 # After “Verified”, of a detail they cannot change by themselves, and what they asked for instead.
 standing-change = 잠김. 변경 요청이 대기 중입니다.
+standing-tag = 잠김. 이름표에 적혀 있습니다.
+standing-legal = 잠김. 법적 이름을 사용 중입니다.
 standing-unsaved = 저장하면 더 이상 인증된 상태가 아닙니다.
 # Buttons.
 ask-check = 인증 요청
@@ -39,6 +41,7 @@ ask-note = { $which ->
 }
 ask-note-preferred = 여기서 정보를 확인하는 사람이 이 이름을 보고, 사람들이 회원님을 이 이름으로 아는지 알려 줍니다.
 change-note = 이 정보는 확인된 그대로 유지되도록 잠겨 있습니다. 여기서 정보를 확인하는 사람이 변경을 받아들일 때까지 서비스에는 지금 내용이 전달됩니다. 공유는 언제든지 중단할 수 있습니다.
+change-note-tag = 이름표가 맞게 유지되도록 이름표의 이름은 잠겨 있습니다. 여기서 정보를 확인하는 사람이 변경을 받아들일 때까지 서비스에는 이 이름이 전달됩니다. 공유는 언제든지 중단할 수 있습니다.
 change-seen = { $which ->
     [none] 여기서 정보를 확인하는 사람은 지금 내용과 요청한 내용을 봅니다.
     [legal] 여기서 정보를 확인하는 사람은 지금 내용과 요청한 내용, 그리고 선호하는 이름이 없으므로 회원님의 법적 이름 “{ $name }”을(를) 봅니다.
@@ -50,12 +53,84 @@ request-canceled = 요청을 취소했습니다.
 ask-stale = 페이지를 연 뒤에 바뀌었습니다. 지금 상태와 입력하신 내용을 함께 보여 드립니다. 살펴본 뒤 다시 보내 주세요.
 ask-unlocked = 이제 잠금이 해제되어 직접 바꿀 수 있습니다. 이 창을 닫으면 입력하신 내용이 페이지에 있으니 저장해 주세요.
 
+## Their username
+
+# A username is what services have for somebody in the address of their page, such as “maya-o”, and what is
+# on their name tag. It is made of the name they go by: nobody types one. Under its heading, “Username”:
+username-note = 서비스는 이것을 내 페이지 주소와 이름표에 쓸 수 있습니다. 사용하시는 이름으로 만들어지며, 이름이 바뀌면 함께 바뀝니다.
+username-unproven = 이 페이지 위쪽에서 이메일 주소를 인증하시면 사용자 이름을 가질 수 있습니다.
+username-legal = 이렇게 하면 내 페이지 주소를 아는 사람이나 이름표를 보는 사람에게 법적 이름이 보입니다.
+# Of one that is somebody else’s. Say no more about whose, and nothing that sounds like their fault.
+username-taken = 이미 이 이름을 쓰는 사람이 있으니, 구별할 방법을 선택해 주세요.
+username-too-many = 지금까지 사용자 이름을 여러 번 바꾸셨습니다. 전에 쓰던 이름으로 돌아가거나, 여기서 정보를 확인하는 사람에게 요청해 주세요.
+username-not-made = 이 이름으로는 사용자 이름을 만들 수 없습니다. 다른 이름을 쓰거나, 여기서 정보를 확인하는 사람에게 요청해 주세요.
+username-unavailable = 사용자 이름을 알아내지 못했습니다. 잠시 후 이 페이지를 다시 열어 주세요.
+username-too-many-tries = 이미 쓰는 사람이 있는 이름을 여러 번 시도하셨습니다. { DATETIME($at, timeStyle: "short") }부터 다시 시도하실 수 있습니다.
+username-asked = 여기서 정보를 확인하는 사람이 사용자 이름을 찾아 드립니다.
+# In place of a username.
+username-none = 아직 없음
+# After a username, in small letters. Keep each short: there is room for one line on a phone.
+username-is-taken = 이미 사용 중
+username-not-used = 쓰지 않음
+username-once-saved = 저장 후, 쓰는 사람이 없으면
+username-once-verified = 인증 후, 쓰는 사람이 없으면
+username-waiting = 답변 대기 중
+# Buttons.
+use-it = 이 이름 쓰기
+use-another-name = 다른 이름 쓰기
+get-username = 사용자 이름 받기
+use-legal-name = 내 법적 이름 쓰기
+# After “Saved.”, when the name they saved makes one that is somebody else’s.
+username-taken-now = 이미 그 이름을 쓰는 사람이 있어서 아직 사용자 이름이 없습니다. 이 페이지의 “사용자 이름”을 확인해 주세요.
+username-legal-now = 그 이름을 쓰면 사용자 이름에 법적 이름이 보이게 되어 아직 사용자 이름이 없습니다. 이 페이지의 “사용자 이름”을 확인해 주세요.
+username-none-now = 그 이름으로는 사용자 이름이 없습니다. 이 페이지의 “사용자 이름”을 확인해 주세요.
+# After “Saved.”
+# Variables:
+#   $username (String) - Such as “maya-o”.
+username-now = 사용자 이름: “{ $username }”
+username-changed = 페이지를 연 뒤에 바뀌었습니다.
+# In the window that those buttons open.
+username-would-be = 사용자 이름은 다음과 같습니다: “{ $username }”
+username-taken-by = 이미 “{ $username }” 이름을 쓰는 사람이 있으니, 구별할 방법을 선택해 주세요.
+shows-legal = 법적 이름이 보입니다.
+shows-legal-note = 내 페이지 주소를 아는 사람이나 이름표를 보는 사람은 누구나 읽을 수 있습니다. 프로필을 공유하는 서비스에도 전달되며, 이는 되돌릴 수 없습니다.
+# A question, and the ways there are.
+ways = 어떻게 구별할까요?
+way-initial = 중간 이름의 첫 글자
+way-initial-note = 이름과 성 사이에 넣습니다.
+way-last = 성을 더 많이 넣기
+way-last-note = 원하는 만큼 넣을 수 있습니다.
+way-other = 사람들이 부르는 다른 이름
+way-other-note = 사람들이 실제로 쓰는 별명도 괜찮습니다.
+way-ask = 여기서 정보를 확인하는 사람에게 요청하기
+way-ask-note = 사용하시는 이름을 보고 비슷한 사용자 이름을 찾아 줍니다. 결과는 이메일로 알려 드립니다.
+# Under a way, what it comes to: the name they would go by, and their username then.
+# Variables:
+#   $name (String) - Such as “Maya J. O.”
+#   $username (String) - Such as “maya-j-o”.
+way-comes-to = 사람들에게는 “{ $name }”(으)로 보이고, 사용자 이름은 “{ $username }”입니다.
+username-locked = 선호하는 이름이 잠겨 있으니, 여기서 정보를 확인하는 사람에게 요청해 주세요.
+middle-initial = 중간 이름의 첫 글자
+last-name = 성 또는 그 일부
+save-preferred-name = 이름 저장
+changes-preferred = 다른 사람에게 보이는 선호하는 이름이 바뀝니다.
+# What is wrong with what they typed there.
+initial-missing = 글자를 하나 입력해 주세요.
+last-name-missing = 성의 일부를 입력해 주세요.
+other-name-missing = 사람들이 부르는 이름을 입력해 주세요.
+username-none-of = 이것으로는 사용자 이름을 만들 수 없습니다. 각 단어를 한 가지 문자로만 적어 주세요.
+# Variables: as above.
+username-same = 아직도 “{ $username }”이(가) 됩니다. 한두 글자를 더해 주세요.
+username-taken-too = “{ $username }”도 이미 쓰는 사람이 있습니다. 다른 것을 시도해 주세요.
+
 ## What others did to their details
 
 done-lede = 여기서 정보를 확인하는 사람들이 회원님의 정보에 한 일입니다. 이 목록은 회원님만 볼 수 있습니다.
 done-none = 아직 아무도 회원님의 정보를 처리하지 않았습니다.
 done-none-note = 인증을 받으려면 해당 정보 옆에서 요청해 주세요.
 done-refused = 요청하신 변경이 받아들여지지 않았습니다.
+# Of a username they asked for and were not given.
+done-no-username = 사용자 이름을 받지 못했습니다.
 
 ## Passkeys
 
@@ -70,6 +145,7 @@ passkey-this-device = 이 기기에서만 사용
 passkeys-none = 아직 패스키가 없습니다.
 passkeys-none-note = 패스키가 없으면 이메일로 받은 인증번호로 로그인합니다.
 passkeys-unsupported = 이 브라우저에서는 패스키를 만들 수 없습니다.
+passkey-already = 이 기기에는 이미 이 계정의 패스키가 있습니다.
 passkeys-preview = 이 사이트는 미리보기입니다. 여기에서 추가한 패스키는 여기에서만 사용할 수 있습니다.
 passkeys-elsewhere = 다른 곳에서 추가됨
 passkeys-elsewhere-note = 이 패스키는 추가한 사이트에서만 사용할 수 있고 여기에서는 사용할 수 없습니다. 모르는 패스키가 있으면 삭제하세요.

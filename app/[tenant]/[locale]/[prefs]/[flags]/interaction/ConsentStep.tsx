@@ -1,7 +1,6 @@
 'use client'
 
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { Tag } from '@fairgarden/design/feedback/tag'
@@ -16,6 +15,7 @@ import { useText } from '@fairgarden/localization/locale'
 import { pronounsOf } from '@fairgarden/id/lib/gender'
 import { languageOf } from '@fairgarden/id/lib/languages'
 import { Link } from '@fairgarden/id/lib/link'
+import { Failure } from '@fairgarden/id/lib/ui/Failure'
 import { Note, Page, Stack } from '@fairgarden/id/lib/ui/Page'
 import { scopeDescription, scopeTitle } from '@fairgarden/id/lib/ui/scopes'
 import { NameQuestion } from '@fairgarden/id/lib/ui/NameQuestion'
@@ -23,6 +23,7 @@ import { VerifySection } from '@fairgarden/id/lib/ui/VerifySection'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleInteraction } from './_locales'
 import { KeptField, type Typing } from './KeptField'
+import type { GoOn } from './page'
 import { PreferredName } from './PreferredName'
 import styles from './consent.module.css'
 
@@ -43,11 +44,13 @@ export function ConsentStep({
   path,
   onDecided,
   onChanged,
+  goOn,
 }: {
   interaction: Interaction
   path: (sub?: string) => string
   onDecided: (interaction: Interaction) => void
   onChanged: (account: Account) => void
+  goOn: GoOn
 }) {
   const call = useApi()
   const messageOf = useMessageOf()
@@ -161,6 +164,7 @@ export function ConsentStep({
           : await call<Interaction>(path(), { method: 'DELETE' })
       )
     } catch (failure) {
+      if (await goOn(failure)) return
       setError(messageOf(failure))
       setBusy(undefined)
     }
@@ -175,9 +179,7 @@ export function ConsentStep({
       lede={showing ? <LocaleInteraction.ShowLede client={client.name} /> : <LocaleInteraction.ConsentLede client={client.name} />}
     >
       {error ? (
-        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocaleInteraction.ConsentFailed />}>
-          {error}
-        </Alert>
+        <Failure title={<LocaleInteraction.ConsentFailed />}>{error}</Failure>
       ) : null}
       <CheckboxGroup className={styles.list} aria-label={showing ? shown : sharing} value={chosen} onValueChange={setChosen}>
         {scopes.map((scope) => (
@@ -262,7 +264,7 @@ const previewOf = (scope: ScopeRequest, account: InteractionAccount, gender: str
   if (['email', 'email_shown'].includes(scope.name)) return account.emailVerified ? [account.email] : []
   if (['phone', 'phone_shown'].includes(scope.name)) return account.phoneNumber ? [account.phoneNumber] : []
   return isProfile(scope)
-    ? [account.displayName, languageOf(account.locale)?.name, gender, pronounsOf(account)].filter((line) => line != null)
+    ? [account.displayName, account.username, languageOf(account.locale)?.name, gender, pronounsOf(account)].filter((line) => line != null)
     : scope.preview
 }
 
@@ -296,7 +298,7 @@ function ScopeDetails({
   const unverified = ['email', 'email_shown'].includes(scope.name) && !scope.source && account && !account.emailVerified
   return (
     <span className={styles.details}>
-      <span>{scope.source ? scope.description : scopeDescription(scope, client)}</span>
+      <span>{scope.source ? scope.description : scopeDescription(scope, { client, usernames: Boolean(account?.username ?? account?.usernameHeld) })}</span>
       {unverified ? (
         <span className={styles.missing}>
           <LocaleInteraction.ScopeUnverified email={account.email} />

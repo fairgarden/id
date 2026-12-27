@@ -4,15 +4,17 @@ import type { DecisionLogRow } from '@fairgarden/policy/drizzle'
 import { API_GROUP, API_VERSION, GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import * as api from '@fairgarden/id/lib/api/schemas'
 import type { Logo } from '@fairgarden/id/lib/brand'
-import { displayNameOf } from '@fairgarden/id/lib/display-name'
+import { displayNameOf, nameFrom } from '@fairgarden/id/lib/display-name'
 import { accountSignInUrl, pageUrl } from '@fairgarden/id/lib/pages'
 import { listGrants as grantsOf, revokeGrant } from './adapter.ts'
 import {
+  agreeToUsername,
   deletePasskey as removePasskey,
   findAccount,
   listPasskeys as passkeysOf,
   normalizeEmail,
   renamePasskey,
+  withUsername,
   type Account,
 } from './accounts.ts'
 import {
@@ -29,7 +31,7 @@ import { defineRoute, type Route, type RouteContext } from './api-route.ts'
 import { serviceLogos } from './brand.ts'
 import { clientNameIn } from './clients.ts'
 import { ACCOUNT_CLIENT_ID, type Service } from './config.ts'
-import { db } from './db.ts'
+import { db, type Transaction } from './db.ts'
 import { ApiError, invalid } from './errors.ts'
 import { isStillTheirs } from './passing.ts'
 import { registrationOptions, verifyRegistration, worksHere } from './passkeys.ts'
@@ -40,6 +42,7 @@ import { scopeInfo as scopeOf } from './scopes.ts'
 import { finishEmailVerification, startEmailVerification } from './sign-in.ts'
 import { standing } from './standing.ts'
 import { emailFor, type Site } from './site.ts'
+import { countTry, MOST_TRIES, standingOf, waitsUntil } from './usernames.ts'
 
 /**
  * What a signed-in person can see and change about themselves, through the
@@ -191,7 +194,7 @@ export const readAccount = defineRoute({
       name: context.params.name,
       owner: (me) => accountName(context.params.name, me),
     })
-    return { status: 200, body: toApiAccount(account) }
+    return { status: 200, body: toApiAccount(await withUsername(await db(), account)) }
   },
 })
 
@@ -223,6 +226,82 @@ export const patchAccount = defineRoute({
       body: toApiAccount(updated),
       cookies: rememberAccount(context.site, context.request, updated, { locale: chosen }),
     }
+  },
+})
+
+/** They tried as many as there are to try in an hour: how long it is until the next. */
+const tooManyTries = (until: Date) => {
+  const seconds = Math.max(Math.ceil((until.getTime() - Date.now()) / 1000), 1)
+  const message = `You tried ${MOST_TRIES} names in an hour that are taken. Try another in ${Math.ceil(seconds / 60)} minutes, or ask for a username.`
+  return new ApiError(429, 'TooManyRequests', message, { retryAfterSeconds: seconds, causes: [{ field: 'spec.username', reason: 'TooManyTries', message }] })
+}
+const isTaken = (error: unknown): error is ApiError => error instanceof ApiError && Boolean(error.details?.causes?.some(({ reason }) => reason === 'UsernameTaken'))
+
+const refuseUsername = (reason: 'NoUsernameYet' | 'UsernameTaken' | 'TooManyUsernames' | 'UsernameChanged' | 'ShowsLegalName', message: string) =>
+  new ApiError(409, 'Conflict', message, { causes: [{ field: 'spec.username', reason, message }] })
+
+export const createAccountUsername = defineRoute({
+  method: 'POST',
+  path: 'accounts/{name}/username',
+  verb: 'create',
+  operationId: 'createAccountUsername',
+  summary: 'Settle which username an account has, where it has none',
+  description:
+    'A username is made of the name a person goes by, and never typed. So this takes another name to go by, or says that the username may show their legal name, or both. With `spec.preferredName` it is all or nothing: a username that is taken changes no name. Without it, one that turns out to be taken is answered with the account, whose `status.usernameHeld` says so. A person can try 20 names in an hour that turn out to be taken.',
+  security: 'session',
+  body: api.AccountUsernameCreate,
+  responses: {
+    200: { description: 'The account, with its username or what stands in the way of it now', schema: api.Account },
+    409: {
+      description:
+        'Nothing was changed. The cause says why: `NoUsernameYet`, before they started to join or verified their email address; `UsernameTaken`; `TooManyUsernames`; `ShowsLegalName`, which `spec.showsLegalName` says yes to; `UsernameChanged`, it would be another than the one sent; or `DetailLocked`, for a preferred name they can’t change',
+      schema: api.Status,
+    },
+    429: { description: 'They tried too many names that are taken: `details.retryAfterSeconds` is until they can try another. One they had before is theirs all the same', schema: api.Status },
+  },
+  async handle(context, { spec }) {
+    const { account, sessionUid } = await authorized(context, 'create', 'accounts', {
+      name: context.params.name,
+      subresource: 'username',
+      owner: (me) => accountName(context.params.name, me),
+    })
+    const { username, preferredName, showsLegalName } = spec
+    const settle = async (tx: Transaction, before: Account): Promise<Account> => {
+      const renames = preferredName !== undefined && nameFrom(preferredName) !== nameFrom(before.preferredName)
+      const named = renames ? await applyAccountPatch(tx, before, { spec: { preferredName } }) : before
+      let now = standingOf(named)
+      let after = named
+      if (now.username === null && (now.why === 'NotJoining' || now.why === 'Unproven')) throw refuseUsername('NoUsernameYet', 'You can have a username once you have started to join and verified your email address.')
+      if (now.username === null && now.why === 'LegalName' && now.would === username) {
+        if (!showsLegalName) throw refuseUsername('ShowsLegalName', 'This username shows your legal name. Say that it may, or go by another name.')
+        after = await agreeToUsername(tx, named, username)
+        now = standingOf(after)
+      }
+      if (now.username === username) return after
+      if (now.username === null && now.would === username) {
+        // Said of the name they have already, that it is taken is theirs to know. Of another, the name stays as it was.
+        if (!renames) return after
+        if (now.why === 'Unavailable') throw new ApiError(503, 'ServiceUnavailable', 'Your username can’t be found out right now. Try again shortly.')
+        if (now.why === 'Taken') throw refuseUsername('UsernameTaken', 'Somebody goes by that already. Try another name.')
+      }
+      if (now.username === null && now.why === 'TooMany') throw refuseUsername('TooManyUsernames', 'You have had too many usernames to get another like this. Go back to a name you went by before, or ask for one.')
+      throw refuseUsername('UsernameChanged', 'Your username would be another by now. Look at it again.')
+    }
+    const settled = await standing(await db(), account, { type: 'Session', uid: sessionUid }, async (tx) => {
+      const before = (await findAccount(tx, account.tenant, account.id))!
+      const until = waitsUntil(before, username)
+      if (until) return tooManyTries(until)
+      // Undone where it is refused, but for having tried: that is kept with the account still held, or many at once would count as one.
+      return tx
+        .transaction((within) => settle(within, before))
+        .catch(async (refusal: unknown) => {
+          if (!isTaken(refusal)) throw refusal
+          await countTry(tx, before)
+          return refusal
+        })
+    })
+    if (settled instanceof ApiError) throw settled
+    return { status: 200, body: toApiAccount(settled) }
   },
 })
 
@@ -289,7 +368,7 @@ export const createAccountEmailProof = defineRoute({
       owner: (me) => accountName(context.params.name, me),
     })
     const proven = await finishEmailVerification(await db(), context.site.tenant, account.id, body.spec.token)
-    return { status: 201, body: toApiAccount(proven) }
+    return { status: 201, body: toApiAccount(await withUsername(await db(), proven)) }
   },
 })
 
@@ -571,6 +650,7 @@ export const accountRoutes: Route[] = [
   readSession,
   readAccount,
   patchAccount,
+  createAccountUsername,
   createAccountEmailChallenge,
   createAccountEmailProof,
   listPasskeys,

@@ -318,7 +318,7 @@ describe('checking people’s details', () => {
     expect((await maya.now()).locks.legal_name).toBeDefined()
     expect((await database.pool.query('select name from id_detail_requests where id = $1', [name])).rows).toEqual([{ name: null }])
 
-    // Turned down, what was there stays; taken away, there is nothing left to lock.
+    // Turned down, what was there stays.
     const address = (await ask(maya, 'MailingAddress', { address: ELSEWHERE })).body.metadata.name
     const opened = (await open(checker, address)).body
     const refusal = { outcome: 'TurnedDown', reason: 'The letter came back.\nNobody was in.' } as const
@@ -336,8 +336,15 @@ describe('checking people’s details', () => {
     expect((await answer(checker, address, { ...refusal, reason: 'Nobody was in.' }, opened)).code).toBe(409)
     const none = (await ask(maya, 'PreferredName', { name: null })).body.metadata.name
     await answer(checker, none, since('InUse'))
-    expect(await maya.now()).toMatchObject({ preferredName: null, locks: { legal_name: LOCK, mailing_address: LOCK } })
-    expect((await maya.now()).locks.preferred_name).toBeUndefined()
+    // Of a preferred name taken away the lock stays, as it is on what they go by: another is asked for, and any other detail that is gone has none.
+    expect(await maya.now()).toMatchObject({ preferredName: null, locks: { legal_name: LOCK, preferred_name: LOCK, mailing_address: LOCK } })
+    expect((await patch(maya, { preferredName: 'Maya O.' })).code).toBe(409)
+    const back = (await ask(maya, 'PreferredName', { name: 'Maya O.' })).body.metadata.name
+    expect((await open(checker, back)).body.spec).toMatchObject({ asks: 'Change', person: 'Maya Reyes', value: { name: null }, change: { name: 'Maya O.' } })
+    await answer(checker, back, since('InUse'))
+    expect(await maya.now()).toMatchObject({ preferredName: 'Maya O.', verified: { preferred_name: true }, locks: { preferred_name: LOCK } })
+    await answer(checker, (await ask(maya, 'MailingAddress', { address: null })).body.metadata.name, since('Letter'))
+    expect((await maya.now()).locks.mailing_address).toBeUndefined()
 
     // An account passing to whoever proves its address, its values stay and stay locked; what was asked, checked and said to them is over.
     const ben = await somebody({ unproven: true })
@@ -618,6 +625,133 @@ describe('checking people’s details', () => {
     expect((await lift(checkers, own)).code).toBe(403)
     expect((await call(both, 'deleteDetailLock', { name: own, body: { metadata: { resourceVersion: 'x' }, spec: { reason: 'x' } }, site: OTHER_SITE })).code).not.toBe(200)
     expect((await checkers.now()).locks.legal_name).toBeDefined()
+  })
+
+  describe('the name on a name tag', () => {
+    /** Somebody who is joining, so that they have a username. */
+    const member = async (who: Parameters<typeof somebody>[0]) => {
+      const { startJoining } = await import('@fairgarden/id/lib/server/accounts')
+      const { db } = await import('@fairgarden/id/lib/server/db')
+      const one = await somebody(who)
+      await startJoining(await db(), SITE.tenant, one.id)
+      return one
+    }
+    const username = async (who: Somebody) => (await call(who, 'readAccount', { name: 'me' })).body.status as unknown as api.Account['status']
+    const lockTag = (who: Somebody, username: string, person: string, spec: Record<string, unknown> = {}) => call(who, 'createNameTagLock', { body: { spec: { detail: 'PreferredName', username, person, ...spec } } })
+    const cause = ({ body }: { body: Answered }) => (body as unknown as api.Status).details?.causes?.[0]?.reason
+
+    withDocuments('is locked by whoever may lock it, with nobody having asked, and is not verified by that', async () => {
+      by('documents')
+      const [ines, maker, greeter] = [await member({ legalName: 'Ines Secretia', preferredName: 'Ines T.' }), await member({ preferredName: 'Tag Maker', has: ['Records Committee'] }), await member({ preferredName: 'Tag Greeter', has: ['Greeter'] })]
+      expect((await username(ines)).username).toBe('ines-t')
+      // Not by whoever may not; nor is it said whether there is such a name.
+      expect((await lockTag(greeter, 'ines-t', 'Ines T.')).code).toBe(403)
+      expect((await lockTag(greeter, 'nobody-here', 'Ines T.')).code).toBe(403)
+      expect((await lockTag(maker, 'tag-maker', 'Tag Maker')).code).toBe(403)
+      // Nor one that nobody has, by a name on the tag that is another, or any other detail.
+      expect((await lockTag(maker, 'nobody-here', 'Ines T.')).code).toBe(404)
+      expect((await lockTag(maker, '7', 'Ines T.')).code).toBe(404)
+      const stale = await lockTag(maker, 'ines-t', 'Ines Secretia')
+      expect([stale.code, cause(stale)]).toEqual([409, 'DetailChanged'])
+      expect((await lockTag(maker, 'ines-t', 'Ines T.', { detail: 'LegalName' })).code).toBe(422)
+      expect((await ines.now()).locks).toEqual({})
+
+      const done = await lockTag(maker, 'Ines-T', 'Ines T.')
+      expect(done).toMatchObject({ code: 201, body: { kind: 'DetailLock', spec: { detail: 'PreferredName', person: 'Ines T.', onNameTag: true } } })
+      expect(JSON.stringify(done.body)).not.toMatch(/Secretia|example\.com/)
+      expect(JSON.stringify(done.body)).not.toContain(ines.id)
+      // Sent again it is that one, also many at once.
+      const again = await Promise.all([1, 2, 3].map(() => lockTag(maker, 'ines-t', 'Ines T.')))
+      for (const one of again) expect(one).toEqual(done)
+      expect(await username(ines)).toMatchObject({ preferredNameVerified: false, username: 'ines-t', locks: [{ detail: 'PreferredName', since: expect.any(String), onNameTag: true }] })
+      expect((await ines.claims())).not.toMatchObject({ preferred_name_verified: true })
+      // No email; and on their account, who did it.
+      expect(await messages(ines.email)).toEqual([])
+      expect((await items<api.DetailEvent>(ines, 'listDetailEvents')).map(({ spec }) => spec)).toEqual([{ detail: 'PreferredName', act: 'Locked', by: 'Tag Maker', reason: null, otherMethod: null }])
+
+      // Theirs to change only by asking, and to be checked all the same; and what they were given is told as before.
+      const refused = await patch(ines, { preferredName: 'Ines Other' })
+      expect([refused.code, cause(refused)]).toEqual([409, 'DetailLocked'])
+      expect((await patch(ines, { legalName: 'Ines Secretia Tamm', phoneNumber: '+1 555 010 0000' })).code).toBe(200)
+      const asked = (await ask(ines, 'PreferredName', { name: 'Ines Ta.' })).body.metadata.name
+      expect((await ines.claims()).name).toBe('Ines T.')
+      await answer(maker, asked, since('InUse'))
+      expect(await username(ines)).toMatchObject({ displayName: 'Ines Ta.', username: 'ines-ta', preferredNameVerified: true, locks: [{ detail: 'PreferredName', onNameTag: true }] })
+      // The one before leads to nobody here: it is not on the tag that is made now.
+      expect((await lockTag(maker, 'ines-t', 'Ines Ta.')).code).toBe(404)
+
+      // Lifted as any other is, with why; a check alone does not say that it is on a tag.
+      const [{ name }] = (await locks(maker)).filter(({ person }) => person === 'Ines Ta.')
+      expect((await lift(maker, name)).code).toBe(200)
+      expect((await ines.now()).locks).toEqual({})
+      expect((await call(maker, 'createDetailLock', { name: asked, body: { metadata: { resourceVersion: (await open(maker, asked)).body.metadata.resourceVersion } } })).code).toBe(200)
+      expect((await username(ines)).locks).toEqual([{ detail: 'PreferredName', since: expect.any(String), onNameTag: false }])
+      const [before] = (await locks(maker)).filter(({ person }) => person === 'Ines Ta.')
+      const tagged = await lockTag(maker, 'ines-ta', 'Ines Ta.')
+      expect([tagged.code, tagged.body.metadata.name, (tagged.body.spec as unknown as { onNameTag: boolean }).onNameTag]).toEqual([201, before.name, true])
+      // Locked by the check, so nothing was done to it by this.
+      expect((await items<api.DetailEvent>(ines, 'listDetailEvents')).map(({ spec }) => spec.act)).toEqual(['Locked', 'Unlocked', 'Accepted', 'Locked'])
+    })
+
+    withDocuments('is their legal name where they have no other, which is locked with it, and another is asked for', async () => {
+      by('documents')
+      const maker = await member({ preferredName: 'Tag Maker', has: ['Records Committee'] })
+      const tomas = await member({ legalName: 'Tomas Berg', preferredName: null })
+      // Theirs to say that it shows it, before there is any tag.
+      expect((await lockTag(maker, 'tomas-berg', 'Tomas Berg')).code).toBe(404)
+      expect((await call(tomas, 'createAccountUsername', { name: 'me', body: { spec: { username: 'tomas-berg', showsLegalName: true } } })).code).toBe(200)
+      expect((await lockTag(maker, 'tomas-berg', 'Tomas Berg')).body.spec).toEqual({ detail: 'PreferredName', person: 'Tomas Berg', onNameTag: true })
+
+      // One lock, which says so of both names.
+      expect((await locks(maker)).filter(({ person }) => person === 'Tomas Berg')).toHaveLength(1)
+      expect(await username(tomas)).toMatchObject({ legalNameVerified: false, locks: [{ detail: 'LegalName', onNameTag: true }, { detail: 'PreferredName', onNameTag: true }] })
+      for (const [spec, field] of [[{ preferredName: 'Tom B.' }, 'preferredName'], [{ legalName: 'Tomas Borg' }, 'legalName']] as const) {
+        const refused = (await patch(tomas, spec)).body as unknown as api.Status
+        expect(refused, field).toMatchObject({ code: 409, details: { causes: [{ field: `spec.${field}`, reason: 'DetailLocked' }] } })
+      }
+      const settling = await call(tomas, 'createAccountUsername', { name: 'me', body: { spec: { username: 'tom-b', preferredName: 'Tom B.' } } })
+      expect([settling.code, cause(settling)]).toEqual([409, 'DetailLocked'])
+      expect((await patch(tomas, { phoneNumber: '+1 555 010 0000' })).code).toBe(200)
+      const { updateProfile } = await import('@fairgarden/id/lib/server/accounts')
+      const { db } = await import('@fairgarden/id/lib/server/db')
+      await expect(updateProfile(await db(), SITE.tenant, tomas.id, { preferredName: 'Tom B.' })).rejects.toThrow(/locked/)
+      expect((await tomas.claims())).toMatchObject({ name: 'Tomas Berg', preferred_username: 'tomas-berg' })
+
+      // His legal name is asked for by itself, and the tag's lock stays on what he goes by.
+      const legal = (await ask(tomas, 'LegalName', { name: 'Tomas Borg' })).body.metadata.name
+      expect((await open(maker, legal)).body.spec).toMatchObject({ asks: 'Change', value: { name: 'Tomas Berg' }, change: { name: 'Tomas Borg' } })
+      await call(tomas, 'deleteDetailRequest', { name: legal })
+      const asked = (await ask(tomas, 'PreferredName', { name: 'Tom B.' })).body.metadata.name
+      expect((await open(maker, asked)).body).toMatchObject({ spec: { asks: 'Change', person: 'Tomas Berg', value: { name: null }, change: { name: 'Tom B.' } }, status: { verified: false, lockedTimestamp: expect.any(String) } })
+      await answer(maker, asked, since('InUse'))
+      expect(await username(tomas)).toMatchObject({ displayName: 'Tom B.', username: 'tom-b', locks: [{ detail: 'PreferredName' }] })
+      // With a name he prefers, his legal one is his to change.
+      expect((await patch(tomas, { legalName: 'Tomas Borg' })).code).toBe(200)
+      expect((await patch(tomas, { preferredName: 'Tommy' })).code).toBe(409)
+
+      // Taken away by a change that is accepted, it is on his legal name again.
+      await answer(maker, (await ask(tomas, 'PreferredName', { name: null })).body.metadata.name, since('InUse'))
+      expect(await username(tomas)).toMatchObject({ username: null, usernameHeld: { reason: 'LegalName', username: 'tomas-borg' }, locks: [{ detail: 'LegalName', onNameTag: true }, { detail: 'PreferredName', onNameTag: true }] })
+      expect((await patch(tomas, { legalName: 'Tomas Berg' })).code).toBe(409)
+      const [{ name }] = (await locks(maker)).filter(({ person }) => person === 'Tomas Borg')
+      expect((await lift(maker, name)).code).toBe(200)
+      expect((await patch(tomas, { legalName: 'Tomas Berg', preferredName: 'Tommy' })).code).toBe(200)
+    })
+
+    withDocuments('is locked by the documents alone, and nobody is told that it is', async () => {
+      by('split')
+      const [vera, locker, checker] = [await member({ legalName: 'Vera Moss', preferredName: 'Vera M.' }), await somebody({ has: ['Lockers'] }), await somebody({ has: ['Checkers'] })]
+      // Whoever may lock may, and no more is asked of them; whoever may only check may not.
+      expect((await lockTag(checker, 'vera-m', 'Vera M.')).code).toBe(403)
+      expect((await lockTag(locker, 'vera-m', 'Vera M.')).code).toBe(201)
+      expect(JSON.stringify(await vera.claims())).not.toMatch(/lock|tag/i)
+      const { rows } = await database.pool.query('select path, input from id_policy_decisions where subject = $1', [locker.id])
+      expect(rows.map(({ path: at }) => at)).toContain('org/fairgarden/accounts/policies/locking/decision')
+      expect(JSON.stringify(rows)).not.toMatch(/Vera|vera-m|Moss/)
+      by('nothing')
+      const officer = await somebody({ has: ['Officers'] })
+      expect((await lockTag(officer, 'vera-m', 'Vera M.')).code).toBe(403)
+    })
   })
 
   withDocuments('gives what waits and what is locked in pages, with the names read together', async () => {

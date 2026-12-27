@@ -7,13 +7,16 @@ status-information = معلومات
 load-failed = تعذّر التحميل.
 save-failed = تعذّر الحفظ.
 saving = جارٍ الحفظ…
+sending = جارٍ الإرسال…
 loading = جارٍ التحميل…
 optional = (اختياري)
 cancel = إلغاء
 go-to-account = الانتقال إلى حسابك
 something-went-wrong = حدث خطأ ما
 error-unreachable = تعذّر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت ثم المحاولة مرة أخرى.
+error-unanswered = لم يصل أي رد، لذلك لا يُعرف إن كان هذا قد وصل. يرجى التحقق من اتصالك بالإنترنت ثم المحاولة مرة أخرى.
 error-unknown = حدث خطأ ما. يرجى المحاولة مرة أخرى.
+try-again = إعادة المحاولة
 
 ## The bar over every page, and the sidebar beside an account's
 
@@ -119,6 +122,7 @@ scope-email-shown = عنوان بريد إلكتروني يراه الآخرون
     .description = سيراه الأشخاص الآخرون الذين يستخدمون خدمة { $client }.
 scope-profile = الملف الشخصي
     .description = اسمك، وكيفية مخاطبتك: لغتك وجنسك وضمائرك.
+    .with-username = اسمك واسم المستخدم الخاص بك، وكيفية مخاطبتك: لغتك وجنسك وضمائرك.
 scope-legal-name = الاسم القانوني
     .description = اسمك كما هو مكتوب في وثائقك الرسمية.
 scope-phone = رقم الهاتف
@@ -136,11 +140,14 @@ scope-offline-access = البقاء على اتصال
 
 verified = تم التحقق
 not-verified = لم يتم التحقق
+# Of a username that somebody asked for, as somebody else has the one of their name.
+username-given = تم إعطاء اسم مستخدم.
 # A button beside their email address, which opens what is left to do.
 verify-address = تأكيد العنوان
 # What a detail reads, beside what it would: “Now”, “Change to”.
 reads-now = الآن
 reads-then = التغيير إلى
+reads-nothing = لا شيء بعد
 # In place of what a detail would read, where they ask for it to be gone.
 taken-away = لا شيء: ستتم إزالته.
 # A group in the sidebar, for people who check other people's details, and its
@@ -189,6 +196,11 @@ sign-in-loading = تسجيل الدخول
 sign-in-title = تسجيل الدخول إلى حسابك
 sign-in-lede = هنا يمكنك معرفة ما شاركته مع كل خدمة، وإدارة مفاتيح المرور وبياناتك.
 sign-in-note = بمفتاح مرور، أو برمز نرسله إلى بريدك الإلكتروني. أول مرة هنا؟ سننشئ لك حسابًا.
+
+## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
+
+sign-in-ended = لم يعد تسجيل الدخول هذا متاحًا
+sign-in-ended-lede = انتهت مهلته، أو تم إكماله من قبل. يرجى العودة إلى الصفحة التي بدأت منها والبدء من جديد.
 
 ## An error the provider could not hand back to the service
 

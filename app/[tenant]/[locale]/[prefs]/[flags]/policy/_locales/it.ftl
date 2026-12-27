@@ -3,6 +3,8 @@ privacy-lede = Che cosa conserva di lei il suo account, chi lo riceve, per quant
 kept = Che cosa è conservato di lei
 kept-email = Per farla accedere e per scriverle a proposito del suo account.
 kept-profile = Il suo nome anagrafico, il nome che preferisce se lo ha indicato, la sua lingua e come rivolgerci a lei. Può omettere il genere e i pronomi.
+# Of what services have for them in the address of their page, such as “maya-o”.
+kept-username = Il suo nome utente e quelli che ha avuto prima, perché non portino mai a qualcun altro. Lo riceve quando chiede di iscriversi, quindi conserviamo anche questo. Quando il suo account non c’è più, resta solo un segno che nessuno può leggere e che dice che sono già usati.
 kept-if-given = Solo se lo indica.
 checked = Che cosa è stato verificato
 kept-checks = Quello che ha chiesto di controllare, che chi controlla i dati qui vede un dato alla volta. E quello che è stato fatto: come, da chi e quando. Mai un numero o una copia di un documento.

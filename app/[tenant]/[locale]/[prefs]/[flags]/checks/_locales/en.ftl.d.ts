@@ -389,6 +389,88 @@ export interface Messages {
    */
   UnlockNow: Message<Record<never, never>>
   /**
+   * A username is what services have for somebody in the address of their page, such as “maya-o”. It is made of
+   * the name they go by, and they ask here where that one is somebody else’s.
+   * Variables:
+   *   $username (String) - The one that their name makes.
+   *
+   * ```ftl
+   * username-theirs = Their name makes “{ $username }”, which is taken.
+   * ```
+   */
+  UsernameTheirs: Message<{
+    /**
+     * The one that their name makes.
+     */
+    username: string
+  }>
+  /**
+   * ```ftl
+   * username-none-made = No username can be made of their name.
+   * ```
+   */
+  UsernameNoneMade: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * answer-username = Is there one that they can have?
+   * ```
+   */
+  AnswerUsername: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * answer-given = They can have this one
+   * ```
+   */
+  AnswerGiven: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * given-username = Username
+   * ```
+   */
+  GivenUsername: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * given-note = Keep it close to their name. Letters and hyphens only, with no numbers.
+   * ```
+   */
+  GivenNote: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $username (String) - As it will be, of what was typed.
+   *
+   * ```ftl
+   * given-becomes = It will be “{ $username }”.
+   * ```
+   */
+  GivenBecomes: Message<{
+    /**
+     * As it will be, of what was typed.
+     */
+    username: string
+  }>
+  /**
+   * ```ftl
+   * given-missing = Write it in letters and hyphens, in one alphabet, with no numbers.
+   * ```
+   */
+  GivenMissing: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * given-taken = “{ $username }” is taken. Try another.
+   * ```
+   */
+  GivenTaken: Message<{
+    username: string | number | NumberValue | Date | DateValue
+  }>
+  /**
+   * When this service can’t make sure that nobody has it, or ever had.
+   *
+   * ```ftl
+   * given-unavailable = Nobody can be given a username right now. Try again in a while.
+   * ```
+   */
+  GivenUnavailable: Message<Record<never, never>>
+  /**
    * ```ftl
    * person-lede = For people who do not use a computer. Enter the whole of their email address.
    * ```

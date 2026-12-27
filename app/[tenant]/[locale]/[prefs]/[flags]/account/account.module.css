@@ -30,3 +30,11 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* What a way to have a username asks for, under the words of it and not its circle. */
+.asked {
+  display: grid;
+  gap: var(--size-px-5);
+  margin-inline-start: calc(var(--size-px-4) + var(--size-px-2-5));
+  scroll-margin-block: var(--size-px-2-5);
+}

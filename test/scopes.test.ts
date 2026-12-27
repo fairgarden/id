@@ -17,6 +17,11 @@ const MAYA = {
   address: null,
   residentialAddress: null,
   updatedAt: new Date(0),
+  joiningSince: new Date('2026-12-01'),
+  username: 'maya-o',
+  usernameAgreed: false,
+  usernameTaken: null,
+  usernames: [{ username: 'maya-o', insteadOf: null }],
   verified: { legal_name: false, mailing_address: false, residential_address: false },
 } as unknown as Account
 
@@ -30,11 +35,12 @@ describe('what each scope releases', () => {
   const profile = { gender: 'female', pronouns: 'she / her / her / herself', locale: 'es', updated_at: 0 }
 
   it('is the name they are shown by, and that one again as the one they prefer, where they gave one', () => {
-    expect(told(['profile'])).toEqual({ ...profile, name: 'Maya O.', nickname: 'Maya O.' })
+    expect(told(['profile'])).toEqual({ ...profile, name: 'Maya O.', nickname: 'Maya O.', preferred_username: 'maya-o' })
+    // Without the one it was made of, their username is none either, whatever is kept.
     expect(told(['profile'], { ...MAYA, preferredName: null })).toEqual({ ...profile, name: 'Maya Ortiz' })
     expect(told(['profile'], { ...MAYA, preferredName: '\u200b' })).toEqual({ ...profile, name: 'Maya Ortiz' })
     expect(told(['legal_name'])).toEqual({ legal_name: 'Maya Ortiz', legal_name_verified: false })
-    expect(told(['profile', 'legal_name'])).toEqual({ ...profile, name: 'Maya O.', nickname: 'Maya O.', legal_name: 'Maya Ortiz', legal_name_verified: false })
+    expect(told(['profile', 'legal_name'])).toEqual({ ...profile, name: 'Maya O.', nickname: 'Maya O.', preferred_username: 'maya-o', legal_name: 'Maya Ortiz', legal_name_verified: false })
   })
 
   it('never has their legal name in it but by the scope that is for that, nor does what they are shown first', () => {
@@ -64,7 +70,7 @@ describe('what each scope releases', () => {
   })
 
   it('is this service’s own to answer', () => {
-    for (const claims of ['legal_name', 'email_shown:shown', 'phone_shown:shown', 'club:legal_name', 'club:legal_name_verified', 'club:address_verified', 'club:nickname', 'club:email_shown', 'club:phone_number_shown']) {
+    for (const claims of ['legal_name', 'email_shown:shown', 'phone_shown:shown', 'club:legal_name', 'club:legal_name_verified', 'club:address_verified', 'club:nickname', 'club:preferred_username', 'club:email_shown', 'club:phone_number_shown']) {
       expect(() => parseServices({ FG_ID_SERVICE_CLUB_URL: 'https://club.test', FG_ID_SERVICE_CLUB_CLAIMS: claims }), claims).toThrow(/this service/)
     }
   })

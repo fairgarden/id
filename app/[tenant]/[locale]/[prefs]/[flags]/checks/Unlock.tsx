@@ -134,7 +134,7 @@ export function Unlock({
         </DialogBody>
         <DialogActions>
           <Button type="submit" form={form} variant="solid" disabled={busy} focusableWhenDisabled aria-busy={busy || undefined}>
-            <LocaleChecks.UnlockNow />
+            {busy ? <Locale.Sending /> : <LocaleChecks.UnlockNow />}
           </Button>
         </DialogActions>
       </DialogPopup>

@@ -3,7 +3,8 @@ import * as api from '@fairgarden/id/lib/api/schemas'
 import { displayNameOf, nameFrom } from '@fairgarden/id/lib/display-name'
 import { languageOf, type LanguageTag } from '@fairgarden/id/lib/languages'
 import { faultIn } from '@fairgarden/id/lib/preferred-name'
-import { formatAddress, normalizeEmail, type Account } from './accounts.ts'
+import { usernameIn } from '@fairgarden/id/lib/username'
+import { findAccountByUsername, formatAddress, normalizeEmail, type Account } from './accounts.ts'
 import { authorized } from './api-account.ts'
 import { FAULTS, fromApiDetail, list, success, toApiAddress, toApiDetail, toStoredAddress } from './api-resources.ts'
 import { defineRoute, type Route, type RouteContext } from './api-route.ts'
@@ -17,7 +18,9 @@ import {
   lockAt,
   lockedAmong,
   lockedOf,
+  lockForTag,
   lockVersion,
+  noUsername,
   putRight,
   recordAt,
   requestsOf,
@@ -47,7 +50,7 @@ import { isStillTheirs } from './passing.ts'
 import { mayDo, type DetailQuestion } from './policy.ts'
 import { currentSigningKey } from './provider.ts'
 import { localePath } from './remember.ts'
-import { METHODS_OF, VERIFIED_DETAILS, type DetailAct, type RequestOutcome, type VerificationMethod, type VerifiedDetail } from './schema.ts'
+import { METHODS_OF, VERIFIED_DETAILS, type AskedDetail, type DetailAct, type RequestOutcome, type VerificationMethod, type VerifiedDetail } from './schema.ts'
 import { siteIn } from './site.ts'
 import type { DetailValue } from './verifications.ts'
 
@@ -70,6 +73,7 @@ const OUTCOMES: Record<RequestOutcome, Exclude<api.DetailRequest['status']['phas
   accepted: 'Accepted',
   turned_down: 'TurnedDown',
   refused: 'Refused',
+  given: 'Given',
 }
 const ACTS: Record<DetailAct, api.DetailEvent['spec']['act']> = { ...OUTCOMES, locked: 'Locked', unlocked: 'Unlocked' }
 const METHODS: Record<api.DetailMethod, VerificationMethod> = {
@@ -83,8 +87,8 @@ const METHODS: Record<api.DetailMethod, VerificationMethod> = {
   Other: 'other',
 }
 
-const isName = (detail: VerifiedDetail) => detail === 'legal_name' || detail === 'preferred_name'
-const toApiValue = (detail: VerifiedDetail, value: DetailValue | null): api.DetailValue => {
+const isName = (detail: AskedDetail) => detail === 'legal_name' || detail === 'preferred_name' || detail === 'username'
+const toApiValue = (detail: AskedDetail, value: DetailValue | null): api.DetailValue => {
   if (value === null) return isName(detail) ? { name: null } : { address: null }
   return typeof value === 'string' ? { name: value } : { address: toApiAddress({ ...value, formatted: formatAddress(value) }) }
 }
@@ -157,6 +161,11 @@ const those = async (details: readonly VerifiedDetail[], so: (detail: VerifiedDe
   return found
 }
 
+/** Whose part it is to do something about each: a username is made of the preferred name, so it is for whoever checks that. */
+const ruleOf = (detail: AskedDetail): VerifiedDetail => (detail === 'username' ? 'preferred_name' : detail)
+/** What may be asked of whoever may check these. */
+const askedOf = (details: readonly VerifiedDetail[]): AskedDetail[] => (details.includes('preferred_name') ? [...details, 'username'] : [...details])
+
 /** A preferred name is never put right by anybody else, whatever the documents say. */
 const CORRECTABLE: readonly VerifiedDetail[] = VERIFIED_DETAILS.filter((detail) => detail !== 'preferred_name')
 
@@ -195,18 +204,18 @@ export const createDetailRequest = defineRoute({
   path: 'detailrequests',
   verb: 'create',
   operationId: 'createDetailRequest',
-  summary: 'Ask for a detail to be checked, or a locked one to be changed',
+  summary: 'Ask for a detail to be checked, or a locked one to be changed, or for a username',
   description: 'Whoever checks details here is shown that one detail, as it is when they look, and the name the person goes by. Another change to the same detail takes the place of the one that waits.',
   security: 'session',
   body: api.DetailRequestCreate,
   responses: {
     201: { description: 'What they asked', schema: api.DetailRequest },
-    409: { description: 'It is verified already; or it is not locked, so they can change it themselves', schema: api.Status },
+    409: { description: 'It is verified already; or it is not locked, so they can change it themselves; or they have a username, or only have to say something for one', schema: api.Status },
   },
   async handle(context, { spec }) {
     const actor = await authorized(context, 'create', 'detailrequests', { owner: (me) => me.id })
     const detail = fromApiDetail(spec.detail)
-    const change = spec.change && { to: readValue(detail, spec.change, 'spec.change', nameFrom(actor.account.legalName)) }
+    const change = spec.change && { to: detail === 'username' ? null : readValue(detail, spec.change, 'spec.change', nameFrom(actor.account.legalName)) }
     return { status: 201, body: toApiRequest(await askAbout(await db(), actor, detail, change)) }
   },
 })
@@ -281,7 +290,7 @@ export const readDetailAccess = defineRoute({
     const lock = await those(VERIFIED_DETAILS, (detail) => mayDo(context.site, 'locking', { ...ask, detail }))
     if (!account.emailVerified) return answer({ unproven: [verify, correct, lock].some(({ length }) => length > 0) })
     const locked = await lockedAmong(await db(), account, verify)
-    const waiting = await countWaiting(await db(), account, verify)
+    const waiting = await countWaiting(await db(), account, askedOf(verify))
     await stillHere(actor)
     return answer({
       verify: verify.map(toApiDetail),
@@ -297,6 +306,7 @@ const toApiLocked = ({ lock }: Shown) => ({ lockedTimestamp: lock?.since.toISOSt
 const toApiReview = async (review: Review, may: May): Promise<api.DetailReview> => {
   const { request, person, value, verified, lock, version, detail, decision } = review
   const waits = request.outcome === null
+  const isUsername = detail === 'username'
   return {
     apiVersion: GROUP_VERSION,
     kind: 'DetailReview',
@@ -314,9 +324,9 @@ const toApiReview = async (review: Review, may: May): Promise<api.DetailReview> 
       verified,
       ...toApiLocked(review),
       may: {
-        correct: waits && CORRECTABLE.includes(detail) && (await may('correcting', detail, 'Show', true)),
+        correct: waits && !isUsername && CORRECTABLE.includes(detail) && (await may('correcting', detail, 'Show', true)),
         // While it waits, with deciding it: then it is verified. After that, for as long as it is.
-        lock: !lock && (waits || verified) && (await may('locking', detail, 'Show')),
+        lock: !isUsername && !lock && (waits || verified) && (await may('locking', detail, 'Show')),
         unlock: lock !== null,
       },
     },
@@ -329,7 +339,7 @@ const noSuch = () => new ApiError(404, 'NotFound', 'There is no such request. It
 const reviewFor = async ({ params }: RouteContext, { account, may }: Actor & { may: May }, purpose: 'Read' | 'Act'): Promise<Review> => {
   const review = await findReview(await db(), account.tenant, params.name)
   if (review?.owner.id === account.id) throw new ApiError(403, 'Forbidden', 'This is your own. Somebody else has to do it.')
-  if (!review || !(await may('verifying', review.detail, purpose))) throw noSuch()
+  if (!review || !(await may('verifying', ruleOf(review.detail), purpose))) throw noSuch()
   return review
 }
 
@@ -359,7 +369,7 @@ export const listDetailReviews = defineRoute({
     const checking = await checker(context, 'list', 'detailreviews')
     const details = await those(VERIFIED_DETAILS, (detail) => checking.may('verifying', detail, 'Show'))
     if (details.length === 0) throw new ApiError(403, 'Forbidden', 'Checking details is for somebody else here.')
-    const waiting = await waitingFor(await db(), checking.account, details, pageIn(context))
+    const waiting = await waitingFor(await db(), checking.account, askedOf(details), pageIn(context))
     await stillHere(checking)
     const items = waiting.items.map(({ id, detail, kind, askedAt, person }) => ({
       apiVersion: GROUP_VERSION,
@@ -417,7 +427,7 @@ export const createDetailDecision = defineRoute({
   responses: {
     200: { description: 'The request, decided', schema: api.DetailReview },
     403: { description: 'It is their own; or putting it right, or locking it, is for somebody else', schema: api.Status },
-    409: { description: 'It is another by now, whose cause has the reason `DetailChanged`; or it was answered already, and not with the same in every part: `RequestDecided`', schema: api.Status },
+    409: { description: 'It is another by now, whose cause has the reason `DetailChanged`; or it was answered already, and not with the same in every part: `RequestDecided`; or the username they gave is taken: `UsernameTaken`', schema: api.Status },
   },
   async handle(context, { metadata, spec }) {
     const checking = await checker(context, 'create', 'detailreviews', { name: context.params.name, subresource: 'decision' })
@@ -425,6 +435,11 @@ export const createDetailDecision = defineRoute({
     const { detail } = review
     let decision: Decision
     if (spec.outcome === 'TurnedDown') decision = { outcome: 'unsettled', reason: spec.reason }
+    else if (spec.outcome === 'Given') {
+      const username = usernameIn(spec.username)
+      if (!username) throw invalid('spec.username', 'Use letters of one alphabet, with a hyphen between words, and no numbers.')
+      decision = { outcome: 'given', username }
+    } else if (detail === 'username') throw invalid('spec.outcome', 'Give them a username, or say why not.')
     else {
       const how = readHow(detail, spec)
       if (spec.outcome === 'Right') decision = { outcome: 'right', how }
@@ -435,7 +450,7 @@ export const createDetailDecision = defineRoute({
       }
       await mayLock(checking.may, detail, spec.lock, review.lock !== null)
     }
-    const lock = spec.outcome === 'TurnedDown' ? undefined : spec.lock
+    const lock = spec.outcome === 'Right' || spec.outcome === 'Wrong' ? spec.lock : undefined
     return afterwards(context, checking, await decide(await db(), checking, review, { version: metadata.resourceVersion, decision, lock }))
   },
 })
@@ -453,16 +468,43 @@ export const createDetailLock = defineRoute({
   async handle(context, { metadata }) {
     const checking = await checker(context, 'create', 'detailreviews', { name: context.params.name, subresource: 'lock' })
     const review = await reviewFor(context, checking, 'Act')
-    await mayLock(checking.may, review.detail, true, false)
+    await mayLock(checking.may, ruleOf(review.detail), true, false)
     return afterwards(context, checking, await lockAt(await db(), checking, review, metadata.resourceVersion))
   },
 })
 
-const toApiLock = ({ id, detail, lockedAt, person }: Locked): api.DetailLock => ({
+const toApiLock = ({ id, detail, lockedAt, person, onNameTag }: Locked): api.DetailLock => ({
   apiVersion: GROUP_VERSION,
   kind: 'DetailLock',
   metadata: { name: id, creationTimestamp: lockedAt.toISOString(), resourceVersion: lockVersion(lockedAt) },
-  spec: { detail: toApiDetail(detail), person },
+  spec: { detail: toApiDetail(detail), person, onNameTag },
+})
+
+export const createNameTagLock = defineRoute({
+  method: 'POST',
+  path: 'detaillocks',
+  verb: 'create',
+  operationId: 'createNameTagLock',
+  summary: 'Lock the name that is on somebody’s name tag',
+  description:
+    'For whoever may lock a preferred name, as they make the name tags: nobody has to have asked for a check, and it does not count as one. Of the name somebody goes by, which with no preferred name is their legal one, and so of the username it makes. The person is sent nothing: their account says that it is locked, and that it is on their name tag. One name at a time; sent again it is the same lock.',
+  security: 'session',
+  body: api.NameTagLockCreate,
+  responses: {
+    201: { description: 'The lock', schema: api.DetailLock },
+    403: { description: 'Locking a preferred name is for somebody else, or it is their own', schema: api.Status },
+    404: { description: 'Nobody has that username now, whoever had it before', schema: api.Status },
+    409: { description: 'They go by another name than the one sent, whose cause has the reason `DetailChanged`', schema: api.Status },
+  },
+  async handle(context, { spec }) {
+    const checking = await checker(context, 'create', 'detaillocks')
+    await mayLock(checking.may, 'preferred_name', true, false)
+    const username = usernameIn(spec.username)
+    const database = await db()
+    const owner = username && (await findAccountByUsername(database, checking.account.tenant, username))
+    if (!username || !owner) throw noUsername()
+    return { status: 201, body: toApiLock(await lockForTag(database, checking, owner, { username, goesBy: nameFrom(spec.person) })) }
+  },
 })
 
 export const listDetailLocks = defineRoute({
@@ -504,9 +546,9 @@ export const readDetailLock = defineRoute({
   responses: { 200: { description: 'The lock, as it is now', schema: api.DetailLock }, 404: { description: 'There is no such lock, or no longer, or it is not theirs to lift', schema: api.Status } },
   async handle(context) {
     const checking = await checker(context, 'get', 'detaillocks', { name: context.params.name })
-    const { owner, detail, since } = await lockFor(context, checking, 'Show')
+    const { owner, detail, since, onNameTag } = await lockFor(context, checking, 'Show')
     await stillHere(checking)
-    return { status: 200, body: toApiLock({ id: context.params.name, detail, lockedAt: since, person: displayNameOf(owner) }) }
+    return { status: 200, body: toApiLock({ id: context.params.name, detail, lockedAt: since, person: displayNameOf(owner), onNameTag }) }
   },
 })
 
@@ -621,6 +663,7 @@ export const detailRoutes: Route[] = [
   readDetailReview,
   createDetailDecision,
   createDetailLock,
+  createNameTagLock,
   listDetailLocks,
   readDetailLock,
   deleteDetailLock,

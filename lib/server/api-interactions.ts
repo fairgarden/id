@@ -7,22 +7,24 @@ import type { LanguageTag } from '@fairgarden/id/lib/languages'
 import { nameIn } from '@fairgarden/id/lib/names'
 import {
   createAccount,
+  deleteUnused,
   findAccount,
   findAccountByEmail,
   isSetUp,
   normalizeEmail,
   proveEmail,
   updateProfile,
+  withUsername,
   type Account,
 } from './accounts.ts'
-import { saveGrantWithin, saveInteractionWithin } from './adapter.ts'
+import { keepResultWithin, saveGrantWithin } from './adapter.ts'
 import { expired, prefersHtml } from './api-http.ts'
-import { patchAccount, toApiAccount, toApiPasskey, toApiVerified, toIssuer } from './api-resources.ts'
+import { patchAccount, toApiAccount, toApiLocks, toApiPasskey, toApiUsername, toApiVerified, toIssuer } from './api-resources.ts'
 import { defineRoute, type Route, type RouteContext } from './api-route.ts'
 import { fetchDelegatedClaims } from './claims.ts'
 import type { Service } from './config.ts'
 import { clientNameIn } from './clients.ts'
-import { db, type Database } from './db.ts'
+import { db, type Database, type Transaction } from './db.ts'
 import { ApiError, invalid } from './errors.ts'
 import { logError, withoutValues } from './log.ts'
 import { admitAccount, keyAskedAt, standingOf } from './organization.ts'
@@ -38,7 +40,7 @@ import {
 import { stillHeld } from './passing.ts'
 import { decideRelease, isUnexplained, retentionAt } from './policy.ts'
 import { currentSigningKey } from './provider.ts'
-import { chosenLocale, localePath, rememberAccount } from './remember.ts'
+import { chosenLocale, forgetGender, localePath, rememberAccount } from './remember.ts'
 import { askedIn, isAlwaysShared, isOursById, isShowing, previewOwnScope, scopeInfo } from './scopes.ts'
 import { emailFor, type Site } from './site.ts'
 import { standing } from './standing.ts'
@@ -90,6 +92,7 @@ const load = async ({ oidc, params, provider }: RouteContext): Promise<OidcInter
 const phaseOf = (interaction: OidcInteraction): api.InteractionPhase => {
   const result = interaction.result ?? {}
   if (result.error) return 'Aborted'
+  if (result.restarted) return 'Restarted'
   if (result.consent) return 'Completed'
   if (interaction.prompt.name === 'consent') return 'ConsentRequired'
   return result.login?.accountId ? 'Authenticated' : 'LoginRequired'
@@ -109,7 +112,8 @@ const accountOf = async (database: Database, tenant: string, interaction: OidcIn
   const accountId =
     interaction.result?.login?.accountId ??
     (interaction.prompt.name === 'consent' ? interaction.session?.accountId : undefined)
-  return accountId ? findAccount(database, tenant, accountId) : undefined
+  const account = accountId ? await findAccount(database, tenant, accountId) : undefined
+  return account && withUsername(database, account)
 }
 
 /** A delegated claim, as lines of text a person can read. */
@@ -270,7 +274,9 @@ const toInteraction = async (
             legalName: toApiAccount(account).spec.legalName,
             preferredName: toApiAccount(account).spec.preferredName,
             displayName: displayNameOf(account),
+            ...toApiUsername(account),
             ...toApiVerified(account),
+            locks: toApiLocks(account),
             phoneNumber: account.phoneNumber,
             gender: toApiAccount(account).spec.gender,
             pronouns: account.pronouns,
@@ -284,6 +290,7 @@ const toInteraction = async (
         ? {
             email: pending.email,
             expiresTimestamp: pending.expiresAt.toISOString(),
+            resendAfterTimestamp: pending.resendAfter.toISOString(),
             mockMailbox: emailFor(site).mock ? `${site.basePath}/dev/mailbox` : null,
           }
         : null,
@@ -291,7 +298,7 @@ const toInteraction = async (
         phase === 'ConsentRequired' && account
           ? await consentOf(context, interaction, account, client)
           : null,
-      returnTo: ['Authenticated', 'Completed', 'Aborted'].includes(phase)
+      returnTo: ['Authenticated', 'Completed', 'Aborted', 'Restarted'].includes(phase)
         ? interaction.returnTo
         : null,
     },
@@ -301,9 +308,11 @@ const toInteraction = async (
 const requirePhase = (interaction: OidcInteraction, ...phases: api.InteractionPhase[]) => {
   const phase = phaseOf(interaction)
   if (!phases.includes(phase)) {
-    throw new ApiError(409, 'Conflict', `This sign-in is ${phase}, so that cannot be done now.`, {
+    // Somebody may read this, where the page can't find out how it stands either.
+    throw new ApiError(409, 'Conflict', 'This sign-in went on meanwhile, so that cannot be done now.', {
       kind: 'Interaction',
       name: interaction.uid,
+      causes: [{ field: 'status.phase', message: `It is ${phase}.` }],
     })
   }
 }
@@ -312,33 +321,30 @@ const authenticatedAccount = async ({ site }: RouteContext, interaction: OidcInt
   requirePhase(interaction, 'Authenticated')
   const account = await findAccount(await db(), site.tenant, interaction.result!.login!.accountId)
   if (!account) throw new ApiError(410, 'Gone', 'That account no longer exists.')
-  return account
+  return withUsername(await db(), account)
 }
 
 /** The language the browser making a request goes by. */
 const localeOf = ({ request }: RouteContext): LanguageTag | undefined => chosenLocale(request.headers.get('cookie'))
 
 /**
- * Record who signed in; the page then offers the rest of setting up. `amr`
- * says how they proved it, and is left out for a new account, where there was
- * nothing to prove. `passkeysRemoved` is for the page to say why it asks for
- * another; both are kept with the sign-in, so a reload, or the emailed link
- * opening another tab, finds them.
+ * Record who signed in, where nobody has yet; the page then offers the rest of
+ * setting up. `amr` says how they proved it, and is left out for a new
+ * account, where there was nothing to prove. `passkeysRemoved` is for the page
+ * to say why it asks for another; both are kept with the sign-in, so a reload,
+ * or the emailed link opening another tab, finds them.
  */
 const signIn = async (
-  { oidc, provider }: RouteContext,
+  tx: Transaction,
+  { site }: RouteContext,
+  interaction: OidcInteraction,
   accountId: string,
   { amr, passkeysRemoved = false }: { amr?: string[]; passkeysRemoved?: boolean } = {}
 ): Promise<void> => {
-  await provider.interactionResult(
-    oidc.req,
-    oidc.res,
-    {
-      login: { accountId, ...(amr ? { amr } : {}), remember: true },
-      ...(passkeysRemoved ? { passkeysRemoved } : {}),
-    },
-    { mergeWithLastSubmission: false }
-  )
+  await keepResultWithin(tx, site.tenant, interaction, {
+    login: { accountId, ...(amr ? { amr } : {}), remember: true },
+    ...(passkeysRemoved ? { passkeysRemoved } : {}),
+  })
 }
 
 /**
@@ -388,24 +394,29 @@ export const deleteInteraction = defineRoute({
   verb: 'delete',
   operationId: 'deleteInteraction',
   summary: 'Cancel signing in',
-  description: 'The service is told the person declined. Follow `status.returnTo`.',
+  description:
+    'The service is told the person declined. One that is over already, as they had said yes, stays as it is, which the answer says. Follow `status.returnTo`.',
   security: 'interaction',
   responses: interactionResponses,
   async handle(context) {
-    const { oidc, provider } = context
-    await load(context)
-    await provider.interactionResult(
-      oidc.req,
-      oidc.res,
-      { error: 'access_denied', error_description: 'The person cancelled signing in.' },
-      { mergeWithLastSubmission: false }
-    )
-    return {
-      status: 200,
-      body: await toInteraction(context, await provider.interactionDetails(oidc.req, oidc.res)),
-    }
+    return { status: 200, body: await toInteraction(context, await cancelled(context)) }
   },
 })
+
+/** A sign-in once it is cancelled, or as it was where it is over: something that came to it meanwhile is no reason to do neither. */
+const cancelled = async (context: RouteContext): Promise<OidcInteraction> => {
+  const interaction = await load(context)
+  if (['Completed', 'Aborted', 'Restarted'].includes(phaseOf(interaction))) return interaction
+  await (await db())
+    .transaction((tx) =>
+      keepResultWithin(tx, context.site.tenant, interaction, { error: 'access_denied', error_description: 'The person cancelled signing in.' })
+    )
+    .catch((error: unknown) => {
+      if (!(error instanceof ApiError && error.code === 409)) throw error
+    })
+  // Once more at most for each thing that can become of one: it only ever goes on.
+  return cancelled(context)
+}
 
 export const createInteractionIdentification = defineRoute({
   method: 'POST',
@@ -420,6 +431,7 @@ export const createInteractionIdentification = defineRoute({
   responses: {
     201: { description: 'What to do next', schema: api.Identification },
     403: { description: 'The site is not set up yet, and this is not the key it is opened with', schema: api.Status },
+    409: { description: 'Somebody has signed in to it already, maybe with another address: read it to see who', schema: api.Status },
     429: { description: 'A code was sent too recently, or too often', schema: api.Status },
   },
   async handle(context, body) {
@@ -443,13 +455,13 @@ export const createInteractionIdentification = defineRoute({
       : await database.transaction(async (tx) => {
           const admitted = await admitAccount(tx, site, { key: body.spec.setupKey, services: context.services })
           const account = await createAccount(tx, site.tenant, { email, locale: localeOf(context) })
-          if (account) await admitted(account.id)
+          if (!account) return undefined
+          await admitted(account.id)
+          // Together, or an address given up on would have an account that nobody is in.
+          await signIn(tx, context, interaction, account.id)
           return account
         })
-    if (created) {
-      await signIn(context, created.id)
-      return { status: 201, body: answer('SetUp'), cookies: rememberAccount(site, request, created) }
-    }
+    if (created) return { status: 201, body: answer('SetUp'), cookies: rememberAccount(site, request, created) }
     if (known && (await passkeysHere(database, site, known.id)).length > 0) {
       return { status: 201, body: answer('Passkey') }
     }
@@ -565,8 +577,7 @@ export const createInteractionLogin = defineRoute({
       // both are held until the sign-in is kept, and it is not kept before.
       const account = await database.transaction(async (tx) => {
         if (!(await stillHeld(tx, tenant, passkey.accountId)) || !(await passkeyStands(tx, tenant, passkey.id))) return undefined
-        interaction.result = { login: { accountId: passkey.accountId, amr: userVerified ? ['pop', 'mfa'] : ['pop'], remember: true } }
-        await saveInteractionWithin(tx, tenant, interaction)
+        await signIn(tx, context, interaction, passkey.accountId, { amr: userVerified ? ['pop', 'mfa'] : ['pop'] })
         return findAccount(tx, tenant, passkey.accountId)
       })
       if (!account) {
@@ -589,8 +600,36 @@ export const createInteractionLogin = defineRoute({
       locale: spec.locale ?? localeOf(context),
       admit: (tx) => admitAccount(tx, context.site, { services: context.services }),
     })
-    await signIn(context, account.id, { amr: ['otp'], passkeysRemoved })
+    await database.transaction((tx) => signIn(tx, context, interaction, account.id, { amr: ['otp'], passkeysRemoved }))
     return signedIn(context, account, spec.locale)
+  },
+})
+
+export const deleteInteractionLogin = defineRoute({
+  method: 'DELETE',
+  path: 'interactions/{name}/login',
+  verb: 'delete',
+  operationId: 'deleteInteractionLogin',
+  summary: 'Start signing in again',
+  description:
+    'For somebody who mistyped their address, or found another person signed in to it. Nobody is any more, and who is signing in is asked again in another sign-in, for the same request: follow `status.returnTo`. An account that was made in this one is deleted, with all that was entered into it, unless its address was proven or somebody has ever signed in to it elsewhere. Any other account stays as it is.',
+  security: 'interaction',
+  responses: interactionResponses,
+  async handle(context) {
+    const { site } = context
+    const interaction = await load(context)
+    requirePhase(interaction, 'Authenticated', 'Restarted')
+    const { login } = interaction.result ?? {}
+    // It is the end of this one, rather than back to its beginning: another tab
+    // may show the account it had, and nothing done there may reach the next.
+    if (login) {
+      await standing(await db(), { tenant: site.tenant, id: login.accountId }, { type: 'Interaction', id: interaction.uid }, async (tx) => {
+        await keepResultWithin(tx, site.tenant, interaction, { restarted: true })
+        // Signed in to with nothing proven, so made here: see `signIn`.
+        if (!login.amr) await deleteUnused(tx, site.tenant, login.accountId)
+      })
+    }
+    return { status: 200, body: await toInteraction(context, await load(context)), cookies: forgetGender(site) }
   },
 })
 
@@ -675,7 +714,7 @@ export const createInteractionConsent = defineRoute({
   body: api.ConsentCreate,
   responses: interactionResponses,
   async handle(context, body) {
-    const { oidc, provider, site, services } = context
+    const { provider, site, services } = context
     const interaction = await load(context)
     requirePhase(interaction, 'ConsentRequired')
     const accountId = interaction.session!.accountId!
@@ -714,12 +753,11 @@ export const createInteractionConsent = defineRoute({
     // For as long as what they share is kept here: see `ttl` in provider.ts.
     await retentionAt(site)
     // Their yes, and nobody else's: none is kept once the account is somebody's who never gave it.
-    const grantId = await standing(await db(), { tenant: site.tenant, id: accountId }, { type: 'Interaction', id: interaction.uid }, (tx) =>
-      saveGrantWithin(tx, site.tenant, grant)
-    )
-
-    // It may pass on just after, and then this ends it: what was sensitive in that is forgotten by now.
-    await provider.interactionResult(oidc.req, oidc.res, { consent: { grantId } }, { mergeWithLastSubmission: true })
+    // With the sign-in it was given in: one that was cancelled first leaves none behind.
+    await standing(await db(), { tenant: site.tenant, id: accountId }, { type: 'Interaction', id: interaction.uid }, async (tx) => {
+      const grantId = await saveGrantWithin(tx, site.tenant, grant)
+      await keepResultWithin(tx, site.tenant, interaction, { ...interaction.lastSubmission, consent: { grantId } })
+    })
     return {
       status: 200,
       body: await toInteraction(context, await load(context)),
@@ -734,6 +772,7 @@ export const interactionRoutes: Route[] = [
   createInteractionEmailChallenge,
   createInteractionPasskeyChallenge,
   createInteractionLogin,
+  deleteInteractionLogin,
   readInteractionAccount,
   patchInteractionAccount,
   createInteractionPasskey,

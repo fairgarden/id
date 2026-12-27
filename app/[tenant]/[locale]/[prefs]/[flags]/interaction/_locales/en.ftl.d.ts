@@ -84,18 +84,6 @@ export interface Messages {
    */
   OtherBrowserLede: Message<Record<never, never>>
   /**
-   * ```ftl
-   * ended = This sign-in has ended
-   * ```
-   */
-  Ended: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * ended-lede = It expired, or was already finished. Go back to where you were signing in and start again.
-   * ```
-   */
-  EndedLede: Message<Record<never, never>>
-  /**
    * A button, in the language it names: every language's is on the same page,
    * so each has to say this in itself. Write it as someone would say it of
    * themselves, whatever their gender.
@@ -287,6 +275,66 @@ export interface Messages {
    * ```
    */
   MockMailboxLink: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * whose-title = Who is signing in?
+   * ```
+   */
+  WhoseTitle: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $typed (String) - The address that was entered just now.
+   *   $email (String) - The address this sign-in is for.
+   *
+   * ```ftl
+   * whose-lede-typed = You entered { $typed }, but this sign-in is for { $email }.
+   * ```
+   */
+  WhoseLedeTyped: Message<{
+    /**
+     * The address this sign-in is for.
+     */
+    email: string
+    /**
+     * The address that was entered just now.
+     */
+    typed: string
+  }>
+  /**
+   * The same, where no address was entered, or nothing says what came of it.
+   * Variables:
+   *   $email (String)
+   *
+   * ```ftl
+   * whose-lede = This sign-in is for { $email }.
+   * ```
+   */
+  WhoseLede: Message<{
+    email: string
+  }>
+  /**
+   * ```ftl
+   * whose-note = If that isn't you, or the address has a mistake in it, start again.
+   * ```
+   */
+  WhoseNote: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $email (String)
+   *
+   * ```ftl
+   * go-on-as = Go On as { $email }
+   * ```
+   */
+  GoOnAs: Message<{
+    email: string
+  }>
+  /**
+   * ```ftl
+   * start-again = Start Again
+   * ```
+   */
+  StartAgain: Message<Record<never, never>>
   /**
    * ```ftl
    * profile-title = Welcome
@@ -491,6 +539,14 @@ export interface Messages {
    * ```
    */
   LegalNameShown: Message<Record<never, never>>
+  /**
+   * The same, where they can’t change by themselves what they go by, and there is no field.
+   *
+   * ```ftl
+   * legal-name-locked = This is your legal name, and it is locked. To go by another, ask for a change from your account.
+   * ```
+   */
+  LegalNameLocked: Message<Record<never, never>>
   /**
    * Under that field, after what a preferred name is.
    *

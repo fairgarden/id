@@ -18,6 +18,8 @@ const REMEMBER = ['sameHolder', 'passedOnHere', 'stillHeld', 'isStillTheirs', 's
 /** What reads such a thing, and need not remember: why. */
 const NEED_NOT: Record<string, string> = {
   'accounts.ts addPasskey': 'returns the passkey it was given, for an account `standing` holds',
+  'accounts.ts deletePasskey': 'only holds the account it was given, to remove a passkey of that one',
+  'accounts.ts deleteUnused': 'asks whether anybody uses the account it was given, which `standing` holds, and not who',
   'accounts.ts renamePasskey': 'returns a passkey of the account it was given',
   'adapter.ts passOn': 'is what passes an account on',
   'adapter.ts UnderGrant.revokeByGrantId': 'holds a grant, to delete what is under it',
@@ -38,6 +40,8 @@ const NEED_NOT: Record<string, string> = {
   'policy.ts hasDecidedBy': 'says whether some rules decided anything here, and not of whom',
   'sign-in.ts finishEmailVerification': 'compares the account with the one it was given, and changes it by `verifyEmail`',
   'sign-in.ts verificationSent': 'counts, for the account it was given',
+  'username-digests.ts keyOf': 'is for a digest of each username, and not whose they are',
+  'usernames.ts usernamesOf': 'is only of the account it was given, by `withAddresses` or as it is held',
   'verifications.ts resealVerifications': 'seals what it reads again, and tells nobody',
   'verifications.ts verifiedOf': 'is only of the account it was given, by `withAddresses`',
 }
@@ -126,7 +130,7 @@ describe('whatever reads something that leads to an account', () => {
   it('is found: by any name a file has for a table, joined, changed, or in a method', () => {
     expect([...leading].sort()).toEqual([
       'accessTokens', 'accounts', 'addresses', 'authorizationCodes', 'detailEvents', 'detailLocks', 'detailRequests', 'emailVerifications', 'grantScopes', 'grants',
-      'interactions', 'oldOidc', 'organizations', 'passkeys', 'policyDecisions', 'refreshTokens', 'sessionClients', 'sessions', 'verifications',
+      'interactions', 'oldOidc', 'organizations', 'passkeys', 'policyDecisions', 'refreshTokens', 'sessionClients', 'sessions', 'usernames', 'verifications',
     ])
     const text = `
       import { accounts, passkeys as keys, tenants } from './schema.ts'

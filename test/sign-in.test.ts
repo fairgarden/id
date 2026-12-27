@@ -95,6 +95,10 @@ describe('signing in by email', () => {
       code: 429,
       details: { retryAfterSeconds: expect.any(Number) },
     })
+    // Whoever opens the sign-in again is told when they can.
+    const { resendAfter } = (await pendingEmailChallenge(await db(), SITE.tenant, uid))!
+    expect(resendAfter.getTime() - Date.now()).toBeGreaterThan(20_000)
+    expect(resendAfter.getTime() - Date.now()).toBeLessThanOrEqual(30_000)
 
     // Pretend the wait is over.
     await (await db())

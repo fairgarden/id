@@ -5,6 +5,7 @@ detail-legal-name = Non legal
 detail-preferred-name = Non ou prefere
 detail-mailing-address = Adrès postal
 detail-residential-address = Adrès kay
+detail-username = Non itilizatè
 
 # Each is said of the detail named over it, whichever that is.
 detail-verified = Yo tcheke li, epi li verifye.

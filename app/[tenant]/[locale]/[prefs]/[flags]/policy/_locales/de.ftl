@@ -3,6 +3,8 @@ privacy-lede = Was Ihr Konto über Sie speichert, wer es bekommt, wie lange es g
 kept = Was über Sie gespeichert wird
 kept-email = Um Sie anzumelden und Ihnen wegen Ihres Kontos zu schreiben.
 kept-profile = Ihr amtlicher Name, Ihr bevorzugter Name, falls Sie einen angegeben haben, Ihre Sprache und wie wir Sie ansprechen. Geschlecht und Pronomen können Sie weglassen.
+# Of what services have for them in the address of their page, such as “maya-o”.
+kept-username = Ihr Benutzername und Ihre früheren, damit sie nie zu jemand anderem führen. Sie erhalten ihn, wenn Sie beitreten möchten; auch das wird gespeichert. Gibt es Ihr Konto nicht mehr, bleibt nur ein Zeichen, dass sie vergeben sind; lesen kann es niemand.
 kept-if-given = Nur, wenn Sie sie angeben.
 checked = Was geprüft wurde
 kept-checks = Was Sie prüfen lassen wollten; wer hier Angaben prüft, sieht davon jeweils nur eine. Und was damit gemacht wurde: wie, von wem und wann. Nie eine Nummer oder eine Kopie eines Dokuments.

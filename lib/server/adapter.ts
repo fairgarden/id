@@ -4,6 +4,7 @@ import { alias, type AnyPgColumn, type PgTable } from 'drizzle-orm/pg-core'
 import { errors, type Adapter, type AdapterPayload } from 'oidc-provider'
 import { getConfig } from './config.ts'
 import { db, type Executor, type Transaction } from './db.ts'
+import { ApiError } from './errors.ts'
 import { logError } from './log.ts'
 import { isFromBefore, isThere, sameHolder, stillHeld, tookAway, wasRead } from './passing.ts'
 import {
@@ -636,6 +637,20 @@ class Replays extends Store {
 
 class Interactions extends Store {
   protected readonly table = interactions
+  /** What had become of it as it was read, where nothing may have since. */
+  private readonly since: { result: unknown } | undefined
+
+  constructor(tenant: string, within?: Transaction, since?: { result: unknown }) {
+    super(tenant, within)
+    this.since = since
+  }
+
+  /** Whether that is still all. */
+  private get unchanged(): SQL | undefined {
+    if (!this.since) return undefined
+    const result = sql`${interactions.state} -> 'result'`
+    return this.since.result === undefined ? isNull(result) : sql`${result} = ${JSON.stringify(this.since.result)}::jsonb`
+  }
 
   protected async save(id: string, payload: Payload, expiresIn: number): Promise<void> {
     const { jti: _jti, iat: _iat, exp: _exp, kind: _kind, ...state } = payload
@@ -652,8 +667,11 @@ class Interactions extends Store {
     await (this.within ?? (await db())).transaction(async (tx) => {
       for (const accountId of named) if (!(await stillHeld(tx, tenant, accountId))) throw signedOut()
       if (isThere(tenant, 'Interaction', id)) {
-        const [kept] = await tx.update(interactions).set(row).where(this.row(id)).returning({ id: interactions.id })
-        if (!kept) throw signedOut()
+        const [kept] = await tx.update(interactions).set(row).where(and(this.row(id), this.unchanged)).returning({ id: interactions.id })
+        if (kept) return
+        const [there] = this.since ? await tx.select({ id: interactions.id }).from(interactions).where(this.row(id)) : []
+        if (!there) throw signedOut()
+        throw new ApiError(409, 'Conflict', 'This sign-in went on meanwhile, so that cannot be done now.', { kind: 'Interaction', name: id })
       } else {
         await tx
           .insert(interactions)
@@ -730,9 +748,21 @@ export const saveGrantWithin = (tx: Transaction, tenant: string, grant: { save()
   return grant.save()
 }
 
-/** The same for a sign-in, which goes on for as long as it had left. */
-export const saveInteractionWithin = (tx: Transaction, tenant: string, interaction: { persist(): Promise<string> }): Promise<string> => {
-  Object.defineProperty(interaction, 'adapter', { configurable: true, value: new Interactions(tenant, tx) })
+/**
+ * The same for what becomes of a sign-in, which goes on for as long as it had
+ * left: kept only if nothing has become of it since it was read, and refused
+ * as a conflict otherwise. Two answers may come at once, as somebody who hears
+ * nothing gives another, and whichever is second would else take the place of
+ * the first with nobody told: whose sign-in it is, or a yes that was given.
+ */
+export const keepResultWithin = <Result>(
+  tx: Transaction,
+  tenant: string,
+  interaction: { result?: Result; persist(): Promise<string> },
+  result: Result
+): Promise<string> => {
+  Object.defineProperty(interaction, 'adapter', { configurable: true, value: new Interactions(tenant, tx, { result: interaction.result }) })
+  interaction.result = result
   return interaction.persist()
 }
 

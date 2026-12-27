@@ -20,6 +20,8 @@ standing-none = Ancora niente da verificare
 standing-waiting = In attesa di controllo
 # After “Verified”, of a detail they cannot change by themselves, and what they asked for instead.
 standing-change = Bloccato. La sua modifica è in attesa.
+standing-tag = Bloccato. È sul suo cartellino.
+standing-legal = Bloccato. Usa il suo nome anagrafico.
 standing-unsaved = Non più verificato una volta salvato.
 # Buttons.
 ask-check = Chiedi la verifica
@@ -39,6 +41,7 @@ ask-note = { $which ->
 }
 ask-note-preferred = Chi controlla i dati qui vedrà questo nome e dirà se la conoscono così.
 change-note = Questo dato è bloccato, perché resti come è stato controllato. I servizi continuano a ricevere quello che c’è adesso, finché chi controlla i dati qui non accetta la sua modifica. Può comunque smettere di condividerlo.
+change-note-tag = Il nome sul suo cartellino è bloccato, perché il cartellino resti giusto. I servizi continuano a riceverlo, finché chi controlla i dati qui non accetta la sua modifica. Può comunque smettere di condividerlo.
 change-seen = { $which ->
     [none] Chi controlla i dati qui vedrà quello che c’è adesso e quello che lei chiede.
     [legal] Chi controlla i dati qui vedrà quello che c’è adesso, quello che lei chiede e il suo nome anagrafico, “{ $name }”, perché non ha indicato un nome che preferisce.
@@ -50,12 +53,84 @@ request-canceled = Richiesta annullata.
 ask-stale = Questo è cambiato dopo l’apertura della pagina. È mostrato com’è adesso, con quello che ha scritto. Lo guardi e lo invii di nuovo.
 ask-unlocked = Adesso è sbloccato, quindi può modificarlo da sé. Chiuda qui: quello che ha scritto è nella pagina, pronto da salvare.
 
+## Their username
+
+# A username is what services have for somebody in the address of their page, such as “maya-o”, and what is
+# on their name tag. It is made of the name they go by: nobody types one. Under its heading, “Username”:
+username-note = I servizi possono usarlo nell’indirizzo della sua pagina e su un cartellino. Deriva dal nome che usa, e cambia con quello.
+username-unproven = Potrà avere un nome utente quando avrà verificato il suo indirizzo email, in cima a questa pagina.
+username-legal = Questo mostrerebbe il suo nome anagrafico a chiunque abbia l’indirizzo della sua pagina o veda il suo cartellino.
+# Of one that is somebody else’s. Say no more about whose, and nothing that sounds like their fault.
+username-taken = Qualcuno usa già questo nome, quindi scelga che cosa distingue il suo.
+username-too-many = Ha già avuto molti nomi utente. Torni a un nome che usava prima, oppure ne chieda uno a chi controlla i dati qui.
+username-not-made = Da questo nome non si può ricavare un nome utente. Usi un altro nome, oppure ne chieda uno a chi controlla i dati qui.
+username-unavailable = Non siamo riusciti a trovare il suo nome utente. Riapra questa pagina tra un po’.
+username-too-many-tries = Ha provato molti nomi che qualcuno usa già. Può riprovare dalle { DATETIME($at, timeStyle: "short") }.
+username-asked = Chi controlla i dati qui troverà un nome utente per lei.
+# In place of a username.
+username-none = Ancora nessuno
+# After a username, in small letters. Keep each short: there is room for one line on a phone.
+username-is-taken = Già usato
+username-not-used = Non in uso
+username-once-saved = Quando salva, se è libero
+username-once-verified = Dopo la verifica, se è libero
+username-waiting = In attesa di risposta
+# Buttons.
+use-it = Usa questo
+use-another-name = Usa un altro nome
+get-username = Ottieni un nome utente
+use-legal-name = Usa il mio nome anagrafico
+# After “Saved.”, when the name they saved makes one that is somebody else’s.
+username-taken-now = Qualcuno usa già quel nome, quindi non ha ancora un nome utente. Veda “Nome utente” in questa pagina.
+username-legal-now = Con quel nome, il suo nome utente mostrerebbe il suo nome anagrafico, quindi non ne ha ancora uno. Veda “Nome utente” in questa pagina.
+username-none-now = Con quel nome non ha un nome utente. Veda “Nome utente” in questa pagina.
+# After “Saved.”
+# Variables:
+#   $username (String) - Such as “maya-o”.
+username-now = Il suo nome utente è “{ $username }”.
+username-changed = Questo è cambiato dopo l’apertura della pagina.
+# In the window that those buttons open.
+username-would-be = Il suo nome utente sarebbe “{ $username }”.
+username-taken-by = Qualcuno usa già “{ $username }”, quindi scelga che cosa distingue il suo.
+shows-legal = Questo mostra il suo nome anagrafico.
+shows-legal-note = Chiunque abbia l’indirizzo della sua pagina o veda il suo cartellino può leggerlo. I servizi con cui condivide il profilo lo ricevono, e non si può tornare indietro.
+# A question, and the ways there are.
+ways = Che cosa distingue il suo?
+way-initial = L’iniziale di un secondo nome
+way-initial-note = Tra il nome e il cognome.
+way-last = Più lettere del cognome
+way-last-note = Quante ne vuole.
+way-other = Un altro nome con cui la chiamano
+way-other-note = Un soprannome va bene se le persone lo usano.
+way-ask = Chiedere a chi controlla i dati qui
+way-ask-note = Vede il nome che usa e trova un nome utente simile. Riceverà un’email.
+# Under a way, what it comes to: the name they would go by, and their username then.
+# Variables:
+#   $name (String) - Such as “Maya J. O.”
+#   $username (String) - Such as “maya-j-o”.
+way-comes-to = La conosceranno come “{ $name }”, e il suo nome utente sarà “{ $username }”.
+username-locked = Il nome che preferisce è bloccato, quindi chieda a chi controlla i dati qui.
+middle-initial = Iniziale del secondo nome
+last-name = Cognome, o una parte
+save-preferred-name = Salva il nome
+changes-preferred = Questo cambia il nome che preferisce, che gli altri vedono.
+# What is wrong with what they typed there.
+initial-missing = Scriva una lettera.
+last-name-missing = Scriva una parte del suo cognome.
+other-name-missing = Scriva un nome con cui la chiamano.
+username-none-of = Da questo non si può ricavare un nome utente. Scriva ogni parola in un solo alfabeto.
+# Variables: as above.
+username-same = Questo dà ancora “{ $username }”. Aggiunga una o due lettere.
+username-taken-too = Qualcuno usa già anche “{ $username }”. Provi qualcos’altro.
+
 ## What others did to their details
 
 done-lede = Quello che le persone che controllano i dati qui hanno fatto ai suoi. Solo lei può vedere questo elenco.
 done-none = Nessuno ha ancora fatto niente ai suoi dati.
 done-none-note = Per farne verificare uno, lo chieda accanto a quel dato.
 done-refused = La modifica che ha chiesto non è stata accettata.
+# Of a username they asked for and were not given.
+done-no-username = Non è stato dato nessun nome utente.
 
 ## Passkeys
 
@@ -70,6 +145,7 @@ passkey-this-device = Solo su questo dispositivo
 passkeys-none = Non ci sono ancora passkey.
 passkeys-none-note = Senza una passkey si accede con un codice inviato per email.
 passkeys-unsupported = Questo browser non può creare passkey.
+passkey-already = Questo dispositivo ha già una passkey per il suo account.
 passkeys-preview = Questa è un’anteprima del sito. Una passkey aggiunta qui funziona solo qui.
 passkeys-elsewhere = Aggiunte altrove
 passkeys-elsewhere-note = Queste passkey funzionano solo sul sito in cui sono state aggiunte, non qui. Rimuova quelle che non riconosce.

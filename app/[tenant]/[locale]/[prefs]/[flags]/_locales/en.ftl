@@ -19,6 +19,8 @@ status-information = Information
 load-failed = Couldn't load.
 save-failed = Couldn't save.
 saving = Saving…
+# On the button that sends a request to somebody, until there is an answer.
+sending = Sending…
 loading = Loading…
 optional = (optional)
 cancel = Cancel
@@ -26,7 +28,11 @@ go-to-account = Go to Your Account
 something-went-wrong = Something went wrong
 # What the browser says itself, when the server's answer never came or said nothing.
 error-unreachable = Could not reach the server. Check your connection and try again.
+# When something was sent and no answer came in half a minute, or the connection broke: whether it was done is not known, and to send it again does no harm.
+error-unanswered = No answer came, so it is not known whether this got through. Check your connection, then try again.
 error-unknown = Something went wrong. Try again.
+# A button under one of those, which goes on from wherever it got to.
+try-again = Try Again
 
 ## The bar over every page, and the sidebar beside an account's
 
@@ -166,8 +172,10 @@ scope-email = Email address
 #   $client (String) - The service that asked.
 scope-email-shown = Email address others can see
     .description = Other people who use { $client } will see it.
+# With a username, for whoever is joining or has joined: nobody else has one.
 scope-profile = Profile
     .description = Your name, and how to address you: your language, gender and pronouns.
+    .with-username = Your name and username, and how to address you: your language, gender and pronouns.
 scope-legal-name = Legal name
     .description = Your name as it is on your official documents.
 scope-phone = Phone number
@@ -187,11 +195,15 @@ scope-offline-access = Stay connected
 
 verified = Verified
 not-verified = Not verified
+# Of a username that somebody asked for, as somebody else has the one of their name.
+username-given = A username was given.
 # A button beside their email address, which opens what is left to do.
 verify-address = Verify Address
 # What a detail reads, beside what it would: “Now”, “Change to”.
 reads-now = Now
 reads-then = Change to
+# Under “Now”, where there is nothing there.
+reads-nothing = Nothing yet
 # In place of what a detail would read, where they ask for it to be gone.
 taken-away = Nothing: it is taken away.
 # A group in the sidebar, for people who check other people's details, and its
@@ -245,6 +257,11 @@ sign-in-loading = Sign in
 sign-in-title = Sign in to your account
 sign-in-lede = See what you share with each service, and manage your passkeys and details.
 sign-in-note = With a passkey, or a code sent to your email. New here? We will set up an account for you.
+
+## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
+
+sign-in-ended = This sign-in has ended
+sign-in-ended-lede = It expired, or was already finished. Go back to where you were signing in and start again.
 
 ## An error the provider could not hand back to the service
 

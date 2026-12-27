@@ -1,7 +1,7 @@
 'use client'
 
 import type { Account, DetailRequestList } from '@fairgarden/id/lib/api/schemas'
-import { ApiFailure, type Call } from '@fairgarden/id/lib/client/api'
+import type { Call } from '@fairgarden/id/lib/client/api'
 import { useChecking } from '@fairgarden/id/lib/client/checking'
 import { dropToken, keptToken } from '@fairgarden/id/lib/client/verification'
 import { SignedIn } from '@fairgarden/id/lib/ui/SignedIn'
@@ -10,20 +10,15 @@ import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_lo
 import { ProfileSection, ProfileSkeleton } from './ProfileSection'
 
 const load = async (call: Call, refresh: () => Promise<void>) => {
-  // A verification link opened before signing in. If it is for another
-  // account, or is too old, the page still says what is left to do; if
-  // there was no answer, it is there to try again.
+  // A verification link opened before signing in, or not answered for yet. If
+  // it is for another account, too old, or there is no answer again, the page
+  // still says what is left to do.
   const token = keptToken()
-  if (token) {
-    const answered = await call('accounts/me/emailproof', { method: 'POST', body: { spec: { token } } }).then(
-      () => true,
-      (failure: unknown) => failure instanceof ApiFailure && (failure.code === 403 || failure.code === 410)
-    )
-    // The session was asked for before that, and every page goes by it. The
-    // token stays until it has been told: see `loading` below.
-    if (answered) void refresh().finally(dropToken)
-  }
+  if (token) await call('accounts/me/emailproof', { method: 'POST', body: { spec: { token } } }).catch(() => undefined)
   const [account, requests] = await Promise.all([call<Account>('accounts/me'), call<DetailRequestList>('detailrequests')])
+  // The session was asked for before that, and every page goes by it. The
+  // token stays until it has been told: see `loading` below.
+  if (token) void refresh().finally(dropToken)
   return { account, requests: requests.items }
 }
 

@@ -5,6 +5,7 @@ detail-legal-name = 법적 이름
 detail-preferred-name = 선호하는 이름
 detail-mailing-address = 우편 주소
 detail-residential-address = 거주지 주소
+detail-username = 사용자 이름
 
 # Each is said of the detail named over it, whichever that is.
 detail-verified = 확인했으며, 인증되었습니다.

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { and, eq, inArray } from 'drizzle-orm'
 import type { Executor } from './db.ts'
 import { sealingSecrets } from './keys.ts'
-import { VERIFIED_DETAILS, verifications as table, type StoredAddress, type VerifiedDetail } from './schema.ts'
+import { VERIFIED_DETAILS, verifications as table, type AskedDetail, type StoredAddress, type VerifiedDetail } from './schema.ts'
 import { seal, secretId, unseal } from './sealing.ts'
 
 /**
@@ -36,7 +36,7 @@ const PURPOSE = 'verification'
 const PARTS = ['street_address', 'locality', 'region', 'postal_code', 'country'] as const
 
 /** What stands for a detail as it reads; undefined for one there is none of. */
-export const digestOf = ({ tenant, id }: Owner, detail: VerifiedDetail, value: DetailValue | null | undefined): string | undefined => {
+export const digestOf = ({ tenant, id }: Owner, detail: AskedDetail, value: DetailValue | null | undefined): string | undefined => {
   if (!value) return undefined
   const parts = typeof value === 'string' ? [value] : PARTS.map((part) => value[part] ?? '')
   if (!parts.some(Boolean)) return undefined

@@ -13,6 +13,7 @@ export function Decided({ decision: { outcome, by, timestamp } }: { decision: De
           Verified: <LocaleDetails.DetailVerified />,
           Corrected: <LocaleDetails.DetailCorrected />,
           Accepted: <LocaleChecks.CameAccepted />,
+          Given: <Locale.UsernameGiven />,
           TurnedDown: <LocaleChecks.CameNothing />,
           Refused: <LocaleChecks.CameRefused />,
         }[outcome]

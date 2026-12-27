@@ -19,8 +19,6 @@ returning = Taking you back to { $client }…
 link-failed = That link didn't work.
 other-browser = Continue in your other browser
 other-browser-lede = This sign-in was started in a different browser. Open the link from your email there, or type the code from the email into it.
-ended = This sign-in has ended
-ended-lede = It expired, or was already finished. Go back to where you were signing in and start again.
 
 ## Which language to go on in
 
@@ -74,6 +72,23 @@ code-missing-note = Did not get it? Check your spam folder, or send it again.
 mock-mailbox-title = Local development.
 mock-mailbox-note = Email is not sent from here.
 mock-mailbox-link = Read it in the mock mailbox
+
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = Who is signing in?
+# Variables:
+#   $typed (String) - The address that was entered just now.
+#   $email (String) - The address this sign-in is for.
+whose-lede-typed = You entered { $typed }, but this sign-in is for { $email }.
+# The same, where no address was entered, or nothing says what came of it.
+# Variables:
+#   $email (String)
+whose-lede = This sign-in is for { $email }.
+whose-note = If that isn't you, or the address has a mistake in it, start again.
+# Variables:
+#   $email (String)
+go-on-as = Go On as { $email }
+start-again = Start Again
 
 ## A new account's name and gender
 
@@ -129,6 +144,8 @@ scope-unavailable = Not Available to { $client }
 scope-unexplained = The organization’s policy doesn't allow it.
 # Under their profile, where the name in it is their legal one, over a field for another.
 legal-name-shown = This is your legal name. You can share a preferred name instead.
+# The same, where they can’t change by themselves what they go by, and there is no field.
+legal-name-locked = This is your legal name, and it is locked. To go by another, ask for a change from your account.
 # Under that field, after what a preferred name is.
 preferred-name-everywhere = It is kept in your account. Every service you share your profile with sees it the next time you sign in there.
 preferred-name-missing = Enter the name you prefer.

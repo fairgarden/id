@@ -64,6 +64,25 @@ were-told = انہیں ای میل سے بتا دیا گیا۔ وہ اپنے ا�
 lock-now = مقفل کریں
 unlock-now = قفل کھولیں
 
+## Giving somebody a username
+
+# A username is what services have for somebody in the address of their page, such as “maya-o”. It is made of
+# the name they go by, and they ask here where that one is somebody else’s.
+# Variables:
+#   $username (String) - The one that their name makes.
+username-theirs = ان کے نام سے ”{ $username }“ بنتا ہے، جو لیا جا چکا ہے۔
+username-none-made = ان کے نام سے صارف نام نہیں بن سکتا۔
+answer-username = کیا کوئی ایسا ہے جو انہیں دیا جا سکے؟
+answer-given = انہیں یہ دیا جا سکتا ہے
+given-username = صارف نام
+given-note = اسے ان کے نام کے قریب رکھیں۔ صرف حروف اور ہائفن، کوئی ہندسہ نہیں۔
+# Variables:
+#   $username (String) - As it will be, of what was typed.
+given-becomes = یہ ”{ $username }“ ہو گا۔
+given-missing = اسے ایک ہی رسم الخط کے حروف اور ہائفن سے لکھیں، ہندسوں کے بغیر۔
+given-taken = ”{ $username }“ لیا جا چکا ہے۔ کوئی اور آزمائیں۔
+given-unavailable = ابھی کسی کو صارف نام نہیں دیا جا سکتا۔ کچھ دیر بعد دوبارہ کوشش کریں۔
+
 ## Putting something right with nobody having asked
 
 person-lede = ان لوگوں کے لیے جو کمپیوٹر استعمال نہیں کرتے۔ ان کا پورا ای میل ایڈریس درج کریں۔

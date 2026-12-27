@@ -9,7 +9,7 @@ phone number — and chooses.
 | `openid` | `sub`, `amr` | always, and cannot be unticked |
 | `email` | `email`, `email_verified`; the address is `null` until it is verified | yes |
 | `email_shown` | `email_shown`: the address, once it is verified, for the service to show others | [asked by itself](#having-it-and-showing-it), no |
-| `profile` | `name`, `nickname`, `locale`, `gender`, `pronouns`, `updated_at` | yes |
+| `profile` | `name`, `nickname`, `preferred_username`, `locale`, `gender`, `pronouns`, `updated_at` | yes |
 | `legal_name` | `legal_name`, `legal_name_verified` | no — sensitive |
 | `phone` | `phone_number`, `phone_number_verified` | no — sensitive |
 | `phone_shown` | `phone_number_shown`: the number, for the service to show others | [asked by itself](#having-it-and-showing-it), no |
@@ -41,6 +41,10 @@ page asks about one that may be initials ("MO") or has a digit in it, and takes 
 button is pressed again; the API has nobody to ask, and takes it. A name that is there
 already is not looked at until it changes, and a legal name never is: some are a single
 letter. It can be changed, and not emptied.
+
+`preferred_username` is [their username](/overview/usernames), which is made of the preferred
+name, and only there while they have one. Nobody has before they start to join, so until then
+the consent screen doesn't speak of it.
 
 Somebody whose profile would share their legal name is told so on the consent
 screen, and can add a preferred name right there. It is kept in their account, for

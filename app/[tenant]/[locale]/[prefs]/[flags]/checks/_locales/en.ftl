@@ -83,6 +83,26 @@ were-told = They were told by email. In their account they can read this, and wh
 lock-now = Lock It
 unlock-now = Unlock It
 
+## Giving somebody a username
+
+# A username is what services have for somebody in the address of their page, such as “maya-o”. It is made of
+# the name they go by, and they ask here where that one is somebody else’s.
+# Variables:
+#   $username (String) - The one that their name makes.
+username-theirs = Their name makes “{ $username }”, which is taken.
+username-none-made = No username can be made of their name.
+answer-username = Is there one that they can have?
+answer-given = They can have this one
+given-username = Username
+given-note = Keep it close to their name. Letters and hyphens only, with no numbers.
+# Variables:
+#   $username (String) - As it will be, of what was typed.
+given-becomes = It will be “{ $username }”.
+given-missing = Write it in letters and hyphens, in one alphabet, with no numbers.
+given-taken = “{ $username }” is taken. Try another.
+# When this service can’t make sure that nobody has it, or ever had.
+given-unavailable = Nobody can be given a username right now. Try again in a while.
+
 ## Putting something right with nobody having asked
 
 person-lede = For people who do not use a computer. Enter the whole of their email address.

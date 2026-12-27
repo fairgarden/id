@@ -44,7 +44,7 @@ const WAYS: Record<DetailName, readonly DetailMethod[]> = {
 }
 
 /** One choice, with its question over it and what is wrong with it under. */
-function Choice<Value extends string>({ name, label, value, onChange, children }: { name: string; label: ReactNode; value: Value | null; onChange: (value: Value) => void; children: ReactNode }) {
+export function Choice<Value extends string>({ name, label, value, onChange, children }: { name: string; label: ReactNode; value: Value | null; onChange: (value: Value) => void; children: ReactNode }) {
   return (
     <Fieldset>
       <FieldsetLegend>{label}</FieldsetLegend>
@@ -192,19 +192,23 @@ export function DecisionForm({
         ...(outcome === 'Wrong' ? { correction } : {}),
       })
     } catch (failure) {
-      if (!here.current) {
-        toasts.add({ status: 'danger', title: <Locale.SaveFailed />, description: <Whose person={person} detail={detail} /> })
-      } else if (failure instanceof ApiFailure && failure.code === 409) {
-        setError(
-          await onStale().then(
-            (more) => (
-              <>
-                <LocaleChecks.Changed /> {more}
-              </>
-            ),
-            () => messageOf(failure)
-          )
+      /** With the page or the record that it was on: also while they wait for what it is by then. */
+      const gone = () => {
+        if (!here.current) toasts.add({ status: 'danger', title: failure instanceof ApiFailure && failure.unanswered ? <Locale.ErrorUnanswered /> : <Locale.SaveFailed />, description: <Whose person={person} detail={detail} /> })
+        return !here.current
+      }
+      if (gone()) return
+      if (failure instanceof ApiFailure && failure.code === 409) {
+        const said = await onStale().then(
+          (more) => (
+            <>
+              <LocaleChecks.Changed /> {more}
+            </>
+          ),
+          () => messageOf(failure)
         )
+        if (gone()) return
+        setError(said)
       } else {
         const about = failure instanceof ApiFailure ? (failure.status.details?.causes ?? []) : []
         const names: Record<string, string> = { 'spec.reason': 'reason', 'spec.method': 'method', 'spec.otherMethod': 'way', 'spec.correction.name': 'name' }

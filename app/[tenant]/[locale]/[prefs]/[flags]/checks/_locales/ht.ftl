@@ -64,6 +64,25 @@ were-told = Yo voye yon imèl bay moun nan. Nan kont li, li ka li sa a, ak ki mo
 lock-now = Bloke li
 unlock-now = Debloke li
 
+## Giving somebody a username
+
+# A username is what services have for somebody in the address of their page, such as “maya-o”. It is made of
+# the name they go by, and they ask here where that one is somebody else’s.
+# Variables:
+#   $username (String) - The one that their name makes.
+username-theirs = Non li bay “{ $username }”, ki deja pran.
+username-none-made = Yo pa ka fè yon non itilizatè ak non li.
+answer-username = Èske gen youn li ka genyen?
+answer-given = Li ka gen sa a
+given-username = Non itilizatè
+given-note = Rete toupre non li. Lèt ak tirè sèlman, san chif.
+# Variables:
+#   $username (String) - As it will be, of what was typed.
+given-becomes = L ap “{ $username }”.
+given-missing = Ekri l ak lèt ak tirè, nan yon sèl alfabè, san chif.
+given-taken = “{ $username }” deja pran. Eseye yon lòt.
+given-unavailable = Pèsonn pa ka resevwa non itilizatè kounye a. Eseye ankò pita.
+
 ## Putting something right with nobody having asked
 
 person-lede = Pou moun ki pa sèvi ak òdinatè. Antre adrès imèl yo an antye.

@@ -5,6 +5,7 @@ detail-legal-name = Amtlicher Name
 detail-preferred-name = Bevorzugter Name
 detail-mailing-address = Postanschrift
 detail-residential-address = Wohnanschrift
+detail-username = Benutzername
 
 # Each is said of the detail named over it, whichever that is.
 detail-verified = Geprüft und bestätigt.

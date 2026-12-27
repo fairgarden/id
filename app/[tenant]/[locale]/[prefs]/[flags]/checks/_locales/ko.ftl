@@ -64,6 +64,25 @@ were-told = 본인에게 이메일로 알렸습니다. 본인은 자신의 계�
 lock-now = 잠그기
 unlock-now = 잠금 해제
 
+## Giving somebody a username
+
+# A username is what services have for somebody in the address of their page, such as “maya-o”. It is made of
+# the name they go by, and they ask here where that one is somebody else’s.
+# Variables:
+#   $username (String) - The one that their name makes.
+username-theirs = 이 이름으로 만든 “{ $username }”은(는) 이미 사용 중입니다.
+username-none-made = 이 이름으로는 사용자 이름을 만들 수 없습니다.
+answer-username = 이 사람이 쓸 수 있는 이름이 있나요?
+answer-given = 이것을 쓸 수 있습니다
+given-username = 사용자 이름
+given-note = 이름과 비슷하게 지어 주세요. 글자와 하이픈만 쓰고 숫자는 넣지 마세요.
+# Variables:
+#   $username (String) - As it will be, of what was typed.
+given-becomes = 결과: “{ $username }”
+given-missing = 한 가지 문자와 하이픈으로, 숫자 없이 적어 주세요.
+given-taken = “{ $username }”은(는) 이미 사용 중입니다. 다른 것을 시도해 주세요.
+given-unavailable = 지금은 누구에게도 사용자 이름을 줄 수 없습니다. 잠시 후 다시 시도해 주세요.
+
 ## Putting something right with nobody having asked
 
 person-lede = 컴퓨터를 쓰지 않는 분을 위한 페이지입니다. 이메일 주소 전체를 입력해 주세요.

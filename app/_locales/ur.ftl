@@ -5,6 +5,7 @@ detail-legal-name = قانونی نام
 detail-preferred-name = پسندیدہ نام
 detail-mailing-address = ڈاک کا پتہ
 detail-residential-address = رہائشی پتہ
+detail-username = صارف نام
 
 # Each is said of the detail named over it, whichever that is.
 detail-verified = جانچ ہو گئی، اور تصدیق ہو گئی۔

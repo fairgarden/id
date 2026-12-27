@@ -2,9 +2,9 @@ import { createHash, randomUUID } from 'node:crypto'
 import { and, asc, desc, eq, inArray, isNull, ne, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 import type { PgColumn } from 'drizzle-orm/pg-core'
 import { displayNameOf } from '@fairgarden/id/lib/display-name'
-import { changeDetailOf, checkable, displayNamesOf, findAccount, findAccountByEmail, recordVerification, type Account, type Checked, type StoredAddress } from './accounts.ts'
+import { changeDetailOf, checkable, displayNamesOf, findAccount, findAccountByEmail, giveUsernameTo, lockedFor, recordVerification, type Account, type Checked, type StoredAddress } from './accounts.ts'
 import type { Database, Executor, Transaction } from './db.ts'
-import { NO_VALUE } from './details.ts'
+import { locksOf, NO_VALUE, type Lock } from './details.ts'
 import { ApiError, invalid } from './errors.ts'
 import { isStillTheirs } from './passing.ts'
 import {
@@ -13,12 +13,14 @@ import {
   detailRequests,
   verifications,
   REQUEST_OUTCOMES,
+  type AskedDetail,
   type DetailAct,
   type RequestOutcome,
   type VerificationMethod,
   type VerifiedDetail,
 } from './schema.ts'
 import { standing } from './standing.ts'
+import { canAskFor, standingOf } from './usernames.ts'
 import { digestOf, type DetailValue } from './verifications.ts'
 
 /**
@@ -37,6 +39,10 @@ import { digestOf, type DetailValue } from './verifications.ts'
  * accounts held: so of two people at once the second is told that it is
  * another by now, and what one did is not undone by the other.
  *
+ * A username is asked for as well, where the one that somebody's name makes is
+ * taken. There is nothing to check then: whoever may check a preferred name
+ * gives them another, or says why not.
+ *
  * An answer sent twice is given once, where all of it is the same: by what was
  * kept of it. Another answer, by the same person too, is refused, or they
  * would be told that it was saved.
@@ -44,6 +50,11 @@ import { digestOf, type DetailValue } from './verifications.ts'
  * Whoever may lift a lock can find every one there is, whatever became of the
  * request it came with, and nothing more of whose it is than their name. Of
  * one lifted and set again since they looked, they are told that it is another.
+ *
+ * Whoever may lock a preferred name can also lock the name on somebody's name
+ * tag, with nothing asked and nothing checked: everybody reads it there, and
+ * another would leave the tag wrong. That is the lock on the preferred name,
+ * whichever of their names it is that they go by.
  *
  * Every act is kept, for as long as the account is there, for whose it is to
  * read. Nothing of a value is kept with it.
@@ -58,8 +69,16 @@ export interface Actor {
   sessionUid: string
 }
 
-const isAddress = (detail: VerifiedDetail) => detail === 'mailing_address' || detail === 'residential_address'
-export const valueOf = (account: Account, detail: VerifiedDetail): DetailValue | null => checkable(account)[detail]
+const isAddress = (detail: AskedDetail) => detail === 'mailing_address' || detail === 'residential_address'
+/** The username they have, or would. */
+const usernameOf = (account: Account): string | null => {
+  const now = standingOf(account)
+  return now.username ?? ('would' in now ? now.would : null)
+}
+export const valueOf = (account: Account, detail: AskedDetail): DetailValue | null => (detail === 'username' ? usernameOf(account) : checkable(account)[detail])
+/** Nobody verifies a username or locks it: who may lock a name does that with it. */
+const isVerified = (account: Account, detail: AskedDetail): boolean => detail !== 'username' && account.verified[detail]
+const lockOn = (account: Account, detail: AskedDetail) => (detail === 'username' ? undefined : account.locks[detail])
 
 /** What a waiting change would have the detail be; null for taking it away. */
 const proposedIn = (row: RequestRow): DetailValue | null => {
@@ -91,7 +110,7 @@ const columnsOf = (value: DetailValue | null): typeof NO_VALUE | Partial<Request
 /** What somebody asked of one of their details, as they are told of it. */
 export interface DetailRequest {
   id: string
-  detail: VerifiedDetail
+  detail: AskedDetail
   kind: RequestRow['kind']
   askedAt: Date
   /** For a change that waits: what the detail would be. */
@@ -130,16 +149,21 @@ const by = ({ sessionUid }: Actor) => ({ type: 'Session', uid: sessionUid }) as 
  * Ask to have a detail of their own checked as it is or, with `change`, one
  * that is locked changed to that. Asking again for the same is the same
  * request; another change takes the place of the one that waits, in its turn.
+ * Or to be given a username, where there is none by the name they go by.
  */
-export const askAbout = (database: Database, actor: Actor, detail: VerifiedDetail, change?: { to: DetailValue | null }): Promise<DetailRequest> =>
+export const askAbout = (database: Database, actor: Actor, detail: AskedDetail, change?: { to: DetailValue | null }): Promise<DetailRequest> =>
   standing(database, actor.account, by(actor), async (tx) => {
     const account = (await findAccount(tx, actor.account.tenant, actor.account.id))!
     const now = digestOf(account, detail, valueOf(account, detail))
     const own = and(ofOwner(account), eq(detailRequests.detail, detail))
     const [before] = await tx.select().from(detailRequests).where(own)
     const waiting = before && before.decidedAt === null ? before : undefined
-    if (change) {
-      if (!account.locks[detail]) throw new ApiError(409, 'Conflict', 'That is not locked, so you can change it yourself.')
+    if (detail === 'username') {
+      if (change) throw invalid('spec.change', 'A username is made of the name you go by. Ask for one with no change.')
+      if (!canAskFor(account)) throw new ApiError(409, 'Conflict', 'There is no need to ask for a username: status.usernameHeld says how you get one.')
+      if (waiting) return toRequest(waiting)
+    } else if (change) {
+      if (!lockedFor(account)[detail]) throw new ApiError(409, 'Conflict', 'That is not locked, so you can change it yourself.')
       if (digestOf(account, detail, change.to) === now) throw invalid('spec.change', 'That is what is there already.')
     } else {
       if (now === undefined) throw invalid('spec.detail', 'There is nothing there to check yet.')
@@ -177,7 +201,7 @@ export interface Paged<Item> {
 /** One line of a list of details that are not somebody's own: whose, by the name they go by, and which, and not what it reads. */
 interface Line {
   id: string
-  detail: VerifiedDetail
+  detail: AskedDetail
   person: string | null
 }
 export interface Waiting extends Line {
@@ -185,7 +209,9 @@ export interface Waiting extends Line {
   askedAt: Date
 }
 export interface Locked extends Line {
+  detail: VerifiedDetail
   lockedAt: Date
+  onNameTag: boolean
 }
 /** Which locking of a detail it is: another once it was lifted and locked again. */
 export const lockVersion = (since: Date): string => since.getTime().toString(36)
@@ -214,14 +240,14 @@ const paged = async <Row extends { accountId: string; at: string; id: string }>(
   }
 }
 
-const waitsFor = (reader: Owner, details: readonly VerifiedDetail[]) =>
+const waitsFor = (reader: Owner, details: readonly AskedDetail[]) =>
   and(eq(detailRequests.tenant, reader.tenant), ne(detailRequests.accountId, reader.id), inArray(detailRequests.detail, [...details]), isNull(detailRequests.decidedAt))
 
 const isLocked = (reader: Owner, details: readonly VerifiedDetail[]) =>
   and(eq(detailLocks.tenant, reader.tenant), ne(detailLocks.accountId, reader.id), inArray(detailLocks.detail, [...details]))
 
 /** How many wait of these details: none that `reader` asked themselves. */
-export const countWaiting = async (database: Executor, reader: Owner, details: readonly VerifiedDetail[]): Promise<number> =>
+export const countWaiting = async (database: Executor, reader: Owner, details: readonly AskedDetail[]): Promise<number> =>
   details.length === 0 ? 0 : database.$count(detailRequests, waitsFor(reader, details))
 
 /** Which of these details are locked on somebody's account that is not `reader`'s. */
@@ -232,7 +258,7 @@ export const lockedAmong = async (database: Executor, reader: Owner, details: re
 }
 
 /** What waits of these details, the oldest first: nothing that `reader` asked themselves. */
-export const waitingFor = async (database: Executor, reader: Owner, details: readonly VerifiedDetail[], { limit, from }: { limit: number; from?: Place }): Promise<Paged<Waiting>> => {
+export const waitingFor = async (database: Executor, reader: Owner, details: readonly AskedDetail[], { limit, from }: { limit: number; from?: Place }): Promise<Paged<Waiting>> => {
   if (details.length === 0) return { items: [], next: null, remaining: 0 }
   const where = and(waitsFor(reader, details), after(detailRequests.askedAt, detailRequests.id, from))
   const { id, accountId, detail, kind, askedAt } = detailRequests
@@ -248,10 +274,10 @@ export const waitingFor = async (database: Executor, reader: Owner, details: rea
 /** Which of these details are locked, and whose, the longest first: none of `reader`'s own. */
 export const lockedOf = async (database: Executor, reader: Owner, details: readonly VerifiedDetail[], { limit, from }: { limit: number; from?: Place }): Promise<Paged<Locked>> => {
   if (details.length === 0) return { items: [], next: null, remaining: 0 }
-  const { id, accountId, detail, lockedAt } = detailLocks
+  const { id, accountId, detail, lockedAt, onNameTag } = detailLocks
   const where = and(isLocked(reader, details), after(lockedAt, id, from))
   const rows = await database
-    .select({ id, accountId, detail, lockedAt, at: placeOf(lockedAt) })
+    .select({ id, accountId, detail, lockedAt, onNameTag, at: placeOf(lockedAt) })
     .from(detailLocks)
     .where(where)
     .orderBy(asc(lockedAt), asc(id))
@@ -271,12 +297,12 @@ export interface Decided {
 
 /** One detail of one person, as whoever may check it is shown it. */
 export interface Shown {
-  detail: VerifiedDetail
+  detail: AskedDetail
   /** Whose it is, by the name they go by. */
   person: string | null
   value: DetailValue | null
   verified: boolean
-  lock: { id: string; since: Date } | null
+  lock: Lock | null
   /** Stands for all of that: an act is refused where it is another by then. */
   version: string
 }
@@ -289,18 +315,18 @@ export interface Review extends Shown {
   decision: Decided | null
 }
 
-const versionOf = (account: Account, detail: VerifiedDetail, row?: RequestRow): string => {
-  const reads = [digestOf(account, detail, valueOf(account, detail)), account.verified[detail], account.locks[detail]?.since.getTime()]
+const versionOf = (account: Account, detail: AskedDetail, row?: RequestRow): string => {
+  const reads = [digestOf(account, detail, valueOf(account, detail)), isVerified(account, detail), lockOn(account, detail)?.since.getTime()]
   const asked = row && [row.id, row.kind, row.decidedAt?.getTime(), digestOf(account, detail, proposedIn(row))]
   return createHash('sha256').update(JSON.stringify([reads, asked])).digest('base64url').slice(0, 24)
 }
 
-const shownOf = (account: Account, detail: VerifiedDetail, row?: RequestRow): Shown => ({
+const shownOf = <Detail extends AskedDetail>(account: Account, detail: Detail, row?: RequestRow): Shown & { detail: Detail } => ({
   detail,
   person: displayNameOf(account),
   value: valueOf(account, detail),
-  verified: account.verified[detail],
-  lock: account.locks[detail] ?? null,
+  verified: isVerified(account, detail),
+  lock: lockOn(account, detail) ?? null,
   version: versionOf(account, detail, row),
 })
 
@@ -312,7 +338,7 @@ export const findReview = async (database: Executor, tenant: string, id: string)
 }
 
 /** What was done to a detail at one time, which is one act. */
-const actAt = (owner: Owner, detail: VerifiedDetail, at: SQLWrapper) =>
+const actAt = (owner: Owner, detail: AskedDetail, at: SQLWrapper) =>
   and(eq(detailEvents.tenant, owner.tenant), eq(detailEvents.accountId, owner.id), eq(detailEvents.detail, detail), eq(detailEvents.doneAt, at))
 /** When a request was decided, as the database has it. */
 const timeOf = (database: Executor, { tenant, id }: Pick<RequestRow, 'tenant' | 'id'>) =>
@@ -328,12 +354,14 @@ const decisionOf = async (database: Executor, row: RequestRow): Promise<Decided 
 const gone = () => new ApiError(404, 'NotFound', 'There is no such request. It may have been taken back.')
 const stale = () => new ApiError(409, 'Conflict', 'This changed since you opened it. Look at it again before you decide.', { causes: [{ reason: 'DetailChanged' }] })
 const answered = () => new ApiError(409, 'Conflict', 'This has been answered already, and not with that.', { causes: [{ reason: 'RequestDecided' }] })
+const taken = () => new ApiError(409, 'Conflict', 'That username is taken. Give another.', { causes: [{ field: 'spec.username', reason: 'UsernameTaken' }] })
+export const noUsername = () => new ApiError(404, 'NotFound', 'Nobody has that username now. Look at the name tag again.')
 const ownAccount = () => new ApiError(403, 'Forbidden', 'This is your own. Somebody else has to do it.')
 
 /** What was done to somebody's detail just now, for them to be told of. */
 export interface Done {
   owner: Account
-  detail: VerifiedDetail
+  detail: AskedDetail
   acts: DetailAct[]
 }
 /** And the request it was done about, as it is then. */
@@ -342,7 +370,7 @@ export interface Reviewed extends Done {
 }
 
 /** Keep what was done, for whose detail it is. */
-const keepEvents = async (tx: Transaction, owner: Owner, detail: VerifiedDetail, doneBy: string, acts: readonly DetailAct[], reason?: string): Promise<void> => {
+const keepEvents = async (tx: Transaction, owner: Owner, detail: AskedDetail, doneBy: string, acts: readonly DetailAct[], reason?: string): Promise<void> => {
   for (const act of acts) {
     await tx.insert(detailEvents).values({ tenant: owner.tenant, id: randomUUID(), accountId: owner.id, detail, act, doneBy, reason: act === 'turned_down' || act === 'refused' || act === 'unlocked' ? reason : null })
   }
@@ -369,7 +397,7 @@ const settleAt = async (tx: Transaction, owner: Account, detail: VerifiedDetail,
 }
 
 /** What somebody says of what they were asked to check. */
-export type Decision = { outcome: 'right'; how: How } | { outcome: 'wrong'; how: How; correction: DetailValue } | { outcome: 'unsettled'; reason: string }
+export type Decision = { outcome: 'right'; how: How } | { outcome: 'wrong'; how: How; correction: DetailValue } | { outcome: 'given'; username: string } | { outcome: 'unsettled'; reason: string }
 
 /**
  * Whether what somebody sends is, all of it, what they did in the act of that
@@ -380,7 +408,7 @@ export type Decision = { outcome: 'right'; how: How } | { outcome: 'wrong'; how:
 const isSame = async (
   tx: Transaction,
   owner: Account,
-  detail: VerifiedDetail,
+  detail: AskedDetail,
   me: string,
   at: SQLWrapper,
   sent: { came: readonly DetailAct[]; how?: How; value?: DetailValue | null; reason?: string; lock?: boolean }
@@ -388,16 +416,17 @@ const isSame = async (
   const then = await tx.select().from(detailEvents).where(actAt(owner, detail, at))
   const did = (act: DetailAct) => then.some((one) => one.act === act)
   if (!then.every(({ doneBy }) => doneBy === me) || !sent.came.some(did)) return false
-  if (!sent.how) return then.some(({ reason }) => reason === sent.reason)
+  if (detail === 'username' && sent.came.includes('given')) return sent.value === valueOf(owner, detail)
+  if (detail === 'username' || !sent.how) return then.some(({ reason }) => reason === sent.reason)
   const now = valueOf(owner, detail)
   if (now === null) return sent.value === undefined || sent.value === null
   const [checked] = await tx.select().from(verifications).where(and(eq(verifications.tenant, owner.tenant), eq(verifications.accountId, owner.id), eq(verifications.detail, detail)))
   const { method, said = null } = sent.how
-  if (!owner.verified[detail] || checked?.verifiedBy !== me || checked.method !== method || checked.methodSaid !== said) return false
+  if (!isVerified(owner, detail) || checked?.verifiedBy !== me || checked.method !== method || checked.methodSaid !== said) return false
   if (sent.value !== undefined && digestOf(owner, detail, sent.value) !== digestOf(owner, detail, now)) return false
   // Left as it was, or as it was already, nothing was done to the lock.
   const locked = did('locked') ? true : did('unlocked') ? false : undefined
-  return sent.lock === locked || (locked === undefined && sent.lock === Boolean(owner.locks[detail]))
+  return sent.lock === locked || (locked === undefined && sent.lock === Boolean(lockOn(owner, detail)))
 }
 
 /** What is put right is something else than what was looked at: or they would be told that it was, and nothing was. */
@@ -410,12 +439,23 @@ const refuseSame = (owner: Account, row: RequestRow, correction: DetailValue): v
   throw invalid(at, kind === 'change' ? 'That is what is there already. To leave it so, answer TurnedDown, and why.' : 'That is what is there already. If it is right, answer Right.')
 }
 
-const came = (decision: Decision, kind: RequestRow['kind']): RequestOutcome =>
-  decision.outcome === 'unsettled' ? (kind === 'change' ? 'refused' : 'turned_down') : decision.outcome === 'wrong' ? 'corrected' : kind === 'change' ? 'accepted' : 'verified'
+const came = ({ outcome }: Decision, kind: RequestRow['kind']): RequestOutcome => {
+  if (outcome === 'given') return 'given'
+  if (outcome === 'unsettled') return kind === 'change' ? 'refused' : 'turned_down'
+  return outcome === 'wrong' ? 'corrected' : kind === 'change' ? 'accepted' : 'verified'
+}
+
+/** What came with a decision that says the same if it is sent again. */
+const sentWith = (decision: Decision, lock: boolean | undefined) =>
+  decision.outcome === 'unsettled'
+    ? { reason: decision.reason }
+    : decision.outcome === 'given'
+      ? { value: decision.username }
+      : { how: decision.how, value: decision.outcome === 'wrong' ? decision.correction : undefined, lock }
 
 /**
- * Decide what was asked of a detail, and lock it or unlock it with that.
- * `version` is of what they were shown.
+ * Decide what was asked of a detail, and lock it or unlock it with that; or
+ * give somebody a username. `version` is of what they were shown.
  */
 export const decide = (
   database: Database,
@@ -437,8 +477,7 @@ export const decide = (
       const { detail, kind } = row
       const outcome = came(decision, kind)
       if (row.decidedAt) {
-        const sent = decision.outcome === 'unsettled' ? { reason: decision.reason } : { how: decision.how, value: decision.outcome === 'wrong' ? decision.correction : undefined, lock }
-        if (row.outcome !== outcome || !(await isSame(tx, owner, detail, me, timeOf(tx, row), { came: [outcome], ...sent }))) throw answered()
+        if (row.outcome !== outcome || !(await isSame(tx, owner, detail, me, timeOf(tx, row), { came: [outcome], ...sentWith(decision, lock) }))) throw answered()
         return { owner, detail, acts: [], review: (await findReview(tx, tenant, row.id))! }
       }
       if (version !== versionOf(owner, detail, row)) throw stale()
@@ -447,11 +486,19 @@ export const decide = (
       const acts: DetailAct[] = [outcome]
       if (decision.outcome === 'unsettled') {
         await keepEvents(tx, owner, detail, me, acts, decision.reason)
+      } else if (detail === 'username') {
+        if (decision.outcome !== 'given') throw invalid('spec.outcome', 'Give them a username, or say why not.')
+        // Only where there is none by their name: nobody gives them another for the one they have.
+        if (!canAskFor(owner)) throw stale()
+        if (!(await giveUsernameTo(tx, owner, decision.username))) throw taken()
+        await keepEvents(tx, owner, detail, me, acts)
       } else {
+        if (decision.outcome === 'given') throw invalid('spec.outcome', 'That is for a username alone.')
         const value = decision.outcome === 'wrong' ? decision.correction : kind === 'change' ? proposedIn(row) : valueOf(owner, detail)
         await settleAt(tx, owner, detail, value, decision.how, me)
-        // With nothing there any more there is nothing to keep as it was.
-        acts.push(...(await setLock(tx, owner, detail, me, value === null ? false : (lock ?? Boolean(owner.locks[detail])))))
+        // With nothing there any more there is nothing to keep as it was, but for a name: they go by the other then.
+        const isGone = value === null && detail !== 'preferred_name'
+        acts.push(...(await setLock(tx, owner, detail, me, isGone ? false : (lock ?? Boolean(owner.locks[detail])))))
         await keepEvents(tx, owner, detail, me, acts)
       }
       await tx.update(detailRequests).set({ ...NO_VALUE, decidedAt: sql`now()`, decidedBy: me, outcome }).where(same)
@@ -475,6 +522,7 @@ export const lockAt = (database: Database, actor: Actor, { request, owner: { id:
       const owner = row && (await findAccount(tx, tenant, row.accountId))
       if (!owner || owner.id !== ownerId) throw gone()
       const { detail } = row
+      if (detail === 'username') throw new ApiError(409, 'Conflict', 'A username is locked with the preferred name it is made of.')
       if (!owner.locks[detail]) {
         if (version !== versionOf(owner, detail, row)) throw stale()
         if (!owner.verified[detail]) throw new ApiError(409, 'Conflict', 'Only what is verified can be locked.')
@@ -488,11 +536,39 @@ export const lockAt = (database: Database, actor: Actor, { request, owner: { id:
   )
 }
 
+/**
+ * Lock the name that somebody goes by, as it is on their name tag. `goesBy` is
+ * what the tag has, so that no other is locked than whoever made it read; and
+ * they have the username, or somebody else would be locked in their place.
+ * Locked already, by a check, it is on their name tag now as well.
+ */
+export const lockForTag = (database: Database, actor: Actor, { id: ownerId }: Owner, { username, goesBy }: { username: string; goesBy: string | null }): Promise<Locked> => {
+  const { tenant, id: me } = actor.account
+  if (ownerId === me) throw ownAccount()
+  return standing(
+    database,
+    actor.account,
+    by(actor),
+    async (tx) => {
+      const owner = await findAccount(tx, tenant, ownerId)
+      if (!owner || standingOf(owner).username !== username) throw noUsername()
+      if (displayNameOf(owner) !== goesBy) throw stale()
+      const detail = 'preferred_name'
+      const acts = await setLock(tx, owner, detail, me, true)
+      await tx.update(detailLocks).set({ onNameTag: true }).where(and(eq(detailLocks.tenant, tenant), eq(detailLocks.accountId, ownerId), eq(detailLocks.detail, detail)))
+      await keepEvents(tx, owner, detail, me, acts)
+      const { id, since, onNameTag } = (await locksOf(tx, owner))[detail]!
+      return { id, detail, person: goesBy, lockedAt: since, onNameTag }
+    },
+    [ownerId]
+  )
+}
+
 /** A lock by its own name, with whose it is. Whether whoever asks may lift it is for the caller to find out. */
-export const findLock = async (database: Executor, tenant: string, id: string): Promise<{ owner: Account; detail: VerifiedDetail; since: Date } | undefined> => {
+export const findLock = async (database: Executor, tenant: string, id: string): Promise<(Omit<Lock, 'id'> & { owner: Account; detail: VerifiedDetail }) | undefined> => {
   const [row] = await database.select().from(detailLocks).where(and(eq(detailLocks.tenant, tenant), eq(detailLocks.id, id)))
   const owner = row && (await findAccount(database, tenant, row.accountId))
-  return owner && { owner, detail: row.detail, since: row.lockedAt }
+  return owner && { owner, detail: row.detail, since: row.lockedAt, onNameTag: row.onNameTag }
 }
 
 /**
@@ -524,7 +600,7 @@ export const unlock = (database: Database, actor: Actor, id: string, { id: owner
 const LAST_FIRST = [desc(detailEvents.doneAt), desc(inArray(detailEvents.act, ['locked', 'unlocked'])), desc(detailEvents.id)] as const
 
 /** One detail of a record, with what was last found of it. Why it was turned down was said of a request, and is not in it. */
-export type Recorded = Shown & { decision: Decided | null }
+export type Recorded = Shown & { detail: VerifiedDetail; decision: Decided | null }
 
 /** Those details of somebody's, each with who last checked it. */
 const recorded = async (database: Executor, owner: Account, details: readonly VerifiedDetail[]): Promise<Recorded[]> => {
@@ -597,7 +673,7 @@ export const putRight = (
 
 export interface DetailEvent {
   id: string
-  detail: VerifiedDetail
+  detail: AskedDetail
   act: DetailAct
   at: Date
   /** The name whoever did it goes by now; null for somebody who has no account here any more. */

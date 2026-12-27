@@ -12,8 +12,6 @@ returning = جارٍ إعادتك إلى { $client }…
 link-failed = لم يعمل هذا الرابط.
 other-browser = المتابعة في متصفحك الآخر
 other-browser-lede = بدأ تسجيل الدخول هذا في متصفح آخر. يرجى العودة إلى ذلك المتصفح، ثم فتح الرابط الموجود في الرسالة أو كتابة الرمز الموجود فيها.
-ended = لم يعد تسجيل الدخول هذا متاحًا
-ended-lede = انتهت مهلته، أو تم إكماله من قبل. يرجى العودة إلى الصفحة التي بدأت منها والبدء من جديد.
 
 ## Which language to go on in
 
@@ -52,6 +50,15 @@ mock-mailbox-title = تطوير محلي.
 mock-mailbox-note = لا يتم إرسال البريد الإلكتروني من هنا.
 mock-mailbox-link = قراءة الرسالة في صندوق البريد التجريبي
 
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = لمن تسجيل الدخول هذا؟
+whose-lede-typed = العنوان الذي تم إدخاله هو { $typed }، لكن تسجيل الدخول هذا خاص بالعنوان { $email }.
+whose-lede = تسجيل الدخول هذا خاص بالعنوان { $email }.
+whose-note = إذا لم يكن هذا عنوانك، أو كان فيه خطأ، يرجى البدء من جديد.
+go-on-as = المتابعة باسم { $email }
+start-again = البدء من جديد
+
 ## A new account's name and gender
 
 profile-title = مرحبًا بك
@@ -85,6 +92,7 @@ scope-source = من { $source }
 scope-unavailable = غير متاح لخدمة { $client }
 scope-unexplained = سياسة المؤسسة لا تسمح بذلك.
 legal-name-shown = هذا اسمك القانوني. يمكنك مشاركة اسمك المفضّل بدلًا منه.
+legal-name-locked = هذا اسمك القانوني، وهو مقفل. لاستخدام اسم آخر، يمكنك طلب تغيير من حسابك.
 preferred-name-everywhere = سيُحفظ في حسابك. وستراه كل خدمة تمت مشاركة ملفك الشخصي معها عند تسجيل دخولك إليها في المرة القادمة.
 preferred-name-missing = يرجى إدخال اسمك المفضّل.
 use-name = استخدام هذا الاسم

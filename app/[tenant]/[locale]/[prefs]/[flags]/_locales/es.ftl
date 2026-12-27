@@ -7,13 +7,16 @@ status-information = Información
 load-failed = No se pudo cargar.
 save-failed = No se pudo guardar.
 saving = Guardando…
+sending = Enviando…
 loading = Cargando…
 optional = (opcional)
 cancel = Cancelar
 go-to-account = Ir a su cuenta
 something-went-wrong = Algo salió mal
 error-unreachable = No pudimos conectar con el servidor. Revise su conexión a internet e inténtelo de nuevo.
+error-unanswered = No llegó ninguna respuesta, así que no se sabe si esto se recibió. Revise su conexión e inténtelo de nuevo.
 error-unknown = Algo salió mal. Inténtelo de nuevo.
+try-again = Intentar de nuevo
 
 ## The bar over every page, and the sidebar beside an account's
 
@@ -119,6 +122,7 @@ scope-email-shown = Correo electrónico visible para otras personas
     .description = Lo verán otras personas que usan { $client }.
 scope-profile = Perfil
     .description = Su nombre y cómo dirigirse a usted: su idioma, su género y sus pronombres.
+    .with-username = Su nombre, su nombre de usuario y cómo dirigirse a usted: su idioma, su género y sus pronombres.
 scope-legal-name = Nombre legal
     .description = Su nombre como aparece en sus documentos oficiales.
 scope-phone = Número de teléfono
@@ -136,11 +140,14 @@ scope-offline-access = Mantener la conexión
 
 verified = Verificado
 not-verified = Sin verificar
+# Of a username that somebody asked for, as somebody else has the one of their name.
+username-given = Se dio un nombre de usuario.
 # A button beside their email address, which opens what is left to do.
 verify-address = Verificar dirección
 # What a detail reads, beside what it would: “Now”, “Change to”.
 reads-now = Ahora
 reads-then = Cambiar a
+reads-nothing = Nada todavía
 # In place of what a detail would read, where they ask for it to be gone.
 taken-away = Nada: se quita.
 # A group in the sidebar, for people who check other people's details, and its
@@ -185,6 +192,11 @@ sign-in-loading = Iniciar sesión
 sign-in-title = Inicie sesión en su cuenta
 sign-in-lede = Vea qué comparte con cada servicio y administre sus llaves de acceso y sus datos.
 sign-in-note = Use una llave de acceso o un código que enviaremos a su correo. ¿Es su primera vez aquí? Le crearemos una cuenta.
+
+## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
+
+sign-in-ended = Este inicio de sesión ya no es válido
+sign-in-ended-lede = Venció o ya se completó. Vuelva al lugar donde estaba iniciando sesión y empiece de nuevo.
 
 ## An error the provider could not hand back to the service
 

@@ -23,6 +23,7 @@ import { invitationRoutes } from './api-invitations.ts'
 import { operatorRoutes } from './api-operator.ts'
 import { policyRoutes } from './api-policy.ts'
 import type { Route } from './api-route.ts'
+import { usernameRoutes } from './api-usernames.ts'
 import { asOneRequest } from './passing.ts'
 import { policies, receivingAt } from './policy-deliveries.ts'
 import { ApiError } from './errors.ts'
@@ -53,6 +54,7 @@ export const ROUTES: Route[] = [
   ...brandRoutes,
   ...operatorRoutes,
   ...invitationRoutes,
+  ...usernameRoutes,
 ]
 
 type Params = Promise<Record<string, string | string[] | undefined> | undefined>

@@ -7,13 +7,16 @@ status-information = Enfòmasyon
 load-failed = Nou pa rive chaje l.
 save-failed = Nou pa rive anrejistre l.
 saving = N ap anrejistre…
+sending = N ap voye l…
 loading = Ap chaje…
 optional = (si w vle)
 cancel = Anile
 go-to-account = Ale sou kont ou
 something-went-wrong = Gen yon bagay ki pa mache
 error-unreachable = Nou pa rive kontakte sèvè a. Gade si koneksyon entènèt ou bon, epi eseye ankò.
+error-unanswered = Pa gen repons ki vini, kidonk nou pa konnen si sa rive. Gade si koneksyon ou bon, epi eseye ankò.
 error-unknown = Gen yon bagay ki pa mache. Eseye ankò.
+try-again = Eseye ankò
 
 ## The bar over every page, and the sidebar beside an account's
 
@@ -119,6 +122,7 @@ scope-email-shown = Adrès imèl lòt moun ka wè
     .description = Lòt moun ki sèvi ak { $client } ap wè l.
 scope-profile = Pwofil
     .description = Non ou, ak kijan pou yo pale avè w: lang ou, sèks ou ak pwonon ou.
+    .with-username = Non ou, non itilizatè ou, ak kijan pou yo pale avè w: lang ou, sèks ou ak pwonon ou.
 scope-legal-name = Non legal
     .description = Non w jan li ye sou papye ofisyèl ou.
 scope-phone = Nimewo telefòn
@@ -136,11 +140,14 @@ scope-offline-access = Rete konekte
 
 verified = Verifye
 not-verified = Pa verifye
+# Of a username that somebody asked for, as somebody else has the one of their name.
+username-given = Yo bay yon non itilizatè.
 # A button beside their email address, which opens what is left to do.
 verify-address = Verifye adrès la
 # What a detail reads, beside what it would: “Now”, “Change to”.
 reads-now = Kounye a
 reads-then = Chanje an
+reads-nothing = Poko gen anyen
 # In place of what a detail would read, where they ask for it to be gone.
 taken-away = Anyen: yo retire li.
 # A group in the sidebar, for people who check other people's details, and its
@@ -184,6 +191,11 @@ sign-in-loading = Konekte
 sign-in-title = Konekte sou kont ou
 sign-in-lede = Gade sa w pataje ak chak sèvis, epi jere kle aksè w yo ak enfòmasyon w yo.
 sign-in-note = Sèvi ak yon kle aksè, oswa ak yon kòd n ap voye nan imèl ou. Se premye fwa w vin isit la? N ap kreye yon kont pou ou.
+
+## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
+
+sign-in-ended = Koneksyon sa a pa bon ankò
+sign-in-ended-lede = Li ekspire, oswa li te gentan fini. Tounen kote w t ap konekte a, epi rekòmanse.
 
 ## An error the provider could not hand back to the service
 

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import type { Passkey, PasskeyChallenge } from '@fairgarden/id/lib/api/schemas'
-import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { sendAndLook, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { alreadyOnDevice, register, rememberPasskeyHere, wasCancelled } from '@fairgarden/id/lib/client/passkeys'
 
 /**
@@ -12,9 +12,20 @@ import { alreadyOnDevice, register, rememberPasskeyHere, wasCancelled } from '@f
  */
 export const useAddPasskey = (
   at: { challenge: string; passkeys: string },
-  onAdded: () => Promise<void>,
-  /** The device has one already. An error to show, unless this says what to do instead. */
-  onAlready?: () => Promise<void>
+  {
+    onAdded,
+    onAlready,
+    isThere,
+    goOn,
+  }: {
+    onAdded: () => Promise<void>
+    /** The device has one already, which it knows by those the account has. What to say of that, if anything. */
+    onAlready: () => Promise<string | void>
+    /** Whether the account has one more, where no answer came to that. */
+    isThere: () => Promise<boolean>
+    /** What else there may be to do about it being refused, and whether that was all of it. */
+    goOn?: (failure: unknown) => Promise<boolean>
+  }
 ) => {
   const call = useApi()
   const messageOf = useMessageOf()
@@ -27,7 +38,10 @@ export const useAddPasskey = (
       body: { spec: { purpose: 'Register' } },
     })
     const credential = await register(challenge.status.options)
-    await call<Passkey>(at.passkeys, { method: 'POST', body: { spec: { credential } } })
+    await sendAndLook<unknown>(
+      () => call<Passkey>(at.passkeys, { method: 'POST', body: { spec: { credential } } }),
+      async () => (await isThere()) || undefined
+    )
   }
 
   const add = async () => {
@@ -37,14 +51,15 @@ export const useAddPasskey = (
       const already = await create().then(
         () => false,
         (failure: unknown) => {
-          if (onAlready && alreadyOnDevice(failure)) return true
+          if (alreadyOnDevice(failure)) return true
           throw failure
         }
       )
       rememberPasskeyHere()
-      await (already ? onAlready!() : onAdded())
+      if (already) setError((await onAlready()) ?? undefined)
+      else await onAdded()
     } catch (failure) {
-      if (!wasCancelled(failure)) setError(messageOf(failure))
+      if (!wasCancelled(failure) && !(await goOn?.(failure))) setError(messageOf(failure))
     } finally {
       setBusy(false)
     }

@@ -7,13 +7,16 @@ status-information = তথ্য
 load-failed = লোড করা যায়নি।
 save-failed = সেভ করা যায়নি।
 saving = সেভ হচ্ছে…
+sending = পাঠানো হচ্ছে…
 loading = লোড হচ্ছে…
 optional = (ঐচ্ছিক)
 cancel = বাতিল করুন
 go-to-account = আপনার অ্যাকাউন্টে যান
 something-went-wrong = কোনো একটি সমস্যা হয়েছে
 error-unreachable = সার্ভারের সঙ্গে যোগাযোগ করা যায়নি। আপনার ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।
+error-unanswered = কোনো উত্তর আসেনি, তাই এটি পৌঁছেছে কি না জানা নেই। আপনার ইন্টারনেট সংযোগ দেখুন, তারপর আবার চেষ্টা করুন।
 error-unknown = কোনো একটি সমস্যা হয়েছে। আবার চেষ্টা করুন।
+try-again = আবার চেষ্টা করুন
 
 ## The bar over every page, and the sidebar beside an account's
 
@@ -119,6 +122,7 @@ scope-email-shown = ইমেইল ঠিকানা, যা অন্যর�
     .description = { $client } ব্যবহার করেন এমন অন্যরা এটি দেখতে পাবেন।
 scope-profile = প্রোফাইল
     .description = আপনার নাম, এবং আপনাকে কীভাবে সম্বোধন করতে হবে: আপনার ভাষা, লিঙ্গ ও সর্বনাম।
+    .with-username = আপনার নাম ও ব্যবহারকারীর নাম, এবং আপনাকে কীভাবে সম্বোধন করতে হবে: আপনার ভাষা, লিঙ্গ ও সর্বনাম।
 scope-legal-name = আইনি নাম
     .description = সরকারি কাগজপত্রে আপনার নাম যেমন আছে।
 scope-phone = ফোন নম্বর
@@ -136,11 +140,14 @@ scope-offline-access = যুক্ত থাকা
 
 verified = যাচাই করা
 not-verified = যাচাই হয়নি
+# Of a username that somebody asked for, as somebody else has the one of their name.
+username-given = একটি ব্যবহারকারীর নাম দেওয়া হয়েছে।
 # A button beside their email address, which opens what is left to do.
 verify-address = ঠিকানা যাচাই করুন
 # What a detail reads, beside what it would: “Now”, “Change to”.
 reads-now = এখন
 reads-then = বদলে হবে
+reads-nothing = এখনো কিছু নেই
 # In place of what a detail would read, where they ask for it to be gone.
 taken-away = কিছু না: এটি সরিয়ে দেওয়া হবে।
 # A group in the sidebar, for people who check other people's details, and its
@@ -185,6 +192,11 @@ sign-in-loading = সাইন ইন
 sign-in-title = আপনার অ্যাকাউন্টে সাইন ইন করুন
 sign-in-lede = কোন সেবার সঙ্গে কী শেয়ার করছেন তা দেখুন, আর আপনার পাসকি ও তথ্য পরিচালনা করুন।
 sign-in-note = পাসকি দিয়ে, অথবা আপনার ইমেইলে পাঠানো কোড দিয়ে সাইন ইন করুন। এখানে নতুন? আমরা আপনার জন্য একটি অ্যাকাউন্ট খুলে দেব।
+
+## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
+
+sign-in-ended = এই সাইন ইন আর চালু নেই
+sign-in-ended-lede = এটির মেয়াদ শেষ হয়ে গেছে, অথবা সাইন ইন আগেই হয়ে গেছে। যেখান থেকে সাইন ইন করছিলেন, সেখানে ফিরে গিয়ে আবার শুরু করুন।
 
 ## An error the provider could not hand back to the service
 

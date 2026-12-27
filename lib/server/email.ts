@@ -5,7 +5,7 @@ import { LocaleApi } from '@fairgarden/id/app/api/_locales'
 import { DEFAULT_LANGUAGE, languageOf, type LanguageTag } from '@fairgarden/id/lib/languages'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
-import { mockMessages, type DetailAct, type VerifiedDetail } from './schema.ts'
+import { mockMessages, type AskedDetail, type DetailAct } from './schema.ts'
 import { emailFor, type Site } from './site.ts'
 
 /**
@@ -170,7 +170,8 @@ const DETAIL_NAMES = {
   preferred_name: LocaleDetails.DetailPreferredName,
   mailing_address: LocaleDetails.DetailMailingAddress,
   residential_address: LocaleDetails.DetailResidentialAddress,
-} as const satisfies Record<VerifiedDetail, unknown>
+  username: LocaleDetails.DetailUsername,
+} as const satisfies Record<AskedDetail, unknown>
 
 const DETAIL_ACTS = {
   verified: LocaleDetails.DetailVerified,
@@ -180,6 +181,7 @@ const DETAIL_ACTS = {
   refused: LocaleApi.DetailRefused,
   locked: LocaleDetails.DetailLocked,
   unlocked: LocaleDetails.DetailUnlocked,
+  given: LocaleApi.UsernameFound,
 } as const satisfies Record<DetailAct, unknown>
 
 /**
@@ -189,7 +191,7 @@ const DETAIL_ACTS = {
  */
 export const detailEmail = async (
   site: Pick<Site, 'name'>,
-  { to, link, detail, acts, locale = DEFAULT_LANGUAGE }: { to: string; link: string; detail: VerifiedDetail; acts: DetailAct[]; locale?: LanguageTag }
+  { to, link, detail, acts, locale = DEFAULT_LANGUAGE }: { to: string; link: string; detail: AskedDetail; acts: DetailAct[]; locale?: LanguageTag }
 ): Promise<Message> => {
   const { name } = site
   const which = await DETAIL_NAMES[detail].text(undefined, { locale })
@@ -198,7 +200,8 @@ export const detailEmail = async (
     LocaleApi.DetailIntro.text({ name }, { locale }),
     LocaleApi.DetailLink.text(undefined, { locale }),
     LocaleApi.DetailSurprised.text({ name }, { locale }),
-    ...acts.map((act) => DETAIL_ACTS[act].text(undefined, { locale })),
+    // Nobody verifies a username, so that one was turned down is said in words of its own.
+    ...acts.map((act) => (detail === 'username' && act === 'turned_down' ? LocaleApi.UsernameTurnedDown : DETAIL_ACTS[act]).text(undefined, { locale })),
   ])
   return {
     to,

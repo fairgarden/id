@@ -51,7 +51,7 @@ invite-ignore = If you were not expecting this, you can ignore this email.
 
 # Variables:
 #   $name (String)
-#   $detail (String) - One of the four above.
+#   $detail (String) - One of those that somebody else can check.
 detail-subject = Your { $name } account: { $detail }
 # The detail follows, on a line of its own, and what was done to it under that.
 # Variables:
@@ -59,6 +59,9 @@ detail-subject = Your { $name } account: { $detail }
 detail-intro = Somebody who checks details at { $name } did something to one of yours:
 detail-turned-down = Not verified. The reason is in your account.
 detail-refused = The change you asked for was not accepted. The reason is in your account.
+# Of a username they asked for, as somebody else has the one of their name.
+username-found = A username was found for you. See it in your account.
+username-turned-down = No username yet. The reason is in your account.
 # A button.
 detail-link = See What Was Done
 # Variables:

@@ -37,6 +37,14 @@ export interface Messages {
    */
   KeptProfile: Message<Record<never, never>>
   /**
+   * Of what services have for them in the address of their page, such as “maya-o”.
+   *
+   * ```ftl
+   * kept-username = Your username, and the ones you had before, so that they never lead to anybody else. You get one when you ask to join, so that is kept too. Once your account is gone, what is left is a mark that nobody can read, which only says that they are taken.
+   * ```
+   */
+  KeptUsername: Message<Record<never, never>>
+  /**
    * Of a phone number, or an address.
    *
    * ```ftl

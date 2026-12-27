@@ -7,13 +7,16 @@ status-information = معلومات
 load-failed = لوڈ نہیں ہو سکا۔
 save-failed = محفوظ نہیں ہو سکا۔
 saving = محفوظ ہو رہا ہے…
+sending = بھیجا جا رہا ہے…
 loading = لوڈ ہو رہا ہے…
 optional = (اختیاری)
 cancel = منسوخ کریں
 go-to-account = اپنے اکاؤنٹ پر جائیں
 something-went-wrong = کچھ غلط ہو گیا
 error-unreachable = سرور سے رابطہ نہیں ہو سکا۔ اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔
+error-unanswered = کوئی جواب نہیں آیا، اس لیے معلوم نہیں کہ یہ پہنچا یا نہیں۔ اپنا انٹرنیٹ کنکشن چیک کریں، پھر دوبارہ کوشش کریں۔
 error-unknown = کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔
+try-again = دوبارہ کوشش کریں
 
 ## The bar over every page, and the sidebar beside an account's
 
@@ -119,6 +122,7 @@ scope-email-shown = ای میل ایڈریس جو دوسرے دیکھ سکیں
     .description = { $client } استعمال کرنے والے دوسرے لوگ اسے دیکھ سکیں گے۔
 scope-profile = پروفائل
     .description = آپ کا نام، اور آپ کو مخاطب کرنے کا طریقہ: آپ کی زبان، جنس اور ضمائر۔
+    .with-username = آپ کا نام، صارف نام، اور آپ کو مخاطب کرنے کا طریقہ: آپ کی زبان، جنس اور ضمائر۔
 scope-legal-name = قانونی نام
     .description = آپ کا نام، جیسا سرکاری کاغذات میں ہے۔
 scope-phone = فون نمبر
@@ -136,11 +140,14 @@ scope-offline-access = رابطہ قائم رکھیں
 
 verified = تصدیق شدہ
 not-verified = غیر تصدیق شدہ
+# Of a username that somebody asked for, as somebody else has the one of their name.
+username-given = صارف نام دے دیا گیا۔
 # A button beside their email address, which opens what is left to do.
 verify-address = ایڈریس کی تصدیق کریں
 # What a detail reads, beside what it would: “Now”, “Change to”.
 reads-now = ابھی
 reads-then = بدل کر
+reads-nothing = ابھی کچھ نہیں
 # In place of what a detail would read, where they ask for it to be gone.
 taken-away = کچھ نہیں: اسے ہٹا دیا جائے گا۔
 # A group in the sidebar, for people who check other people's details, and its
@@ -185,6 +192,11 @@ sign-in-loading = سائن ان کریں
 sign-in-title = اپنے اکاؤنٹ میں سائن ان کریں
 sign-in-lede = دیکھیں کہ آپ نے کس سروس کے ساتھ کیا شیئر کیا ہے، اور اپنی پاس کیز اور معلومات کا انتظام کریں۔
 sign-in-note = پاس کی سے، یا آپ کی ای میل پر بھیجے گئے کوڈ سے۔ یہاں پہلی بار؟ ہم آپ کے لیے اکاؤنٹ بنا دیں گے۔
+
+## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
+
+sign-in-ended = یہ سائن ان ختم ہو چکا ہے
+sign-in-ended-lede = اس کا وقت ختم ہو گیا، یا یہ پہلے ہی مکمل ہو چکا ہے۔ وہیں واپس جائیں جہاں سے آپ نے سائن ان شروع کیا تھا، اور نئے سرے سے شروع کریں۔
 
 ## An error the provider could not hand back to the service
 

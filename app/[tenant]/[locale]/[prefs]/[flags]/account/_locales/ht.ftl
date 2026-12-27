@@ -20,6 +20,8 @@ standing-none = Poko gen anyen pou verifye
 standing-waiting = Ap tann pou yo tcheke li
 # After “Verified”, of a detail they cannot change by themselves, and what they asked for instead.
 standing-change = Bloke. Chanjman ou an ap tann.
+standing-tag = Bloke. Li sou badj ou.
+standing-legal = Bloke. Ou sèvi ak non legal ou.
 standing-unsaved = L ap sispann verifye lè ou anrejistre.
 # Buttons.
 ask-check = Mande verifye li
@@ -39,6 +41,7 @@ ask-note = { $which ->
 }
 ask-note-preferred = Moun ki tcheke enfòmasyon isit la ap wè non sa a, epi l ap di si moun konnen ou sou non sa a.
 change-note = Sa bloke pou li rete jan yo te tcheke li a. Sèvis yo kontinye resevwa sa ki la kounye a, jiskaske yon moun ki tcheke enfòmasyon isit la aksepte chanjman ou an. Ou ka toujou sispann pataje li.
+change-note-tag = Non ki sou badj ou a bloke, pou badj la rete kòrèk. Sèvis yo kontinye resevwa l, jiskaske yon moun ki tcheke enfòmasyon isit la aksepte chanjman ou an. Ou ka toujou sispann pataje li.
 change-seen = { $which ->
     [none] Moun ki tcheke enfòmasyon isit la ap wè sa ki la kounye a ak sa ou mande.
     [legal] Moun ki tcheke enfòmasyon isit la ap wè sa ki la kounye a, sa ou mande, ak non legal ou, “{ $name }”, paske ou pa gen non ou prefere.
@@ -50,12 +53,84 @@ request-canceled = Demann nan anile.
 ask-stale = Sa chanje apre paj la louvri. Ou wè l jan li ye kounye a, ak sa ou te ekri a. Gade l, epi voye l ankò.
 ask-unlocked = Li debloke kounye a, kidonk ou ka chanje li poukont ou. Fèmen sa a: sa ou te ekri a sou paj la, pou ou anrejistre li.
 
+## Their username
+
+# A username is what services have for somebody in the address of their page, such as “maya-o”, and what is
+# on their name tag. It is made of the name they go by: nobody types one. Under its heading, “Username”:
+username-note = Sèvis yo ka sèvi avè l nan adrès paj ou ak sou yon badj. Li fèt ak non ou sèvi a, epi li chanje avè l.
+username-unproven = Ou ka gen yon non itilizatè lè ou fin verifye adrès imèl ou, anwo paj sa a.
+username-legal = Sa t ap montre non legal ou bay nenpòt moun ki gen adrès paj ou oswa ki wè badj ou.
+# Of one that is somebody else’s. Say no more about whose, and nothing that sounds like their fault.
+username-taken = Yon moun deja sèvi ak non sa a, kidonk chwazi sa k ap fè pa w la diferan.
+username-too-many = Ou te gen anpil non itilizatè deja. Tounen nan yon non ou te sèvi anvan, oswa mande moun ki tcheke enfòmasyon isit la youn.
+username-not-made = Yo pa ka fè yon non itilizatè ak non sa a. Sèvi ak yon lòt non, oswa mande moun ki tcheke enfòmasyon isit la youn.
+username-unavailable = Nou pa rive jwenn non itilizatè ou. Louvri paj sa a ankò pita.
+username-too-many-tries = Ou eseye anpil non yon moun deja sèvi. Ou ka eseye ankò a { DATETIME($at, timeStyle: "short") }.
+username-asked = Moun ki tcheke enfòmasyon isit la ap jwenn yon non itilizatè pou ou.
+# In place of a username.
+username-none = Poko genyen
+# After a username, in small letters. Keep each short: there is room for one line on a phone.
+username-is-taken = Deja pran
+username-not-used = Pa sèvi
+username-once-saved = Lè ou anrejistre, si pèsonn pa genyen l
+username-once-verified = Lè adrès la verifye, si pèsonn pa genyen l
+username-waiting = Ap tann yon repons
+# Buttons.
+use-it = Sèvi avè l
+use-another-name = Sèvi ak yon lòt non
+get-username = Jwenn yon non itilizatè
+use-legal-name = Sèvi ak non legal mwen
+# After “Saved.”, when the name they saved makes one that is somebody else’s.
+username-taken-now = Yon moun deja sèvi ak non sa a, kidonk ou poko gen non itilizatè. Gade “Non itilizatè” sou paj sa a.
+username-legal-now = Ak non sa a, non itilizatè ou t ap montre non legal ou, kidonk ou poko genyen l. Gade “Non itilizatè” sou paj sa a.
+username-none-now = Ak non sa a, ou pa gen non itilizatè. Gade “Non itilizatè” sou paj sa a.
+# After “Saved.”
+# Variables:
+#   $username (String) - Such as “maya-o”.
+username-now = Non itilizatè ou se “{ $username }”.
+username-changed = Sa chanje apre paj la louvri.
+# In the window that those buttons open.
+username-would-be = Non itilizatè ou ta “{ $username }”.
+username-taken-by = Yon moun deja sèvi ak “{ $username }”, kidonk chwazi sa k ap fè pa w la diferan.
+shows-legal = Sa montre non legal ou.
+shows-legal-note = Nenpòt moun ki gen adrès paj ou oswa ki wè badj ou ka li l. Sèvis ou pataje pwofil ou avè yo resevwa l, epi sa pa ka defèt.
+# A question, and the ways there are.
+ways = Kisa k ap fè pa w la diferan?
+way-initial = Premye lèt yon dezyèm prenon
+way-initial-note = Ant prenon w ak siyati w.
+way-last = Plis lèt nan siyati w
+way-last-note = Kantite ou vle.
+way-other = Yon lòt non moun rele w
+way-other-note = Yon ti non bon si moun sèvi avè l.
+way-ask = Mande moun ki tcheke enfòmasyon isit la
+way-ask-note = Li wè non ou sèvi a, epi li jwenn yon non itilizatè ki sanble avè l. W ap resevwa yon imèl.
+# Under a way, what it comes to: the name they would go by, and their username then.
+# Variables:
+#   $name (String) - Such as “Maya J. O.”
+#   $username (String) - Such as “maya-j-o”.
+way-comes-to = Moun ap konnen ou kòm “{ $name }”, epi non itilizatè ou ap “{ $username }”.
+username-locked = Non ou prefere a bloke, kidonk mande moun ki tcheke enfòmasyon isit la.
+middle-initial = Premye lèt dezyèm prenon an
+last-name = Siyati, oswa yon pati ladan l
+save-preferred-name = Anrejistre non an
+changes-preferred = Sa chanje non ou prefere a, ke lòt moun wè.
+# What is wrong with what they typed there.
+initial-missing = Ekri yon lèt.
+last-name-missing = Ekri yon pati nan siyati w.
+other-name-missing = Ekri yon non moun rele w.
+username-none-of = Yo pa ka fè yon non itilizatè ak sa. Ekri chak mo nan yon sèl alfabè.
+# Variables: as above.
+username-same = Sa toujou bay “{ $username }”. Ajoute youn oswa de lèt.
+username-taken-too = Yon moun deja sèvi ak “{ $username }” tou. Eseye yon lòt bagay.
+
 ## What others did to their details
 
 done-lede = Sa moun ki tcheke enfòmasyon isit la fè sou pa ou yo. Se ou sèl ki ka wè lis sa a.
 done-none = Pèsonn poko fè anyen sou enfòmasyon ou yo.
 done-none-note = Pou fè verifye youn, mande sa bò kote li.
 done-refused = Yo pa aksepte chanjman ou te mande a.
+# Of a username they asked for and were not given.
+done-no-username = Yo pa bay okenn non itilizatè.
 
 ## Passkeys
 
@@ -70,6 +145,7 @@ passkey-this-device = Sou aparèy sa a sèlman
 passkeys-none = Ou poko gen kle aksè.
 passkeys-none-note = San yon kle aksè, w ap konekte ak yon kòd nou voye nan imèl ou.
 passkeys-unsupported = Navigatè sa a pa ka kreye kle aksè.
+passkey-already = Aparèy sa a deja gen yon kle aksè pou kont ou.
 passkeys-preview = Sa a se yon apèsi sit la. Yon kle aksè ou ajoute isit la mache isit la sèlman.
 passkeys-elsewhere = Ajoute yon lòt kote
 passkeys-elsewhere-note = Kle sa yo mache sèlman sou sit kote yo te ajoute yo a, pa isit la. Retire sa ou pa rekonèt yo.

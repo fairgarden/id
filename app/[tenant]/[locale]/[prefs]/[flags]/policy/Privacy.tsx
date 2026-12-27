@@ -7,16 +7,18 @@ import { Skeleton } from '@fairgarden/design/feedback/skeleton'
 import type { Policy } from '@fairgarden/id/lib/api/schemas'
 import { Link, useLocale } from '@fairgarden/id/lib/link'
 import { Section } from '@fairgarden/id/lib/ui/Page'
+import { Locale as LocaleDetails } from '@fairgarden/id/app/_locales'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocalePolicy } from './_locales'
 import styles from './policy.module.css'
 
 export type Privacy = NonNullable<Policy['spec']['privacy']>
 
-/** What is kept about somebody, each with what it is for. It is the same on every site: see `accounts`, `verifications`, `passkeys`, `sessions` and `policyDecisions` in lib/server/schema.ts. */
+/** What is kept about somebody, each with what it is for. It is the same on every site: see `accounts`, `usernames`, `verifications`, `passkeys`, `sessions` and `policyDecisions` in lib/server/schema.ts. */
 const KEPT: ReadonlyArray<[what: ReactNode, why: ReactNode]> = [
   [<Locale.ScopeEmail key="what" />, <LocalePolicy.KeptEmail key="why" />],
   [<Locale.ScopeProfile key="what" />, <LocalePolicy.KeptProfile key="why" />],
+  [<LocaleDetails.DetailUsername key="what" />, <LocalePolicy.KeptUsername key="why" />],
   [<Locale.ScopePhone key="what" />, <LocalePolicy.KeptIfGiven key="why" />],
   [<Locale.ScopeAddress key="what" />, <LocalePolicy.KeptIfGiven key="why" />],
   [<Locale.ScopeResidentialAddress key="what" />, <LocalePolicy.KeptIfGiven key="why" />],

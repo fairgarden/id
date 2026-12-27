@@ -51,6 +51,9 @@ is in the sidebar.
 - **It could not be checked**, and why. The person reads that in their account, and
   what is there stays.
 
+A request for [a username](/overview/usernames#when-it-is-taken) comes in the same list, to whoever may
+check a preferred name. There is nothing to check: they give one, or say why not.
+
 Whoever checks it another way than the usual ones says which, and the person reads
 that in their account, beside what was done. So the form says to leave out what a
 document says.
@@ -68,7 +71,8 @@ computer. The answer is the same whether there is no such account or they may no
 A locked detail is not changed by whose it is, on any page or through the API. They
 ask for the change. What is there stays, and is what every service gets, until
 somebody accepts the other. An accepted change is verified and stays locked; a detail
-that is taken away is locked no more.
+that is taken away is locked no more. A preferred name is the exception: their legal
+name is what they go by then, and the lock is on that.
 
 **Locked details**, at `/checks/locked`, lists each one with whose it is and since when,
 and not what it reads, for whoever may lock it or check it. From there they can unlock
@@ -82,12 +86,31 @@ They can stop sharing it whenever they like. An account that passes to whoever
 [proves its address](/overview/signing-in) keeps its locks, and nothing of what was
 verified, asked or said.
 
+### A name on a name tag
+
+Whoever may lock a preferred name can lock the one that somebody has on their name tag,
+which is there for everybody to read, so that the tag stays right. Nobody has to have asked
+for a check, and it doesn't count as one: the name is as verified as it was.
+
+It is on the name they go by, and so on their [username](/overview/usernames). For somebody
+with no preferred name, that is their legal one. Then a preferred name is a change too, and
+they ask for it.
+
+They are not emailed. Their account says “Locked. It is on your name tag.”, or that they go
+by their legal name, with a button to ask for a change. Whoever lifts such a lock does it as
+they do any other, and gives a reason.
+
+There is no page for it here. A service that makes name tags sends each name through
+[the API](/api/details#a-name-on-a-name-tag).
+
 ## While it is deployed
 
 The release before `0012_checking_details` knows of none of this, so while both run, or
 after going back to it:
 
 - A locked name or address can be changed there.
+- Somebody whose legal name is locked, as it is on their name tag, can add a preferred name
+  there.
 - An account that passes there to whoever proves its address keeps what was asked and
   said of the last person's details. Whoever has it now reads why something was turned
   down, and a change that waited can be accepted as theirs. So once anybody has asked

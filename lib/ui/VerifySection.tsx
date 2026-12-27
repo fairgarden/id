@@ -8,6 +8,7 @@ import { Form } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import type { Account, EmailChallenge } from '@fairgarden/id/lib/api/schemas'
 import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { Failure } from '@fairgarden/id/lib/ui/Failure'
 import { Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 
@@ -106,9 +107,7 @@ export function VerifySection({
         </Alert>
       )}
       {error ? (
-        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.VerifyFailed />}>
-          {error}
-        </Alert>
+        <Failure title={<Locale.VerifyFailed />}>{error}</Failure>
       ) : null}
       {sentTo ? (
         // The first word beside the glyph says it.

@@ -9,6 +9,7 @@ import { nameIn } from '@fairgarden/id/lib/names'
 import { faultIn, NAME_LENGTH, type NameFault } from '@fairgarden/id/lib/preferred-name'
 import {
   findAccount,
+  lockedFor,
   oneName,
   updateProfile,
   type Account,
@@ -21,8 +22,9 @@ import type { Executor } from './db.ts'
 import { FIELDS } from './details.ts'
 import { ApiError, invalid } from './errors.ts'
 import { worksHere } from './passkeys.ts'
-import { VERIFIED_DETAILS, type VerifiedDetail } from './schema.ts'
+import { ASKED_DETAILS, VERIFIED_DETAILS, type AskedDetail, type VerifiedDetail } from './schema.ts'
 import { isPreview, type Site } from './site.ts'
+import { standingOf } from './usernames.ts'
 
 /**
  * Between rows and the API's objects. The API speaks camelCase like any
@@ -57,8 +59,9 @@ export const toStoredAddress = (address: api.Address | null): StoredAddress | nu
 }
 
 /** What the API calls a detail that can be checked: `LegalName`. */
-export const toApiDetail = (detail: VerifiedDetail) => `${FIELDS[detail][0].toUpperCase()}${FIELDS[detail].slice(1)}` as api.DetailName
-export const fromApiDetail = (name: api.DetailName): VerifiedDetail => VERIFIED_DETAILS.find((detail) => toApiDetail(detail) === name)!
+const NAMED = { ...FIELDS, username: 'username' }
+export const toApiDetail = <Detail extends AskedDetail>(detail: Detail) => `${NAMED[detail][0].toUpperCase()}${NAMED[detail].slice(1)}` as Detail extends VerifiedDetail ? api.DetailName : api.AskedName
+export const fromApiDetail = <Name extends api.AskedName>(name: Name) => ASKED_DETAILS.find((detail) => toApiDetail(detail) === name)! as Name extends api.DetailName ? VerifiedDetail : AskedDetail
 
 /** Whether somebody checked each detail, as it reads now. Who did, and when, is only for whose it is: see `DetailEvent`. */
 export const toApiVerified = ({ verified }: Account) => ({
@@ -67,6 +70,24 @@ export const toApiVerified = ({ verified }: Account) => ({
   mailingAddressVerified: verified.mailing_address,
   residentialAddressVerified: verified.residential_address,
 })
+
+/** Their username, or what stands in the way of one; neither for somebody who has not started to join. Of an account that `withUsername` gave, where it may not have been looked at. */
+export const toApiUsername = (account: Account): Pick<api.Account['status'], 'username' | 'usernameHeld'> => {
+  const standing = standingOf(account)
+  if (standing.username !== null) return { username: standing.username, usernameHeld: null }
+  if (standing.why === 'NotJoining') return { username: null, usernameHeld: null }
+  const { why: reason, would } = standing
+  return { username: null, usernameHeld: { reason, username: would, ...(reason === 'TooManyTries' ? { retryAfterTimestamp: standing.until.toISOString() } : {}) } }
+}
+
+/** What they can't change by themselves, and why. */
+export const toApiLocks = (account: Account): api.Account['status']['locks'] => {
+  const locks = lockedFor(account)
+  return VERIFIED_DETAILS.flatMap((detail) => {
+    const lock = locks[detail]
+    return lock ? [{ detail: toApiDetail(detail), since: lock.since.toISOString(), onNameTag: lock.onNameTag }] : []
+  })
+}
 
 export const toApiAccount = (account: Account): api.Account => ({
   apiVersion: GROUP_VERSION,
@@ -89,7 +110,8 @@ export const toApiAccount = (account: Account): api.Account => ({
   status: {
     displayName: displayNameOf(account),
     ...toApiVerified(account),
-    locks: VERIFIED_DETAILS.flatMap((detail) => (account.locks[detail] ? [{ detail: toApiDetail(detail), since: account.locks[detail].since.toISOString() }] : [])),
+    locks: toApiLocks(account),
+    ...toApiUsername(account),
     email: account.email,
     emailVerified: account.emailVerified,
   },

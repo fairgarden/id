@@ -8,3 +8,4 @@ verify-other-title = 此链接属于另一个账户
 verify-other-lede = 您现在登录的是其他账户。请先退出登录，再重新打开链接，并登录收到此链接的账户。
 verify-failed-title = 我们无法验证您的地址
 verify-failed-note = 您可以在账户中重新发送链接。
+verify-unsettled-title = 我们未能完成对您地址的验证

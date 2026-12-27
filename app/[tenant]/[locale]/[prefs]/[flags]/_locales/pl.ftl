@@ -7,13 +7,16 @@ status-information = Informacja
 load-failed = Nie udało się wczytać.
 save-failed = Nie udało się zapisać.
 saving = Zapisywanie…
+sending = Wysyłanie…
 loading = Ładowanie…
 optional = (opcjonalnie)
 cancel = Anuluj
 go-to-account = Przejdź do swojego konta
 something-went-wrong = Coś poszło nie tak
 error-unreachable = Brak połączenia z serwerem. Sprawdź połączenie z internetem i spróbuj ponownie.
+error-unanswered = Nie przyszła żadna odpowiedź, więc nie wiadomo, czy to dotarło. Sprawdź połączenie z internetem i spróbuj ponownie.
 error-unknown = Coś poszło nie tak. Spróbuj ponownie.
+try-again = Spróbuj ponownie
 
 ## The bar over every page, and the sidebar beside an account's
 
@@ -119,6 +122,7 @@ scope-email-shown = Adres e-mail widoczny dla innych
     .description = Zobaczą go inne osoby, które korzystają z usługi { $client }.
 scope-profile = Profil
     .description = Twoje imię i nazwisko oraz to, jak się do Ciebie zwracać: język, płeć i zaimki.
+    .with-username = Twoje imię i nazwisko, nazwa użytkownika oraz to, jak się do Ciebie zwracać: język, płeć i zaimki.
 scope-legal-name = Imię i nazwisko z dokumentów
     .description = Twoje imię i nazwisko, takie jak w oficjalnych dokumentach.
 scope-phone = Numer telefonu
@@ -136,11 +140,14 @@ scope-offline-access = Stały dostęp
 
 verified = Potwierdzone
 not-verified = Niepotwierdzone
+# Of a username that somebody asked for, as somebody else has the one of their name.
+username-given = Nadano nazwę użytkownika.
 # A button beside their email address, which opens what is left to do.
 verify-address = Potwierdź adres
 # What a detail reads, beside what it would: “Now”, “Change to”.
 reads-now = Teraz
 reads-then = Zmienić na
+reads-nothing = Jeszcze nic
 # In place of what a detail would read, where they ask for it to be gone.
 taken-away = Nic: zostanie usunięte.
 # A group in the sidebar, for people who check other people's details, and its
@@ -187,6 +194,11 @@ sign-in-loading = Logowanie
 sign-in-title = Zaloguj się na swoje konto
 sign-in-lede = Zobacz, co udostępniasz każdej usłudze, i zarządzaj swoimi kluczami dostępu i danymi.
 sign-in-note = Użyj klucza dostępu albo kodu, który wyślemy na Twój adres e-mail. Pierwszy raz tutaj? Założymy Ci konto.
+
+## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
+
+sign-in-ended = To logowanie nie jest już aktywne
+sign-in-ended-lede = Czas na logowanie minął albo zostało ono już dokończone. Wróć do miejsca, z którego się logujesz, i zacznij od nowa.
 
 ## An error the provider could not hand back to the service
 

@@ -3,6 +3,8 @@ privacy-lede = Sa kont ou kenbe sou ou, ki moun ki jwenn li, konbyen tan yo kenb
 kept = Sa yo kenbe sou ou
 kept-email = Pou konekte w, ak pou ekri w sou kont ou.
 kept-profile = Non legal ou, non ou prefere a si ou te bay youn, lang ou, ak jan pou yo pale avè w. Ou ka pa bay sèks ou ak pwonon ou.
+# Of what services have for them in the address of their page, such as “maya-o”.
+kept-username = Non itilizatè ou, ak sa ou te gen anvan yo, pou yo pa janm mennen bay yon lòt moun. Ou jwenn li lè ou mande pou w antre, kidonk nou kenbe sa tou. Lè kont ou pa la ankò, sa ki rete se yon mak pèsonn pa ka li, ki sèlman di yo deja pran.
 kept-if-given = Sèlman si ou bay li.
 checked = Sa yo verifye
 kept-checks = Sa ou mande pou yo tcheke: moun ki tcheke enfòmasyon isit la wè yo youn alafwa. Ak sa yo fè: kijan, ki moun, ak kilè. Pa janm yon nimewo oswa yon kopi yon dokiman.

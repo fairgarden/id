@@ -3,10 +3,11 @@
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import type { PasskeyList } from '@fairgarden/id/lib/api/schemas'
-import { useApi } from '@fairgarden/id/lib/client/api'
+import { LESS_PATIENCE, useApi } from '@fairgarden/id/lib/client/api'
 import { useAddPasskey } from '@fairgarden/id/lib/client/add-passkey'
 import { usePasskeySupport } from '@fairgarden/id/lib/client/passkeys'
 import { useSession } from '@fairgarden/id/lib/client/session'
+import { Failure } from '@fairgarden/id/lib/ui/Failure'
 import { Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 
@@ -15,8 +16,11 @@ export function PasskeyAlert({ onAdded }: { onAdded: (passkeys: PasskeyList) => 
   const supported = usePasskeySupport()
   const { session } = useSession()
   const call = useApi()
-  const { add, busy, error } = useAddPasskey({ challenge: 'passkeychallenges', passkeys: 'passkeys' }, async () =>
-    onAdded(await call<PasskeyList>('passkeys'))
+  const show = async () => onAdded(await call<PasskeyList>('passkeys'))
+  const { add, busy, error } = useAddPasskey(
+    { challenge: 'passkeychallenges', passkeys: 'passkeys' },
+    // Of an account that had none: so any there is by now is the one.
+    { onAdded: show, onAlready: show, isThere: async () => (await call<PasskeyList>('passkeys', { patience: LESS_PATIENCE })).items.length > 0 }
   )
   // Nor on a preview, whose domain goes away: the passkeys page still adds one.
   if (!supported || !session || session.status.issuer.preview) return null
@@ -31,9 +35,7 @@ export function PasskeyAlert({ onAdded }: { onAdded: (passkeys: PasskeyList) => 
         <Locale.PasskeyMissingNote />
       </Alert>
       {error ? (
-        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.AddFailed />}>
-          {error}
-        </Alert>
+        <Failure title={<Locale.AddFailed />}>{error}</Failure>
       ) : null}
       <Stack row>
         <Button variant="solid" onClick={add} disabled={busy} aria-busy={busy || undefined}>

@@ -3,6 +3,8 @@ privacy-lede = Co Twoje konto o Tobie przechowuje, kto to dostaje, jak długo to
 kept = Co o Tobie przechowujemy
 kept-email = Aby Cię zalogować i pisać do Ciebie w sprawach konta.
 kept-profile = Twoje imię i nazwisko z dokumentów, preferowane imię, jeśli je podasz, język i to, jak się do Ciebie zwracać. Płci i zaimków nie musisz podawać.
+# Of what services have for them in the address of their page, such as “maya-o”.
+kept-username = Twoja nazwa użytkownika i te, które były Twoje wcześniej, aby nigdy nie prowadziły do kogoś innego. Otrzymujesz ją, gdy prosisz o przyjęcie, więc to też przechowujemy. Gdy Twojego konta już nie ma, zostaje tylko znak, którego nikt nie odczyta i który mówi tylko, że są zajęte.
 kept-if-given = Tylko jeśli podasz.
 checked = Co zostało zweryfikowane
 kept-checks = O sprawdzenie czego prosisz; osoba, która sprawdza tu dane, widzi je pojedynczo. Oraz co z tym zrobiono: jak, kto i kiedy. Nigdy numer ani kopia dokumentu.

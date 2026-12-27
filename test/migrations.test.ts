@@ -110,6 +110,44 @@ describe('the migrations', () => {
     await pool.query(`delete from id_accounts where tenant = 'checks.test'`)
   })
 
+  it('give nobody a username, let one be one person’s, and go back with everything else as it was', async () => {
+    const migrations = declaredMigrations(ROOT)!
+    const { pool } = database
+    await migrate(pool, migrations.directory, migrations)
+    await rollback(pool, migrations.directory, migrations, { to: '0012_checking_details' })
+    const add = (id: string) => pool.query(`insert into id_accounts (tenant, id, email, name, legal_name) values ('usernames.test', $1, $1 || '@example.com', 'Ann Gardener', 'Ann Gardener')`, [id])
+    const ask = (id: string, detail: string) => pool.query(`insert into id_detail_requests (tenant, id, account_id, detail, kind) values ('usernames.test', gen_random_uuid(), $1, $2, 'check')`, [id, detail])
+    await add('ann')
+    await ask('ann', 'legal_name')
+    await expect(ask('ann', 'username')).rejects.toThrow(/id_detail_requests_of/)
+    await migrate(pool, migrations.directory, migrations)
+    // The release before is still running, and knows of none of this.
+    await add('ben')
+    const accounts = async () => (await pool.query(`select * from id_accounts where tenant = 'usernames.test' order by id`)).rows as Record<string, unknown>[]
+    expect((await accounts()).map(({ id, joining_since, username, username_taken, username_agreed_at }) => [id, joining_since, username, username_taken, username_agreed_at])).toEqual([['ann', null, null, null, null], ['ben', null, null, null, null]])
+
+    const have = (id: string, username: string) => pool.query(`update id_accounts set username = $2 where tenant = 'usernames.test' and id = $1`, [id, username])
+    const keep = (id: string, username: string, insteadOf: string | null = null) => pool.query(`insert into id_usernames (tenant, username, account_id, instead_of) values ('usernames.test', $2, $1, $3)`, [id, username, insteadOf])
+    await have('ann', 'ann-g')
+    await keep('ann', 'ann-g')
+    await expect(have('ben', 'ann-g')).rejects.toThrow(/id_accounts_username/)
+    await expect(keep('ben', 'ann-g')).rejects.toThrow(/id_usernames_tenant_username_pk/)
+    await keep('ben', 'ann-k', 'ann-g')
+    await expect(keep('ben', 'ann-l', 'ann-g')).rejects.toThrow(/id_usernames_instead_of/)
+    await expect(pool.query(`update id_accounts set username_taken = 'x' where id = 'ann'`)).rejects.toThrow(/id_accounts_username_taken/)
+    await expect(pool.query(`update id_accounts set username_agreed_at = now() where id = 'ben'`)).rejects.toThrow(/id_accounts_username_agreed/)
+    await ask('ben', 'username')
+    for (const [detail, act] of [['username', 'given'], ['legal_name', 'verified']]) await pool.query(`insert into id_detail_events (tenant, id, account_id, detail, act, done_by) values ('usernames.test', gen_random_uuid(), 'ben', $1, $2, 'ann')`, [detail, act])
+
+    await rollback(pool, migrations.directory, migrations, { to: '0012_checking_details' })
+    expect(await accounts()).toMatchObject([{ id: 'ann', name: 'Ann Gardener', legal_name: 'Ann Gardener', preferred_name: null }, { id: 'ben', name: 'Ann Gardener' }])
+    for (const column of ['username', 'joining_since']) expect((await accounts())[0]).not.toHaveProperty(column)
+    const left = async (table: string) => (await pool.query(`select detail from ${table} where tenant = 'usernames.test'`)).rows
+    expect([await left('id_detail_requests'), await left('id_detail_events')]).toEqual([[{ detail: 'legal_name' }], [{ detail: 'legal_name' }]])
+    await migrate(pool, migrations.directory, migrations)
+    await pool.query(`delete from id_accounts where tenant = 'usernames.test'`)
+  })
+
   it('turn what was JSON into rows, and back', async () => {
     const migrations = declaredMigrations(ROOT)!
     const { pool } = database

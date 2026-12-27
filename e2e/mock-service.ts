@@ -18,9 +18,9 @@ import * as client from 'openid-client'
  *   recording them at /club/reviews.
  *
  * It is also the service that keeps the membership. `POST /invite` has the id
- * service of a site being set up invite somebody; and "Members" (`members`),
- * at /members, says which roles somebody has, who is given them by
- * `POST /roles`.
+ * service of a site being set up invite somebody, and `POST /join` tells it
+ * that somebody started to join; and "Members" (`members`), at /members, says
+ * which roles somebody has, who is given them by `POST /roles`.
  *
  * Run with `node e2e/mock-service.ts`; Playwright starts it.
  */
@@ -93,11 +93,31 @@ const readBody = async (req: http.IncomingMessage) => {
   return body
 }
 
+/** Ask something of an id service as the one that keeps the membership does: signed for that alone, and about `sub`. */
+const askAsMembers = async (to: string, resource: string, typ: string, sub: string, spec: unknown) => {
+  const token = await new SignJWT()
+    .setProtectedHeader({ alg: 'ES256', kid: KID, typ })
+    .setIssuer('members')
+    .setAudience(to)
+    .setSubject(sub)
+    .setJti(randomUUID())
+    .setIssuedAt()
+    .setExpirationTime('60s')
+    .sign(privateKey)
+  return fetch(`${to}/api/v1alpha1/${resource}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ spec }),
+  })
+}
+
 const routes: Record<string, (req: http.IncomingMessage, res: http.ServerResponse, url: URL) => Promise<void>> = {
   'GET /health': async (_req, res) => json(res, 200, { ok: true }),
 
   'GET /auth/jwks': async (_req, res) =>
     json(res, 200, { keys: [{ ...(await exportJWK(publicKey)), kid: KID, alg: 'ES256', use: 'sig' }] }),
+  // The same key, as the service at /members publishes it.
+  'GET /members/auth/jwks': async (req, res, url) => routes['GET /auth/jwks'](req, res, url),
 
   'GET /': async (req, res, url) => {
     const session = sessions.get(cookie(req) ?? '')
@@ -244,20 +264,13 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
 
   'POST /invite': async (req, res) => {
     const { to, ...spec } = JSON.parse(await readBody(req)) as { to: string; email: string; locale?: string }
-    const token = await new SignJWT()
-      .setProtectedHeader({ alg: 'ES256', kid: KID, typ: 'fg-invitation+jwt' })
-      .setIssuer('members')
-      .setAudience(to)
-      .setSubject(spec.email)
-      .setJti(randomUUID())
-      .setIssuedAt()
-      .setExpirationTime('60s')
-      .sign(privateKey)
-    const answer = await fetch(`${to}/api/v1alpha1/invitations`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-      body: JSON.stringify({ spec: { ...spec, url: BASE } }),
-    })
+    const answer = await askAsMembers(to, 'invitations', 'fg-invitation+jwt', spec.email, { ...spec, url: BASE })
+    json(res, answer.status, await answer.json())
+  },
+
+  'POST /join': async (req, res) => {
+    const { subject } = JSON.parse(await readBody(req)) as { subject: string }
+    const answer = await askAsMembers(ID_URL, 'usernames', 'fg-username+jwt', subject, { subject })
     json(res, answer.status, await answer.json())
   },
 

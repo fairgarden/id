@@ -7,13 +7,16 @@ status-information = Hinweis
 load-failed = Das Laden hat nicht geklappt.
 save-failed = Das Speichern hat nicht geklappt.
 saving = Wird gespeichert …
+sending = Wird gesendet …
 loading = Wird geladen …
 optional = (freiwillig)
 cancel = Abbrechen
 go-to-account = Zum Konto
 something-went-wrong = Etwas ist schiefgegangen
 error-unreachable = Der Server ist nicht erreichbar. Prüfen Sie Ihre Internetverbindung und versuchen Sie es noch einmal.
+error-unanswered = Es kam keine Antwort. Wir wissen nicht, ob es angekommen ist. Prüfen Sie Ihre Internetverbindung und versuchen Sie es dann noch einmal.
 error-unknown = Etwas ist schiefgegangen. Versuchen Sie es noch einmal.
+try-again = Noch einmal versuchen
 
 ## The bar over every page, and the sidebar beside an account's
 
@@ -119,6 +122,7 @@ scope-email-shown = E-Mail-Adresse, die andere sehen können
     .description = Andere Personen, die { $client } nutzen, sehen sie.
 scope-profile = Profil
     .description = Ihr Name und wie man Sie anspricht: Ihre Sprache, Ihr Geschlecht und Ihre Pronomen.
+    .with-username = Ihr Name, Ihr Benutzername und wie man Sie anspricht: Ihre Sprache, Ihr Geschlecht und Ihre Pronomen.
 scope-legal-name = Amtlicher Name
     .description = Ihr Name, wie er in Ihren amtlichen Dokumenten steht.
 scope-phone = Telefonnummer
@@ -136,11 +140,14 @@ scope-offline-access = Verbunden bleiben
 
 verified = Bestätigt
 not-verified = Nicht bestätigt
+# Of a username that somebody asked for, as somebody else has the one of their name.
+username-given = Ein Benutzername wurde vergeben.
 # A button beside their email address, which opens what is left to do.
 verify-address = Adresse bestätigen
 # What a detail reads, beside what it would: “Now”, “Change to”.
 reads-now = Jetzt
 reads-then = Ändern in
+reads-nothing = Noch nichts
 # In place of what a detail would read, where they ask for it to be gone.
 taken-away = Nichts: Die Angabe entfällt.
 # A group in the sidebar, for people who check other people's details, and its
@@ -185,6 +192,11 @@ sign-in-loading = Anmeldung
 sign-in-title = Bei Ihrem Konto anmelden
 sign-in-lede = Hier sehen Sie, was Sie mit jedem Dienst teilen, und verwalten Ihre Passkeys und Ihre Daten.
 sign-in-note = Mit einem Passkey oder einem Code, den wir Ihnen per E-Mail schicken. Neu hier? Dann richten wir ein Konto für Sie ein.
+
+## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
+
+sign-in-ended = Diese Anmeldung ist beendet
+sign-in-ended-lede = Sie ist abgelaufen oder war schon abgeschlossen. Gehen Sie dorthin zurück, wo Sie sich anmelden wollten, und fangen Sie neu an.
 
 ## An error the provider could not hand back to the service
 

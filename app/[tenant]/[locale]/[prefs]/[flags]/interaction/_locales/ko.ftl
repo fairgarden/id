@@ -12,8 +12,6 @@ returning = { $client } 서비스로 돌아가는 중…
 link-failed = 이 링크는 사용할 수 없습니다.
 other-browser = 다른 브라우저에서 계속해 주세요
 other-browser-lede = 로그인을 다른 브라우저에서 시작하셨습니다. 그 브라우저에서 이메일에 있는 링크를 열거나, 이메일에 있는 인증번호를 입력해 주세요.
-ended = 이 로그인은 종료되었습니다
-ended-lede = 시간이 지나 만료되었거나 이미 완료되었습니다. 로그인하시던 곳으로 돌아가 다시 시작해 주세요.
 
 ## Which language to go on in
 
@@ -52,6 +50,15 @@ mock-mailbox-title = 로컬 개발 환경입니다.
 mock-mailbox-note = 여기에서는 이메일이 실제로 발송되지 않습니다.
 mock-mailbox-link = 테스트용 메일함에서 보기
 
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = 누가 로그인하시나요?
+whose-lede-typed = { $typed } 주소를 입력하셨지만, 이 로그인은 { $email } 계정으로 진행되고 있습니다.
+whose-lede = 이 로그인은 { $email } 계정으로 진행되고 있습니다.
+whose-note = 본인의 주소가 아니거나 주소에 잘못된 부분이 있으면 다시 시작해 주세요.
+go-on-as = { $email } 계정으로 계속
+start-again = 다시 시작
+
 ## A new account's name and gender
 
 profile-title = 환영합니다
@@ -85,6 +92,7 @@ scope-source = { $source }에서 제공
 scope-unavailable = { $client }에 제공할 수 없음
 scope-unexplained = 단체의 정책에서 허용하지 않습니다.
 legal-name-shown = 이 이름은 법적 이름입니다. 대신 선호하는 이름을 공유하실 수 있습니다.
+legal-name-locked = 이 이름은 법적 이름이며 잠겨 있습니다. 다른 이름을 쓰시려면 계정에서 변경을 요청해 주세요.
 preferred-name-everywhere = 계정에 저장됩니다. 프로필을 공유하시는 모든 서비스에서는 다음에 로그인하실 때부터 이 이름이 보입니다.
 preferred-name-missing = 선호하는 이름을 입력해 주세요.
 use-name = 이 이름 사용

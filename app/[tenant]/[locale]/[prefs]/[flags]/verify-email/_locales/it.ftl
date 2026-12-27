@@ -8,3 +8,4 @@ verify-other-title = Questo link è per un altro account
 verify-other-lede = Sta usando un account diverso. Esca, apra di nuovo il link e acceda all’account a cui è destinato.
 verify-failed-title = Non è stato possibile confermare il suo indirizzo
 verify-failed-note = Può inviare un nuovo link dal suo account.
+verify-unsettled-title = Non è stato possibile finire di confermare il suo indirizzo

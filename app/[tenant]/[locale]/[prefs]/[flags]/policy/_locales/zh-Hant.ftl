@@ -3,6 +3,8 @@ privacy-lede = 您的帳戶保存了哪些關於您的資訊、誰會取得這�
 kept = 保存了哪些關於您的資訊
 kept-email = 用於讓您登入，以及就您的帳戶與您聯絡。
 kept-profile = 您的法定姓名、首選名字（如果您提供了）、語言以及對您的稱呼方式。性別和人稱代名詞可以不填。
+# Of what services have for them in the address of their page, such as “maya-o”.
+kept-username = 您的使用者名稱，以及您以前用過的使用者名稱，使它們永遠不會指向其他人。您申請加入時會獲得使用者名稱，因此這一點也會保存。您的帳戶不存在後，只留下一個無人能讀出的標記，僅表示這些使用者名稱已被使用。
 kept-if-given = 僅在您提供時保存。
 checked = 已驗證的資料
 kept-checks = 您申請核對的資料，這裡負責核對的人每次只看到一項；以及處理情形：方式、處理人和時間。絕不保存證件號碼或副本。

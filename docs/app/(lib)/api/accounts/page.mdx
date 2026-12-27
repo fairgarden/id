@@ -51,6 +51,7 @@ anyone else's.
   "status": {
     "displayName": "Ada G.",
     "legalNameVerified": false, "mailingAddressVerified": true, "residentialAddressVerified": false,
+    "username": "ada-g", "usernameHeld": null,
     "email": "ada@example.com", "emailVerified": true
   }
 }
@@ -63,6 +64,22 @@ and so is anything in `spec` that an account has none of. The four beside it are
 [checked that detail](/overview/consent#what-was-verified) as it reads now, and nothing
 sent here says so.
 
+`status.username` is their [username](/overview/usernames), which follows the name they go by. Where
+they have none it is `null`, and `usernameHeld` says what stands in the way, and which
+one they would have. That is `null` too for somebody who has not [started to
+join](/overview/usernames#who-gets-one), who has nothing of a username yet:
+
+| `usernameHeld.reason` | |
+| --- | --- |
+| `Unproven` | Their email address is not verified. Nobody looked whether it is taken |
+| `LegalName` | It would show their legal name, and they have not said that it may |
+| `Taken` | It is somebody else's, or was, or is a word that nobody can have |
+| `NotMade` | None can be made of their name |
+| `TooMany` | They have had as many as anybody can |
+| `TooManyTries` | They tried 20 names within an hour that were taken. Nobody looked at this one, and `retryAfterTimestamp` is when they can go on |
+| `NoName` | They have given no name yet |
+| `Unavailable` | It can't be found out right now |
+
 `gender` is `male`, `female`, `other`, or `null` when they prefer not to share
 it. `pronouns` are four forms in English, with ` / ` between them, and kept only
 with `other`. `locale` is the language they prefer. Changing their gender or
@@ -72,6 +89,32 @@ by](/overview/signing-in#names-language-and-gender).
 The email address is `status`: it is proven, not set. `formatted` is derived
 and ignored when sent.
 
+## Settling a username
+
+Going by another name is a `PATCH`, and the username follows. Where that one is taken, the name is
+saved all the same. To have a username or change nothing, there is
+
+| | |
+| --- | --- |
+| `POST accounts/<name>/username` | have this one: `{ "spec": { "username": "ada-g", "preferredName": "Ada G." } }` |
+
+`username` is what the person was shown, and is not theirs to choose: it has to be what the name
+makes. Without `preferredName` it is of the name they have. `"showsLegalName": true` is
+their yes to one that shows their legal name. Send it only once they have read that it does. A `409` has
+changed nothing, and its cause is
+
+- `NoUsernameYet`: they have not started to join, or not verified their address;
+- `UsernameTaken` or `TooManyUsernames`, as above;
+- `ShowsLegalName`: it shows their legal name, and that was not said;
+- `UsernameChanged`: the name makes another by now;
+- `DetailLocked`: the name they go by is locked.
+
+After 20 within an hour that were taken, it is a `429` whose cause has the reason
+`TooManyTries`, with `details.retryAfterSeconds`. A `PATCH` never is: the name is saved, and the
+username waits. One of their own from before is never refused for this.
+
+To have somebody who checks details here give them one, [ask for it](/api/details#a-username).
+
 ## Proving the address
 
 An account made without proving its address has `status.emailVerified` false.
@@ -80,6 +123,9 @@ An account made without proving its address has `status.emailVerified` false.
 | --- | --- |
 | `POST accounts/<name>/emailchallenge` | email a link that proves it: `{ "spec": {} }`, or with an `email` to correct the address first |
 | `POST accounts/<name>/emailproof` | prove it, with the link's token: `{ "spec": { "token": "…" } }` |
+
+A link works once, so its answer may have been lost and the same again refused. After no
+answer, or a `410`, `GET` the account: `status.emailVerified` says whether it is proven.
 
 The address can be corrected only until one is proven; after that, or when
 another account has it, the answer is `409`. Too soon or too often is `429`, and

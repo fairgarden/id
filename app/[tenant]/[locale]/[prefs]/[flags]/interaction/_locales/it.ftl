@@ -12,8 +12,6 @@ returning = La riportiamo a { $client }…
 link-failed = Il link non ha funzionato.
 other-browser = Continui nell’altro browser
 other-browser-lede = Ha iniziato questo accesso in un altro browser. Apra lì il link ricevuto per email, oppure scriva lì il codice dell’email.
-ended = Questo accesso è terminato
-ended-lede = È scaduto o era già stato completato. Torni al servizio a cui voleva accedere e ricominci.
 
 ## Which language to go on in
 
@@ -52,6 +50,15 @@ mock-mailbox-title = Sviluppo locale.
 mock-mailbox-note = Da qui non vengono inviate email.
 mock-mailbox-link = La legga nella casella di prova
 
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = Chi sta accedendo?
+whose-lede-typed = Ha scritto { $typed }, ma questo accesso è per { $email }.
+whose-lede = Questo accesso è per { $email }.
+whose-note = Se non è il suo indirizzo, o se contiene un errore, ricominci.
+go-on-as = Continua come { $email }
+start-again = Ricomincia
+
 ## A new account's name and gender
 
 profile-title = Le diamo il benvenuto
@@ -85,6 +92,7 @@ scope-source = Da { $source }
 scope-unavailable = Non disponibile per { $client }
 scope-unexplained = Le regole dell’organizzazione non lo permettono.
 legal-name-shown = Questo è il suo nome anagrafico. Può condividere invece il nome che preferisce.
+legal-name-locked = Questo è il suo nome anagrafico, ed è bloccato. Per usarne un altro, chieda una modifica dal suo account.
 preferred-name-everywhere = Resta nel suo account. Ogni servizio con cui condivide il profilo lo vedrà al suo prossimo accesso a quel servizio.
 preferred-name-missing = Scriva il nome che preferisce.
 use-name = Usa questo nome

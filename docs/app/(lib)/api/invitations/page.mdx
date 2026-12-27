@@ -34,5 +34,5 @@ the key it signs in with, as an ES256, PS256 or EdDSA JWT:
 | `iss` | its client ID |
 | `aud` | this site's issuer |
 | `sub` | the address it invites, as in `spec.email` |
-| `iat`, `exp` | within two minutes |
+| `iat`, `exp` | within two minutes, and 5 seconds more for clocks that differ |
 | `jti` | a random value: each token works once |

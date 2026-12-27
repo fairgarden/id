@@ -16,8 +16,6 @@ returning = آپ کو واپس { $client } پر لے جایا جا رہا ہے�
 link-failed = اس لنک نے کام نہیں کیا۔
 other-browser = اپنے دوسرے براؤزر میں جاری رکھیں
 other-browser-lede = یہ سائن ان کسی اور براؤزر میں شروع کیا گیا تھا۔ ای میل والا لنک اسی براؤزر میں کھولیں، یا ای میل والا کوڈ وہاں لکھیں۔
-ended = یہ سائن ان ختم ہو چکا ہے
-ended-lede = اس کا وقت ختم ہو گیا، یا یہ پہلے ہی مکمل ہو چکا ہے۔ وہیں واپس جائیں جہاں سے آپ نے سائن ان شروع کیا تھا، اور نئے سرے سے شروع کریں۔
 
 ## Which language to go on in
 
@@ -56,6 +54,15 @@ mock-mailbox-title = مقامی ڈیویلپمنٹ۔
 mock-mailbox-note = یہاں سے ای میل نہیں بھیجی جاتی۔
 mock-mailbox-link = اسے آزمائشی میل باکس میں پڑھیں
 
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = یہ سائن ان کس کا ہے؟
+whose-lede-typed = آپ نے { $typed } لکھا، لیکن یہ سائن ان { $email } کے لیے ہے۔
+whose-lede = یہ سائن ان { $email } کے لیے ہے۔
+whose-note = اگر یہ ایڈریس آپ کا نہیں ہے، یا اس میں کوئی غلطی ہے، تو نئے سرے سے شروع کریں۔
+go-on-as = بطور { $email } جاری رکھیں
+start-again = نئے سرے سے شروع کریں
+
 ## A new account's name and gender
 
 profile-title = خوش آمدید
@@ -89,6 +96,7 @@ scope-source = { $source } سے
 scope-unavailable = { $client } کے لیے دستیاب نہیں
 scope-unexplained = تنظیم کی پالیسی اس کی اجازت نہیں دیتی۔
 legal-name-shown = یہ آپ کا قانونی نام ہے۔ اس کی جگہ پسندیدہ نام شیئر کیا جا سکتا ہے۔
+legal-name-locked = یہ آپ کا قانونی نام ہے اور یہ مقفل ہے۔ کوئی اور نام استعمال کرنے کے لیے اپنے اکاؤنٹ سے تبدیلی کی درخواست کریں۔
 preferred-name-everywhere = یہ آپ کے اکاؤنٹ میں محفوظ رہے گا۔ جن سروسز کے ساتھ آپ اپنی پروفائل شیئر کریں، وہ آپ کے اگلے سائن ان پر اسے دیکھ لیں گی۔
 preferred-name-missing = اپنا پسندیدہ نام لکھیں۔
 use-name = یہ نام استعمال کریں

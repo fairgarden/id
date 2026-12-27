@@ -10,7 +10,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--size-px-5);
+  /* Each can be pressed beyond its words, as high as a finger needs: on lines of their own, that is not over the one before. */
+  gap: calc(var(--fgd-size-hit) - 1.125rem) var(--size-px-5);
 }
 
 .said {
@@ -56,16 +57,21 @@
   }
 }
 
-/* On a phone that is beside both, in the room that is kept for them; with large text it is under them. */
-@media (20rem <= width < 40rem) {
+/* On a phone that is under them, as wide as there is room for, and what can be done is beside how it stands. */
+@media (width < 40rem) {
   .noted {
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: var(--size-px-5);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--size-px-5);
+  }
+
+  .noted > .action {
+    min-block-size: 2.25rem;
   }
 
   .note {
-    grid-area: 1 / 2 / span 2;
-    padding-block-start: var(--size-px-1);
+    flex: 1 0 100%;
   }
 }
 

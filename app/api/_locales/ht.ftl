@@ -38,6 +38,8 @@ detail-subject = Kont { $name } ou: { $detail }
 detail-intro = Yon moun ki verifye enfòmasyon nan { $name } fè yon bagay sou youn nan pa ou yo:
 detail-turned-down = Li pa verifye. Rezon an nan kont ou.
 detail-refused = Yo pa aksepte chanjman ou te mande a. Rezon an nan kont ou.
+username-found = Yo jwenn yon non itilizatè pou ou. Gade li nan kont ou.
+username-turned-down = Ou poko gen non itilizatè. Rezon an nan kont ou.
 # A button.
 detail-link = Gade sa yo fè
 # Variables:

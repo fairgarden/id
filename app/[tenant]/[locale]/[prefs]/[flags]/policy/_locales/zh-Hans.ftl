@@ -3,6 +3,8 @@ privacy-lede = 您的账户保存了哪些关于您的信息、谁会得到这�
 kept = 保存了哪些关于您的信息
 kept-email = 用于让您登录，以及就您的账户与您联系。
 kept-profile = 您的法定姓名、首选名字（如果您提供了）、语言以及对您的称呼方式。性别和人称代词可以不填。
+# Of what services have for them in the address of their page, such as “maya-o”.
+kept-username = 您的用户名，以及您以前用过的用户名，使它们永远不会指向其他人。您申请加入时会获得用户名，因此这一点也会保存。您的账户不存在后，只留下一个无人能读出的标记，仅表示这些用户名已被使用。
 kept-if-given = 仅在您提供时保存。
 checked = 已验证的信息
 kept-checks = 您申请核对的资料，这里负责核对的人每次只看到一项；以及处理情况：方式、处理人和时间。绝不保存证件号码或副本。

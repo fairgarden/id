@@ -49,6 +49,14 @@ export interface Messages {
    */
   Saving: Message<Record<never, never>>
   /**
+   * On the button that sends a request to somebody, until there is an answer.
+   *
+   * ```ftl
+   * sending = Sending…
+   * ```
+   */
+  Sending: Message<Record<never, never>>
+  /**
    * ```ftl
    * loading = Loading…
    * ```
@@ -87,11 +95,27 @@ export interface Messages {
    */
   ErrorUnreachable: Message<Record<never, never>>
   /**
+   * When something was sent and no answer came in half a minute, or the connection broke: whether it was done is not known, and to send it again does no harm.
+   *
+   * ```ftl
+   * error-unanswered = No answer came, so it is not known whether this got through. Check your connection, then try again.
+   * ```
+   */
+  ErrorUnanswered: Message<Record<never, never>>
+  /**
    * ```ftl
    * error-unknown = Something went wrong. Try again.
    * ```
    */
   ErrorUnknown: Message<Record<never, never>>
+  /**
+   * A button under one of those, which goes on from wherever it got to.
+   *
+   * ```ftl
+   * try-again = Try Again
+   * ```
+   */
+  TryAgain: Message<Record<never, never>>
   /**
    * ```ftl
    * skip-to-content = Skip to main content
@@ -625,19 +649,35 @@ export interface Messages {
     }>
   }
   /**
+   * With a username, for whoever is joining or has joined: nobody else has one.
+   *
    * ```ftl
    * scope-profile = Profile
    *     .description = Your name, and how to address you: your language, gender and pronouns.
+   *     .with-username = Your name and username, and how to address you: your language, gender and pronouns.
    * ```
    */
   ScopeProfile: Message<Record<never, never>> & {
     /**
+     * With a username, for whoever is joining or has joined: nobody else has one.
+     *
      * ```ftl
      * scope-profile = Profile
      *     .description = Your name, and how to address you: your language, gender and pronouns.
+     *     .with-username = Your name and username, and how to address you: your language, gender and pronouns.
      * ```
      */
     Description: Message<Record<never, never>>
+    /**
+     * With a username, for whoever is joining or has joined: nobody else has one.
+     *
+     * ```ftl
+     * scope-profile = Profile
+     *     .description = Your name, and how to address you: your language, gender and pronouns.
+     *     .with-username = Your name and username, and how to address you: your language, gender and pronouns.
+     * ```
+     */
+    WithUsername: Message<Record<never, never>>
   }
   /**
    * ```ftl
@@ -753,6 +793,14 @@ export interface Messages {
    */
   NotVerified: Message<Record<never, never>>
   /**
+   * Of a username that somebody asked for, as somebody else has the one of their name.
+   *
+   * ```ftl
+   * username-given = A username was given.
+   * ```
+   */
+  UsernameGiven: Message<Record<never, never>>
+  /**
    * A button beside their email address, which opens what is left to do.
    *
    * ```ftl
@@ -774,6 +822,14 @@ export interface Messages {
    * ```
    */
   ReadsThen: Message<Record<never, never>>
+  /**
+   * Under “Now”, where there is nothing there.
+   *
+   * ```ftl
+   * reads-nothing = Nothing yet
+   * ```
+   */
+  ReadsNothing: Message<Record<never, never>>
   /**
    * In place of what a detail would read, where they ask for it to be gone.
    *
@@ -969,6 +1025,18 @@ export interface Messages {
    * ```
    */
   SignInNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * sign-in-ended = This sign-in has ended
+   * ```
+   */
+  SignInEnded: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * sign-in-ended-lede = It expired, or was already finished. Go back to where you were signing in and start again.
+   * ```
+   */
+  SignInEndedLede: Message<Record<never, never>>
   /**
    * ```ftl
    * error-lede = The service that sent you here asked for something we could not do.

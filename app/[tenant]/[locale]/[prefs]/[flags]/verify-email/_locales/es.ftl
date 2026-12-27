@@ -8,3 +8,4 @@ verify-other-title = Este enlace es para otra cuenta
 verify-other-lede = Usted tiene abierta la sesión de una cuenta distinta. Cierre la sesión, abra el enlace otra vez e inicie sesión en la cuenta para la que se envió.
 verify-failed-title = No pudimos confirmar su dirección
 verify-failed-note = Puede enviar un enlace nuevo desde su cuenta.
+verify-unsettled-title = No pudimos terminar de confirmar su dirección

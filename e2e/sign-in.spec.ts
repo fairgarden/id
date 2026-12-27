@@ -36,7 +36,8 @@ test.describe('which language to go on in', () => {
     await page.locator('button[type=submit]').click()
     // The passkey step: the second button is not now.
     await expect(page.getByRole('textbox')).toHaveCount(0)
-    await page.getByRole('main').getByRole('button').nth(1).click()
+    // After a different address, and a passkey: not now.
+    await page.getByRole('main').getByRole('button').nth(2).click()
     await page.locator('input[name=legalName]').fill('Ada Jardinera')
     await page.getByRole('radio').nth(1).click()
     await page.locator('button[type=submit]').click()

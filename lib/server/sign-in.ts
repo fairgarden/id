@@ -102,9 +102,9 @@ export const pendingEmailChallenge = async (
   database: Database,
   tenant: string,
   interactionUid: string
-): Promise<{ email: string; expiresAt: Date } | undefined> => {
+): Promise<{ email: string; expiresAt: Date; resendAfter: Date } | undefined> => {
   const [row] = await database
-    .select({ email: emailCodes.email, expiresAt: emailCodes.expiresAt })
+    .select({ email: emailCodes.email, expiresAt: emailCodes.expiresAt, createdAt: emailCodes.createdAt })
     .from(emailCodes)
     .where(
       and(
@@ -116,7 +116,7 @@ export const pendingEmailChallenge = async (
     )
     .orderBy(desc(emailCodes.createdAt))
     .limit(1)
-  return row
+  return row && { email: row.email, expiresAt: row.expiresAt, resendAfter: new Date(row.createdAt.getTime() + RESEND_SECONDS * 1000) }
 }
 
 const expired = () =>

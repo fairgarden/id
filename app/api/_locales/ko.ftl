@@ -38,6 +38,8 @@ detail-subject = { $name } 계정: { $detail }
 detail-intro = { $name }에서 정보를 확인하는 사람이 회원님의 정보 하나를 처리했습니다.
 detail-turned-down = 인증되지 않았습니다. 이유는 계정에서 볼 수 있습니다.
 detail-refused = 요청하신 변경이 받아들여지지 않았습니다. 이유는 계정에서 볼 수 있습니다.
+username-found = 사용할 수 있는 사용자 이름을 찾았습니다. 계정에서 확인하세요.
+username-turned-down = 아직 사용자 이름이 없습니다. 이유는 계정에서 볼 수 있습니다.
 # A button.
 detail-link = 처리 내용 보기
 # Variables:

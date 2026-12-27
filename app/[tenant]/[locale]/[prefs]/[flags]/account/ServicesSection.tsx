@@ -8,7 +8,7 @@ import { IndexRow, IndexRowMeta, IndexRows, IndexRowsList, IndexRowTitle } from 
 import { Skeleton } from '@fairgarden/design/feedback/skeleton'
 import { Tag } from '@fairgarden/design/feedback/tag'
 import type { Grant } from '@fairgarden/id/lib/api/schemas'
-import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { unlessGone, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { Loading } from '@fairgarden/id/lib/ui/Loading'
 import { NoServices } from '@fairgarden/id/lib/ui/NoServices'
 import { Note } from '@fairgarden/id/lib/ui/Page'
@@ -30,7 +30,7 @@ function GrantRow({ grant, onChanged }: { grant: Grant; onChanged: () => Promise
     setBusy(true)
     setError(undefined)
     try {
-      await call(`grants/${encodeURIComponent(grant.metadata.name)}`, { method: 'DELETE' })
+      await call(`grants/${encodeURIComponent(grant.metadata.name)}`, { method: 'DELETE' }).catch(unlessGone)
       await onChanged()
     } catch (failure) {
       setError(messageOf(failure))

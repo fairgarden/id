@@ -325,13 +325,15 @@ test.describe('passkeys', () => {
       late = false
       await route.continue()
     })
-    const refused = page.waitForResponse((response) => /\/interactions\/[^/]+\/login$/.test(response.url()))
+    // Not the first answer whatever it is: autofill may give the passkey just as the button is pressed, which asks
+    // anew. That one is then refused for a challenge that was replaced, and nobody hears of it.
+    const refused = page.waitForResponse((response) => /\/interactions\/[^/]+\/login$/.test(response.url()) && response.status() === 410)
     await startSignIn(page)
     await expect(async () => {
       if (!late) return
       await page.getByRole('button', { name: 'Sign In With a Passkey' }).click({ timeout: 1_000 })
     }).toPass()
-    expect((await refused).status()).toBe(410)
+    await refused
 
     // The passkey is fine: the next try signs in, from autofill or the button.
     await expect(async () => {

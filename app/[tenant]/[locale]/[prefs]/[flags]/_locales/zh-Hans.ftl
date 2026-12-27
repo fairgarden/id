@@ -7,13 +7,16 @@ status-information = 提示
 load-failed = 无法加载。
 save-failed = 无法保存。
 saving = 正在保存……
+sending = 正在发送……
 loading = 正在加载……
 optional = （选填）
 cancel = 取消
 go-to-account = 前往您的账户
 something-went-wrong = 出了点问题
 error-unreachable = 无法连接到服务器。请检查您的网络连接，然后重试。
+error-unanswered = 没有收到答复，因此不知道是否已送达。请检查您的网络连接，然后重试。
 error-unknown = 出了点问题。请重试。
+try-again = 重试
 
 ## The bar over every page, and the sidebar beside an account's
 
@@ -119,6 +122,7 @@ scope-email-shown = 其他人可以看到的电子邮箱地址
     .description = 使用 { $client } 的其他人会看到。
 scope-profile = 个人资料
     .description = 您的姓名，以及如何称呼您：您的语言、性别和代词。
+    .with-username = 您的姓名、用户名，以及如何称呼您：您的语言、性别和代词。
 scope-legal-name = 法定姓名
     .description = 您正式证件上的姓名。
 scope-phone = 电话号码
@@ -136,11 +140,14 @@ scope-offline-access = 保持连接
 
 verified = 已验证
 not-verified = 未验证
+# Of a username that somebody asked for, as somebody else has the one of their name.
+username-given = 已给出用户名。
 # A button beside their email address, which opens what is left to do.
 verify-address = 验证地址
 # What a detail reads, beside what it would: “Now”, “Change to”.
 reads-now = 现在
 reads-then = 改为
+reads-nothing = 暂无
 # In place of what a detail would read, where they ask for it to be gone.
 taken-away = 无：将被移除。
 # A group in the sidebar, for people who check other people's details, and its
@@ -184,6 +191,11 @@ sign-in-loading = 登录
 sign-in-title = 登录您的账户
 sign-in-lede = 查看您与每项服务分享了哪些信息，并管理您的通行密钥和个人信息。
 sign-in-note = 您可以使用通行密钥登录，也可以使用发送到您电子邮箱的验证码登录。第一次使用？我们会为您创建账户。
+
+## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
+
+sign-in-ended = 本次登录已结束
+sign-in-ended-lede = 本次登录已过期，或已经完成。请回到您要登录的地方，重新开始。
 
 ## An error the provider could not hand back to the service
 

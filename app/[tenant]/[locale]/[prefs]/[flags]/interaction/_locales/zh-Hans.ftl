@@ -12,8 +12,6 @@ returning = 正在返回 { $client }……
 link-failed = 该链接无法使用。
 other-browser = 请在另一个浏览器中继续
 other-browser-lede = 您是在另一个浏览器中开始登录的。请在那个浏览器中打开邮件里的链接，或输入邮件里的验证码。
-ended = 本次登录已结束
-ended-lede = 本次登录已过期，或已经完成。请回到您要登录的地方，重新开始。
 
 ## Which language to go on in
 
@@ -52,6 +50,15 @@ mock-mailbox-title = 本地开发环境。
 mock-mailbox-note = 这里不会真的发送邮件。
 mock-mailbox-link = 在模拟邮箱中查看
 
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = 是谁在登录？
+whose-lede-typed = 您输入的是 { $typed }，但本次登录使用的是 { $email }。
+whose-lede = 本次登录使用的是 { $email }。
+whose-note = 如果这不是您的地址，或者地址有误，请重新开始。
+go-on-as = 以 { $email } 继续
+start-again = 重新开始
+
 ## A new account's name and gender
 
 profile-title = 欢迎
@@ -85,6 +92,7 @@ scope-source = 来自 { $source }
 scope-unavailable = 不能提供给 { $client }
 scope-unexplained = 该组织的政策不允许。
 legal-name-shown = 这是您的法定姓名。您可以改为分享首选名字。
+legal-name-locked = 这是您的法定姓名，已锁定。如要使用其他名字，请从您的账户申请更改。
 preferred-name-everywhere = 它会保存在您的账户中。您分享个人资料的每项服务，都会在您下次登录该服务时看到它。
 preferred-name-missing = 请输入您的首选名字。
 use-name = 使用这个名字

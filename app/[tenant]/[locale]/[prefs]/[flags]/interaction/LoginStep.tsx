@@ -12,10 +12,12 @@ import { rememberPicked } from '@fairgarden/id/lib/client/language'
 import { cancelPasskeyRequest, passkeyWasHere, wasCancelled } from '@fairgarden/id/lib/client/passkeys'
 import { useLocale, useSetLocale } from '@fairgarden/id/lib/link'
 import { LanguageSelect } from '@fairgarden/id/lib/ui/LanguageSelect'
+import { Failure } from '@fairgarden/id/lib/ui/Failure'
 import { Note, Page, Stack } from '@fairgarden/id/lib/ui/Page'
 import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleInteraction } from './_locales'
+import type { GoOn } from './page'
 import { cameTooLate, usePasskeySignIn } from './usePasskeySignIn'
 
 /**
@@ -36,6 +38,7 @@ export function LoginStep({
   path,
   canUsePasskeys,
   onSignedIn,
+  goOn,
   onCodeSent,
   onSetUp,
   notice,
@@ -44,11 +47,13 @@ export function LoginStep({
   path: (sub?: string) => string
   /** Whether this browser can. */
   canUsePasskeys: boolean
-  onSignedIn: (interaction: Interaction) => void
-  /** A code was emailed; the next can be once `resendAfter` passes. */
-  onCodeSent: (resendAfter: string | undefined) => Promise<void>
-  /** They have an account now, and are signed in to it. */
-  onSetUp: () => Promise<void>
+  /** With the address they had given, if they had. */
+  onSignedIn: (interaction: Interaction, email?: string) => void
+  goOn: GoOn
+  /** A code was emailed there. */
+  onCodeSent: (email: string) => Promise<void>
+  /** There is an account with that address now, and they are signed in to it. */
+  onSetUp: (email: string) => Promise<void>
   notice?: ReactNode
 }) {
   const call = useApi()
@@ -81,7 +86,8 @@ export function LoginStep({
     onTaken: () => setBusy('passkey'),
     onSignedIn,
     onUnknown: () => setPasskeyFirst(false),
-    onOfferFailed: (failure) => {
+    onOfferFailed: async (failure) => {
+      if (await goOn(failure)) return
       setError(messageOf(failure))
       setBusy(undefined)
     },
@@ -97,12 +103,14 @@ export function LoginStep({
   }, [wanted])
   useEffect(() => cancelPasskeyRequest, [])
 
-  const askForPasskey = async () => {
+  /** For the account of an address they gave, or for whichever they have. */
+  const askForPasskey = async (email?: string) => {
     setError(undefined)
     setBusy('passkey')
     try {
-      await passkeys.signIn()
+      await passkeys.signIn(email)
     } catch (failure) {
+      if (await goOn(failure, { email })) return
       if (!wasCancelled(failure)) setError(messageOf(failure))
       // Unless they moved on to the email, which cancelled this.
       setBusy((current) => (current === 'passkey' ? undefined : current))
@@ -117,9 +125,10 @@ export function LoginStep({
     passkeys.withdraw()
     cancelPasskeyRequest()
     try {
-      const sent = await call<EmailChallenge>(path('emailchallenge'), { method: 'POST', body: { spec: { email } } })
-      await onCodeSent(sent.status.resendAfterTimestamp)
+      await call<EmailChallenge>(path('emailchallenge'), { method: 'POST', body: { spec: { email } } })
+      await onCodeSent(email)
     } catch (failure) {
+      if (await goOn(failure, { email, sends: true })) return
       setError(messageOf(failure))
       setBusy(undefined)
     }
@@ -141,16 +150,17 @@ export function LoginStep({
       })
       switch (status.next) {
         case 'SetUp':
-          return await onSetUp()
+          return await onSetUp(email)
         case 'EmailCode':
-          return await onCodeSent(status.resendAfterTimestamp ?? undefined)
+          return await onCodeSent(email)
         case 'Passkey':
           // A browser that cannot use one has nothing to ask for.
           if (!canUsePasskeys) return await sendCode(email)
           setWanted(email)
-          return await askForPasskey()
+          return await askForPasskey(email)
       }
     } catch (failure) {
+      if (await goOn(failure, { email, sends: true })) return
       if (failure instanceof ApiFailure && failure.field('spec.setupKey')) setErrors({ setupKey: keyWrong })
       else if (failure instanceof ApiFailure && failure.code === 403 && failure.field('spec.email')) setErrors({ email: refused })
       else if (failure instanceof ApiFailure && failure.field('spec.email')) setErrors({ email: messageOf(failure) })
@@ -161,17 +171,13 @@ export function LoginStep({
 
   const { client, issuer, loginHint } = interaction.spec
 
-  const alert = error ? (
-    <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocaleInteraction.SignInFailed />}>
-      {error}
-    </Alert>
-  ) : null
+  const alert = error ? <Failure title={<LocaleInteraction.SignInFailed />}>{error}</Failure> : null
 
   const passkeyButton = (variant: 'solid' | 'outline') => (
     <Button
       variant={variant}
       size="lg"
-      onClick={askForPasskey}
+      onClick={() => askForPasskey(wanted)}
       disabled={busy !== undefined}
       aria-busy={busy === 'passkey' || undefined}
     >

@@ -38,6 +38,8 @@ detail-subject = Su cuenta de { $name }: { $detail }
 detail-intro = Una persona que comprueba datos en { $name } hizo algo con uno de los suyos:
 detail-turned-down = Sin verificar. El motivo está en su cuenta.
 detail-refused = No se aceptó el cambio que usted pidió. El motivo está en su cuenta.
+username-found = Se encontró un nombre de usuario para usted. Puede verlo en su cuenta.
+username-turned-down = Todavía no tiene nombre de usuario. El motivo está en su cuenta.
 # A button.
 detail-link = Ver qué se hizo
 # Variables:

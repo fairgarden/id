@@ -11,6 +11,8 @@ kept = What is kept about you
 kept-email = To sign you in, and to write to you about your account.
 # Of someone's names, language, gender and pronouns.
 kept-profile = Your legal name, your preferred name if you gave one, your language, and how to address you. You can leave out your gender and pronouns.
+# Of what services have for them in the address of their page, such as “maya-o”.
+kept-username = Your username, and the ones you had before, so that they never lead to anybody else. You get one when you ask to join, so that is kept too. Once your account is gone, what is left is a mark that nobody can read, which only says that they are taken.
 # Of a phone number, or an address.
 kept-if-given = Only if you give it.
 checked = What has been verified

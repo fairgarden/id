@@ -7,13 +7,16 @@ status-information = 提示
 load-failed = 無法載入。
 save-failed = 無法儲存。
 saving = 正在儲存……
+sending = 正在傳送……
 loading = 正在載入……
 optional = （選填）
 cancel = 取消
 go-to-account = 前往您的帳戶
 something-went-wrong = 發生問題
 error-unreachable = 無法連接伺服器。請檢查您的網路連線，然後再試一次。
+error-unanswered = 沒有收到答覆，因此不知道是否已送達。請檢查您的網路連線，然後再試一次。
 error-unknown = 發生問題。請再試一次。
+try-again = 再試一次
 
 ## The bar over every page, and the sidebar beside an account's
 
@@ -119,6 +122,7 @@ scope-email-shown = 其他人可以看到的電子郵件地址
     .description = 使用 { $client } 的其他人會看到。
 scope-profile = 個人檔案
     .description = 您的姓名，以及如何稱呼您：您的語言、性別和代名詞。
+    .with-username = 您的姓名、使用者名稱，以及如何稱呼您：您的語言、性別和代名詞。
 scope-legal-name = 法定姓名
     .description = 您正式證件上的姓名。
 scope-phone = 電話號碼
@@ -136,11 +140,14 @@ scope-offline-access = 保持連接
 
 verified = 已驗證
 not-verified = 未驗證
+# Of a username that somebody asked for, as somebody else has the one of their name.
+username-given = 已給出使用者名稱。
 # A button beside their email address, which opens what is left to do.
 verify-address = 驗證地址
 # What a detail reads, beside what it would: “Now”, “Change to”.
 reads-now = 現在
 reads-then = 改為
+reads-nothing = 暫無
 # In place of what a detail would read, where they ask for it to be gone.
 taken-away = 無：將被移除。
 # A group in the sidebar, for people who check other people's details, and its
@@ -184,6 +191,11 @@ sign-in-loading = 登入
 sign-in-title = 登入您的帳戶
 sign-in-lede = 查看您與每項服務分享了哪些資料，並管理您的通行密鑰和個人資料。
 sign-in-note = 您可以使用通行密鑰登入，也可以使用寄到您電子郵件信箱的驗證碼登入。第一次使用嗎？我們會為您建立帳戶。
+
+## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
+
+sign-in-ended = 這次登入已結束
+sign-in-ended-lede = 這次登入已過期，或已經完成。請回到您要登入的地方，重新開始。
 
 ## An error the provider could not hand back to the service
 

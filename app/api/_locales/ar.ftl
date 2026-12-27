@@ -52,6 +52,8 @@ detail-subject = حسابك في { $name }: { $detail }
 detail-intro = أجرى أحد المسؤولين عن مراجعة البيانات في { $name } إجراءً على أحد بياناتك:
 detail-turned-down = لم يتم التحقق. السبب موجود في حسابك.
 detail-refused = لم يُقبل التغيير الذي طلبته. السبب موجود في حسابك.
+username-found = تم إيجاد اسم مستخدم لك. يمكنك رؤيته في حسابك.
+username-turned-down = لا يوجد اسم مستخدم بعد. السبب موجود في حسابك.
 # A button.
 detail-link = عرض ما تم
 # Variables:

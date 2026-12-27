@@ -4,6 +4,7 @@ import { languageOf } from '@fairgarden/id/lib/languages'
 import type { Account } from './accounts.ts'
 import { isLocalHost, SHOWN_SCOPES, suppliedBy, type Service } from './config.ts'
 import type { Site } from './site.ts'
+import { standingOf } from './usernames.ts'
 
 /**
  * What each scope releases, in the words a person is asked to agree to.
@@ -56,8 +57,8 @@ const OWN: Array<Omit<ScopeInfo, 'source'>> = [
   {
     name: 'profile',
     title: 'Profile',
-    description: 'Your name, and how to address you: your language, gender and pronouns.',
-    claims: ['name', 'nickname', 'locale', 'gender', 'pronouns', 'updated_at'],
+    description: 'Your name, your username if you have one, and how to address you: your language, gender and pronouns.',
+    claims: ['name', 'nickname', 'preferred_username', 'locale', 'gender', 'pronouns', 'updated_at'],
     sensitive: false,
     required: false,
   },
@@ -209,7 +210,7 @@ export const previewOwnScope = (scope: string, account: Account): string[] | und
     case 'legal_name':
       return [nameFrom(account.legalName)].filter((line) => line != null)
     case 'profile':
-      return [displayNameOf(account), languageOf(account.locale)?.name, account.gender, pronounsOf(account)].filter(
+      return [displayNameOf(account), standingOf(account).username, languageOf(account.locale)?.name, account.gender, pronounsOf(account)].filter(
         (line) => line != null
       )
     case 'phone':

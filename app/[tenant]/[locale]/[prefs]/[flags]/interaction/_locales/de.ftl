@@ -12,8 +12,6 @@ returning = Wir bringen Sie zurück zu { $client } …
 link-failed = Dieser Link hat nicht funktioniert.
 other-browser = Machen Sie in Ihrem anderen Browser weiter
 other-browser-lede = Diese Anmeldung wurde in einem anderen Browser begonnen. Öffnen Sie dort den Link aus der E-Mail oder geben Sie dort den Code aus der E-Mail ein.
-ended = Diese Anmeldung ist beendet
-ended-lede = Sie ist abgelaufen oder war schon abgeschlossen. Gehen Sie dorthin zurück, wo Sie sich anmelden wollten, und fangen Sie neu an.
 
 ## Which language to go on in
 
@@ -52,6 +50,15 @@ mock-mailbox-title = Lokale Entwicklung.
 mock-mailbox-note = Von hier werden keine E-Mails verschickt.
 mock-mailbox-link = Im Test-Postfach lesen
 
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = Wer meldet sich an?
+whose-lede-typed = Sie haben { $typed } eingegeben, aber diese Anmeldung ist für { $email }.
+whose-lede = Diese Anmeldung ist für { $email }.
+whose-note = Wenn das nicht Ihre Adresse ist oder ein Fehler darin steckt, fangen Sie neu an.
+go-on-as = Weiter als { $email }
+start-again = Neu anfangen
+
 ## A new account's name and gender
 
 profile-title = Willkommen
@@ -85,6 +92,7 @@ scope-source = Von { $source }
 scope-unavailable = Nicht verfügbar für { $client }
 scope-unexplained = Die Regeln der Organisation lassen das nicht zu.
 legal-name-shown = Das ist Ihr amtlicher Name. Sie können stattdessen einen bevorzugten Namen teilen.
+legal-name-locked = Das ist Ihr amtlicher Name, und er ist gesperrt. Wenn Sie einen anderen verwenden möchten, beantragen Sie in Ihrem Konto eine Änderung.
 preferred-name-everywhere = Er wird in Ihrem Konto gespeichert. Jeder Dienst, mit dem Sie Ihr Profil teilen, sieht ihn, sobald Sie sich dort das nächste Mal anmelden.
 preferred-name-missing = Geben Sie den Namen ein, den Sie bevorzugen.
 use-name = Diesen Namen verwenden

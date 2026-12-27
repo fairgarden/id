@@ -5,6 +5,7 @@ detail-legal-name = 法定姓名
 detail-preferred-name = 首选名字
 detail-mailing-address = 邮寄地址
 detail-residential-address = 居住地址
+detail-username = 用户名
 
 # Each is said of the detail named over it, whichever that is.
 detail-verified = 已核对，并已验证。

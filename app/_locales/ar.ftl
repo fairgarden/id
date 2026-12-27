@@ -5,6 +5,7 @@ detail-legal-name = الاسم القانوني
 detail-preferred-name = الاسم المفضّل
 detail-mailing-address = العنوان البريدي
 detail-residential-address = عنوان السكن
+detail-username = اسم المستخدم
 
 # Each is said of the detail named over it, whichever that is.
 detail-verified = تمت المراجعة والتحقق.

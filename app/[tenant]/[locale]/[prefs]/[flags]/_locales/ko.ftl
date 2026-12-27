@@ -7,13 +7,16 @@ status-information = 안내
 load-failed = 불러오지 못했습니다.
 save-failed = 저장하지 못했습니다.
 saving = 저장 중…
+sending = 보내는 중…
 loading = 불러오는 중…
 optional = (선택 사항)
 cancel = 취소
 go-to-account = 내 계정으로 이동
 something-went-wrong = 문제가 발생했습니다
 error-unreachable = 서버에 연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.
+error-unanswered = 답변이 오지 않아 전달되었는지 알 수 없습니다. 인터넷 연결을 확인한 다음 다시 시도해 주세요.
 error-unknown = 문제가 발생했습니다. 다시 시도해 주세요.
+try-again = 다시 시도
 
 ## The bar over every page, and the sidebar beside an account's
 
@@ -119,6 +122,7 @@ scope-email-shown = 다른 사람에게 보이는 이메일 주소
     .description = { $client }의 다른 이용자들이 볼 수 있습니다.
 scope-profile = 프로필
     .description = 이름과 호칭 방법: 언어, 성별, 대명사.
+    .with-username = 이름, 사용자 이름과 호칭 방법: 언어, 성별, 대명사.
 scope-legal-name = 법적 이름
     .description = 공식 서류에 적힌 이름입니다.
 scope-phone = 전화번호
@@ -136,11 +140,14 @@ scope-offline-access = 연결 유지
 
 verified = 인증됨
 not-verified = 인증되지 않음
+# Of a username that somebody asked for, as somebody else has the one of their name.
+username-given = 사용자 이름을 주었습니다.
 # A button beside their email address, which opens what is left to do.
 verify-address = 주소 인증
 # What a detail reads, beside what it would: “Now”, “Change to”.
 reads-now = 현재
 reads-then = 변경 내용
+reads-nothing = 아직 없음
 # In place of what a detail would read, where they ask for it to be gone.
 taken-away = 없음: 삭제됩니다.
 # A group in the sidebar, for people who check other people's details, and its
@@ -184,6 +191,11 @@ sign-in-loading = 로그인
 sign-in-title = 내 계정에 로그인
 sign-in-lede = 각 서비스와 공유하는 정보를 확인하고, 패스키와 개인 정보를 관리하세요.
 sign-in-note = 패스키나 이메일로 받은 인증번호로 로그인하실 수 있습니다. 처음이신가요? 계정을 만들어 드리겠습니다.
+
+## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
+
+sign-in-ended = 이 로그인은 종료되었습니다
+sign-in-ended-lede = 시간이 지나 만료되었거나 이미 완료되었습니다. 로그인하시던 곳으로 돌아가 다시 시작해 주세요.
 
 ## An error the provider could not hand back to the service
 

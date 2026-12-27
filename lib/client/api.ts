@@ -9,11 +9,14 @@ import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_lo
 /** A request the API refused, with the `Status` it said why in. */
 export class ApiFailure extends Error {
   readonly status: Status
+  /** Whether it may have been sent, and was not answered, so that nobody here knows what became of it. */
+  readonly unanswered: boolean
 
-  constructor(status: Status) {
+  constructor(status: Status, { unanswered = false } = {}) {
     super(status.message ?? status.reason ?? `HTTP ${status.code}`)
     this.name = 'ApiFailure'
     this.status = status
+    this.unanswered = unanswered
   }
 
   get code() {
@@ -31,6 +34,8 @@ interface CallOptions {
   body?: unknown
   /** Send the body as a JSON merge patch. */
   merge?: boolean
+  /** How long to wait for it, where that is less than usual. */
+  patience?: number
 }
 
 export type Call = <T>(path: string, options?: CallOptions) => Promise<T>
@@ -49,8 +54,40 @@ export const useApi = (): Call => {
   )
 }
 
-const request = async <T>(url: string, locale: string, { method = 'GET', body, merge }: CallOptions = {}): Promise<T> => {
+/** How long to wait for all of an answer. Whoever waits may be held by a dialog that does not close on what is being sent. */
+const PATIENCE = 30_000
+/** And for what is asked after that, of somebody who has waited so long already. */
+export const LESS_PATIENCE = 10_000
+
+/** Whether nobody here knows what became of it: no answer came, for whatever reason, or not one of the API's own. */
+export const isUnsettled = (failure: unknown): failure is ApiFailure =>
+  failure instanceof ApiFailure && (failure.code === 0 || failure.code >= 500)
+
+/**
+ * Send something, and where no answer comes, look whether it was done all the
+ * same. Only the answer may have been lost, and then the same again is
+ * refused, or done twice: to tell somebody to try again would be no help.
+ * `look` gives what they would have had, or nothing where it is not done.
+ */
+export const sendAndLook = async <T>(send: () => Promise<T>, look: () => Promise<T | undefined>): Promise<T> => {
+  try {
+    return await send()
+  } catch (failure) {
+    const found = isUnsettled(failure) ? await look().catch(() => undefined) : undefined
+    if (found === undefined) throw failure
+    return found
+  }
+}
+
+/** For taking something away: what is gone already, by this as well and nobody heard, needs nothing more. */
+export const unlessGone = (failure: unknown): void => {
+  if (!(failure instanceof ApiFailure && failure.code === 404)) throw failure
+}
+
+const request = async <T>(url: string, locale: string, { method = 'GET', body, merge, patience = PATIENCE }: CallOptions = {}): Promise<T> => {
+  const signal = AbortSignal.timeout(patience)
   let response: Response
+  let json
   try {
     response = await fetch(url, {
       method,
@@ -64,18 +101,27 @@ const request = async <T>(url: string, locale: string, { method = 'GET', body, m
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       credentials: 'same-origin',
+      signal,
+    })
+    json = await response.json().catch((error: unknown) => {
+      // Cut short, it is no answer; what refuses may be from something in between, which has no words for it.
+      if (signal.aborted || response.ok) throw error
     })
   } catch {
-    throw new ApiFailure({
-      apiVersion: 'v1',
-      kind: 'Status',
-      metadata: {},
-      status: 'Failure',
-      code: 0,
-      reason: 'ServiceUnavailable',
-    })
+    throw new ApiFailure(
+      {
+        apiVersion: 'v1',
+        kind: 'Status',
+        metadata: {},
+        status: 'Failure',
+        code: 0,
+        reason: 'ServiceUnavailable',
+      },
+      // Waited for in vain, or the connection broke: a browser does not say whether it was sent before that.
+      // What only reads can be asked again, whatever became of it.
+      { unanswered: method !== 'GET' }
+    )
   }
-  const json = await response.json().catch(() => undefined)
   if (!response.ok) {
     throw new ApiFailure(
       json?.kind === 'Status'
@@ -114,6 +160,7 @@ const REASONS: Partial<Record<NonNullable<Status['reason']>, 'TooMany' | 'Expire
 export const useMessageOf = (): ((error: unknown) => string) => {
   const locale = useLocale()
   const unreachable = useText(Locale.ErrorUnreachable)
+  const unanswered = useText(Locale.ErrorUnanswered)
   const unknown = useText(Locale.ErrorUnknown)
   const tooMany = useText(Locale.ErrorTooMany)
   const expired = useText(Locale.ErrorExpired)
@@ -123,7 +170,7 @@ export const useMessageOf = (): ((error: unknown) => string) => {
   return useCallback(
     (error) => {
       if (error instanceof ApiFailure) {
-        if (error.code === 0) return unreachable
+        if (error.code === 0) return error.unanswered ? unanswered : unreachable
         if (locale === DEFAULT_LANGUAGE) return error.status.message ?? unknown
         const kind = error.status.reason && REASONS[error.status.reason]
         const said = { TooMany: tooMany, Expired: expired, Invalid: invalid, Refused: refused, Conflict: conflict }
@@ -131,6 +178,6 @@ export const useMessageOf = (): ((error: unknown) => string) => {
       }
       return error instanceof Error && locale === DEFAULT_LANGUAGE ? error.message : unknown
     },
-    [locale, unreachable, unknown, tooMany, expired, invalid, refused, conflict]
+    [locale, unreachable, unanswered, unknown, tooMany, expired, invalid, refused, conflict]
   )
 }

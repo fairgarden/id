@@ -21,6 +21,7 @@ const ACTS = {
   Verified: <LocaleDetails.DetailVerified />,
   Corrected: <LocaleDetails.DetailCorrected />,
   Accepted: <LocaleDetails.DetailAccepted />,
+  Given: <Locale.UsernameGiven />,
   TurnedDown: <Locale.NotVerified />,
   Refused: <LocaleAccount.DoneRefused />,
   Locked: <LocaleDetails.DetailLocked />,
@@ -55,7 +56,7 @@ function Events({ events }: { events: DetailEvent[] }) {
           >
             <IndexRowTitle render={<h2 />}>{DETAIL_NAMES[detail]}</IndexRowTitle>
             <IndexRowDek>
-              {ACTS[act]}
+              {detail === 'Username' && act === 'TurnedDown' ? <LocaleAccount.DoneNoUsername /> : ACTS[act]}
             </IndexRowDek>
             {/* Why, or how it was checked, in the words of whoever did it. */}
             {(reason ?? otherMethod) ? (

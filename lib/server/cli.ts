@@ -11,6 +11,7 @@ import { openConnection, type Connection } from './db.ts'
 import { parseName } from '../names.ts'
 import { countUnreadableKeys, describeKeys, generateSigningKey, replaceKeys, resealKeys } from './keys.ts'
 import { withoutValues } from './log.ts'
+import { resealUsernameKeys } from './username-digests.ts'
 import { resealVerifications } from './verifications.ts'
 import { declaredMigrations, migrate, readMigrations, rollback, status } from '@fairgarden/distribution/migrations'
 import { getConfig, type JsonWebKeyWithKid } from './config.ts'
@@ -228,7 +229,7 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   async 'keys reseal'() {
     await withConnection(async ({ database }) => {
       let done = 0
-      for (const reseal of [resealKeys, resealVerifications]) {
+      for (const reseal of [resealKeys, resealVerifications, resealUsernameKeys]) {
         for (let batch = await reseal(database); batch > 0; batch = await reseal(database)) done += batch
       }
       console.log(done ? `Sealed ${done} again.` : 'Nothing is sealed with the secret before.')

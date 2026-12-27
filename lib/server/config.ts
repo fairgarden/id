@@ -50,6 +50,7 @@ export const OWN_CLAIMS = [
   'email_shown',
   'name',
   'nickname',
+  'preferred_username',
   'legal_name',
   'legal_name_verified',
   'updated_at',

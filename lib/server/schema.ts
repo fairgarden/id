@@ -150,6 +150,17 @@ export const accounts = pgTable(
     legalName: text('legal_name'),
     /** What they would rather be called, where they gave one. */
     preferredName: text('preferred_name'),
+    /** When the service that keeps the membership first said that they started to join, which is when there is a username for them: see api-usernames.ts. Kept for good, whatever comes of that. */
+    joiningSince: at('joining_since'),
+    /** The one of their `usernames` in use, while it is right for the name they go by: see `standingOf` in usernames.ts. */
+    username: text('username'),
+    /** When they said yes to the one in use, which shows their legal name or more of it than what they go by. */
+    usernameAgreedAt: at('username_agreed_at'),
+    /** The one they would have by that name, where it was taken. */
+    usernameTaken: text('username_taken'),
+    /** How many names they tried that were taken, in the hour from then: see `MOST_TRIES` in usernames.ts. */
+    usernameTries: integer('username_tries').notNull().default(0),
+    usernameTriesSince: at('username_tries_since'),
     /** Null when they prefer not to share it: see lib/gender.ts. */
     gender: text('gender').$type<Gender>(),
     /** To write about them in English; only with `other`, as the rest have their own. */
@@ -172,9 +183,67 @@ export const accounts = pgTable(
   (table) => [
     primaryKey({ columns: [table.tenant, table.id] }),
     uniqueIndex('id_accounts_email').on(table.tenant, sql`lower(${table.email})`),
+    unique('id_accounts_username').on(table.tenant, table.username),
+    // Taken says why there is none, and a yes is to the one there is.
+    check('id_accounts_username_taken', sql`${table.username} is null or ${table.usernameTaken} is null`),
+    check('id_accounts_username_agreed', sql`${table.username} is not null or ${table.usernameAgreedAt} is null`),
     check('id_accounts_gender', oneOf(table.gender, GENDERS)),
     check('id_accounts_pronouns', sql`${table.pronouns} is null or ${table.gender} is not distinct from 'other'`),
   ]
+)
+
+/**
+ * Every username somebody has or had, for as long as their account is there:
+ * what each of them was is for whose it is alone, and leads to them for good.
+ * See usernames.ts.
+ */
+export const usernames = pgTable(
+  'id_usernames',
+  {
+    tenant: tenant(),
+    username: text('username').notNull(),
+    accountId: text('account_id').notNull(),
+    /** For one that somebody who checks details gave them: which they would have had by their name, that was taken. */
+    insteadOf: text('instead_of'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.username] }),
+    foreignKey({
+      name: 'id_usernames_account_fk',
+      columns: [table.tenant, table.accountId],
+      foreignColumns: [accounts.tenant, accounts.id],
+    }).onDelete('cascade'),
+    // One of each: another that is given for the same takes the place of the first.
+    unique('id_usernames_instead_of').on(table.tenant, table.accountId, table.insteadOf),
+  ]
+)
+
+/**
+ * What every username there ever was on a site looked like, so that none is
+ * given out again. This is all that is left of somebody's once their account
+ * is gone: not whose it was or when, and made with a key that is not in the
+ * database as it is, so nobody can try names against a copy of it.
+ */
+export const usernameDigests = pgTable(
+  'id_username_digests',
+  {
+    tenant: tenant(),
+    digest: text('digest').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.tenant, table.digest] })]
+)
+
+/** The key each site's `usernameDigests` are made with. It is never another, or they would say nothing. */
+export const usernameKeys = pgTable(
+  'id_username_keys',
+  {
+    tenant: tenant().primaryKey(),
+    /** A compact JWE, which `FG_ID_SECRET` opens. */
+    sealed: text('sealed').notNull(),
+    /** Which `FG_ID_SECRET` that is, as `secretId` names them. */
+    sealedWith: text('sealed_with').notNull(),
+  },
+  (table) => [index('id_username_keys_sealed_with').on(table.sealedWith)]
 )
 
 /** What an address is for: where someone receives post, or where they live. */
@@ -265,11 +334,14 @@ export const verifications = pgTable(
   ]
 )
 
+/** What somebody can ask others about: each of those, and a username where the one their name makes is taken. */
+export const ASKED_DETAILS = [...VERIFIED_DETAILS, 'username'] as const
+export type AskedDetail = (typeof ASKED_DETAILS)[number]
 /** What somebody can ask of a detail: that it is checked as it is, or, of a locked one, that it is changed. */
 export const REQUEST_KINDS = ['check', 'change'] as const
 export type RequestKind = (typeof REQUEST_KINDS)[number]
-/** What was done about it: a check that did not settle it was turned down, and a change that was not made refused. */
-export const REQUEST_OUTCOMES = ['verified', 'corrected', 'accepted', 'turned_down', 'refused'] as const
+/** What was done about it: a check that did not settle it was turned down, and a change that was not made refused. A username was given, or that was turned down. */
+export const REQUEST_OUTCOMES = ['verified', 'corrected', 'accepted', 'turned_down', 'refused', 'given'] as const
 export type RequestOutcome = (typeof REQUEST_OUTCOMES)[number]
 
 /**
@@ -285,7 +357,7 @@ export const detailRequests = pgTable(
     /** Random: whoever has it is asked all the same whether they may open it. */
     id: text('id').notNull(),
     accountId: text('account_id').notNull(),
-    detail: text('detail').$type<VerifiedDetail>().notNull(),
+    detail: text('detail').$type<AskedDetail>().notNull(),
     kind: text('kind').$type<RequestKind>().notNull(),
     askedAt: at('asked_at').notNull().defaultNow(),
     /** What it would be: a name, or the parts of an address. */
@@ -309,7 +381,7 @@ export const detailRequests = pgTable(
     }).onDelete('cascade'),
     unique('id_detail_requests_detail').on(table.tenant, table.accountId, table.detail),
     index('id_detail_requests_waiting').on(table.tenant, table.askedAt, table.id).where(sql`${table.decidedAt} is null`),
-    check('id_detail_requests_of', oneOf(table.detail, VERIFIED_DETAILS)),
+    check('id_detail_requests_of', oneOf(table.detail, ASKED_DETAILS)),
     check('id_detail_requests_kind', oneOf(table.kind, REQUEST_KINDS)),
     check('id_detail_requests_outcome', oneOf(table.outcome, REQUEST_OUTCOMES)),
     check('id_detail_requests_decided', sql`num_nonnulls(${table.decidedAt}, ${table.decidedBy}, ${table.outcome}) in (0, 3)`),
@@ -330,6 +402,8 @@ export const detailLocks = pgTable(
     id: text('id').notNull(),
     accountId: text('account_id').notNull(),
     detail: text('detail').$type<VerifiedDetail>().notNull(),
+    /** Whether that is as it is on their name tag, checked or not. */
+    onNameTag: boolean('on_name_tag').notNull().default(false),
     /** The account of whoever locked it, which may be gone by now. */
     lockedBy: text('locked_by').notNull(),
     lockedAt: at('locked_at').notNull().defaultNow(),
@@ -358,7 +432,7 @@ export const detailEvents = pgTable(
     tenant: tenant(),
     id: text('id').notNull(),
     accountId: text('account_id').notNull(),
-    detail: text('detail').$type<VerifiedDetail>().notNull(),
+    detail: text('detail').$type<AskedDetail>().notNull(),
     act: text('act').$type<DetailAct>().notNull(),
     /** The account of whoever did it, which may be gone by now. */
     doneBy: text('done_by').notNull(),
@@ -375,7 +449,7 @@ export const detailEvents = pgTable(
       foreignColumns: [accounts.tenant, accounts.id],
     }).onDelete('cascade'),
     index('id_detail_events_account').on(table.tenant, table.accountId, table.doneAt.desc()),
-    check('id_detail_events_detail', oneOf(table.detail, VERIFIED_DETAILS)),
+    check('id_detail_events_detail', oneOf(table.detail, ASKED_DETAILS)),
     check('id_detail_events_act', oneOf(table.act, DETAIL_ACTS)),
     check('id_detail_events_reason', sql`${table.reason} is null or ${table.act} in ('turned_down', 'refused', 'unlocked')`),
   ]
