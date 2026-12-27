@@ -35,3 +35,21 @@ invite-intro = Jesteś na liście członków { $name }. Zaloguj się tym adresem
 invite-how = Pierwszy raz tutaj? Konto powstaje przy logowaniu i nie trzeba pamiętać żadnego hasła.
 invite-link = Przyjmij zaproszenie
 invite-ignore = Jeśli nie spodziewasz się tej wiadomości, możesz ją zignorować.
+
+## Telling somebody what was done to one of their details
+
+# Variables:
+#   $name (String)
+#   $detail (String) - One of the four above.
+detail-subject = Twoje konto w { $name }: { $detail }
+# The detail follows, on a line of its own, and what was done to it under that.
+# Variables:
+#   $name (String)
+detail-intro = Ktoś, kto sprawdza dane w { $name }, zrobił coś z jedną z Twoich danych:
+detail-turned-down = Nie potwierdzono. Powód znajdziesz na swoim koncie.
+detail-refused = Zmiana, o którą prosisz, nie została przyjęta. Powód znajdziesz na swoim koncie.
+# A button.
+detail-link = Zobacz, co zrobiono
+# Variables:
+#   $name (String)
+detail-surprised = Jeśli to dla Ciebie niespodzianka, powiedz o tym komuś w { $name }.

@@ -25,3 +25,21 @@ invite-intro = 귀하는 { $name }의 회원 명단에 있습니다. 이 이메�
 invite-how = 처음이신가요? 로그인하면 계정이 만들어지며, 기억해야 할 비밀번호가 없습니다.
 invite-link = 초대 수락하기
 invite-ignore = 예상하지 못한 이메일이라면 무시하셔도 됩니다.
+
+## Telling somebody what was done to one of their details
+
+# Variables:
+#   $name (String)
+#   $detail (String) - One of the four above.
+detail-subject = { $name } 계정: { $detail }
+# The detail follows, on a line of its own, and what was done to it under that.
+# Variables:
+#   $name (String)
+detail-intro = { $name }에서 정보를 확인하는 사람이 회원님의 정보 하나를 처리했습니다.
+detail-turned-down = 인증되지 않았습니다. 이유는 계정에서 볼 수 있습니다.
+detail-refused = 요청하신 변경이 받아들여지지 않았습니다. 이유는 계정에서 볼 수 있습니다.
+# A button.
+detail-link = 처리 내용 보기
+# Variables:
+#   $name (String)
+detail-surprised = 예상하지 못한 일이라면 { $name }에 알려 주세요.

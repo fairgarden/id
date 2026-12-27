@@ -132,6 +132,45 @@ scope-residential-address = 거주지 주소
 scope-offline-access = 연결 유지
     .description = 사용하지 않으실 때에도 연결을 끊으실 때까지 계속 정보를 볼 수 있습니다.
 
+## Details that somebody checked, and the pages for checking them
+
+verified = 인증됨
+not-verified = 인증되지 않음
+# A button beside their email address, which opens what is left to do.
+verify-address = 주소 인증
+# What a detail reads, beside what it would: “Now”, “Change to”.
+reads-now = 현재
+reads-then = 변경 내용
+# In place of what a detail would read, where they ask for it to be gone.
+taken-away = 없음: 삭제됩니다.
+# A group in the sidebar, for people who check other people's details, and its
+# two pages: what waits for them, and putting something right with nobody
+# having asked. Name no office or committee: an organization has its own.
+checking-details = 정보 확인
+checks = 확인할 정보
+checks-person = 정보 바로잡기
+checks-locked = 잠긴 정보
+checks-waiting = { $count ->
+   *[other] { $count }개 대기 중
+}
+# A page of somebody's own account: what those people did to their details.
+checks-done = 내 정보 확인 내역
+checks-unproven = 본인의 이메일 주소를 인증하면 여기서 다른 사람의 정보를 확인할 수 있습니다.
+
+# Variables:
+#   $since (Date) - When it was locked.
+locked-since = { DATETIME($since, dateStyle: "medium") }부터 잠김
+done-by = { $name }, { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+done-by-gone = 더 이상 여기에 계정이 없는 사람, { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+
+## The parts of an address
+
+street-address = 도로명 주소
+locality = 시 또는 타운
+region = 주 또는 지역
+postal-code = 우편번호
+country = 국가
+
 ## Passkeys, from the account page and from signing in
 
 add-passkey = 패스키 추가

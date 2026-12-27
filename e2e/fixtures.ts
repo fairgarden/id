@@ -125,6 +125,16 @@ export const existingPerson = async (
   await context.close()
 }
 
+/** On one of the account's pages, with an address they have not proven: open what is left to do about it, beside it. */
+export const openAddress = (page: Page) => page.getByRole('button', { name: 'Verify Address' }).click()
+
+/** Have the service that keeps the membership give somebody roles, by the account signed in on a page. */
+export const giveRoles = async (page: Page, roles: string[]) => {
+  const { status } = (await (await page.request.get('/api/v1alpha1/sessions/current')).json()) as { status: { account: { name: string } } }
+  const answer = await page.request.post(`${MOCK}/roles`, { data: { subject: status.account.name, roles } })
+  expect(answer.ok()).toBe(true)
+}
+
 /** A consent screen checkbox, by the scope's title. */
 export const scope = (page: Page, title: string) =>
   page.getByRole('checkbox', { name: new RegExp(`^${title}`) })
@@ -189,7 +199,7 @@ export const refusedBefore = (email: string, service: string, scope: string) =>
 export const calledBefore = (email: string, name: string) =>
   changeDatabase(`update id_accounts set preferred_name = '${name}', name = '${name}' where email = '${email}'`)
 
-/** Have one of somebody's details be checked, as nothing in the service can yet. `id` is the account's. */
+/** Have one of somebody's details be checked, with nobody there to check it. `id` is the account's. */
 export const checked = async (id: string, detail: VerifiedDetail, value: string | StoredAddress) => {
   // What the server here seals with: see `sealingSecrets`.
   const current = 'local development only'
@@ -198,6 +208,12 @@ export const checked = async (id: string, detail: VerifiedDetail, value: string 
     `insert into id_verifications (tenant, account_id, detail, method, verified_by, digest, sealed_with) values ('localhost', '${id}', '${detail}', 'letter', 'somebody', '${digest}', '${secretId(current)}')`
   )
 }
+
+/** Have one of somebody's details be locked, whatever the organization's documents say of locking that one. */
+export const lockedBy = (email: string, detail: VerifiedDetail) =>
+  changeDatabase(
+    `insert into id_detail_locks (tenant, id, account_id, detail, locked_by) select tenant, gen_random_uuid(), id, '${detail}', 'somebody' from id_accounts where email = '${email}'`
+  )
 
 /** Have someone's passkey be of another domain, as it is in a copy of that domain's database. */
 export const madeElsewhere = (email: string) =>

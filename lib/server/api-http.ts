@@ -27,13 +27,13 @@ export const readBody = async (request: Request, accepted = JSON_TYPES): Promise
 }
 
 const CONTROL = /\p{Cc}/u
-/** The one thing written here on more lines than one. */
-const LINES = 'streetAddress'
+/** What is written here on more lines than one. */
+const LINES = ['streetAddress', 'reason']
 
 /** Refuse a character that no text has in it, wherever it was sent: a zero byte, say, which the database takes nowhere. */
 export const refuseControls = (value: unknown, at: string[] = []): void => {
   if (typeof value === 'string') {
-    if (!CONTROL.test(at.at(-1) === LINES ? value.replace(/[\t\n\r]/g, ' ') : value)) return
+    if (!CONTROL.test(LINES.includes(at.at(-1) ?? '') ? value.replace(/[\t\n\r]/g, ' ') : value)) return
     const message = 'Type this again: there is a hidden character in it.'
     throw new ApiError(422, 'Invalid', message, { causes: [{ field: at.join('.'), reason: 'FieldValueInvalid', message }] })
   }

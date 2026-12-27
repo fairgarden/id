@@ -132,6 +132,48 @@ scope-residential-address = Адрес проживания
 scope-offline-access = Постоянный доступ
     .description = Доступ сохранится, даже когда вы не пользуетесь сервисом, пока вы сами его не закроете.
 
+## Details that somebody checked, and the pages for checking them
+
+verified = Подтверждено
+not-verified = Не подтверждено
+# A button beside their email address, which opens what is left to do.
+verify-address = Подтвердить адрес
+# What a detail reads, beside what it would: “Now”, “Change to”.
+reads-now = Сейчас
+reads-then = Изменить на
+# In place of what a detail would read, where they ask for it to be gone.
+taken-away = Ничего: данные будут удалены.
+# A group in the sidebar, for people who check other people's details, and its
+# two pages: what waits for them, and putting something right with nobody
+# having asked. Name no office or committee: an organization has its own.
+checking-details = Проверка данных
+checks = Данные на проверку
+checks-person = Исправить чьи-то данные
+checks-locked = Заблокированные данные
+checks-waiting = { $count ->
+    [one] { $count } ожидает
+    [few] { $count } ожидают
+    [many] { $count } ожидают
+   *[other] { $count } ожидает
+}
+# A page of somebody's own account: what those people did to their details.
+checks-done = Проверки ваших данных
+checks-unproven = Вы сможете проверять здесь данные других людей, когда подтвердите собственный адрес электронной почты.
+
+# Variables:
+#   $since (Date) - When it was locked.
+locked-since = Заблокировано с { DATETIME($since, dateStyle: "medium") }
+done-by = { $name }, { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+done-by-gone = Тот, у кого здесь больше нет учётной записи, { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+
+## The parts of an address
+
+street-address = Улица, дом, квартира
+locality = Город или посёлок
+region = Штат или регион
+postal-code = Почтовый индекс
+country = Страна
+
 ## Passkeys, from the account page and from signing in
 
 add-passkey = Добавить ключ доступа

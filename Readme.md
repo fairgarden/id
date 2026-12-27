@@ -272,12 +272,15 @@ What another service is given is the organization's to say, in its documents:
 `release` asks the policy that answers
 `accounts.fairgarden.org/policies/sharing` about each thing a service asks for,
 and `accounts.fairgarden.org/policies/retention` says how long things are
-kept. Where the documents say nothing of it, it is up to each person.
+kept. Where the documents say nothing of it, it is up to each person. Three more,
+`verifying`, `correcting` and `locking`, say who may check somebody's name or address,
+put it right and lock it: an officer, once the person asked, and nobody, where they say
+nothing.
 
 The documents are the distribution's `policies/`, kept with
 [procedure](https://github.com/fairgarden/procedure). id's build takes a copy
 (`fg-dist policy use --minify`) to run in process, and procedure tells it what
-is adopted after that. `examples/privacy` is what two such policies look like:
+is adopted after that. `examples/privacy` is what such policies look like:
 
 ```bash
 pnpm policy:test   # fg-policy test --dir examples/privacy

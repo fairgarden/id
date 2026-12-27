@@ -6,6 +6,7 @@ import { ClaimsReview, registry, Status } from '@fairgarden/id/lib/api/schemas'
 import { DEFAULT_LANGUAGE, LANGUAGE_TAGS, type LanguageTag } from '@fairgarden/id/lib/languages'
 import { sessionRoutes } from './api-account.ts'
 import { brandRoutes } from './api-brand.ts'
+import { detailRoutes } from './api-details.ts'
 import {
   assertSameOrigin,
   attachment,
@@ -40,13 +41,14 @@ import { requireSite, TenantNotFound, type Site } from './site.ts'
  *
  * Each route file exports `serve(<route>)` for its methods; the routes
  * themselves, and what the OpenAPI document says about them, are in
- * `api-interactions.ts`, `api-account.ts`, `api-policy.ts`, `api-brand.ts` and
- * `api-operator.ts`.
+ * `api-interactions.ts`, `api-account.ts`, `api-details.ts`, `api-policy.ts`,
+ * `api-brand.ts` and `api-operator.ts`.
  */
 
 export const ROUTES: Route[] = [
   ...interactionRoutes,
   ...sessionRoutes,
+  ...detailRoutes,
   ...policyRoutes,
   ...brandRoutes,
   ...operatorRoutes,
@@ -152,6 +154,15 @@ const KINDS: Record<string, string> = {
   brands: 'Brand',
   keyrotations: 'KeyRotation',
   invitations: 'Invitation',
+  detailrequests: 'DetailRequest',
+  detailevents: 'DetailEvent',
+  detailaccess: 'DetailAccess',
+  detailreviews: 'DetailReview',
+  'detailreviews/decision': 'DetailDecision',
+  'detailreviews/lock': 'DetailLock',
+  detaillocks: 'DetailLock',
+  detailrecords: 'DetailRecord',
+  detailcorrections: 'DetailCorrection',
 }
 
 /**

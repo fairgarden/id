@@ -198,7 +198,7 @@ test.describe('passkeys', () => {
     await page.getByRole('button', { name: 'Allow' }).click()
     const { sub } = await mockClaims(page)
     await page.goto('/')
-    await expect(page.getByText('Verify your email address.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Verify Address' })).toBeVisible()
     await expect(page.getByText('Add a passkey.')).toHaveCount(0)
     expect(challenges).toBe(0)
 
@@ -284,7 +284,7 @@ test.describe('passkeys', () => {
     await expect(page.getByText('we removed the passkeys added before', { exact: false })).toBeVisible()
     await page.getByRole('button', { name: 'Not Now' }).click()
     await expect(page.getByLabel('Legal Name')).toHaveValue('Two Devices')
-    await expect(page.getByText('Verify your email address.')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Verify Address' })).toHaveCount(0)
     await page.goto(`${MOCK}/login`)
     // Straight back to the service: what it was allowed is still allowed.
     await expect(page).toHaveURL(`${MOCK}/`)

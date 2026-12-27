@@ -40,7 +40,11 @@ export const ObjectMeta = define(
 export const ListMeta = define(
   'ListMeta',
   'Describes a list.',
-  z.object({ resourceVersion: z.string().optional() })
+  z.object({
+    resourceVersion: z.string().optional(),
+    continue: z.string().optional().describe('There is more: send it back as `?continue=` for what comes after. Only in a list that is given in pages'),
+    remainingItemCount: z.int().optional().describe('How many that is'),
+  })
 )
 
 export const StatusReason = z.enum([
@@ -131,7 +135,7 @@ export const Brand = define(
   })
 )
 
-const text = (max: number) => z.string().trim().min(1).max(max)
+const text = (max: number, tooLong?: string) => z.string().trim().min(1).max(max, tooLong)
 
 export const Address = define(
   'Address',
@@ -167,9 +171,14 @@ const personName = z.string().trim().min(1).max(NAME_LENGTH, `Use ${NAME_LENGTH}
 const legalName = personName.describe('Their name as it is on official documents. With a `preferredName`, no service is told it but by the `legal_name` scope')
 const preferredName = personName.describe('What they would rather be called, where they gave one')
 const displayName = z.string().nullable().describe('What they are shown by: `preferredName`, or else `legalName`')
+/** What somebody else can check, as the API names each. */
+export const DETAILS = ['LegalName', 'PreferredName', 'MailingAddress', 'ResidentialAddress'] as const
+export type DetailName = (typeof DETAILS)[number]
+const detail = z.enum(DETAILS)
 const checked = (what: string) => z.boolean().describe(`Whether somebody checked \`${what}\`, as it reads now. Nothing sent here says so`)
 const verified = {
   legalNameVerified: checked('legalName'),
+  preferredNameVerified: checked('preferredName'),
   mailingAddressVerified: checked('mailingAddress'),
   residentialAddressVerified: checked('residentialAddress'),
 }
@@ -195,13 +204,21 @@ export const AccountSpec = define(
 
 export const Account = define(
   'Account',
-  'A person. Only they can see or change it.',
+  'A person. Only they can see or change it, but for a detail that somebody who may is asked to check: see `DetailReview`.',
   z.object({
     apiVersion,
     kind: z.literal('Account'),
     metadata: ObjectMeta,
     spec: AccountSpec,
-    status: z.object({ displayName, ...verified, email: z.string(), emailVerified: z.boolean() }),
+    status: z.object({
+      displayName,
+      ...verified,
+      locks: z
+        .array(z.object({ detail, since: timestamp }))
+        .describe('Which details are locked: a change to one is refused, and asked for with a `DetailRequest`. What is shared with whom is theirs to change all the same'),
+      email: z.string(),
+      emailVerified: z.boolean(),
+    }),
   })
 )
 
@@ -601,6 +618,226 @@ export const MockMessageList = define(
   })
 )
 
+const detailValue = z.object({
+  name: personName.optional().describe('Of a `LegalName` or a `PreferredName`'),
+  address: Address.nullable().optional().describe('Of a `MailingAddress` or a `ResidentialAddress`'),
+})
+const how = {
+  method: z
+    .enum(['Letter', 'OfficialMail', 'IdentityDocument', 'VoidedCheck', 'Payment', 'InUse', 'InPerson', 'Other'])
+    .describe(
+      'How it was checked, which has to fit the detail. A `LegalName`: `IdentityDocument`, `VoidedCheck` or `Payment`. A `MailingAddress`: `Letter`, with a word in it that they told back. A `ResidentialAddress`: `IdentityDocument`, or `OfficialMail` that came to them there. A `PreferredName`: `InUse`, people here call them that, or `InPerson`, they said so. `Other` is of any of them'
+    ),
+  otherMethod: text(200, 'Use 200 characters or fewer.').optional().describe('Of `Other`, and needed there: which way, in words'),
+}
+const decision = z
+  .object({
+    outcome: z.enum(['Verified', 'Corrected', 'Accepted', 'TurnedDown', 'Refused']).describe('`TurnedDown` is of a check that did not settle it, and `Refused` of a change that was not made'),
+    by: z.string().nullable().describe('The name whoever it was goes by; null for somebody who has no account here any more'),
+    timestamp,
+  })
+const locked = {
+  lockedTimestamp: timestamp.nullable(),
+  lockName: z.string().nullable().describe('The `DetailLock` it is locked with, for lifting it'),
+  lockVersion: z.string().nullable().describe('The `resourceVersion` of that'),
+}
+const lock = z.boolean().optional().describe('Lock it with that, or unlock it. Left out, it stays as it is')
+const person = z.string().nullable().describe('The name they go by; null for somebody who has given none')
+
+export const DetailRequest = define(
+  'DetailRequest',
+  'What a person asks of one of their own details: that somebody checks it as it is, or, of a locked one, that it is changed.',
+  z.object({
+    apiVersion,
+    kind: z.literal('DetailRequest'),
+    metadata: ObjectMeta,
+    spec: z.object({
+      detail,
+      change: detailValue.nullable().describe('What it would be, while that waits: `null` in it is to take the detail away. Null for one that asks for a check, and once it is decided'),
+    }),
+    status: z.object({
+      phase: z.enum(['Waiting', 'Verified', 'Corrected', 'Accepted', 'TurnedDown', 'Refused']).describe('Why one was turned down or refused is in its `DetailEvent`'),
+      decidedTimestamp: timestamp.nullable(),
+    }),
+  })
+)
+
+export const DetailRequestList = define(
+  'DetailRequestList',
+  'What a person asked of each of their details, last.',
+  z.object({ apiVersion, kind: z.literal('DetailRequestList'), metadata: ListMeta, items: z.array(DetailRequest) })
+)
+
+export const DetailRequestCreate = define(
+  'DetailRequestCreate',
+  'Ask for a detail to be checked, or with `change`, for a locked one to be changed. What is there stays until somebody accepts it.',
+  request('DetailRequest', z.object({ detail, change: detailValue.optional() }))
+)
+
+export const DetailEvent = define(
+  'DetailEvent',
+  'Something that somebody else did to one of a person’s details. What the detail read is not in it.',
+  z.object({
+    apiVersion,
+    kind: z.literal('DetailEvent'),
+    metadata: ObjectMeta,
+    spec: z.object({
+      detail,
+      act: z.enum(['Verified', 'Corrected', 'Accepted', 'TurnedDown', 'Refused', 'Locked', 'Unlocked']).describe('`Refused` is of a change they asked for: the detail stays as it was, verified or not'),
+      by: person.describe('The name whoever did it goes by; null for somebody who has no account here any more'),
+      reason: z.string().nullable().describe('Why it was turned down, refused or unlocked, in their words'),
+      otherMethod: z.string().nullable().describe('Of a check by another way than the ones there are: which, in their words. For as long as that is the last time it was checked'),
+    }),
+  })
+)
+
+export const DetailEventList = define(
+  'DetailEventList',
+  'What others did to a person’s details, the last first.',
+  z.object({ apiVersion, kind: z.literal('DetailEventList'), metadata: ListMeta, items: z.array(DetailEvent) })
+)
+
+export const DetailAccess = define(
+  'DetailAccess',
+  'Which details of other people the signed-in person may do something about, by the organization’s documents and their roles in it. For which pages to offer: every act is asked about again. `current` is the only one.',
+  z.object({
+    apiVersion,
+    kind: z.literal('DetailAccess'),
+    metadata: ObjectMeta,
+    status: z.object({
+      known: z.boolean().describe('Whether that can be told now. It cannot where the service that keeps the roles does not answer, or there is none: then nobody may do any of it'),
+      verify: z.array(detail).describe('Which they may say were checked, once the person asked'),
+      correct: z.array(detail).describe('Which they may put right without being asked'),
+      unlock: z.array(detail).describe('Which they may lock, and those they may only unlock that are locked now: for whether there is a list to look at'),
+      waiting: z.int().describe('How many requests wait of those they may say were checked'),
+      unproven: z.boolean().describe('They may do nothing of it before their own email address is verified, and could then'),
+    }),
+  })
+)
+
+const reviewOf = {
+  detail,
+  person,
+  asks: z.enum(['Check', 'Change']).describe('`Change` is of a locked detail'),
+}
+
+export const DetailReview = define(
+  'DetailReview',
+  'A `DetailRequest` as whoever may check that detail is shown it: that one detail of that one person, as it is now.',
+  z.object({
+    apiVersion,
+    kind: z.literal('DetailReview'),
+    metadata: ObjectMeta,
+    spec: z.object({
+      ...reviewOf,
+      value: detailValue.nullable().describe('What it reads; null once the request is decided, which needs it no more'),
+      change: detailValue.nullable().describe('What it would be, for one that asks for a change'),
+    }),
+    status: z.object({
+      phase: z.enum(['Waiting', 'Verified', 'Corrected', 'Accepted', 'TurnedDown', 'Refused']),
+      decision: decision.extend({ reason: z.string().nullable().describe('Why it was turned down or refused, as they were told') }).nullable().describe('How it went; null while it waits'),
+      verified: z.boolean(),
+      ...locked,
+      may: z.object({ correct: z.boolean(), lock: z.boolean(), unlock: z.boolean() }).describe('What whoever is signed in may do besides, as far as this goes: it is asked again as they do'),
+    }),
+  })
+)
+
+export const DetailReviewList = define(
+  'DetailReviewList',
+  'What waits for the signed-in person, the oldest first: whose detail and which, and not what it reads.',
+  z.object({
+    apiVersion,
+    kind: z.literal('DetailReviewList'),
+    metadata: ListMeta,
+    items: z.array(z.object({ apiVersion, kind: z.literal('DetailReview'), metadata: ObjectMeta, spec: z.object(reviewOf) })),
+  })
+)
+
+const seen = z.object({ resourceVersion: z.string() }).describe('As it was read, so that what is decided is what was looked at')
+const reason = text(500, 'Use 500 characters or fewer.')
+
+export const DetailDecisionCreate = define(
+  'DetailDecisionCreate',
+  'Answer a DetailReview.',
+  z.object({
+    apiVersion: apiVersion.optional(),
+    kind: z.literal('DetailDecision').optional(),
+    metadata: seen,
+    spec: z.discriminatedUnion('outcome', [
+      z.object({ outcome: z.literal('Right'), ...how, lock }).describe('It is right as it is, or the change they ask for is'),
+      z.object({ outcome: z.literal('Wrong'), ...how, correction: detailValue, lock }).describe('It is wrong, and this is right: it is changed, and checked with that. Something else than what is there, and never of a preferred name'),
+      z.object({ outcome: z.literal('TurnedDown'), reason }).describe('It could not be checked, or the change is not made, and why, which they read. What is there stays'),
+    ]),
+  })
+)
+
+export const DetailLockCreate = define(
+  'DetailLockCreate',
+  'Lock a detail that is verified.',
+  z.object({ apiVersion: apiVersion.optional(), kind: z.literal('DetailLock').optional(), metadata: seen })
+)
+
+export const DetailLock = define(
+  'DetailLock',
+  'A locked detail, for whoever may unlock it: whose and which, and not what it reads.',
+  z.object({ apiVersion, kind: z.literal('DetailLock'), metadata: ObjectMeta, spec: z.object({ detail, person }) })
+)
+
+export const DetailLockList = define(
+  'DetailLockList',
+  'Which details are locked, for whoever may unlock them, the longest first.',
+  z.object({ apiVersion, kind: z.literal('DetailLockList'), metadata: ListMeta, items: z.array(DetailLock) })
+)
+
+export const DetailLockDelete = define(
+  'DetailLockDelete',
+  'Unlock a detail, and say why to whose it is.',
+  z.object({ apiVersion: apiVersion.optional(), kind: z.literal('DetailLock').optional(), metadata: seen, spec: z.object({ reason }) })
+)
+
+export const DetailRecordCreate = define(
+  'DetailRecordCreate',
+  'Open one person’s record by the whole of their email address.',
+  request('DetailRecord', z.object({ email: z.string() }))
+)
+
+export const DetailRecord = define(
+  'DetailRecord',
+  'Those of one person’s details that the signed-in person may put right without being asked; or, once they did, the one they did.',
+  z.object({
+    apiVersion,
+    kind: z.literal('DetailRecord'),
+    metadata: z.object({}),
+    spec: z.object({ email: z.string() }),
+    status: z.object({
+      person,
+      details: z.array(
+        z.object({
+          detail,
+          value: detailValue,
+          resourceVersion: z.string(),
+          verified: z.boolean(),
+          decision: decision.nullable().describe('What was last found of it'),
+          ...locked,
+          may: z.object({ lock: z.boolean(), unlock: z.boolean() }),
+        })
+      ),
+    }),
+  })
+)
+
+export const DetailCorrectionCreate = define(
+  'DetailCorrectionCreate',
+  'Put one detail of a record right, which is to have checked it. Send what is there to say that it is right.',
+  z.object({
+    apiVersion: apiVersion.optional(),
+    kind: z.literal('DetailCorrection').optional(),
+    metadata: seen,
+    spec: z.object({ email: z.string(), detail, correction: detailValue, ...how, lock }),
+  })
+)
+
 export const PolicyDecision = define(
   'PolicyDecision',
   'A decision policy made about the signed-in person, as recorded for audits.',
@@ -609,7 +846,7 @@ export const PolicyDecision = define(
     kind: z.literal('PolicyDecision'),
     metadata: ObjectMeta,
     spec: z.object({
-      decision: z.string().describe('The rule asked: `authz` or `release`'),
+      decision: z.string().describe('The rule asked: `authz`, `release`, or of somebody else’s detail, `verifying`, `correcting` or `locking`'),
       path: z.string(),
       input: z.unknown().optional(),
     }),
@@ -861,6 +1098,21 @@ export type BrandLogo = z.infer<typeof BrandLogo>
 export type AccountSpec = z.infer<typeof AccountSpec>
 export type Account = z.infer<typeof Account>
 export type Issuer = z.infer<typeof Issuer>
+export type DetailRequest = z.infer<typeof DetailRequest>
+export type DetailRequestList = z.infer<typeof DetailRequestList>
+export type DetailEvent = z.infer<typeof DetailEvent>
+export type DetailEventList = z.infer<typeof DetailEventList>
+export type DetailAccess = z.infer<typeof DetailAccess>
+export type DetailReview = z.infer<typeof DetailReview>
+export type DetailReviewList = z.infer<typeof DetailReviewList>
+export type DetailRecord = z.infer<typeof DetailRecord>
+export type DetailRequestCreate = z.infer<typeof DetailRequestCreate>
+export type DetailDecisionCreate = z.infer<typeof DetailDecisionCreate>
+export type DetailValue = z.infer<typeof detailValue>
+export type DetailMethod = z.infer<typeof how.method>
+export type DetailDecided = z.infer<typeof decision>
+export type DetailLock = z.infer<typeof DetailLock>
+export type DetailLockList = z.infer<typeof DetailLockList>
 export type Passkey = z.infer<typeof Passkey>
 export type PasskeyList = z.infer<typeof PasskeyList>
 export type PasskeyChallenge = z.infer<typeof PasskeyChallenge>

@@ -36,7 +36,7 @@ describe('what a person checked of an account', () => {
       check: async (checked: Checked, tenant = SITE.tenant) => accounts.recordVerification(await db(), tenant, account.id, checked),
     }
   }
-  const NONE = { legal_name: false, mailing_address: false, residential_address: false }
+  const NONE = { legal_name: false, preferred_name: false, mailing_address: false, residential_address: false }
 
   it('is so for as long as it reads as it did, whoever changes it, and again once it is put back', async () => {
     const maya = await somebody('checked@example.com')
@@ -82,7 +82,7 @@ describe('what a person checked of an account', () => {
 
   it('says nothing to whoever has a copy of the database: not what it was, nor who has the same', async () => {
     const [one, two] = [await somebody('same-one@example.com', 'Same Name'), await somebody('same-two@example.com', 'Same Name')]
-    for (const person of [one, two]) await person.check({ detail: 'legal_name', method: 'letter', verifiedBy: BY, checked: 'Same Name' })
+    for (const person of [one, two]) await person.check({ detail: 'legal_name', method: 'payment', verifiedBy: BY, checked: 'Same Name' })
     const { digestOf } = await import('@fairgarden/id/lib/server/verifications')
     const kept = (await rows()).filter((row) => [one.id, two.id].includes(row.account_id))
     expect(kept).toHaveLength(2)
@@ -136,7 +136,7 @@ describe('what a person checked of an account', () => {
 
   it('goes with the account, and does not pass to whoever proves the address of one made with it', async () => {
     const maya = await somebody('goes@example.com')
-    await maya.check({ detail: 'legal_name', method: 'letter', verifiedBy: BY, checked: 'Maya Ortiz' })
+    await maya.check({ detail: 'legal_name', method: 'payment', verifiedBy: BY, checked: 'Maya Ortiz' })
     await database.pool.query('delete from id_accounts where id = $1', [maya.id])
     expect((await rows()).filter((row) => row.account_id === maya.id)).toEqual([])
 
@@ -144,7 +144,7 @@ describe('what a person checked of an account', () => {
     const { db } = await import('@fairgarden/id/lib/server/db')
     const guest = (await createAccount(await db(), SITE.tenant, { email: 'unproven@example.com' }))!
     await accounts.updateProfile(await db(), SITE.tenant, guest.id, { legalName: 'A Guest' })
-    await accounts.recordVerification(await db(), SITE.tenant, guest.id, { detail: 'legal_name', method: 'letter', verifiedBy: BY, checked: 'A Guest' })
+    await accounts.recordVerification(await db(), SITE.tenant, guest.id, { detail: 'legal_name', method: 'payment', verifiedBy: BY, checked: 'A Guest' })
     // The person signed in to it proves it: it is them who was checked.
     expect((await proveEmail(await db(), SITE.tenant, 'unproven@example.com', { holder: guest.id })).account.verified.legal_name).toBe(true)
     await database.pool.query('update id_accounts set email_verified = false where id = $1', [guest.id])
@@ -167,7 +167,7 @@ describe('what a person checked of an account', () => {
     await database.pool.query('delete from id_verifications')
     await deployment('B', { B: 'one', C: 'two' })
     const [maya, moved] = [await somebody('rotates@example.com'), await somebody('rotates-changed@example.com')]
-    for (const person of [maya, moved]) await person.check({ detail: 'legal_name', method: 'letter', verifiedBy: BY, checked: 'Maya Ortiz' })
+    for (const person of [maya, moved]) await person.check({ detail: 'legal_name', method: 'payment', verifiedBy: BY, checked: 'Maya Ortiz' })
     await moved.save({ legalName: 'Maya Reyes' })
     const months: Array<[string, Record<string, string>]> = [
       ['C', { A: 'three', B: 'one', C: 'two' }],

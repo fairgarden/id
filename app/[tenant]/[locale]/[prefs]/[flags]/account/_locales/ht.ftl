@@ -1,6 +1,5 @@
 ## Their details
 
-legal-name-verified = Yo verifye non legal ou. Si ou chanje l, y ap gen pou yo verifye l ankò.
 shown-preferred = Lòt moun ap wè “{ $name }”, yo p ap wè non legal ou.
 shown-legal = Lòt moun ap wè non legal ou.
 shown-when = Yon sèvis wè yon chanjman pwochen fwa ou konekte ladan l.
@@ -8,15 +7,55 @@ language-note = Se nan lang sa a n ap ekri w. Sèvis ou pataje pwofil ou avèk y
 mailing-address = Adrès postal
 residential-address = Adrès kay
 same-as-mailing = Menm ak adrès postal mwen
-address-verified = Yo verifye adrès sa a. Si ou chanje l, y ap gen pou yo verifye l ankò.
-street-address = Nimewo ak non lari a
-locality = Vil oswa bouk
-region = Eta oswa rejyon
-postal-code = Kòd postal
-country = Peyi
 save-details = Anrejistre enfòmasyon yo
 check-this = Tcheke sa.
 saved = Li anrejistre.
+locked-meanwhile = Yon moun ki tcheke enfòmasyon isit la bloke sa ou te chanje a, kidonk anyen pa anrejistre. Chwazi “{ $action }” bò kote li: sa ou te ekri a la. Apre sa, anrejistre rès la.
+changed-meanwhile = Kont ou chanje apre paj sa a louvri, kidonk anyen pa anrejistre. Ou wè l jan li ye kounye a, ak sa ou te ekri a. Gade l, epi anrejistre ankò.
+
+## How each detail stands, and asking to have it checked
+
+# Of a detail they have not filled in.
+standing-none = Poko gen anyen pou verifye
+standing-waiting = Ap tann pou yo tcheke li
+# After “Verified”, of a detail they cannot change by themselves, and what they asked for instead.
+standing-change = Bloke. Chanjman ou an ap tann.
+standing-unsaved = L ap sispann verifye lè ou anrejistre.
+# Buttons.
+ask-check = Mande verifye li
+ask-change = Mande yon chanjman
+see-change = Gade chanjman ou an
+cancel-request = Anile demann nan
+see-why = Gade rezon an
+send-request = Voye demann nan
+# Before they ask: who will see what.
+ask-note = { $which ->
+    [none] Moun ki tcheke enfòmasyon isit la ap wè sa a sèlman, jan li anrejistre a.
+    [legal] Moun ki tcheke enfòmasyon isit la ap wè sa a sèlman, jan li anrejistre a, ak non legal ou, “{ $name }”, paske ou pa gen non ou prefere.
+   *[preferred] Moun ki tcheke enfòmasyon isit la ap wè sa a sèlman, jan li anrejistre a, ak non ou sèvi avè l la, “{ $name }”.
+} Yo pa wè lòt bagay sou ou. { $how ->
+    [letter] Yo ka voye yon lèt ba ou.
+   *[show] Yo ka mande ou montre yo yon bagay.
+}
+ask-note-preferred = Moun ki tcheke enfòmasyon isit la ap wè non sa a, epi l ap di si moun konnen ou sou non sa a.
+change-note = Sa bloke pou li rete jan yo te tcheke li a. Sèvis yo kontinye resevwa sa ki la kounye a, jiskaske yon moun ki tcheke enfòmasyon isit la aksepte chanjman ou an. Ou ka toujou sispann pataje li.
+change-seen = { $which ->
+    [none] Moun ki tcheke enfòmasyon isit la ap wè sa ki la kounye a ak sa ou mande.
+    [legal] Moun ki tcheke enfòmasyon isit la ap wè sa ki la kounye a, sa ou mande, ak non legal ou, “{ $name }”, paske ou pa gen non ou prefere.
+   *[preferred] Moun ki tcheke enfòmasyon isit la ap wè sa ki la kounye a, sa ou mande, ak non ou sèvi avè l la, “{ $name }”.
+}
+change-empty = Kite li vid pou mande yo retire li.
+request-sent = Demann nan ale.
+request-canceled = Demann nan anile.
+ask-stale = Sa chanje apre paj la louvri. Ou wè l jan li ye kounye a, ak sa ou te ekri a. Gade l, epi voye l ankò.
+ask-unlocked = Li debloke kounye a, kidonk ou ka chanje li poukont ou. Fèmen sa a: sa ou te ekri a sou paj la, pou ou anrejistre li.
+
+## What others did to their details
+
+done-lede = Sa moun ki tcheke enfòmasyon isit la fè sou pa ou yo. Se ou sèl ki ka wè lis sa a.
+done-none = Pèsonn poko fè anyen sou enfòmasyon ou yo.
+done-none-note = Pou fè verifye youn, mande sa bò kote li.
+done-refused = Yo pa aksepte chanjman ou te mande a.
 
 ## Passkeys
 

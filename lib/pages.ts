@@ -1,5 +1,6 @@
 /**
- * The pages of someone's account, in the sidebar's order, below the locale.
+ * The pages of someone's account, in the sidebar's order, below the locale; and
+ * after them those of whoever checks other people's details.
  * Signing in comes back to whichever of them was asked for, and to nowhere
  * else.
  */
@@ -7,8 +8,12 @@ export const ACCOUNT_PAGES = [
   '/',
   '/account',
   '/account/passkeys',
+  '/account/checks',
   '/account/sharing',
   '/account/decisions',
+  '/checks',
+  '/checks/person',
+  '/checks/locked',
 ] as const
 
 export type AccountPage = (typeof ACCOUNT_PAGES)[number]

@@ -183,6 +183,55 @@ scope-residential-address = Residential address
 scope-offline-access = Stay connected
     .description = Keep access while you are not using it, until you remove it.
 
+## Details that somebody checked, and the pages for checking them
+
+verified = Verified
+not-verified = Not verified
+# A button beside their email address, which opens what is left to do.
+verify-address = Verify Address
+# What a detail reads, beside what it would: “Now”, “Change to”.
+reads-now = Now
+reads-then = Change to
+# In place of what a detail would read, where they ask for it to be gone.
+taken-away = Nothing: it is taken away.
+# A group in the sidebar, for people who check other people's details, and its
+# two pages: what waits for them, and putting something right with nobody
+# having asked. Name no office or committee: an organization has its own.
+checking-details = Checking details
+checks = Details to check
+checks-person = Put a detail right
+checks-locked = Locked details
+# Read out after “Details to check”, in place of the number that is seen beside it.
+# Variables:
+#   $count (Number) - How many wait.
+checks-waiting = { $count ->
+    [one] { $count } waiting
+   *[other] { $count } waiting
+}
+# A page of somebody's own account: what those people did to their details.
+checks-done = What was checked
+# To somebody whose part it is to check details, before they have proven that their own address is theirs.
+checks-unproven = You can check other people’s details here once your own email address is verified.
+
+# Variables:
+#   $since (Date) - When it was locked.
+locked-since = Locked since { DATETIME($since, dateStyle: "medium") }
+# Variables:
+#   $name (String) - Who did it.
+#   $at (Date) - When.
+done-by = { $name }, { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+# Variables:
+#   $at (Date) - When.
+done-by-gone = Somebody who has no account here any more, { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+
+## The parts of an address
+
+street-address = Street Address
+locality = City or Town
+region = State or Region
+postal-code = Postal Code
+country = Country
+
 ## Passkeys, from the account page and from signing in
 
 add-passkey = Add a Passkey

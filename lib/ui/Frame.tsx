@@ -7,8 +7,10 @@ import { NavigationBar } from '@fairgarden/design/navigation/navigation-bar'
 import { SidebarNav, type SidebarNavItem } from '@fairgarden/design/navigation/sidebar-nav'
 import { AppLayout, AppLayoutDrawer } from '@fairgarden/design/page/app-layout'
 import type { Brand } from '@fairgarden/id/lib/brand'
+import { CheckingProvider, useChecking } from '@fairgarden/id/lib/client/checking'
 import { SessionProvider } from '@fairgarden/id/lib/client/session'
 import { Link } from '@fairgarden/id/lib/link'
+import { ACCOUNT_PAGES } from '@fairgarden/id/lib/pages'
 import { useThemeOnPage } from '@fairgarden/id/lib/theme'
 import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
@@ -23,6 +25,7 @@ const useNavigation = (): SidebarNavItem[] => [
       { title: useText(Locale.YourServices), href: '/' },
       { title: useText(Locale.YourDetails), href: '/account' },
       { title: useText(Locale.Passkeys), href: '/account/passkeys' },
+      { title: useText(Locale.ChecksDone), href: '/account/checks' },
     ],
   },
   {
@@ -35,6 +38,30 @@ const useNavigation = (): SidebarNavItem[] => [
   },
 ]
 
+/** Every page beside the sidebar, whether or not it is offered there. */
+const LISTED: readonly string[] = [...ACCOUNT_PAGES, '/policy', '/checks/request']
+
+const renderLink = (href: string) => <Link href={href} />
+
+/**
+ * The sidebar, with the pages for checking other people's details at its end,
+ * for whoever may, once that is known: nothing over them moves.
+ */
+function Sidebar({ page }: { page: string }) {
+  const may = useChecking()
+  const account = useText(Locale.YourAccount)
+  const title = useText(Locale.CheckingDetails)
+  const [checks, person, locked] = [useText(Locale.Checks), useText(Locale.ChecksPerson), useText(Locale.ChecksLocked)]
+  const waiting = useText(Locale.ChecksWaiting, { count: may?.waiting ?? 0 })
+  const items = [
+    ...(may?.verify.length ? [{ title: checks, href: '/checks', count: may.waiting }] : []),
+    ...(may?.correct.length ? [{ title: person, href: '/checks/person' }] : []),
+    ...(may?.unlock.length ? [{ title: locked, href: '/checks/locked' }] : []),
+  ]
+  const navigation = [...useNavigation(), ...(items.length > 0 ? [{ title, items }] : [])]
+  return <SidebarNav label={account} items={navigation} currentPath={page === '/checks/request' ? '/checks' : page} countLabel={() => waiting} renderLink={renderLink} />
+}
+
 /**
  * The bar over every page, the one at its foot that says something was done,
  * and the sidebar beside the pages it lists. Any
@@ -46,48 +73,47 @@ export function Frame({ brand, children }: { brand: Brand; children: ReactNode }
   // From the route, not the address: a rewrite makes those two, and only the
   // browser knows the second.
   const page = `/${(useSelectedLayoutSegments() ?? []).join('/')}`
-  const navigation = useNavigation()
   useThemeOnPage()
-  const listed = navigation.some(({ items }) => items?.some(({ href }) => href === page))
+  const listed = LISTED.includes(page)
   // The site, and this service on it, as every app there goes by: “FairGarden Members”.
   const name = `${brand.name} ${useText(Locale.Account)}`
   const home = useText(Locale.SiteHome, { name })
   const menu = useText(Locale.Menu)
-  const account = useText(Locale.YourAccount)
   const notifications = useText(Locale.Notifications)
-  const renderLink = (href: string) => <Link href={href} />
 
   return (
     <SessionProvider>
-      <ToastProvider
-        label={notifications}
-        closeLabel={<Locale.Close />}
-        statusLabels={{
-          info: <Locale.StatusInformation />,
-          success: <Locale.StatusSuccess />,
-          warning: <Locale.StatusWarning />,
-          danger: <Locale.StatusError />,
-        }}
-      >
-        <AppLayout
-          width={listed ? 'text' : 'step'}
-          skipLabel={<Locale.SkipToContent />}
-          header={
-            <NavigationBar
-              wide
-              skipLabel={null}
-              logo={<BrandMark logo={brand.logo} name={name} />}
-              logoLabel={home}
-              renderLink={renderLink}
-              search={listed ? <AccountMenu /> : undefined}
-              drawer={listed ? <AppLayoutDrawer label={menu} closeLabel={<Locale.Close />} /> : undefined}
-            />
-          }
-          sidebar={listed ? <SidebarNav label={account} items={navigation} currentPath={page} renderLink={renderLink} /> : undefined}
+      <CheckingProvider>
+        <ToastProvider
+          label={notifications}
+          closeLabel={<Locale.Close />}
+          statusLabels={{
+            info: <Locale.StatusInformation />,
+            success: <Locale.StatusSuccess />,
+            warning: <Locale.StatusWarning />,
+            danger: <Locale.StatusError />,
+          }}
         >
-          {children}
-        </AppLayout>
-      </ToastProvider>
+          <AppLayout
+            width={listed ? 'text' : 'step'}
+            skipLabel={<Locale.SkipToContent />}
+            header={
+              <NavigationBar
+                wide
+                skipLabel={null}
+                logo={<BrandMark logo={brand.logo} name={name} />}
+                logoLabel={home}
+                renderLink={renderLink}
+                search={listed ? <AccountMenu /> : undefined}
+                drawer={listed ? <AppLayoutDrawer label={menu} closeLabel={<Locale.Close />} /> : undefined}
+              />
+            }
+            sidebar={listed ? <Sidebar page={page} /> : undefined}
+          >
+            {children}
+          </AppLayout>
+        </ToastProvider>
+      </CheckingProvider>
     </SessionProvider>
   )
 }

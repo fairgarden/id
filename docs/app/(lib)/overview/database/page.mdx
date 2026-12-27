@@ -77,6 +77,9 @@ account changed hands. After it is
 applied again, the name that is left counts as the legal one, so somebody who
 preferred another has to put theirs right.
 
+Undoing `0012_checking_details` forgets what was asked, locked and done, and that
+anybody's preferred name was checked. Nobody's details change.
+
 Where the migrations are, the journal table they are recorded in
 (`id_migrations`) and the lock they run under are declared in `package.json`,
 under `fairgarden.migrations`. That is what lets a monolith migrate this app

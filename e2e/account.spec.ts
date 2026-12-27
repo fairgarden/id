@@ -7,6 +7,7 @@ import {
   inEnglish,
   introduce,
   mockClaims,
+  openAddress,
   MOCK,
   openAccount,
   signUp,
@@ -99,6 +100,7 @@ test.describe('the account', () => {
     await mockClaims(page)
 
     await page.goto('/account')
+    await openAddress(page)
     await expect(page.getByText(`Open the link we sent to ${mistyped}.`, { exact: false })).toBeVisible()
     const stale = await emailFor(request, mistyped, 'verify')
     await page.getByRole('button', { name: 'Use a Different Address' }).click()
@@ -120,7 +122,7 @@ test.describe('the account', () => {
     expect(page.url()).not.toContain('token=')
     await page.getByRole('link', { name: 'Go to Your Account' }).click()
     await expect(page.getByText(email).first()).toBeVisible()
-    await expect(page.getByText('Verify your email address.')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Verify Address' })).toHaveCount(0)
   })
 
   test('changes the language and gender every service goes by', async ({ page, context }) => {

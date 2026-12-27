@@ -9,7 +9,7 @@ import {
   IndexRowTitleLink,
 } from '@fairgarden/design/content/index-rows'
 import { Skeleton } from '@fairgarden/design/feedback/skeleton'
-import type { Account, Grant, GrantList, PasskeyList } from '@fairgarden/id/lib/api/schemas'
+import type { Grant, GrantList, PasskeyList } from '@fairgarden/id/lib/api/schemas'
 import type { Call } from '@fairgarden/id/lib/client/api'
 import { useSession } from '@fairgarden/id/lib/client/session'
 import { useLocale } from '@fairgarden/id/lib/link'
@@ -18,17 +18,12 @@ import { NoServices } from '@fairgarden/id/lib/ui/NoServices'
 import { PasskeyAlert } from '@fairgarden/id/lib/ui/PasskeyAlert'
 import { ServiceMark } from '@fairgarden/id/lib/ui/ServiceMark'
 import { SignedIn } from '@fairgarden/id/lib/ui/SignedIn'
-import { VerifySection } from '@fairgarden/id/lib/ui/VerifySection'
 import { Locale } from './_locales'
 import styles from './home.module.css'
 
 const load = async (call: Call) => {
-  const [account, passkeys, grants] = await Promise.all([
-    call<Account>('accounts/me'),
-    call<PasskeyList>('passkeys'),
-    call<GrantList>('grants'),
-  ])
-  return { account, passkeys, grants }
+  const [passkeys, grants] = await Promise.all([call<PasskeyList>('passkeys'), call<GrantList>('grants')])
+  return { passkeys, grants }
 }
 
 type Loaded = Awaited<ReturnType<typeof load>>
@@ -90,51 +85,25 @@ function ServicesSkeleton() {
   )
 }
 
-/** What an account is still missing, before anything else. */
-function Notices({
-  name,
-  email,
-  verified,
-  passkeys,
-  update,
-}: {
-  /** The account's. */
-  name: string
-  email: string
-  verified: boolean
-  passkeys: number
-  update: (change: Partial<Loaded>) => void
-}) {
+/** What an account is still missing. That its address is not proven is said beside that. */
+function Notices({ passkeys, update }: { passkeys: number; update: (change: Partial<Loaded>) => void }) {
   const { refresh } = useSession()
+  if (passkeys > 0) return null
   return (
-    <>
-      {verified ? null : (
-        <VerifySection
-          account={name}
-          address={email}
-          onChanged={(account) => {
-            update({ account })
-            // The menu says the address too.
-            void refresh()
-          }}
-        />
-      )}
-      {passkeys === 0 ? (
-        <PasskeyAlert
-          onAdded={(passkeys) => {
-            update({ passkeys })
-            // The next page goes by what the session says they have.
-            void refresh()
-          }}
-        />
-      ) : null}
-    </>
+    <PasskeyAlert
+      onAdded={(passkeys) => {
+        update({ passkeys })
+        // The next page goes by what the session says they have.
+        void refresh()
+      }}
+    />
   )
 }
 
 /**
  * Home: every service someone has signed in to, to go back to. What their
- * account is still missing comes first, since this is where signing in lands.
+ * account is still missing comes after them, once they are known, where it
+ * moves nothing.
  */
 export default function Home() {
   return (
@@ -142,34 +111,14 @@ export default function Home() {
       page="/"
       title={<Locale.YourServices />}
       lede={<Locale.YourServicesLede />}
+      address={() => ({})}
       load={load}
-      // The same parts in the same order as below, so what someone has begun
-      // in one is still there when the rest arrives.
-      loading={(account, update, changes) => (
-        <>
-          {account ? (
-            <Notices
-              name={account.name}
-              email={changes.account?.status.email ?? account.email}
-              verified={changes.account?.status.emailVerified ?? account.emailVerified}
-              passkeys={changes.passkeys ? working(changes.passkeys) : account.passkeys}
-              update={update}
-            />
-          ) : null}
-          <ServicesSkeleton />
-        </>
-      )}
+      loading={() => <ServicesSkeleton />}
     >
-      {({ account, passkeys, grants }, update) => (
+      {({ passkeys, grants }, update) => (
         <>
-          <Notices
-            name={account.metadata.name}
-            email={account.status.email}
-            verified={account.status.emailVerified}
-            passkeys={working(passkeys)}
-            update={update}
-          />
           <Services grants={grants.items} />
+          <Notices passkeys={working(passkeys)} update={update} />
         </>
       )}
     </SignedIn>

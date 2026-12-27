@@ -132,6 +132,46 @@ scope-residential-address = رہائشی پتہ
 scope-offline-access = رابطہ قائم رکھیں
     .description = سروس استعمال میں نہ ہو تب بھی اس کی رسائی باقی رہے گی، جب تک آپ اسے ختم نہ کریں۔
 
+## Details that somebody checked, and the pages for checking them
+
+verified = تصدیق شدہ
+not-verified = غیر تصدیق شدہ
+# A button beside their email address, which opens what is left to do.
+verify-address = ایڈریس کی تصدیق کریں
+# What a detail reads, beside what it would: “Now”, “Change to”.
+reads-now = ابھی
+reads-then = بدل کر
+# In place of what a detail would read, where they ask for it to be gone.
+taken-away = کچھ نہیں: اسے ہٹا دیا جائے گا۔
+# A group in the sidebar, for people who check other people's details, and its
+# two pages: what waits for them, and putting something right with nobody
+# having asked. Name no office or committee: an organization has its own.
+checking-details = معلومات کی جانچ
+checks = جانچ کی منتظر معلومات
+checks-person = کسی کی معلومات درست کریں
+checks-locked = مقفل معلومات
+checks-waiting = { $count ->
+    [one] { $count } منتظر
+   *[other] { $count } منتظر
+}
+# A page of somebody's own account: what those people did to their details.
+checks-done = آپ کی معلومات کی جانچ
+checks-unproven = آپ کے اپنے ای میل ایڈریس کی تصدیق ہو جائے تو آپ یہاں دوسروں کی معلومات کی جانچ کر سکیں گے۔
+
+# Variables:
+#   $since (Date) - When it was locked.
+locked-since = { DATETIME($since, dateStyle: "medium") } سے مقفل
+done-by = { $name }، { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+done-by-gone = کوئی جس کا یہاں اب اکاؤنٹ نہیں، { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+
+## The parts of an address
+
+street-address = مکان نمبر اور سڑک کا نام
+locality = شہر یا قصبہ
+region = ریاست یا علاقہ
+postal-code = زپ یا پوسٹل کوڈ
+country = ملک
+
 ## Passkeys, from the account page and from signing in
 
 add-passkey = پاس کی شامل کریں

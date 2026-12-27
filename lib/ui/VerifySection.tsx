@@ -12,6 +12,35 @@ import { Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 
 /**
+ * Look again whenever they come back to this tab: the link to verify an
+ * address opens where their mail is, in another as often as not, and then it
+ * is done. For no account, nothing is looked for.
+ */
+export const useProvenElsewhere = (account: string | undefined, onProven: (account: Account) => void) => {
+  const call = useApi()
+  const told = useRef(onProven)
+  useEffect(() => {
+    told.current = onProven
+  })
+  useEffect(() => {
+    if (!account) return
+    const look = () => {
+      if (document.visibilityState !== 'visible') return
+      void call<Account>(`accounts/${account}`).then(
+        (now) => (now.status.emailVerified ? told.current(now) : undefined),
+        () => undefined
+      )
+    }
+    window.addEventListener('focus', look)
+    document.addEventListener('visibilitychange', look)
+    return () => {
+      window.removeEventListener('focus', look)
+      document.removeEventListener('visibilitychange', look)
+    }
+  }, [call, account])
+}
+
+/**
  * What is left to do for someone who started without proving their email
  * address: open the link they were sent, have another, or put right an
  * address they mistyped.
@@ -39,26 +68,7 @@ export function VerifySection({
 
   const at = `accounts/${account}`
 
-  // The link opens where their mail is, in another tab as often as not: back in this one, it is done.
-  const told = useRef(onChanged)
-  useEffect(() => {
-    told.current = onChanged
-  })
-  useEffect(() => {
-    const look = () => {
-      if (document.visibilityState !== 'visible') return
-      void call<Account>(at).then(
-        (now) => (now.status.emailVerified ? told.current(now) : undefined),
-        () => undefined
-      )
-    }
-    window.addEventListener('focus', look)
-    document.addEventListener('visibilitychange', look)
-    return () => {
-      window.removeEventListener('focus', look)
-      document.removeEventListener('visibilitychange', look)
-    }
-  }, [call, at])
+  useProvenElsewhere(account, onChanged)
 
   const send = async (email?: string) => {
     setBusy(true)

@@ -355,10 +355,10 @@ test('what somebody checked is said beside it, to the person and with it to a se
   await checked(sub, 'mailing_address', { street_address: '1 Garden Way', country: 'NZ' })
 
   await page.goto('/account')
-  const name = page.getByText('Your legal name has been verified. If you change it, it has to be verified again.')
-  const address = page.getByText('This address has been verified. If you change it, it has to be verified again.')
-  await expect(name).toBeVisible()
-  await expect(address).toHaveCount(1)
+  // The two that were, and of each that was not, that it can be.
+  const main = page.getByRole('main')
+  await expect(main.getByText('Verified', { exact: true })).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Get This Verified' })).toHaveCount(1)
 
   const asked = 'openid profile legal_name address'
   await again(page, asked)
@@ -375,8 +375,8 @@ test('what somebody checked is said beside it, to the person and with it to a se
   await page.getByLabel('Legal Name').fill('Maya Ortiz Reyes')
   await page.getByRole('button', { name: 'Save Details' }).click()
   await expect(page.getByRole('region', { name: 'Notifications' }).getByText('Saved.')).toBeVisible()
-  await expect(name).toHaveCount(0)
-  await expect(address).toHaveCount(1)
+  await expect(main.getByText('Verified', { exact: true })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Get This Verified' })).toHaveCount(2)
   await again(page, asked)
   expect(await mockClaims(page)).toMatchObject({ legal_name: 'Maya Ortiz Reyes', legal_name_verified: false, address_verified: true })
 })

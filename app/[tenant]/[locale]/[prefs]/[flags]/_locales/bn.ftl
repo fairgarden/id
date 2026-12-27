@@ -132,6 +132,46 @@ scope-residential-address = বাসার ঠিকানা
 scope-offline-access = যুক্ত থাকা
     .description = আপনি ব্যবহার না করলেও সেবাটির অনুমতি থাকবে, যত দিন না আপনি তা তুলে নেন।
 
+## Details that somebody checked, and the pages for checking them
+
+verified = যাচাই করা
+not-verified = যাচাই হয়নি
+# A button beside their email address, which opens what is left to do.
+verify-address = ঠিকানা যাচাই করুন
+# What a detail reads, beside what it would: “Now”, “Change to”.
+reads-now = এখন
+reads-then = বদলে হবে
+# In place of what a detail would read, where they ask for it to be gone.
+taken-away = কিছু না: এটি সরিয়ে দেওয়া হবে।
+# A group in the sidebar, for people who check other people's details, and its
+# two pages: what waits for them, and putting something right with nobody
+# having asked. Name no office or committee: an organization has its own.
+checking-details = তথ্য পরীক্ষা
+checks = পরীক্ষার অপেক্ষায় থাকা তথ্য
+checks-person = কারও তথ্য ঠিক করুন
+checks-locked = লক করা তথ্য
+checks-waiting = { $count ->
+    [one] { $count }টি অপেক্ষায়
+   *[other] { $count }টি অপেক্ষায়
+}
+# A page of somebody's own account: what those people did to their details.
+checks-done = আপনার তথ্যের পরীক্ষা
+checks-unproven = আপনার নিজের ইমেইল ঠিকানা যাচাই হলে আপনি এখানে অন্যদের তথ্য পরীক্ষা করতে পারবেন।
+
+# Variables:
+#   $since (Date) - When it was locked.
+locked-since = { DATETIME($since, dateStyle: "medium") } থেকে লক করা
+done-by = { $name }, { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+done-by-gone = এমন কেউ যাঁর এখানে আর অ্যাকাউন্ট নেই, { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+
+## The parts of an address
+
+street-address = বাড়ির নম্বর ও রাস্তা
+locality = শহর
+region = স্টেট বা অঞ্চল
+postal-code = পোস্টাল কোড
+country = দেশ
+
 ## Passkeys, from the account page and from signing in
 
 add-passkey = পাসকি যোগ করুন

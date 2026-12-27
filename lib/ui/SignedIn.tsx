@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Skeleton } from '@fairgarden/design/feedback/skeleton'
-import type { Session } from '@fairgarden/id/lib/api/schemas'
+import type { Account, Session } from '@fairgarden/id/lib/api/schemas'
 import { ApiFailure, useApi, useMessageOf, type Call } from '@fairgarden/id/lib/client/api'
 import { useFollowChosenLocale } from '@fairgarden/id/lib/client/language'
 import { useSession } from '@fairgarden/id/lib/client/session'
 import type { AccountPage } from '@fairgarden/id/lib/pages'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { EmailStanding } from './EmailStanding'
 import { Page } from './Page'
 import { SignIn } from './SignIn'
 
@@ -21,19 +22,29 @@ type SessionAccount = NonNullable<Session['status']['account']>
  */
 export function SignedIn<T>({
   page,
+  at = page,
   title,
   lede,
+  address,
+  addressNote,
   load,
   loading,
   children,
 }: {
   page: AccountPage
+  /** Where it is itself, where signing in comes back to another. */
+  at?: string
   title: ReactNode
   /** From who is signed in, which is known before the rest: as many lines as it takes, from then on. */
   lede?: ReactNode | ((account: SessionAccount) => ReactNode)
+  /** Say their address under that, and whether it is proven: with what a change to it changes of what `load` fetched. */
+  address?: (account: Account) => Partial<T>
+  /** Beside that: see `EmailStanding`. */
+  addressNote?: ReactNode
   /**
-   * Defined outside the component, so that it is fetched once. Where what it
-   * does changes what the session says of them, it has that asked again.
+   * The same function each time, so that it is fetched once: another fetches
+   * again. Where what it does changes what the session says of them, it has
+   * that asked again.
    */
   load: (call: Call, refresh: () => Promise<void>) => Promise<T>
   /**
@@ -60,7 +71,7 @@ export function SignedIn<T>({
   const update = useCallback((change: Partial<T>) => setChanges((before) => ({ ...before, ...change })), [])
   // Signing in comes back to the page's one address, whatever language was
   // picked on the way.
-  useFollowChosenLocale(page)
+  useFollowChosenLocale(at)
 
   useEffect(() => {
     if (!authenticated) return
@@ -84,6 +95,7 @@ export function SignedIn<T>({
   const said = typeof lede !== 'function' ? lede : account ? lede(account) : error ? null : <Skeleton width="22ch" />
   return (
     <Page title={title} lede={said}>
+      {address && (account || !error) ? <EmailStanding note={addressNote} onChanged={(changed) => update(address(changed))} /> : null}
       {error ? (
         <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.LoadFailed />}>
           {error}

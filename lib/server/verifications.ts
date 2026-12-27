@@ -21,8 +21,10 @@ import { seal, secretId, unseal } from './sealing.ts'
  * Loaded natively by the CLI as well, so it keeps to syntax Node can strip.
  */
 
+/** What a detail can be: a name, or an address. */
+export type DetailValue = string | StoredAddress
 /** Each detail as it reads. An address is its parts: the lines are made of them. */
-export type Checkable = { [Detail in VerifiedDetail]: (Detail extends 'legal_name' ? string : StoredAddress) | null }
+export type Checkable = { [Detail in VerifiedDetail]: (Detail extends `${string}_name` ? string : StoredAddress) | null }
 export type Verified = Record<VerifiedDetail, boolean>
 
 interface Owner {
@@ -34,7 +36,7 @@ const PURPOSE = 'verification'
 const PARTS = ['street_address', 'locality', 'region', 'postal_code', 'country'] as const
 
 /** What stands for a detail as it reads; undefined for one there is none of. */
-export const digestOf = ({ tenant, id }: Owner, detail: VerifiedDetail, value: string | StoredAddress | null | undefined): string | undefined => {
+export const digestOf = ({ tenant, id }: Owner, detail: VerifiedDetail, value: DetailValue | null | undefined): string | undefined => {
   if (!value) return undefined
   const parts = typeof value === 'string' ? [value] : PARTS.map((part) => value[part] ?? '')
   if (!parts.some(Boolean)) return undefined

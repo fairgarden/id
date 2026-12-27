@@ -13,7 +13,7 @@ import { ROOT } from './helpers/database'
  * reads something that leads to an account remembers whose the account was
  * (lib/server/passing.ts). This finds what does not, by its source.
  */
-const REMEMBER = ['sameHolder', 'passedOnHere', 'stillHeld', 'isStillTheirs', 'stands', 'withAddresses', 'findAccount', 'readPasskeys', 'readGrants']
+const REMEMBER = ['sameHolder', 'passedOnHere', 'stillHeld', 'isStillTheirs', 'stands', 'stillTheirs', 'withAddresses', 'findAccount', 'readPasskeys', 'readGrants']
 
 /** What reads such a thing, and need not remember: why. */
 const NEED_NOT: Record<string, string> = {
@@ -22,10 +22,20 @@ const NEED_NOT: Record<string, string> = {
   'adapter.ts passOn': 'is what passes an account on',
   'adapter.ts UnderGrant.revokeByGrantId': 'holds a grant, to delete what is under it',
   'adapter.ts sweepExpired': 'deletes what it reads',
+  'checks.ts decisionOf': 'is of a request `findReview` found the account of, with who decided it by `displayNamesOf`',
+  'checks.ts isSame': 'only compares, for an account `standing` holds',
+  'checks.ts lockedAmong': 'says which details, and not whose',
+  'checks.ts lockedOf': 'says whose by `displayNamesOf`',
+  'checks.ts recorded': 'is only of the account it was given, by `findAccountByEmail` or as `standing` holds it',
+  'checks.ts timeOf': 'is when a request was decided, for a comparison in the database',
+  'checks.ts waitingFor': 'says whose by `displayNamesOf`',
+  "cli.ts 'policy log'": 'is for whoever runs the deployment, who is no account',
+  'details.ts locksOf': 'is only of the account it was given, by `withAddresses`',
   'organization.ts isOpenedUnproven': 'says whether an address was proven, and not whose',
   'organization.ts standingOf': 'says whether there is any account; who opened the site is only compared',
   'passkeys.ts anyPasskeyHere': 'says whether there is any passkey',
   'passkeys.ts passkeyStands': 'says whether a passkey is still there',
+  'policy.ts hasDecidedBy': 'says whether some rules decided anything here, and not of whom',
   'sign-in.ts finishEmailVerification': 'compares the account with the one it was given, and changes it by `verifyEmail`',
   'sign-in.ts verificationSent': 'counts, for the account it was given',
   'verifications.ts resealVerifications': 'seals what it reads again, and tells nobody',
@@ -33,8 +43,10 @@ const NEED_NOT: Record<string, string> = {
 }
 
 const tables = Object.entries(schema).flatMap(([name, value]): [string, PgTable][] => (is(value, PgTable) ? [[name, value]] : []))
+/** What has an account's ID and no foreign key to say so, which nothing here could find by itself. */
+const BY_HAND = ['oldOidc', 'organizations', 'policyDecisions']
 /** By the names they have in schema.ts: the accounts, what refers to them, and what refers to that. */
-const leading = new Set(['accounts'])
+const leading = new Set(['accounts', ...BY_HAND])
 for (let before = 0; before < leading.size; ) {
   before = leading.size
   for (const [name, table] of tables) {
@@ -113,8 +125,8 @@ describe('whatever reads something that leads to an account', () => {
 
   it('is found: by any name a file has for a table, joined, changed, or in a method', () => {
     expect([...leading].sort()).toEqual([
-      'accessTokens', 'accounts', 'addresses', 'authorizationCodes', 'emailVerifications', 'grantScopes', 'grants',
-      'interactions', 'passkeys', 'refreshTokens', 'sessionClients', 'sessions', 'verifications',
+      'accessTokens', 'accounts', 'addresses', 'authorizationCodes', 'detailEvents', 'detailLocks', 'detailRequests', 'emailVerifications', 'grantScopes', 'grants',
+      'interactions', 'oldOidc', 'organizations', 'passkeys', 'policyDecisions', 'refreshTokens', 'sessionClients', 'sessions', 'verifications',
     ])
     const text = `
       import { accounts, passkeys as keys, tenants } from './schema.ts'

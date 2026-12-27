@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { and, asc, eq, sql, type SQL } from 'drizzle-orm'
-import { displayNameOf, nameFrom, type PersonNames } from '@fairgarden/id/lib/display-name'
+import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm'
+import { displayNameOf, nameFrom, sameLetters, type PersonNames } from '@fairgarden/id/lib/display-name'
 import { genderOf, pronounsOf, type Gender } from '@fairgarden/id/lib/gender'
 import { passOn } from './adapter.ts'
 import type { Database, Executor, Transaction } from './db.ts'
+import { changedIn, followChange, locksOf, passDetailsOn, refuseLocked, type Locks } from './details.ts'
 import { ApiError } from './errors.ts'
 import { passedOnHere, sameHolder } from './passing.ts'
 import { NOT_SENSITIVE } from './scopes.ts'
@@ -16,8 +17,9 @@ import {
   type AddressKind,
   type StoredAddress,
   type VerificationMethod,
+  type VerifiedDetail,
 } from './schema.ts'
-import { digestOf, sealedDigest, verifiedOf, type Checkable, type Verified } from './verifications.ts'
+import { digestOf, sealedDigest, verifiedOf, type Checkable, type DetailValue, type Verified } from './verifications.ts'
 
 /**
  * People, and the little this service knows about them.
@@ -39,13 +41,16 @@ interface Person extends Omit<AccountRow, 'oldAddress' | 'oldResidentialAddress'
   address: StoredAddress | null
   residentialAddress: StoredAddress | null
 }
-/** And which of their details somebody checked, as they read now: no more than that is told to anybody. */
+/** And which of their details somebody checked, as they read now, which is all a service is ever told; and which are locked, which is not. */
 export interface Account extends Person {
   verified: Verified
+  locks: Locks
 }
 
-const checkable = ({ legalName, address, residentialAddress }: Person): Checkable => ({
+/** The details that somebody can check, as they read. */
+export const checkable = ({ legalName, preferredName, address, residentialAddress }: Pick<Person, 'legalName' | 'preferredName' | 'address' | 'residentialAddress'>): Checkable => ({
   legal_name: nameFrom(legalName),
+  preferred_name: nameFrom(preferredName),
   mailing_address: address,
   residential_address: residentialAddress,
 })
@@ -99,7 +104,7 @@ const withAddresses = async (
     return found ? toClaim(found) : null
   }
   const person = { ...account, ...namesIn(row), address: of('mailing'), residentialAddress: of('residential') }
-  return { ...person, verified: await verifiedOf(database, row, checkable(person)) }
+  return { ...person, verified: await verifiedOf(database, row, checkable(person)), locks: await locksOf(database, row) }
 }
 
 /**
@@ -190,6 +195,13 @@ export const createAccount = async (
   return withAddresses(database, account)
 }
 
+/** What each of these goes by, and nothing else of them: read together, and none that has passed on since this request first read of it. */
+export const displayNamesOf = async (database: Executor, tenant: string, ids: ReadonlySet<string>): Promise<Map<string, string | null>> => {
+  if (ids.size === 0) return new Map()
+  const rows = await database.select().from(accounts).where(and(eq(accounts.tenant, tenant), inArray(accounts.id, [...ids])))
+  return new Map(rows.filter((row) => sameHolder(tenant, row.id, row.passedOnAt)).map((row) => [row.id, displayNameOf(namesIn(row))]))
+}
+
 /** Whether somebody may be given an account at all, asked before they are: see `admitAccount` in `organization.ts`. */
 export type Admit = (tx: Transaction) => Promise<(accountId: string) => Promise<void>>
 
@@ -206,7 +218,8 @@ export interface Proven {
  *
  * An account made with the address and never proven is theirs too, whoever
  * made it, and keeps what is in it: its ID, what they told us, and what they
- * let each service have that everybody is taken to. Most often they are the
+ * let each service have that everybody is taken to, with what is locked still
+ * locked. Most often they are the
  * same person, back without the passkey they started with. But it may have been
  * somebody else, waiting for the address's owner to turn up, so unless the
  * person is signed in to it already (`holder`), every way back in is taken out
@@ -285,6 +298,7 @@ const settle = async (
     await tx
       .delete(verifications)
       .where(and(eq(verifications.tenant, tenant), eq(verifications.accountId, found.id)))
+    await passDetailsOn(tx, { tenant, id: found.id })
     await tx
       .delete(emailVerifications)
       .where(and(eq(emailVerifications.tenant, tenant), eq(emailVerifications.accountId, found.id)))
@@ -349,33 +363,76 @@ export interface ProfileUpdate {
   residentialAddress?: StoredAddress | null
 }
 
-/** Change what someone told us about themselves: what `update` names, and nothing else. */
+/**
+ * Somebody whose legal name is, letter for letter, the one they went by has
+ * one name now, where the other may go. Only for what they save themselves:
+ * another's correction of the one leaves the other alone.
+ */
+export const oneName = ({ legalName, preferredName }: PersonNames, { locks }: Pick<Account, 'locks'>): PersonNames =>
+  legalName && preferredName && !locks.preferred_name && sameLetters(legalName, preferredName) ? { legalName, preferredName: null } : { legalName, preferredName }
+
+/** Hold an account and read it. Undefined for one that is gone, or is somebody else's by now. */
+const hold = async (tx: Transaction, tenant: string, id: string): Promise<Account | undefined> => {
+  const [row] = await tx.select().from(accounts).where(and(eq(accounts.tenant, tenant), eq(accounts.id, id))).for('update')
+  return withAddresses(tx, row)
+}
+
+/** Write what `update` names over an account that is held, and nothing else. */
+const write = async (tx: Transaction, before: Account, { address, residentialAddress, ...update }: ProfileUpdate): Promise<Account> => {
+  const { legalName = before.legalName, preferredName = before.preferredName } = update
+  const names = { legalName, preferredName, shownName: displayNameOf({ legalName, preferredName }) }
+  const [row] = await tx
+    .update(accounts)
+    .set({ ...update, ...names, updatedAt: sql`now()` })
+    .where(and(eq(accounts.tenant, before.tenant), eq(accounts.id, before.id)))
+    .returning()
+  if (address !== undefined) await saveAddress(tx, row, 'mailing', address)
+  if (residentialAddress !== undefined) await saveAddress(tx, row, 'residential', residentialAddress)
+  return (await withAddresses(tx, row))!
+}
+
+/**
+ * Change what someone told us about themselves: what `update` names, and
+ * nothing else. Everything they can change of themselves goes through here,
+ * wherever they do, so this is where a detail that is locked is refused; what
+ * they asked to have checked follows what they change.
+ */
 export const updateProfile = (
   database: Executor,
   tenant: string,
   id: string,
-  { address, residentialAddress, ...update }: ProfileUpdate
+  update: ProfileUpdate
 ): Promise<Account> =>
   database.transaction(async (tx) => {
-    const own = and(eq(accounts.tenant, tenant), eq(accounts.id, id))
     // Held, as what they are shown by is made of both names, and `update` may have one.
-    const [before] = await tx.select().from(accounts).where(own).for('update')
-    if (!before || !sameHolder(tenant, id, before.passedOnAt)) return undefined as never
-    const { legalName = namesIn(before).legalName, preferredName = namesIn(before).preferredName } = update
-    const names = { legalName, preferredName, shownName: displayNameOf({ legalName, preferredName }) }
-    const [row] = await tx
-      .update(accounts)
-      .set({ ...update, ...names, updatedAt: sql`now()` })
-      .where(own)
-      .returning()
-    if (address !== undefined) await saveAddress(tx, row, 'mailing', address)
-    if (residentialAddress !== undefined) await saveAddress(tx, row, 'residential', residentialAddress)
-    return (await withAddresses(tx, row))!
+    const before = await hold(tx, tenant, id)
+    if (!before) return undefined as never
+    const given = Object.fromEntries(Object.entries(update).filter(([, value]) => value !== undefined))
+    const after = checkable({ ...before, ...given })
+    const changed = changedIn(before, checkable(before), after)
+    refuseLocked(before.locks, changed)
+    const account = await write(tx, before, update)
+    await followChange(tx, account, changed, after)
+    return account
   })
 
-/** A detail somebody checked, as they were shown it. */
-export type Checked = { method: VerificationMethod; verifiedBy: string } & (
-  | { detail: 'legal_name'; checked: string }
+const COLUMNS = { legal_name: 'legalName', preferred_name: 'preferredName', mailing_address: 'address', residential_address: 'residentialAddress' } as const
+
+/**
+ * Change one detail of somebody's for them, locked or not: what a person who
+ * may (checks.ts) put right, or accepted as they asked for it. That one and
+ * nothing else of theirs, whatever it comes to beside the others: they did
+ * not ask for more, and are told of no more. Undefined for an account that is
+ * gone.
+ */
+export const changeDetailOf = async (tx: Transaction, tenant: string, id: string, detail: VerifiedDetail, value: DetailValue | null): Promise<Account | undefined> => {
+  const before = await hold(tx, tenant, id)
+  return before && write(tx, before, { [COLUMNS[detail]]: value })
+}
+
+/** A detail somebody checked, as they were shown it: `said` is which other way it was, in their words. */
+export type Checked = { method: VerificationMethod; said?: string; verifiedBy: string } & (
+  | { detail: 'legal_name' | 'preferred_name'; checked: string }
   | { detail: 'mailing_address' | 'residential_address'; checked: StoredAddress }
 )
 
@@ -384,24 +441,21 @@ export type Checked = { method: VerificationMethod; verifiedBy: string } & (
  * was. It is not where the detail reads otherwise by now: they checked
  * something else. What was checked before of the same detail goes.
  *
- * Nothing calls this yet. Who may say it is for the organization's documents,
- * which have not been asked, so there is no route, command or page for it, and
- * nobody can say it of themselves.
+ * Who may is not asked here: checks.ts has, by the organization's documents,
+ * and is the only one to call this.
  */
 export const recordVerification = (
   database: Executor,
   tenant: string,
   id: string,
-  { detail, method, verifiedBy, checked }: Checked
+  { detail, method, said, verifiedBy, checked }: Checked
 ): Promise<boolean> =>
   database.transaction(async (tx) => {
     // Held, or it could be another between being compared and being kept.
-    const own = and(eq(accounts.tenant, tenant), eq(accounts.id, id))
-    await tx.select({ id: accounts.id }).from(accounts).where(own).for('update')
-    const account = await findAccount(tx, tenant, id)
+    const account = await hold(tx, tenant, id)
     const digest = account && digestOf(account, detail, checkable(account)[detail])
     if (!digest || digest !== digestOf(account, detail, typeof checked === 'string' ? nameFrom(checked) : checked)) return false
-    const kept = { method, verifiedBy, verifiedAt: sql`now()`, ...(await sealedDigest(tenant, digest)) }
+    const kept = { method, methodSaid: said ?? null, verifiedBy, verifiedAt: sql`now()`, ...(await sealedDigest(tenant, digest)) }
     await tx
       .insert(verifications)
       .values({ tenant, accountId: id, detail, ...kept })

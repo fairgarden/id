@@ -1,5 +1,5 @@
 import type { RegistrationResponseJSON } from '@simplewebauthn/server'
-import { and, desc, eq, like, sql } from 'drizzle-orm'
+import { and, desc, eq, like, or, sql } from 'drizzle-orm'
 import type { DecisionLogRow } from '@fairgarden/policy/drizzle'
 import { API_GROUP, API_VERSION, GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import * as api from '@fairgarden/id/lib/api/schemas'
@@ -31,6 +31,7 @@ import { clientNameIn } from './clients.ts'
 import { ACCOUNT_CLIENT_ID, type Service } from './config.ts'
 import { db } from './db.ts'
 import { ApiError, invalid } from './errors.ts'
+import { isStillTheirs } from './passing.ts'
 import { registrationOptions, verifyRegistration, worksHere } from './passkeys.ts'
 import { authorize, type AuthorizationInput, type ReleaseInput } from './policy.ts'
 import { chosenLocale, rememberAccount } from './remember.ts'
@@ -55,7 +56,7 @@ const sessionOf = async ({ oidc, provider }: RouteContext) => {
  * Who is asking, and whether policy lets them. `owner` is whose object it
  * is, when the request names one.
  */
-const authorized = async (
+export const authorized = async (
   context: RouteContext,
   verb: AuthorizationInput['verb'],
   resource: string,
@@ -207,7 +208,7 @@ export const patchAccount = defineRoute({
   contentTypes: ['application/merge-patch+json', 'application/json'],
   responses: {
     200: { description: 'The account', schema: api.Account },
-    409: { description: 'Changed since it was read', schema: api.Status },
+    409: { description: 'Changed since it was read; or a detail in it is locked, which the causes name with the reason `DetailLocked`: ask for that change with a `DetailRequest`', schema: api.Status },
   },
   async handle(context, body) {
     const { account, sessionUid } = await authorized(context, 'patch', 'accounts', {
@@ -466,10 +467,13 @@ export const deleteGrant = defineRoute({
   },
 })
 
+/** Which decision a path is of: `fairgarden/id/release`, or one of the organization's policies, `…/verifying/decision`. */
+const decisionOf = (path: string): string => /([^/]+)(?:\/decision)?$/.exec(path)?.[1] ?? path
+
 /** What a recorded decision said, in words the person reading it follows. */
 const summarize = (services: Service[], row: DecisionLogRow): string => {
   const scopeInfo = (name: string) => scopeOf(services, name)
-  const decision = row.path.split('/').pop()
+  const decision = decisionOf(row.path)
   if (row.error) return 'Could not be decided, so the answer was no.'
   if (decision === 'release') {
     const input = row.input as ReleaseInput
@@ -485,6 +489,12 @@ const summarize = (services: Service[], row: DecisionLogRow): string => {
       withheld.length ? `Not offered: ${withheld.join('; ')}.` : 'Policy offered all of it.'
     }`
   }
+  if (decision === 'verifying' || decision === 'correcting' || decision === 'locking') {
+    const { facts } = row.input as { facts: { 'which-detail': string } }
+    const { allow, reasons = {} } = row.result as { allow?: boolean; reasons?: Record<string, string> }
+    const why = Object.values(reasons).join(' ')
+    return `${allow === true ? 'Allowed' : 'Refused'}: ${decision} somebody else’s ${facts['which-detail']}${why ? ` — ${why}` : ''}`
+  }
   const input = row.input as AuthorizationInput
   const result = row.result as { allow?: boolean; reason?: string } | boolean
   const allowed = typeof result === 'boolean' ? result : result.allow === true
@@ -497,7 +507,7 @@ const toApiDecision = (services: Service[], row: DecisionLogRow): api.PolicyDeci
   apiVersion: GROUP_VERSION,
   kind: 'PolicyDecision',
   metadata: { name: row.id, creationTimestamp: row.decidedAt.toISOString() },
-  spec: { decision: row.path.split('/').pop() ?? row.path, path: row.path, input: row.input ?? undefined },
+  spec: { decision: decisionOf(row.path), path: row.path, input: row.input ?? undefined },
   status: {
     result: row.result ?? undefined,
     // What went wrong stays in the audit log: it can name private paths and URLs.
@@ -539,12 +549,14 @@ export const listPolicyDecisions = defineRoute({
         and(
           eq(policyDecisions.tenant, context.site.tenant),
           eq(policyDecisions.subject, account.id),
-          decision ? like(policyDecisions.path, `%/${decision}`) : undefined,
+          decision ? or(like(policyDecisions.path, `%/${decision}`), like(policyDecisions.path, `%/${decision}/decision`)) : undefined,
           purpose ? sql`${policyDecisions.input} ->> 'purpose' = ${purpose}` : undefined
         )
       )
       .orderBy(desc(policyDecisions.decidedAt), desc(policyDecisions.id))
       .limit(limit)
+    // The account may have passed on since it was asked whose it is, and what is read by its ID would be somebody else's.
+    if (!(await isStillTheirs(await db(), context.site.tenant, account.id))) throw new ApiError(410, 'Gone', 'You were signed out. Sign in again.')
     return {
       status: 200,
       body: list(

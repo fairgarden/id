@@ -1,11 +1,11 @@
 'use client'
 
-import type { Account } from '@fairgarden/id/lib/api/schemas'
+import type { Account, DetailRequestList } from '@fairgarden/id/lib/api/schemas'
 import { ApiFailure, type Call } from '@fairgarden/id/lib/client/api'
-import { useSession } from '@fairgarden/id/lib/client/session'
+import { useChecking } from '@fairgarden/id/lib/client/checking'
 import { dropToken, keptToken } from '@fairgarden/id/lib/client/verification'
 import { SignedIn } from '@fairgarden/id/lib/ui/SignedIn'
-import { VerifySection } from '@fairgarden/id/lib/ui/VerifySection'
+import { InRoom, Said } from '@fairgarden/id/lib/ui/Standing'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { ProfileSection, ProfileSkeleton } from './ProfileSection'
 
@@ -23,51 +23,26 @@ const load = async (call: Call, refresh: () => Promise<void>) => {
     // token stays until it has been told: see `loading` below.
     if (answered) void refresh().finally(dropToken)
   }
-  return { account: await call<Account>('accounts/me') }
+  const [account, requests] = await Promise.all([call<Account>('accounts/me'), call<DetailRequestList>('detailrequests')])
+  return { account, requests: requests.items }
 }
 
-/** Who someone is, as they tell it. Only a service they agree to share it with ever sees it. */
-export default function DetailsPage() {
-  const { refresh } = useSession()
+/** Why somebody who would check other people's details can't yet, beside the address they have yet to prove. The sidebar has it asked, which may take a while, and nothing waits for it. */
+function WhyNotYet() {
   return (
-    <SignedIn
-      page="/account"
-      title={<Locale.YourDetails />}
-      lede={({ email }) => <span dir="auto">{email}</span>}
-      load={load}
-      loading={(account, update, changes) => (
-        <>
-          {/* Not while `load` is proving it with the link they opened: what the session says is about to be wrong. */}
-          {account && !(changes.account?.status ?? account).emailVerified && !keptToken() ? (
-            <VerifySection
-              account={account.name}
-              address={(changes.account?.status ?? account).email}
-              onChanged={(changed) => {
-                update({ account: changed })
-                void refresh()
-              }}
-            />
-          ) : null}
-          <ProfileSkeleton known={account ?? undefined} />
-        </>
-      )}
-    >
-      {({ account }, update) => (
-        <>
-          {account.status.emailVerified ? null : (
-            <VerifySection
-              account={account.metadata.name}
-              address={account.status.email}
-              onChanged={(changed) => {
-                update({ account: changed })
-                // The menu says the address too.
-                void refresh()
-              }}
-            />
-          )}
-          <ProfileSection account={account} onSaved={(saved) => update({ account: saved })} />
-        </>
-      )}
+    <InRoom so={useChecking()?.unproven ?? false}>
+      <Said>
+        <Locale.ChecksUnproven />
+      </Said>
+    </InRoom>
+  )
+}
+
+/** Who someone is, as they tell it, and which of it somebody has checked. Only a service they agree to share it with ever sees it. */
+export default function DetailsPage() {
+  return (
+    <SignedIn page="/account" title={<Locale.YourDetails />} address={(account) => ({ account })} addressNote={<WhyNotYet />} load={load} loading={() => <ProfileSkeleton />}>
+      {({ account, requests }, update) => <ProfileSection account={account} requests={requests} onChanged={update} />}
     </SignedIn>
   )
 }

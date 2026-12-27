@@ -7,6 +7,7 @@ import {
   inEnglish,
   madeElsewhere,
   mockClaims,
+  openAddress,
   openAccount,
   signUp,
   skipPasskey,
@@ -125,7 +126,7 @@ test.describe('while a page loads', () => {
     const held = new Promise<void>((resolve) => (letGo = resolve))
     const asked = everything
       ? /\/api\/v1alpha1\//
-      : /\/api\/v1alpha1\/(accounts|passkeys|grants|policydecisions|policies)\b/
+      : /\/api\/v1alpha1\/(accounts|detail\w+|passkeys|grants|policydecisions|policies)\b/
     await page.route(asked, async (route) => {
       await held
       await route.continue()
@@ -141,8 +142,12 @@ test.describe('while a page loads', () => {
       .evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().top)))
 
   const parts: Record<(typeof ACCOUNT_PAGES)[number], string> = {
-    '/': 'h1, h1 + p, [role=status], li, li h2',
-    '/account': 'h1, h1 + p, label, legend, input:not([type=radio], [aria-hidden=true]), textarea',
+    '/': 'h1, h1 + p, header + div > :first-child, li:first-child, li:first-child h2',
+    '/account': 'h1, header + div > *, label, legend, input:not([type=radio], [aria-hidden=true]), textarea',
+    '/account/checks': 'h1, h1 + p',
+    '/checks': 'h1, h1 + p',
+    '/checks/person': 'h1, h1 + p',
+    '/checks/locked': 'h1, h1 + p',
     '/account/passkeys': 'h1, li',
     '/account/sharing': 'h1, li:first-child, li:first-child h2',
     '/account/decisions': 'h1, li:first-child',
@@ -230,11 +235,11 @@ test.describe('while a page loads', () => {
     }
   })
 
-  test('the notices an account needs are there before its services are', async ({ page }) => {
+  test('what is left to do about an address is there before the services are', async ({ page }) => {
     await signedUp(page, 'notices')
     const letGo = await holdBack(page)
     await page.goto('/')
-    await expect(page.getByText('Verify your email address', { exact: false }).first()).toBeVisible()
+    await openAddress(page)
     await page.getByRole('button', { name: 'Use a Different Address' }).click()
     await page.getByLabel('Email Address').fill('half@typed')
     letGo()
@@ -269,31 +274,35 @@ test.describe('while a page loads', () => {
     expect(await rows()).toEqual(before)
   })
 
-  test('a passkey added by then is not forgotten when the rest has loaded', async ({ page }) => {
+  test('a passkey they just added is not asked for again, and its notice comes after the services', async ({ page }) => {
     await signedUp(page, 'early')
     await VirtualAuthenticator.attach(page)
-    // What it asked for first, from when there was none.
+    const letGrantsGo = await holdBack(page)
+    await page.goto('/')
+    const notice = page.getByText('Sign in with your fingerprint, face or screen lock', { exact: false })
+    const service = page.getByRole('main').getByRole('link', { name: 'Mock Service' })
+    await expect(page.locator('main [aria-busy=true]')).toHaveCount(1)
+    // It would be in the way of what is still to come.
+    await expect(notice).toHaveCount(0)
+    letGrantsGo()
+    await expect(notice).toBeVisible()
+    expect((await notice.boundingBox())!.y).toBeGreaterThan((await service.boundingBox())!.y)
+    await page.unrouteAll({ behavior: 'wait' })
+
+    // Nor is it waited for: the session still says there is none.
     let letGo = () => {}
     const held = new Promise<void>((resolve) => (letGo = resolve))
-    await page.route('**/api/v1alpha1/grants', async (route) => {
-      const answer = await route.fetch()
-      await held
-      await route.fulfill({ response: answer })
-    })
-    await page.goto('/')
-    await expect(page.getByRole('button', { name: 'Add a Passkey' })).toBeVisible()
-    // Nor is it waited for: the session still says there is none.
     await page.route('**/sessions/current', async (route) => {
       await held
       await route.continue()
     })
-    const notice = page.getByText('Sign in with your fingerprint, face or screen lock', { exact: false })
-    await expect(notice).toBeVisible()
     await page.getByRole('button', { name: 'Add a Passkey' }).click()
     // The notice, not its button, which says something else while one is added.
     await expect(notice).toHaveCount(0)
+    const told = page.waitForResponse('**/sessions/current')
     letGo()
-    await expect(page.getByRole('main').getByRole('link', { name: 'Mock Service' })).toBeVisible()
+    await told
+    await expect(service).toBeVisible()
     await expect(notice).toHaveCount(0)
   })
 
@@ -335,7 +344,7 @@ test.describe('while a page loads', () => {
     await page.evaluate(() => sessionStorage.removeItem('asked'))
     await page.addInitScript(() => {
       const look = () => {
-        if (document.querySelector('main')?.textContent?.includes('Verify your email address.')) {
+        if (document.querySelector('main')?.textContent?.includes('Verify Address')) {
           sessionStorage.setItem('asked', location.pathname)
         }
       }
@@ -501,6 +510,7 @@ test.describe('who is signed in', () => {
     await page.goto('/account')
     await page.getByLabel('Phone Number').fill('+64 21 555 0199')
     await page.route('**/sessions/current', (route) => route.abort())
+    await openAddress(page)
     await page.getByRole('button', { name: 'Use a Different Address' }).click()
     await page.getByLabel('Email Address').fill(uniqueEmail('right'))
     // Sent or not yet, the session is asked for again, and cannot be had.
@@ -516,6 +526,7 @@ test.describe('who is signed in', () => {
     const mistyped = await signedUp(page, 'home-mistyped')
     const email = uniqueEmail('home-right')
     await page.goto('/')
+    await openAddress(page)
     await page.getByRole('button', { name: 'Use a Different Address' }).click()
     await page.getByLabel('Email Address').fill(email)
     // They were emailed moments ago, so it takes a while to be let.

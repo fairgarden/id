@@ -149,6 +149,65 @@ export interface Messages {
    * ```
    */
   InviteIgnore: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $name (String)
+   *   $detail (String) - One of the four above.
+   *
+   * ```ftl
+   * detail-subject = Your { $name } account: { $detail }
+   * ```
+   */
+  DetailSubject: Message<{
+    /**
+     * One of the four above.
+     */
+    detail: string
+    name: string
+  }>
+  /**
+   * The detail follows, on a line of its own, and what was done to it under that.
+   * Variables:
+   *   $name (String)
+   *
+   * ```ftl
+   * detail-intro = Somebody who checks details at { $name } did something to one of yours:
+   * ```
+   */
+  DetailIntro: Message<{
+    name: string
+  }>
+  /**
+   * ```ftl
+   * detail-turned-down = Not verified. The reason is in your account.
+   * ```
+   */
+  DetailTurnedDown: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * detail-refused = The change you asked for was not accepted. The reason is in your account.
+   * ```
+   */
+  DetailRefused: Message<Record<never, never>>
+  /**
+   * A button.
+   *
+   * ```ftl
+   * detail-link = See What Was Done
+   * ```
+   */
+  DetailLink: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $name (String)
+   *
+   * ```ftl
+   * detail-surprised = If you did not expect this, tell somebody at { $name }.
+   * ```
+   */
+  DetailSurprised: Message<{
+    name: string
+  }>
 }
 
 declare const messages: LocaleMessages<Messages>

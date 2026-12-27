@@ -1,4 +1,4 @@
-import { and, eq, or } from 'drizzle-orm'
+import { and, asc, eq, inArray, or } from 'drizzle-orm'
 import type { Account } from './accounts.ts'
 import type { Executor, Transaction } from './db.ts'
 import { ApiError } from './errors.ts'
@@ -19,20 +19,27 @@ export type SignedInBy = { type: 'Session'; uid: string } | { type: 'Interaction
  *
  * `act` has the transaction for everything it does: the embedded database is
  * one connection, and another query would wait for this to end.
+ *
+ * What somebody does to another's account holds that too (`also`): both at
+ * once, by their IDs, as two people doing it to each other would otherwise
+ * each wait for the other.
  */
 export const standing = <T>(
   database: Executor,
   account: Pick<Account, 'tenant' | 'id'>,
   by: SignedInBy,
-  act: (tx: Transaction) => Promise<T>
+  act: (tx: Transaction) => Promise<T>,
+  also: readonly string[] = []
 ): Promise<T> =>
   database.transaction(async (tx) => {
     const { tenant, id } = account
-    const [held] = await tx
-      .select({ passedOnAt: accounts.passedOnAt })
+    const all = await tx
+      .select({ id: accounts.id, passedOnAt: accounts.passedOnAt })
       .from(accounts)
-      .where(and(eq(accounts.tenant, tenant), eq(accounts.id, id)))
+      .where(and(eq(accounts.tenant, tenant), inArray(accounts.id, [id, ...also])))
+      .orderBy(asc(accounts.id))
       .for('update')
+    const held = all.find((account) => account.id === id)
     const [row] =
       by.type === 'Session'
         ? await tx

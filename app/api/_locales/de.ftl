@@ -25,3 +25,21 @@ invite-intro = Sie stehen auf der Mitgliederliste von { $name }. Melden Sie sich
 invite-how = Neu hier? Ihr Konto wird beim Anmelden angelegt, und Sie müssen sich kein Passwort merken.
 invite-link = Einladung annehmen
 invite-ignore = Wenn Sie diese E-Mail nicht erwartet haben, können Sie sie ignorieren.
+
+## Telling somebody what was done to one of their details
+
+# Variables:
+#   $name (String)
+#   $detail (String) - One of the four above.
+detail-subject = Ihr Konto bei { $name }: { $detail }
+# The detail follows, on a line of its own, and what was done to it under that.
+# Variables:
+#   $name (String)
+detail-intro = Jemand, der bei { $name } Angaben prüft, hat etwas mit einer von Ihren gemacht:
+detail-turned-down = Nicht bestätigt. Den Grund finden Sie in Ihrem Konto.
+detail-refused = Die Änderung, um die Sie gebeten haben, wurde nicht angenommen. Den Grund finden Sie in Ihrem Konto.
+# A button.
+detail-link = Ansehen, was gemacht wurde
+# Variables:
+#   $name (String)
+detail-surprised = Wenn Sie das nicht erwartet haben, sagen Sie jemandem bei { $name } Bescheid.

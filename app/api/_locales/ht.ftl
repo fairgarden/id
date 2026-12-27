@@ -25,3 +25,21 @@ invite-intro = Non ou sou lis manm { $name } yo. Konekte ak adrès imèl sa a po
 invite-how = Se premye fwa w vin isit la? Kont ou kreye lè w konekte, epi pa gen modpas pou w sonje.
 invite-link = Aksepte envitasyon an
 invite-ignore = Si w pa t ap tann imèl sa a, ou pa bezwen okipe l.
+
+## Telling somebody what was done to one of their details
+
+# Variables:
+#   $name (String)
+#   $detail (String) - One of the four above.
+detail-subject = Kont { $name } ou: { $detail }
+# The detail follows, on a line of its own, and what was done to it under that.
+# Variables:
+#   $name (String)
+detail-intro = Yon moun ki verifye enfòmasyon nan { $name } fè yon bagay sou youn nan pa ou yo:
+detail-turned-down = Li pa verifye. Rezon an nan kont ou.
+detail-refused = Yo pa aksepte chanjman ou te mande a. Rezon an nan kont ou.
+# A button.
+detail-link = Gade sa yo fè
+# Variables:
+#   $name (String)
+detail-surprised = Si ou pa t atann sa, di yon moun nan { $name }.

@@ -1,6 +1,5 @@
 ## Their details
 
-legal-name-verified = 您的法定姓名已經過驗證。如果變更，需要重新驗證。
 shown-preferred = 其他人會看到「{ $name }」，而不是您的法定姓名。
 shown-legal = 其他人會看到您的法定姓名。
 shown-when = 每項服務會在您下次登入該服務時看到變更。
@@ -8,15 +7,55 @@ language-note = 我們會用這種語言寫信給您。您選擇分享個人檔�
 mailing-address = 郵寄地址
 residential-address = 居住地址
 same-as-mailing = 與我的郵寄地址相同
-address-verified = 此地址已經過驗證。如果變更，需要重新驗證。
-street-address = 街道地址
-locality = 城市或鄉鎮
-region = 州或省
-postal-code = 郵遞區號
-country = 國家/地區
 save-details = 儲存個人資料
 check-this = 請檢查這一項。
 saved = 已儲存。
+locked-meanwhile = 這裡負責核對資料的人鎖定了您變更的資料，因此沒有儲存任何內容。請選擇旁邊的「{ $action }」：您輸入的內容就在那裡。然後再儲存其餘內容。
+changed-meanwhile = 此頁面開啟後，您的帳戶有了變化，因此沒有儲存任何內容。現在顯示的是最新內容和您輸入的內容。請看過後重新儲存。
+
+## How each detail stands, and asking to have it checked
+
+# Of a detail they have not filled in.
+standing-none = 還沒有可驗證的內容
+standing-waiting = 等待核對
+# After “Verified”, of a detail they cannot change by themselves, and what they asked for instead.
+standing-change = 已鎖定。您的變更正在等待。
+standing-unsaved = 儲存後將不再是已驗證。
+# Buttons.
+ask-check = 申請驗證
+ask-change = 申請變更
+see-change = 查看您的變更
+cancel-request = 取消申請
+see-why = 查看原因
+send-request = 送出申請
+# Before they ask: who will see what.
+ask-note = { $which ->
+    [none] 這裡負責核對資料的人會看到這一項已儲存的內容。
+    [legal] 這裡負責核對資料的人會看到這一項已儲存的內容，以及您的法定姓名「{ $name }」，因為您沒有首選名字。
+   *[preferred] 這裡負責核對資料的人會看到這一項已儲存的內容，以及您使用的名字「{ $name }」。
+}他們看不到您的其他資料。{ $how ->
+    [letter] 他們可能會寄信給您。
+   *[show] 他們可能會請您出示某樣東西。
+}
+ask-note-preferred = 這裡負責核對資料的人會看到這個名字，並說明大家是否用它稱呼您。
+change-note = 這項資料已鎖定，以保持核對時的樣子。在這裡負責核對資料的人接受您的變更之前，各服務收到的仍是現在的內容。您仍可隨時停止分享。
+change-seen = { $which ->
+    [none] 這裡負責核對資料的人會看到現在的內容和您申請的內容。
+    [legal] 這裡負責核對資料的人會看到現在的內容、您申請的內容，以及您的法定姓名「{ $name }」，因為您沒有首選名字。
+   *[preferred] 這裡負責核對資料的人會看到現在的內容、您申請的內容，以及您使用的名字「{ $name }」。
+}
+change-empty = 如需申請移除，請留空。
+request-sent = 申請已送出。
+request-canceled = 申請已取消。
+ask-stale = 頁面開啟後，這項內容有了變化。現在顯示的是最新內容和您輸入的內容。請看過後重新送出。
+ask-unlocked = 這項資料現已解鎖，您可以自行變更。請關閉此視窗：您輸入的內容已在頁面上，儲存即可。
+
+## What others did to their details
+
+done-lede = 這裡負責核對資料的人對您的資料做了什麼。只有您能看到這份清單。
+done-none = 還沒有人處理過您的資料。
+done-none-note = 如需驗證某項資料，請在該項旁邊申請。
+done-refused = 您申請的變更未獲接受。
 
 ## Passkeys
 

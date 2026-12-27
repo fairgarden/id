@@ -232,7 +232,7 @@ test.describe('a new person', () => {
     await elsewhere.close()
 
     await page.goto('/account')
-    await expect(page.getByText('Verify your email address.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Verify Address' })).toBeVisible()
   })
 
   test('is not told a link worked when it is for another account', async ({ page, request, browser }) => {
@@ -257,7 +257,7 @@ test.describe('a new person', () => {
     await expect(page.getByRole('heading', { name: 'Your email address is verified' })).toBeVisible()
 
     await theirs.goto('/account')
-    await expect(theirs.getByRole('heading', { name: 'Share with Mock Service?' }).or(theirs.getByText('Verify your email address.'))).toBeVisible()
+    await expect(theirs.getByRole('heading', { name: 'Share with Mock Service?' }).or(theirs.getByRole('button', { name: 'Verify Address' }))).toBeVisible()
     await elsewhere.close()
   })
 

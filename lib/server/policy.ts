@@ -18,7 +18,7 @@ import { ApiError } from './errors.ts'
 import { LIFETIME_DAYS } from './lifetimes.ts'
 import { logError, withoutValuesFrom } from './log.ts'
 import { policies, receivingAt } from './policy-deliveries.ts'
-import { grants, policyDecisions, policyRevisions } from './schema.ts'
+import { grants, policyDecisions, policyRevisions, type VerifiedDetail } from './schema.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -26,7 +26,9 @@ import type { Site } from './site.ts'
  * `@fairgarden/policy`. Two kinds of rule make them.
  *
  * Who may see and change an account is this service's own rule, below, and
- * nobody's policy changes it: only whoever it belongs to.
+ * nobody's policy changes it: only whoever it belongs to. One detail of it, a
+ * name or an address, is checked by whoever the organization's documents let,
+ * and put right and locked: `mayDo` asks them. See checks.ts.
  *
  * What another service is given from an account is the organization's to say,
  * in its documents: the policy there that answers the standard
@@ -91,20 +93,44 @@ interface Asked<Facts> {
   facts: Facts
 }
 
+/** What a policy about somebody's details calls each of them. */
+export const CHECKED = { legal_name: 'legal-name', preferred_name: 'preferred-name', mailing_address: 'address', residential_address: 'residence' } as const satisfies Record<VerifiedDetail, string>
+
+/**
+ * May whoever is signed in do something to a detail of somebody else's? `user`
+ * is who asks, for their log. Whose detail it is, and what it reads, the
+ * documents are not told, and it is not kept with the decision.
+ */
+interface AskedOfDetail<Facts = unknown> extends Asked<{ roles: string[]; 'which-detail': string } & Facts> {
+  user: { name: string }
+  /** `Show` for which pages to offer, `Read` as a detail is opened, `Act` each time something is done to one. */
+  purpose: 'Show' | 'Read' | 'Act'
+}
+type Permission = { allow?: boolean; reasons?: Record<string, string>; missing?: string[] }
+
 type IdDecisions = {
   authz: { input: AuthorizationInput; result: { allow: boolean; reason?: string } }
   release: { input: ReleaseInput; result: Release }
   /** May this one detail go to this service, if they agree to it? */
   sharing: {
     input: Asked<{ 'which-detail': string; 'person-agreed': boolean; 'service-is-ours': boolean }>
-    result: { allow?: boolean; reasons?: Record<string, string>; missing?: string[] }
+    result: Permission
   }
+  /** May somebody with these roles say that this detail of somebody else's was checked? */
+  verifying: { input: AskedOfDetail; result: Permission }
+  /** May they put it right, where the person asked about it, and where nobody did? */
+  correcting: { input: AskedOfDetail<{ 'person-asked': boolean }>; result: Permission }
+  /** May they lock it, so that changing it has to be asked for? */
+  locking: { input: AskedOfDetail; result: Permission }
   /** How long what somebody did here is kept. */
   retention: { input: Asked<Record<never, never>>; result: { terms?: Record<string, unknown> } }
 }
 
 const STANDARDS = {
   sharing: 'accounts.fairgarden.org/policies/sharing',
+  verifying: 'accounts.fairgarden.org/policies/verifying',
+  correcting: 'accounts.fairgarden.org/policies/correcting',
+  locking: 'accounts.fairgarden.org/policies/locking',
   retention: 'accounts.fairgarden.org/policies/retention',
 } as const
 
@@ -130,9 +156,12 @@ const DETAILS: Readonly<Record<string, readonly string[]>> = {
   // What a service may not have, it may not show.
   email_shown: ['email'],
   phone_shown: ['phone'],
-  // Documents from when there was one name know it as part of the profile, and
-  // do not know this word: those that name what they keep back say yes to it as
-  // to any other. So one that keeps the profile from a service keeps this too.
+  // Documents from when there was one name know it as part of the profile. Where
+  // they name what a service may have and leave the rest unsaid, they answer
+  // that something is missing about this word, which is a no: nobody is given
+  // it, a service of the organization's own neither, until they say. Where they
+  // name only what they keep back, they say yes to it as to any other, so one
+  // that keeps the profile from a service keeps this too.
   legal_name: ['profile', 'legal-name'],
 }
 const detailsOf = (scope: string): readonly string[] => DETAILS[scope] ?? [scope.replaceAll('_', '-')]
@@ -146,6 +175,9 @@ const UNSETTLED = 'The organization’s policy asks something of it that this si
 
 /** Whether a reason is only that there is none: for the record, and for a page to say in the language it is in. */
 export const isUnexplained = (reason: string | undefined): boolean => reason === UNSAID || reason === UNSETTLED
+
+/** Whether somebody's roles say that they are an officer, however it is written. */
+const isOfficer = ({ facts: { roles } }: AskedOfDetail): boolean => roles.some((role) => /^(?:the\s+)?officers?$/i.test(role.trim()))
 
 /**
  * This service's own rules. Anyone may ask who they are and read the mock
@@ -189,6 +221,9 @@ const builtIn: PolicyOptions<IdDecisions>['builtIn'] = {
   },
   // Where the documents say nothing.
   sharing: () => ({ allow: true }),
+  verifying: (input) => ({ allow: isOfficer(input) }),
+  correcting: (input) => ({ allow: isOfficer(input) && input.facts['person-asked'] }),
+  locking: () => ({ allow: false }),
   retention: () => ({ terms: {} }),
 }
 
@@ -197,11 +232,12 @@ const revisions = drizzleRevisions(db, policyRevisions)
 /**
  * The decision log, with the tenant each decision was made for, which every
  * input here names, so a person's decisions are read back from their own
- * site's alone. How long things are kept is read, and decided about nobody.
+ * site's alone. How long things are kept is read, and decided about nobody; and
+ * which pages to offer somebody opens none of them, and is asked on every one.
  */
 const decisionLog: DecisionLogger = async (entry) => {
-  if (entry.path.endsWith('/retention/decision') && entry.error === undefined) return
-  const tenant = (entry.input as { tenant?: unknown } | undefined)?.tenant
+  const { tenant, purpose } = (entry.input ?? {}) as { tenant?: unknown; purpose?: unknown }
+  if ((entry.path.endsWith('/retention/decision') || purpose === 'Show') && entry.error === undefined) return
   if (typeof tenant !== 'string') throw new Error(`The ${entry.path} decision names no tenant`)
   await (await db()).insert(policyDecisions).values({ ...toRow(entry), tenant })
 }
@@ -257,6 +293,27 @@ export const decideRelease = async (site: Site, input: Omit<ReleaseInput, 'tenan
     sweep(site).catch((error: unknown) => logError('[id] sweeping old decisions failed', error))
   }
   return released
+}
+
+/** What may be done to somebody else's detail, by whoever is signed in. */
+export interface DetailQuestion {
+  user: string
+  roles: string[]
+  detail: VerifiedDetail
+  purpose: AskedOfDetail['purpose']
+  /** Whether whose detail it is asked for this. */
+  personAsked?: boolean
+}
+
+/** Asked of the organization's documents again each time, as who they leave it to can be another by then. */
+export const mayDo = async (site: Site, act: 'verifying' | 'correcting' | 'locking', { user, roles, detail, purpose, personAsked = false }: DetailQuestion): Promise<boolean> => {
+  const asked = { tenant: site.tenant, user: { name: user }, purpose }
+  const facts = { roles, 'which-detail': CHECKED[detail] }
+  const policy = await policyAt(site)
+  const { allow } = await deciding(
+    act === 'correcting' ? policy.decide('correcting', { ...asked, facts: { ...facts, 'person-asked': personAsked } }) : policy.decide(act, { ...asked, facts })
+  )
+  return allow === true
 }
 
 /**
@@ -339,7 +396,7 @@ export const OWN: Disclosure['packages'][number] = {
       name: 'authz',
       path: 'fairgarden/id/authz',
       title: 'Who may see and change an account',
-      description: 'Only you can see or change your account, your passkeys and the services you share with.',
+      description: 'Only you can see or change your account, your passkeys and the services you share with. Somebody who may check details here sees one that you ask about, and changes one only where the organization’s own policy lets them.',
       related: [],
     },
     {

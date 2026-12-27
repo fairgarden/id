@@ -52,7 +52,7 @@ export interface Messages {
   Checked: Message<Record<never, never>>
   /**
    * ```ftl
-   * kept-checks = If somebody checked your legal name or an address: how, who did, and when. Never a number or a copy from a document.
+   * kept-checks = What you asked to have checked, which whoever checks details here sees, one at a time. And what they did about it: how, who and when. Never a number or a copy from a document.
    * ```
    */
   KeptChecks: Message<Record<never, never>>

@@ -14,7 +14,7 @@ kept-profile = Your legal name, your preferred name if you gave one, your langua
 # Of a phone number, or an address.
 kept-if-given = Only if you give it.
 checked = What has been verified
-kept-checks = If somebody checked your legal name or an address: how, who did, and when. Never a number or a copy from a document.
+kept-checks = What you asked to have checked, which whoever checks details here sees, one at a time. And what they did about it: how, who and when. Never a number or a copy from a document.
 kept-passkeys = What checks them, what each is called, and when it was last used. Your fingerprint or face never leaves your device.
 # Beside it is what is kept of them, or for how long.
 sign-ins = Where you are signed in

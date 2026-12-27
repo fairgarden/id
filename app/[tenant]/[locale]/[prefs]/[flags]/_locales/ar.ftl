@@ -132,6 +132,50 @@ scope-residential-address = عنوان السكن
 scope-offline-access = البقاء على اتصال
     .description = يستمر إذن الوصول حتى في غير أوقات استخدامك للخدمة، إلى أن يتم إلغاؤه من حسابك.
 
+## Details that somebody checked, and the pages for checking them
+
+verified = تم التحقق
+not-verified = لم يتم التحقق
+# A button beside their email address, which opens what is left to do.
+verify-address = تأكيد العنوان
+# What a detail reads, beside what it would: “Now”, “Change to”.
+reads-now = الآن
+reads-then = التغيير إلى
+# In place of what a detail would read, where they ask for it to be gone.
+taken-away = لا شيء: ستتم إزالته.
+# A group in the sidebar, for people who check other people's details, and its
+# two pages: what waits for them, and putting something right with nobody
+# having asked. Name no office or committee: an organization has its own.
+checking-details = مراجعة البيانات
+checks = بيانات بانتظار المراجعة
+checks-person = تصحيح بيانات شخص
+checks-locked = بيانات مقفلة
+checks-waiting = { $count ->
+    [zero] لا شيء بانتظار المراجعة
+    [one] بانتظار المراجعة: { $count }
+    [two] بانتظار المراجعة: { $count }
+    [few] بانتظار المراجعة: { $count }
+    [many] بانتظار المراجعة: { $count }
+   *[other] بانتظار المراجعة: { $count }
+}
+# A page of somebody's own account: what those people did to their details.
+checks-done = مراجعات بياناتك
+checks-unproven = يمكنك مراجعة بيانات الآخرين هنا بعد التحقق من عنوان بريدك الإلكتروني.
+
+# Variables:
+#   $since (Date) - When it was locked.
+locked-since = مقفل منذ { DATETIME($since, dateStyle: "medium") }
+done-by = { $name }، { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+done-by-gone = شخص لم يعد لديه حساب هنا، { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+
+## The parts of an address
+
+street-address = رقم المبنى واسم الشارع
+locality = المدينة أو البلدة
+region = الولاية أو المنطقة
+postal-code = الرمز البريدي
+country = البلد
+
 ## Passkeys, from the account page and from signing in
 
 add-passkey = إضافة مفتاح مرور

@@ -239,6 +239,10 @@ ${rules}
       const policy = await runs(build({ 'policies/.manifest': '{"metadata":{"organization":"Quiet Club"}}', 'policies/bylaws.rego': DOCUMENTS['policies/bylaws.rego'].replace('quorum', '# METADATA\n# entrypoint: true\nquorum') }))
       await keepsToItsOwnRules(policy)
       expect((await policy.decideRelease(AT, asking(EVENTS, 'q'))).scopes).toEqual(asking(EVENTS).scopes)
+      // Nor of who checks somebody's details: an officer does, puts right what they were asked about, and nobody locks any.
+      const may = (act: Parameters<typeof policy.mayDo>[1], roles: string[], personAsked = false) => policy.mayDo(AT, act, { user: 'q', roles, detail: 'legal_name', purpose: 'Act', personAsked })
+      expect([await may('verifying', ['The Officers']), await may('correcting', ['officer'], true), await may('correcting', ['officer']), await may('locking', ['officer'])]).toEqual([true, true, false, false])
+      expect([await may('verifying', ['Secretary']), await may('verifying', []), await may('correcting', ['Office'], true)]).toEqual([false, false, false])
       expect(await policy.retentionAt(AT)).toEqual({ sharedDays: 365, decisionsDays: 400 })
     })
 

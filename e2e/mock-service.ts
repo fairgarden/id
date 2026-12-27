@@ -17,8 +17,10 @@ import * as client from 'openid-client'
  *   ClaimsReviews the id service sends to /club/api/v1alpha1/claimsreviews and
  *   recording them at /club/reviews.
  *
- * It is also the service that keeps the membership on a site being set up:
- * `POST /invite` has the id service there invite somebody.
+ * It is also the service that keeps the membership. `POST /invite` has the id
+ * service of a site being set up invite somebody; and "Members" (`members`),
+ * at /members, says which roles somebody has, who is given them by
+ * `POST /roles`.
  *
  * Run with `node e2e/mock-service.ts`; Playwright starts it.
  */
@@ -39,6 +41,8 @@ interface Session {
 const sessions = new Map<string, Session>()
 const flows = new Map<string, { as: string; verifier: string; nonce: string }>()
 const reviews: unknown[] = []
+/** What the service that keeps the membership has somebody be, by their account. */
+const roles = new Map<string, string[]>()
 
 // Another each time it starts, as one it lost would be.
 const KID = randomUUID()
@@ -218,6 +222,24 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
         reasons: { 'club.handicap': 'Handicaps stay in the clubhouse.' },
       },
     })
+  },
+
+  'POST /roles': async (req, res) => {
+    const { subject, roles: has } = JSON.parse(await readBody(req)) as { subject: string; roles: string[] }
+    roles.set(subject, has)
+    json(res, 200, { ok: true })
+  },
+
+  'POST /members/api/v1alpha1/claimsreviews': async (req, res) => {
+    const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
+    const { request, apiVersion } = JSON.parse(await readBody(req)) as { request: { uid: string; subject: string }; apiVersion: string }
+    const payload = await jwtVerify(token ?? '', await idKeys(), { issuer: ID_URL, audience: 'members', typ: 'fg-claims-review+jwt' }).then(
+      ({ payload }) => payload,
+      () => undefined
+    )
+    if (payload?.sub !== request.subject || payload.jti !== request.uid) return json(res, 403, { kind: 'Status', code: 403 })
+    const has = roles.get(request.subject)
+    json(res, 200, { apiVersion, kind: 'ClaimsReview', response: { uid: request.uid, claims: has ? { membership: { status: 'active', roles: has } } : {} } })
   },
 
   'POST /invite': async (req, res) => {

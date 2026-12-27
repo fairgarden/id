@@ -25,3 +25,21 @@ invite-intro = { $name }-এর সদস্য তালিকায় আপ�
 invite-how = এখানে নতুন? সাইন ইন করলেই আপনার অ্যাকাউন্ট তৈরি হয়ে যায়, কোনো পাসওয়ার্ড মনে রাখতে হয় না।
 invite-link = আমন্ত্রণ গ্রহণ করুন
 invite-ignore = আপনি এই ইমেইলের অপেক্ষায় না থাকলে এটি নিয়ে কিছু করতে হবে না।
+
+## Telling somebody what was done to one of their details
+
+# Variables:
+#   $name (String)
+#   $detail (String) - One of the four above.
+detail-subject = আপনার { $name } অ্যাকাউন্ট: { $detail }
+# The detail follows, on a line of its own, and what was done to it under that.
+# Variables:
+#   $name (String)
+detail-intro = { $name }-এ যিনি তথ্য পরীক্ষা করেন, তিনি আপনার একটি তথ্য নিয়ে কিছু করেছেন:
+detail-turned-down = যাচাই হয়নি। কারণটি আপনার অ্যাকাউন্টে আছে।
+detail-refused = আপনি যে পরিবর্তন চেয়েছিলেন, তা গৃহীত হয়নি। কারণটি আপনার অ্যাকাউন্টে আছে।
+# A button.
+detail-link = কী করা হয়েছে দেখুন
+# Variables:
+#   $name (String)
+detail-surprised = আপনি যদি এটি আশা না করে থাকেন, { $name }-এর কাউকে জানান।

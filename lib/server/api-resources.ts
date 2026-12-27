@@ -1,12 +1,15 @@
+import type * as z from 'zod'
 import { GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import { AccountPatch, AccountSpec } from '@fairgarden/id/lib/api/schemas'
 import type * as api from '@fairgarden/id/lib/api/schemas'
-import { displayNameOf, nameFrom, sameLetters } from '@fairgarden/id/lib/display-name'
+import { displayNameOf, nameFrom } from '@fairgarden/id/lib/display-name'
 import { genderOf } from '@fairgarden/id/lib/gender'
 import { languageOf, type LanguageTag } from '@fairgarden/id/lib/languages'
 import { nameIn } from '@fairgarden/id/lib/names'
 import { faultIn, NAME_LENGTH, type NameFault } from '@fairgarden/id/lib/preferred-name'
 import {
+  findAccount,
+  oneName,
   updateProfile,
   type Account,
   type Passkey,
@@ -15,8 +18,10 @@ import {
 } from './accounts.ts'
 import { mergePatch, parse } from './api-http.ts'
 import type { Executor } from './db.ts'
+import { FIELDS } from './details.ts'
 import { ApiError, invalid } from './errors.ts'
 import { worksHere } from './passkeys.ts'
+import { VERIFIED_DETAILS, type VerifiedDetail } from './schema.ts'
 import { isPreview, type Site } from './site.ts'
 
 /**
@@ -39,7 +44,7 @@ export const toApiAddress = (address: StoredAddress | null): api.Address | null 
       }
     : null
 
-const toStoredAddress = (address: api.Address | null): StoredAddress | null => {
+export const toStoredAddress = (address: api.Address | null): StoredAddress | null => {
   if (!address) return null
   const stored: StoredAddress = {
     ...(address.streetAddress ? { street_address: address.streetAddress } : {}),
@@ -51,9 +56,14 @@ const toStoredAddress = (address: api.Address | null): StoredAddress | null => {
   return Object.keys(stored).length > 0 ? stored : null
 }
 
-/** Whether somebody checked each detail, as it reads now: no more is said of it, even to whose it is. */
+/** What the API calls a detail that can be checked: `LegalName`. */
+export const toApiDetail = (detail: VerifiedDetail) => `${FIELDS[detail][0].toUpperCase()}${FIELDS[detail].slice(1)}` as api.DetailName
+export const fromApiDetail = (name: api.DetailName): VerifiedDetail => VERIFIED_DETAILS.find((detail) => toApiDetail(detail) === name)!
+
+/** Whether somebody checked each detail, as it reads now. Who did, and when, is only for whose it is: see `DetailEvent`. */
 export const toApiVerified = ({ verified }: Account) => ({
   legalNameVerified: verified.legal_name,
+  preferredNameVerified: verified.preferred_name,
   mailingAddressVerified: verified.mailing_address,
   residentialAddressVerified: verified.residential_address,
 })
@@ -79,6 +89,7 @@ export const toApiAccount = (account: Account): api.Account => ({
   status: {
     displayName: displayNameOf(account),
     ...toApiVerified(account),
+    locks: VERIFIED_DETAILS.flatMap((detail) => (account.locks[detail] ? [{ detail: toApiDetail(detail), since: account.locks[detail].since.toISOString() }] : [])),
     email: account.email,
     emailVerified: account.emailVerified,
   },
@@ -119,7 +130,7 @@ export const toApiPasskey = (site: Site, passkey: Passkey): api.Passkey => ({
 })
 
 /** What is said of a preferred name that cannot be one: the pages say the same in their own language. */
-const FAULTS: Record<NameFault, string> = {
+export const FAULTS: Record<NameFault, string> = {
   TooLong: `Use ${NAME_LENGTH} characters or fewer.`,
   Initials: 'Write at least one name in full, like “Maya O.”',
   Dotted: 'Do people call you by these letters? If they do, write them without dots, like “TJ”. If they don’t, write at least one name in full, like “Maya O.”',
@@ -144,15 +155,18 @@ const refuseUnknown = (spec: Record<string, unknown>) => {
 
 /**
  * Apply a merge patch to an account's spec, refusing it if `resourceVersion`
- * says the caller saw an older account. Only a preferred name that changes is
+ * says the caller saw an older account. The account is read again here, held by
+ * the caller's transaction: what somebody put right for them since is not
+ * undone by what was read before. Only a preferred name that changes is
  * looked at: one that is there already stays, whatever is made of such a name
  * now.
  */
 export const patchAccount = async (
   database: Executor,
-  account: Account,
+  before: Account,
   body: unknown
 ): Promise<Account> => {
+  const account = (await findAccount(database, before.tenant, before.id)) ?? before
   const patch = parse(AccountPatch, body)
   const version = patch.metadata?.resourceVersion
   if (version && version !== String(account.updatedAt.getTime())) {
@@ -189,17 +203,17 @@ export const patchAccount = async (
   if (preferredName && preferredName !== nameFrom(account.preferredName)) {
     const fault = faultIn(preferredName, legalName)
     if (fault) throw invalid('spec.preferredName', FAULTS[fault])
-  } else if (preferredName && legalName && sameLetters(legalName, preferredName)) {
-    // It is their legal name that changed, to the very one they went by: there is one name now.
-    spec.preferredName = null
+  } else if (legalName !== nameFrom(account.legalName)) {
+    // It may be their legal name that they changed, to the very one they went by.
+    Object.assign(spec, oneName({ legalName, preferredName }, account))
   }
   return updateProfile(database, account.tenant, account.id, toProfileUpdate(spec))
 }
 
-export const list = <K extends string, T>(kind: K, items: T[]) => ({
+export const list = <K extends string, T>(kind: K, items: T[], metadata: z.infer<typeof api.ListMeta> = {}) => ({
   apiVersion: GROUP_VERSION,
   kind,
-  metadata: {},
+  metadata,
   items,
 })
 

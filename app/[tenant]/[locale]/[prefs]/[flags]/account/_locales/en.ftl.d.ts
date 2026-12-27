@@ -5,14 +5,6 @@ import type { DateValue, LocaleMessages, Message, NumberValue } from '@fairgarde
 /** The messages of en.ftl as components, each taking its variables as props. */
 export interface Messages {
   /**
-   * Under their legal name, where somebody has checked it, before they change it.
-   *
-   * ```ftl
-   * legal-name-verified = Your legal name has been verified. If you change it, it has to be verified again.
-   * ```
-   */
-  LegalNameVerified: Message<Record<never, never>>
-  /**
    * Under the two names, as they type them: what saving them comes to.
    * Variables:
    *   $name (String) - The name they prefer.
@@ -64,44 +56,6 @@ export interface Messages {
    */
   SameAsMailing: Message<Record<never, never>>
   /**
-   * Over either of those, where somebody has checked it, before they change it.
-   *
-   * ```ftl
-   * address-verified = This address has been verified. If you change it, it has to be verified again.
-   * ```
-   */
-  AddressVerified: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * street-address = Street Address
-   * ```
-   */
-  StreetAddress: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * locality = City or Town
-   * ```
-   */
-  Locality: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * region = State or Region
-   * ```
-   */
-  Region: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * postal-code = Postal Code
-   * ```
-   */
-  PostalCode: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * country = Country
-   * ```
-   */
-  Country: Message<Record<never, never>>
-  /**
    * ```ftl
    * save-details = Save Details
    * ```
@@ -119,6 +73,197 @@ export interface Messages {
    * ```
    */
   Saved: Message<Record<never, never>>
+  /**
+   * When saving is refused.
+   * Variables:
+   *   $action (String) - What the button says.
+   *
+   * ```ftl
+   * locked-meanwhile = Somebody who checks details here locked what you changed, so nothing was saved. Choose “{ $action }” beside it: what you typed is there. Then save the rest.
+   * ```
+   */
+  LockedMeanwhile: Message<{
+    /**
+     * What the button says.
+     */
+    action: string
+  }>
+  /**
+   * ```ftl
+   * changed-meanwhile = Your account changed after this page opened, so nothing was saved. It is shown as it is now, with what you typed. Look at it, then save again.
+   * ```
+   */
+  ChangedMeanwhile: Message<Record<never, never>>
+  /**
+   * Of a detail they have not filled in.
+   *
+   * ```ftl
+   * standing-none = Nothing to verify yet
+   * ```
+   */
+  StandingNone: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * standing-waiting = Waiting to be checked
+   * ```
+   */
+  StandingWaiting: Message<Record<never, never>>
+  /**
+   * After “Verified”, of a detail they cannot change by themselves, and what they asked for instead.
+   *
+   * ```ftl
+   * standing-change = Locked. Your change is waiting.
+   * ```
+   */
+  StandingChange: Message<Record<never, never>>
+  /**
+   * After “Verified”, as they type something else there. Keep it short: there is room for one line on a phone.
+   *
+   * ```ftl
+   * standing-unsaved = No longer verified once you save.
+   * ```
+   */
+  StandingUnsaved: Message<Record<never, never>>
+  /**
+   * Buttons.
+   *
+   * ```ftl
+   * ask-check = Get This Verified
+   * ```
+   */
+  AskCheck: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * ask-change = Request a Change
+   * ```
+   */
+  AskChange: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * see-change = See Your Change
+   * ```
+   */
+  SeeChange: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * cancel-request = Cancel Request
+   * ```
+   */
+  CancelRequest: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * see-why = See Why
+   * ```
+   */
+  SeeWhy: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * send-request = Send Request
+   * ```
+   */
+  SendRequest: Message<Record<never, never>>
+  /**
+   * Before they ask: who will see what, and what may be asked of them, by the ways there are to check that detail.
+   *
+   * ```ftl
+   * ask-note = { $which ->
+   *     [none] Whoever checks details here will see this one, as it is saved.
+   *     [legal] Whoever checks details here will see this one, as it is saved, and your legal name, “{ $name }”, as you have no preferred name.
+   *    *[preferred] Whoever checks details here will see this one, as it is saved, and the name you go by, “{ $name }”.
+   * } They see nothing else of yours. { $how ->
+   *     [letter] They may send you a letter.
+   *    *[show] They may ask you to show them something.
+   * }
+   * ```
+   */
+  AskNote: Message<{
+    how: 'letter' | 'show' | (string & {})
+    name: string | number | NumberValue | Date | DateValue
+    which: 'none' | 'legal' | 'preferred' | (string & {})
+  }>
+  /**
+   * ```ftl
+   * ask-note-preferred = Whoever checks details here will see this name, and say whether people know you by it.
+   * ```
+   */
+  AskNotePreferred: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * change-note = This is locked, so that it stays as it was checked. Services keep getting what is there now until somebody who checks details here accepts your change. You can still stop sharing it.
+   * ```
+   */
+  ChangeNote: Message<Record<never, never>>
+  /**
+   * Variables: as above.
+   *
+   * ```ftl
+   * change-seen = { $which ->
+   *     [none] Whoever checks details here will see what is there now and what you ask for.
+   *     [legal] Whoever checks details here will see what is there now, what you ask for, and your legal name, “{ $name }”, as you have no preferred name.
+   *    *[preferred] Whoever checks details here will see what is there now, what you ask for, and the name you go by, “{ $name }”.
+   * }
+   * ```
+   */
+  ChangeSeen: Message<{
+    name: string | number | NumberValue | Date | DateValue
+    which: 'none' | 'legal' | 'preferred' | (string & {})
+  }>
+  /**
+   * ```ftl
+   * change-empty = Leave it empty to ask for it to be taken away.
+   * ```
+   */
+  ChangeEmpty: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * request-sent = Request sent.
+   * ```
+   */
+  RequestSent: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * request-canceled = Request canceled.
+   * ```
+   */
+  RequestCanceled: Message<Record<never, never>>
+  /**
+   * When what they ask of a detail is refused, because it is another by now.
+   *
+   * ```ftl
+   * ask-stale = This changed after the page opened. It is shown as it is now, with what you typed. Look at it, then send it again.
+   * ```
+   */
+  AskStale: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * ask-unlocked = This is unlocked now, so you can change it yourself. Close this: what you typed is on the page, for you to save.
+   * ```
+   */
+  AskUnlocked: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * done-lede = What people who check details here did to yours. Only you can see this list.
+   * ```
+   */
+  DoneLede: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * done-none = Nobody has done anything to your details yet.
+   * ```
+   */
+  DoneNone: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * done-none-note = To have one verified, ask for it beside that detail.
+   * ```
+   */
+  DoneNoneNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * done-refused = The change you asked for was not accepted.
+   * ```
+   */
+  DoneRefused: Message<Record<never, never>>
   /**
    * ```ftl
    * passkey-name = Passkey Name

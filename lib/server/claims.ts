@@ -51,6 +51,7 @@ export interface DelegatedClaims {
 
 const NONE: DelegatedClaims = { claims: {}, reasons: {} }
 
+/** Ask one service, and fail where it does not answer. */
 const review = async (
   service: Service,
   scopes: string[],
@@ -77,35 +78,34 @@ const review = async (
     .setExpirationTime('60s')
     .sign(await signingKey(signingJwk))
 
-  try {
-    const response = await fetch(service.claimsEndpoint!, {
-      method: 'POST',
-      headers: {
-        accept: 'application/json',
-        'content-type': 'application/json',
-        authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-    if (!response.ok) throw new Error(`${service.claimsEndpoint} answered ${response.status}`)
-    const answer = (await response.json()) as ClaimsReview
-    if (answer.kind !== 'ClaimsReview' || answer.response?.uid !== uid) {
-      throw new Error(`${service.claimsEndpoint} did not answer the ClaimsReview it was sent`)
-    }
-    return {
-      // Only what those scopes carry, whatever else came back.
-      claims: Object.fromEntries(
-        Object.entries(answer.response.claims).filter(([name]) => claims.includes(name))
-      ),
-      reasons: answer.response.reasons ?? {},
-    }
-  } catch (error) {
-    // A service being down should not stop people signing in elsewhere; the
-    // claims are left out instead.
-    console.warn(`[id] claims from ${service.name} unavailable:`, withoutValues(error).message)
-    return NONE
+  const response = await fetch(service.claimsEndpoint!, {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
+  if (!response.ok) throw new Error(`${service.claimsEndpoint} answered ${response.status}`)
+  const answer = (await response.json()) as ClaimsReview
+  if (answer.kind !== 'ClaimsReview' || answer.response?.uid !== uid) {
+    throw new Error(`${service.claimsEndpoint} did not answer the ClaimsReview it was sent`)
   }
+  return {
+    // Only what those scopes carry, whatever else came back.
+    claims: Object.fromEntries(
+      Object.entries(answer.response.claims).filter(([name]) => claims.includes(name))
+    ),
+    reasons: answer.response.reasons ?? {},
+  }
+}
+
+/** Say that a service did not answer. Its being down should not stop people signing in elsewhere: what it was asked for is left out instead. */
+const unavailable = (service: Service) => (error: unknown) => {
+  console.warn(`[id] claims from ${service.name} unavailable:`, withoutValues(error).message)
+  return undefined
 }
 
 /** Ask each service that owns one of these scopes for its claims. */
@@ -114,7 +114,7 @@ export const fetchDelegatedClaims = async (request: ClaimsRequest): Promise<Dele
     request.services.map((service) => {
       const scopes = Object.keys(suppliedBy(service)).filter((scope) => request.scopes.has(scope))
       return scopes.length > 0 && service.claimsEndpoint
-        ? review(service, scopes, request)
+        ? review(service, scopes, request).catch(unavailable(service)).then((answer) => answer ?? NONE)
         : Promise.resolve(NONE)
     })
   )
@@ -122,4 +122,22 @@ export const fetchDelegatedClaims = async (request: ClaimsRequest): Promise<Dele
     claims: Object.assign({}, ...answers.map((answer) => answer.claims)),
     reasons: Object.assign({}, ...answers.map((answer) => answer.reasons)),
   }
+}
+
+/** The scope of the service that keeps the membership, and its one claim, which has the roles somebody has been given there. */
+const MEMBERSHIP = 'membership'
+
+/**
+ * The roles somebody has in the organization, as the service that keeps the
+ * membership has them: none for somebody it does not know. Undefined where no
+ * service here keeps it, or it cannot be reached: then nobody can say who has
+ * which, and nobody is taken to have any.
+ */
+export const fetchRoles = async (request: Omit<ClaimsRequest, 'scopes' | 'purpose'>): Promise<string[] | undefined> => {
+  const service = request.services.find((one) => Object.hasOwn(suppliedBy(one), MEMBERSHIP))
+  if (!service?.claimsEndpoint) return undefined
+  const answer = await review(service, [MEMBERSHIP], { ...request, scopes: new Set([MEMBERSHIP]), purpose: 'Release' }).catch(unavailable(service))
+  if (!answer) return undefined
+  const { roles } = (answer.claims[MEMBERSHIP] ?? {}) as { roles?: unknown }
+  return Array.isArray(roles) ? roles.filter((role) => typeof role === 'string') : []
 }

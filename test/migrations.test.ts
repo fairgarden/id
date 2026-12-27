@@ -81,6 +81,35 @@ describe('the migrations', () => {
     await pool.query(`delete from id_accounts where tenant = 'names.test'`)
   })
 
+  it('keep what is asked of somebody’s details, and what was done about it, and go back with nobody’s details changed', async () => {
+    const migrations = declaredMigrations(ROOT)!
+    const { pool } = database
+    await migrate(pool, migrations.directory, migrations)
+    await pool.query(`insert into id_accounts (tenant, id, email, name, legal_name, preferred_name) values ('checks.test', 'ann', 'ann@example.com', 'Ann G.', 'Ann Gardener', 'Ann G.')`)
+    const verified = (detail: string, method: string) => pool.query(`insert into id_verifications (tenant, account_id, detail, method, verified_by, digest, sealed_with) values ('checks.test', 'ann', $1, $2, 'ben', 'd', 's')`, [detail, method])
+    await verified('legal_name', 'letter')
+    await verified('preferred_name', 'in_use')
+    await verified('mailing_address', 'other')
+    await verified('residential_address', 'official_mail')
+    await pool.query(`update id_verifications set method_said = 'By telephone.' where detail = 'mailing_address'`)
+    await expect(pool.query(`update id_verifications set method_said = 'By telephone.' where detail = 'legal_name'`)).rejects.toThrow(/id_verifications_method_said/)
+    const ask = (columns: string, values: string) => pool.query(`insert into id_detail_requests (tenant, id, account_id, detail, kind${columns}) values ('checks.test', gen_random_uuid(), 'ann', ${values})`)
+    // A value is kept by a change that waits, and by nothing else; and a detail is asked about once.
+    await expect(ask(', name', `'legal_name', 'check', 'Ann'`)).rejects.toThrow(/id_detail_requests_proposed/)
+    await expect(ask(', name, decided_at, decided_by, outcome', `'legal_name', 'change', 'Ann', now(), 'ben', 'accepted'`)).rejects.toThrow(/id_detail_requests_proposed/)
+    await expect(ask(', decided_at', `'legal_name', 'check', now()`)).rejects.toThrow(/id_detail_requests_decided/)
+    await ask(', name', `'legal_name', 'change', 'Ann'`)
+    await expect(ask('', `'legal_name', 'check'`)).rejects.toThrow(/id_detail_requests_detail/)
+    await expect(pool.query(`insert into id_detail_events (tenant, id, account_id, detail, act, done_by, reason) values ('checks.test', 'e', 'ann', 'legal_name', 'locked', 'ben', 'why')`)).rejects.toThrow(/id_detail_events_reason/)
+
+    await rollback(pool, migrations.directory, migrations, { to: '0011_preferred_name' })
+    expect((await pool.query(`select detail, method from id_verifications order by detail`)).rows).toEqual([{ detail: 'legal_name', method: 'letter' }, { detail: 'mailing_address', method: 'other' }])
+    expect((await pool.query(`select legal_name, preferred_name from id_accounts where tenant = 'checks.test'`)).rows).toEqual([{ legal_name: 'Ann Gardener', preferred_name: 'Ann G.' }])
+    await expect(verified('preferred_name', 'letter')).rejects.toThrow(/id_verifications_detail/)
+    await migrate(pool, migrations.directory, migrations)
+    await pool.query(`delete from id_accounts where tenant = 'checks.test'`)
+  })
+
   it('turn what was JSON into rows, and back', async () => {
     const migrations = declaredMigrations(ROOT)!
     const { pool } = database

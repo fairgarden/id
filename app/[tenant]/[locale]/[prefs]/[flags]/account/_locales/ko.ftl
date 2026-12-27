@@ -1,6 +1,5 @@
 ## Their details
 
-legal-name-verified = 법적 이름이 확인되었습니다. 이름을 바꾸시면 다시 확인을 받으셔야 합니다.
 shown-preferred = 다른 사람에게는 법적 이름 대신 “{ $name }”(으)로 보입니다.
 shown-legal = 다른 사람에게 법적 이름이 보입니다.
 shown-when = 변경하신 내용은 다음에 그 서비스에 로그인하실 때 반영됩니다.
@@ -8,15 +7,55 @@ language-note = 저희가 연락드릴 때 이 언어를 사용합니다. 프로
 mailing-address = 우편 주소
 residential-address = 거주지 주소
 same-as-mailing = 우편 주소와 같음
-address-verified = 이 주소는 확인되었습니다. 주소를 바꾸시면 다시 확인을 받으셔야 합니다.
-street-address = 도로명 주소
-locality = 시 또는 타운
-region = 주 또는 지역
-postal-code = 우편번호
-country = 국가
 save-details = 내 정보 저장
 check-this = 이 항목을 확인해 주세요.
 saved = 저장되었습니다.
+locked-meanwhile = 여기서 정보를 확인하는 사람이 바꾸신 정보를 잠갔기 때문에 아무것도 저장되지 않았습니다. 그 옆의 “{ $action }”을(를) 선택하면 입력하신 내용이 있습니다. 그런 다음 나머지를 저장해 주세요.
+changed-meanwhile = 이 페이지를 연 뒤에 계정이 바뀌어 아무것도 저장되지 않았습니다. 지금 상태와 입력하신 내용을 함께 보여 드립니다. 살펴본 뒤 다시 저장해 주세요.
+
+## How each detail stands, and asking to have it checked
+
+# Of a detail they have not filled in.
+standing-none = 아직 인증할 내용이 없습니다
+standing-waiting = 확인을 기다리는 중
+# After “Verified”, of a detail they cannot change by themselves, and what they asked for instead.
+standing-change = 잠김. 변경 요청이 대기 중입니다.
+standing-unsaved = 저장하면 더 이상 인증된 상태가 아닙니다.
+# Buttons.
+ask-check = 인증 요청
+ask-change = 변경 요청
+see-change = 변경 내용 보기
+cancel-request = 요청 취소
+see-why = 이유 보기
+send-request = 요청 보내기
+# Before they ask: who will see what.
+ask-note = { $which ->
+    [none] 여기서 정보를 확인하는 사람은 저장된 이 정보만 봅니다.
+    [legal] 여기서 정보를 확인하는 사람은 저장된 이 정보와, 선호하는 이름이 없으므로 회원님의 법적 이름 “{ $name }”만 봅니다.
+   *[preferred] 여기서 정보를 확인하는 사람은 저장된 이 정보와 회원님이 쓰는 이름 “{ $name }”만 봅니다.
+} 다른 정보는 보지 않습니다. { $how ->
+    [letter] 편지를 보낼 수 있습니다.
+   *[show] 무언가를 보여 달라고 할 수 있습니다.
+}
+ask-note-preferred = 여기서 정보를 확인하는 사람이 이 이름을 보고, 사람들이 회원님을 이 이름으로 아는지 알려 줍니다.
+change-note = 이 정보는 확인된 그대로 유지되도록 잠겨 있습니다. 여기서 정보를 확인하는 사람이 변경을 받아들일 때까지 서비스에는 지금 내용이 전달됩니다. 공유는 언제든지 중단할 수 있습니다.
+change-seen = { $which ->
+    [none] 여기서 정보를 확인하는 사람은 지금 내용과 요청한 내용을 봅니다.
+    [legal] 여기서 정보를 확인하는 사람은 지금 내용과 요청한 내용, 그리고 선호하는 이름이 없으므로 회원님의 법적 이름 “{ $name }”을(를) 봅니다.
+   *[preferred] 여기서 정보를 확인하는 사람은 지금 내용과 요청한 내용, 그리고 회원님이 쓰는 이름 “{ $name }”을(를) 봅니다.
+}
+change-empty = 삭제를 요청하려면 비워 두세요.
+request-sent = 요청을 보냈습니다.
+request-canceled = 요청을 취소했습니다.
+ask-stale = 페이지를 연 뒤에 바뀌었습니다. 지금 상태와 입력하신 내용을 함께 보여 드립니다. 살펴본 뒤 다시 보내 주세요.
+ask-unlocked = 이제 잠금이 해제되어 직접 바꿀 수 있습니다. 이 창을 닫으면 입력하신 내용이 페이지에 있으니 저장해 주세요.
+
+## What others did to their details
+
+done-lede = 여기서 정보를 확인하는 사람들이 회원님의 정보에 한 일입니다. 이 목록은 회원님만 볼 수 있습니다.
+done-none = 아직 아무도 회원님의 정보를 처리하지 않았습니다.
+done-none-note = 인증을 받으려면 해당 정보 옆에서 요청해 주세요.
+done-refused = 요청하신 변경이 받아들여지지 않았습니다.
 
 ## Passkeys
 

@@ -132,6 +132,45 @@ scope-residential-address = 居住地址
 scope-offline-access = 保持连接
     .description = 您没有使用该服务时，它仍然可以查看您的信息，直到您取消授权。
 
+## Details that somebody checked, and the pages for checking them
+
+verified = 已验证
+not-verified = 未验证
+# A button beside their email address, which opens what is left to do.
+verify-address = 验证地址
+# What a detail reads, beside what it would: “Now”, “Change to”.
+reads-now = 现在
+reads-then = 改为
+# In place of what a detail would read, where they ask for it to be gone.
+taken-away = 无：将被移除。
+# A group in the sidebar, for people who check other people's details, and its
+# two pages: what waits for them, and putting something right with nobody
+# having asked. Name no office or committee: an organization has its own.
+checking-details = 核对资料
+checks = 待核对的资料
+checks-person = 更正他人的资料
+checks-locked = 已锁定的资料
+checks-waiting = { $count ->
+   *[other] { $count } 项等待中
+}
+# A page of somebody's own account: what those people did to their details.
+checks-done = 对您资料的核对
+checks-unproven = 验证您自己的电子邮箱地址后，您就可以在这里核对他人的资料。
+
+# Variables:
+#   $since (Date) - When it was locked.
+locked-since = 自 { DATETIME($since, dateStyle: "medium") } 起锁定
+done-by = { $name }，{ DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+done-by-gone = 已不在这里拥有账户的人，{ DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+
+## The parts of an address
+
+street-address = 街道地址
+locality = 城市或城镇
+region = 州或省
+postal-code = 邮政编码
+country = 国家/地区
+
 ## Passkeys, from the account page and from signing in
 
 add-passkey = 添加通行密钥

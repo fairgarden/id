@@ -177,6 +177,9 @@ describe('accounts', () => {
     // Which has lines.
     expect(() => refuseControls({ spec: { mailingAddress: { streetAddress: '1 Garden Way\nFlat 2' } }, list: ['مايا', null, 3] })).not.toThrow()
     expect(() => refuseControls({ streetAddress: 'a\u0000b' })).toThrow()
+    // Why something was turned down can take two lines too; what somebody says in one keeps to one.
+    expect(() => refuseControls({ spec: { reason: 'The letter came back.\r\nNobody was in.' } })).not.toThrow()
+    expect(() => refuseControls({ spec: { otherMethod: 'By telephone.\nTwice.' } })).toThrow()
   })
 
   it("keeps each tenant's people apart: one address, two accounts, neither found on the other site", async () => {

@@ -46,3 +46,21 @@ invite-intro = You are on the list of members of { $name }. Sign in with this em
 invite-how = New here? Your account is made when you sign in, and there is no password to remember.
 invite-link = Accept the Invitation
 invite-ignore = If you were not expecting this, you can ignore this email.
+
+## Telling somebody what was done to one of their details
+
+# Variables:
+#   $name (String)
+#   $detail (String) - One of the four above.
+detail-subject = Your { $name } account: { $detail }
+# The detail follows, on a line of its own, and what was done to it under that.
+# Variables:
+#   $name (String)
+detail-intro = Somebody who checks details at { $name } did something to one of yours:
+detail-turned-down = Not verified. The reason is in your account.
+detail-refused = The change you asked for was not accepted. The reason is in your account.
+# A button.
+detail-link = See What Was Done
+# Variables:
+#   $name (String)
+detail-surprised = If you did not expect this, tell somebody at { $name }.

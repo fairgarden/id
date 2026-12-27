@@ -1,10 +1,11 @@
 import nodemailer, { type Transporter } from 'nodemailer'
 import { Resend } from 'resend'
+import { Locale as LocaleDetails } from '@fairgarden/id/app/_locales'
 import { LocaleApi } from '@fairgarden/id/app/api/_locales'
 import { DEFAULT_LANGUAGE, languageOf, type LanguageTag } from '@fairgarden/id/lib/languages'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
-import { mockMessages } from './schema.ts'
+import { mockMessages, type DetailAct, type VerifiedDetail } from './schema.ts'
 import { emailFor, type Site } from './site.ts'
 
 /**
@@ -160,6 +161,54 @@ export const invitationEmail = async (
       `<p style="${INK}">${escape(how)}</p>`,
       button(link, label),
       `<p style="${SMALL}">${escape(ignore)}</p>`,
+    ]),
+  }
+}
+
+const DETAIL_NAMES = {
+  legal_name: LocaleDetails.DetailLegalName,
+  preferred_name: LocaleDetails.DetailPreferredName,
+  mailing_address: LocaleDetails.DetailMailingAddress,
+  residential_address: LocaleDetails.DetailResidentialAddress,
+} as const satisfies Record<VerifiedDetail, unknown>
+
+const DETAIL_ACTS = {
+  verified: LocaleDetails.DetailVerified,
+  corrected: LocaleDetails.DetailCorrected,
+  accepted: LocaleDetails.DetailAccepted,
+  turned_down: LocaleApi.DetailTurnedDown,
+  refused: LocaleApi.DetailRefused,
+  locked: LocaleDetails.DetailLocked,
+  unlocked: LocaleDetails.DetailUnlocked,
+} as const satisfies Record<DetailAct, unknown>
+
+/**
+ * Tells somebody what was done to one of their details by somebody else: which
+ * one and what, and neither what it reads nor why it was turned down, which
+ * could say so. Those they read in their account.
+ */
+export const detailEmail = async (
+  site: Pick<Site, 'name'>,
+  { to, link, detail, acts, locale = DEFAULT_LANGUAGE }: { to: string; link: string; detail: VerifiedDetail; acts: DetailAct[]; locale?: LanguageTag }
+): Promise<Message> => {
+  const { name } = site
+  const which = await DETAIL_NAMES[detail].text(undefined, { locale })
+  const [subject, intro, label, surprised, ...said] = await Promise.all([
+    LocaleApi.DetailSubject.text({ name, detail: which }, { locale }),
+    LocaleApi.DetailIntro.text({ name }, { locale }),
+    LocaleApi.DetailLink.text(undefined, { locale }),
+    LocaleApi.DetailSurprised.text({ name }, { locale }),
+    ...acts.map((act) => DETAIL_ACTS[act].text(undefined, { locale })),
+  ])
+  return {
+    to,
+    subject,
+    text: [intro, '', which, ...said, '', label, link, '', surprised].join('\n'),
+    html: page(locale, [
+      `<p style="${INK}">${escape(intro)}</p>`,
+      `<p style="${INK}"><strong>${escape(which)}</strong><br>${said.map(escape).join('<br>')}</p>`,
+      button(link, label),
+      `<p style="${SMALL}">${escape(surprised)}</p>`,
     ]),
   }
 }

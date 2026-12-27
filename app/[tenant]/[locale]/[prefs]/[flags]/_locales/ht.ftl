@@ -132,6 +132,45 @@ scope-residential-address = Adrès kay
 scope-offline-access = Rete konekte
     .description = Sèvis la ap kenbe aksè a menm lè w p ap sèvi avè l. Ou ka retire aksè a nenpòt ki lè.
 
+## Details that somebody checked, and the pages for checking them
+
+verified = Verifye
+not-verified = Pa verifye
+# A button beside their email address, which opens what is left to do.
+verify-address = Verifye adrès la
+# What a detail reads, beside what it would: “Now”, “Change to”.
+reads-now = Kounye a
+reads-then = Chanje an
+# In place of what a detail would read, where they ask for it to be gone.
+taken-away = Anyen: yo retire li.
+# A group in the sidebar, for people who check other people's details, and its
+# two pages: what waits for them, and putting something right with nobody
+# having asked. Name no office or committee: an organization has its own.
+checking-details = Tcheke enfòmasyon
+checks = Enfòmasyon pou tcheke
+checks-person = Korije yon enfòmasyon
+checks-locked = Enfòmasyon ki bloke
+checks-waiting = { $count ->
+   *[other] { $count } ap tann
+}
+# A page of somebody's own account: what those people did to their details.
+checks-done = Verifikasyon enfòmasyon ou yo
+checks-unproven = W ap ka tcheke enfòmasyon lòt moun isit la lè pwòp adrès imèl ou verifye.
+
+# Variables:
+#   $since (Date) - When it was locked.
+locked-since = Bloke depi { DATETIME($since, dateStyle: "medium") }
+done-by = { $name }, { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+done-by-gone = Yon moun ki pa gen kont isit la ankò, { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+
+## The parts of an address
+
+street-address = Nimewo ak non lari a
+locality = Vil oswa bouk
+region = Eta oswa rejyon
+postal-code = Kòd postal
+country = Peyi
+
 ## Passkeys, from the account page and from signing in
 
 add-passkey = Ajoute yon kle aksè

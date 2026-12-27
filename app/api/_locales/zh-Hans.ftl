@@ -25,3 +25,21 @@ invite-intro = 您在 { $name } 的成员名单上。请使用此电子邮箱地
 invite-how = 第一次使用？登录时就会创建您的账户，不需要记住任何密码。
 invite-link = 接受邀请
 invite-ignore = 如果您没有预料到这封邮件，可以不用理会。
+
+## Telling somebody what was done to one of their details
+
+# Variables:
+#   $name (String)
+#   $detail (String) - One of the four above.
+detail-subject = 您的 { $name } 账户：{ $detail }
+# The detail follows, on a line of its own, and what was done to it under that.
+# Variables:
+#   $name (String)
+detail-intro = { $name } 负责核对资料的人处理了您的一项资料：
+detail-turned-down = 未验证。原因请在您的账户中查看。
+detail-refused = 您申请的更改未被接受。原因请在您的账户中查看。
+# A button.
+detail-link = 查看处理情况
+# Variables:
+#   $name (String)
+detail-surprised = 如果您对此感到意外，请告诉 { $name } 的人。

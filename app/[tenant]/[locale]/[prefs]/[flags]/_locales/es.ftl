@@ -132,6 +132,46 @@ scope-residential-address = Dirección residencial
 scope-offline-access = Mantener la conexión
     .description = El servicio conserva el acceso aunque usted no lo esté usando. Puede quitarle el acceso cuando quiera.
 
+## Details that somebody checked, and the pages for checking them
+
+verified = Verificado
+not-verified = Sin verificar
+# A button beside their email address, which opens what is left to do.
+verify-address = Verificar dirección
+# What a detail reads, beside what it would: “Now”, “Change to”.
+reads-now = Ahora
+reads-then = Cambiar a
+# In place of what a detail would read, where they ask for it to be gone.
+taken-away = Nada: se quita.
+# A group in the sidebar, for people who check other people's details, and its
+# two pages: what waits for them, and putting something right with nobody
+# having asked. Name no office or committee: an organization has its own.
+checking-details = Comprobar datos
+checks = Datos por comprobar
+checks-person = Corregir un dato
+checks-locked = Datos bloqueados
+checks-waiting = { $count ->
+    [one] { $count } en espera
+   *[other] { $count } en espera
+}
+# A page of somebody's own account: what those people did to their details.
+checks-done = Comprobaciones de sus datos
+checks-unproven = Podrá comprobar aquí los datos de otras personas cuando haya verificado su propia dirección de correo electrónico.
+
+# Variables:
+#   $since (Date) - When it was locked.
+locked-since = Bloqueado desde el { DATETIME($since, dateStyle: "medium") }
+done-by = { $name }, { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+done-by-gone = Alguien que ya no tiene cuenta aquí, { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+
+## The parts of an address
+
+street-address = Calle y número
+locality = Ciudad o pueblo
+region = Estado o región
+postal-code = Código postal
+country = País
+
 ## Passkeys, from the account page and from signing in
 
 add-passkey = Agregar una llave de acceso

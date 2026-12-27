@@ -10,7 +10,7 @@ import { useSession } from '@fairgarden/id/lib/client/session'
 import { Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 
-/** For an account with no passkey, near the top: the way to sign in we mean people to have. */
+/** For an account with no passkey, after its services: the way to sign in we mean people to have. */
 export function PasskeyAlert({ onAdded }: { onAdded: (passkeys: PasskeyList) => void }) {
   const supported = usePasskeySupport()
   const { session } = useSession()

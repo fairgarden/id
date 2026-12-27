@@ -2,8 +2,6 @@
 
 ## Their details
 
-# Under their legal name, where somebody has checked it, before they change it.
-legal-name-verified = Your legal name has been verified. If you change it, it has to be verified again.
 # Under the two names, as they type them: what saving them comes to.
 # Variables:
 #   $name (String) - The name they prefer.
@@ -14,16 +12,61 @@ language-note = What we write to you in, and what services you share your profil
 mailing-address = Mailing Address
 residential-address = Residential Address
 same-as-mailing = Same as My Mailing Address
-# Over either of those, where somebody has checked it, before they change it.
-address-verified = This address has been verified. If you change it, it has to be verified again.
-street-address = Street Address
-locality = City or Town
-region = State or Region
-postal-code = Postal Code
-country = Country
 save-details = Save Details
 check-this = Check this.
 saved = Saved.
+# When saving is refused.
+# Variables:
+#   $action (String) - What the button says.
+locked-meanwhile = Somebody who checks details here locked what you changed, so nothing was saved. Choose “{ $action }” beside it: what you typed is there. Then save the rest.
+changed-meanwhile = Your account changed after this page opened, so nothing was saved. It is shown as it is now, with what you typed. Look at it, then save again.
+
+## How each detail stands, and asking to have it checked
+
+# Of a detail they have not filled in.
+standing-none = Nothing to verify yet
+standing-waiting = Waiting to be checked
+# After “Verified”, of a detail they cannot change by themselves, and what they asked for instead.
+standing-change = Locked. Your change is waiting.
+# After “Verified”, as they type something else there. Keep it short: there is room for one line on a phone.
+standing-unsaved = No longer verified once you save.
+# Buttons.
+ask-check = Get This Verified
+ask-change = Request a Change
+see-change = See Your Change
+cancel-request = Cancel Request
+see-why = See Why
+send-request = Send Request
+# Before they ask: who will see what, and what may be asked of them, by the ways there are to check that detail.
+ask-note = { $which ->
+    [none] Whoever checks details here will see this one, as it is saved.
+    [legal] Whoever checks details here will see this one, as it is saved, and your legal name, “{ $name }”, as you have no preferred name.
+   *[preferred] Whoever checks details here will see this one, as it is saved, and the name you go by, “{ $name }”.
+} They see nothing else of yours. { $how ->
+    [letter] They may send you a letter.
+   *[show] They may ask you to show them something.
+}
+ask-note-preferred = Whoever checks details here will see this name, and say whether people know you by it.
+change-note = This is locked, so that it stays as it was checked. Services keep getting what is there now until somebody who checks details here accepts your change. You can still stop sharing it.
+# Variables: as above.
+change-seen = { $which ->
+    [none] Whoever checks details here will see what is there now and what you ask for.
+    [legal] Whoever checks details here will see what is there now, what you ask for, and your legal name, “{ $name }”, as you have no preferred name.
+   *[preferred] Whoever checks details here will see what is there now, what you ask for, and the name you go by, “{ $name }”.
+}
+change-empty = Leave it empty to ask for it to be taken away.
+request-sent = Request sent.
+request-canceled = Request canceled.
+# When what they ask of a detail is refused, because it is another by now.
+ask-stale = This changed after the page opened. It is shown as it is now, with what you typed. Look at it, then send it again.
+ask-unlocked = This is unlocked now, so you can change it yourself. Close this: what you typed is on the page, for you to save.
+
+## What others did to their details
+
+done-lede = What people who check details here did to yours. Only you can see this list.
+done-none = Nobody has done anything to your details yet.
+done-none-note = To have one verified, ask for it beside that detail.
+done-refused = The change you asked for was not accepted.
 
 ## Passkeys
 

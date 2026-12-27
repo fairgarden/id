@@ -211,16 +211,28 @@ export const addresses = pgTable(
 )
 
 /** What of somebody's a person can check. An email address has its own way: `emailVerified`. */
-export const VERIFIED_DETAILS = ['legal_name', 'mailing_address', 'residential_address'] as const
+export const VERIFIED_DETAILS = ['legal_name', 'preferred_name', 'mailing_address', 'residential_address'] as const
 export type VerifiedDetail = (typeof VERIFIED_DETAILS)[number]
-/** What it was checked against. */
-export const VERIFICATION_METHODS = ['letter', 'identity_document', 'voided_check', 'payment', 'other'] as const
+/** What it was checked against, or by whom: `other` is told in words. */
+export const VERIFICATION_METHODS = ['letter', 'official_mail', 'identity_document', 'voided_check', 'payment', 'in_use', 'in_person', 'other'] as const
 export type VerificationMethod = (typeof VERIFICATION_METHODS)[number]
+/**
+ * What shows that each is right. A letter goes to where they get their mail,
+ * with a word in it for them to tell back; where they live is on their
+ * license, or on something official that came to them there. Nothing on paper
+ * has a preferred name: people call them it, or they say so.
+ */
+export const METHODS_OF: Record<VerifiedDetail, readonly VerificationMethod[]> = {
+  legal_name: ['identity_document', 'voided_check', 'payment', 'other'],
+  preferred_name: ['in_use', 'in_person', 'other'],
+  mailing_address: ['letter', 'other'],
+  residential_address: ['identity_document', 'official_mail', 'other'],
+}
 
 /**
  * Each of somebody's details that a person checked, last: how, and nothing of
- * what they were shown, not a number, a picture or a note. Whether it is
- * verified now is worked out from the digest: see verifications.ts.
+ * what they were shown, not a number or a picture. Whether it is verified now
+ * is worked out from the digest: see verifications.ts.
  */
 export const verifications = pgTable(
   'id_verifications',
@@ -229,6 +241,8 @@ export const verifications = pgTable(
     accountId: text('account_id').notNull(),
     detail: text('detail').$type<VerifiedDetail>().notNull(),
     method: text('method').$type<VerificationMethod>().notNull(),
+    /** Which other way it was, in the words of whoever checked it: for whose detail it is to read, for as long as this is here. */
+    methodSaid: text('method_said'),
     /** The account of whoever checked it, which may be gone by now. */
     verifiedBy: text('verified_by').notNull(),
     verifiedAt: at('verified_at').notNull().defaultNow(),
@@ -247,6 +261,123 @@ export const verifications = pgTable(
     index('id_verifications_sealed_with').on(table.sealedWith),
     check('id_verifications_detail', oneOf(table.detail, VERIFIED_DETAILS)),
     check('id_verifications_method', oneOf(table.method, VERIFICATION_METHODS)),
+    check('id_verifications_method_said', sql`${table.methodSaid} is null or ${table.method} = 'other'`),
+  ]
+)
+
+/** What somebody can ask of a detail: that it is checked as it is, or, of a locked one, that it is changed. */
+export const REQUEST_KINDS = ['check', 'change'] as const
+export type RequestKind = (typeof REQUEST_KINDS)[number]
+/** What was done about it: a check that did not settle it was turned down, and a change that was not made refused. */
+export const REQUEST_OUTCOMES = ['verified', 'corrected', 'accepted', 'turned_down', 'refused'] as const
+export type RequestOutcome = (typeof REQUEST_OUTCOMES)[number]
+
+/**
+ * What somebody asked of each of their details, last: see checks.ts. While it
+ * waits, one that asks for a change has what the detail would be, or nothing
+ * where it is to be taken away. Once it is decided only that is left, for
+ * whoever decided it to lock the detail after all, and no value.
+ */
+export const detailRequests = pgTable(
+  'id_detail_requests',
+  {
+    tenant: tenant(),
+    /** Random: whoever has it is asked all the same whether they may open it. */
+    id: text('id').notNull(),
+    accountId: text('account_id').notNull(),
+    detail: text('detail').$type<VerifiedDetail>().notNull(),
+    kind: text('kind').$type<RequestKind>().notNull(),
+    askedAt: at('asked_at').notNull().defaultNow(),
+    /** What it would be: a name, or the parts of an address. */
+    name: text('name'),
+    streetAddress: text('street_address'),
+    locality: text('locality'),
+    region: text('region'),
+    postalCode: text('postal_code'),
+    country: text('country'),
+    decidedAt: at('decided_at'),
+    /** The account of whoever decided it, which may be gone by now. */
+    decidedBy: text('decided_by'),
+    outcome: text('outcome').$type<RequestOutcome>(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    foreignKey({
+      name: 'id_detail_requests_account_fk',
+      columns: [table.tenant, table.accountId],
+      foreignColumns: [accounts.tenant, accounts.id],
+    }).onDelete('cascade'),
+    unique('id_detail_requests_detail').on(table.tenant, table.accountId, table.detail),
+    index('id_detail_requests_waiting').on(table.tenant, table.askedAt, table.id).where(sql`${table.decidedAt} is null`),
+    check('id_detail_requests_of', oneOf(table.detail, VERIFIED_DETAILS)),
+    check('id_detail_requests_kind', oneOf(table.kind, REQUEST_KINDS)),
+    check('id_detail_requests_outcome', oneOf(table.outcome, REQUEST_OUTCOMES)),
+    check('id_detail_requests_decided', sql`num_nonnulls(${table.decidedAt}, ${table.decidedBy}, ${table.outcome}) in (0, 3)`),
+    // Kept only while it waits, and only by one that asks for a change.
+    check(
+      'id_detail_requests_proposed',
+      sql`(${table.kind} = 'change' and ${table.decidedAt} is null) or num_nonnulls(${table.name}, ${table.streetAddress}, ${table.locality}, ${table.region}, ${table.postalCode}, ${table.country}) = 0`
+    ),
+  ]
+)
+
+/** Details that whose they are cannot change by themselves: a change is asked for, and what is there stays until somebody accepts it. */
+export const detailLocks = pgTable(
+  'id_detail_locks',
+  {
+    tenant: tenant(),
+    /** Of the account and the detail, whenever it is locked, and says neither: what whoever may unlock it knows it by. See `lockNameOf` in checks.ts. */
+    id: text('id').notNull(),
+    accountId: text('account_id').notNull(),
+    detail: text('detail').$type<VerifiedDetail>().notNull(),
+    /** The account of whoever locked it, which may be gone by now. */
+    lockedBy: text('locked_by').notNull(),
+    lockedAt: at('locked_at').notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.accountId, table.detail] }),
+    unique('id_detail_locks_id').on(table.tenant, table.id),
+    index('id_detail_locks_since').on(table.tenant, table.lockedAt, table.id),
+    foreignKey({
+      name: 'id_detail_locks_account_fk',
+      columns: [table.tenant, table.accountId],
+      foreignColumns: [accounts.tenant, accounts.id],
+    }).onDelete('cascade'),
+    check('id_detail_locks_detail', oneOf(table.detail, VERIFIED_DETAILS)),
+  ]
+)
+
+/** What somebody else can do to a detail. */
+export const DETAIL_ACTS = [...REQUEST_OUTCOMES, 'locked', 'unlocked'] as const
+export type DetailAct = (typeof DETAIL_ACTS)[number]
+
+/** What was done to somebody's details by somebody else, for as long as the account is there: which, what, when and by whom, and never what it read. */
+export const detailEvents = pgTable(
+  'id_detail_events',
+  {
+    tenant: tenant(),
+    id: text('id').notNull(),
+    accountId: text('account_id').notNull(),
+    detail: text('detail').$type<VerifiedDetail>().notNull(),
+    act: text('act').$type<DetailAct>().notNull(),
+    /** The account of whoever did it, which may be gone by now. */
+    doneBy: text('done_by').notNull(),
+    /** Why it was turned down, refused or unlocked, in the words of whoever did. */
+    reason: text('reason'),
+    /** Of the transaction: what was done in one act, and the request it answered, have one time. */
+    doneAt: at('done_at').notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    foreignKey({
+      name: 'id_detail_events_account_fk',
+      columns: [table.tenant, table.accountId],
+      foreignColumns: [accounts.tenant, accounts.id],
+    }).onDelete('cascade'),
+    index('id_detail_events_account').on(table.tenant, table.accountId, table.doneAt.desc()),
+    check('id_detail_events_detail', oneOf(table.detail, VERIFIED_DETAILS)),
+    check('id_detail_events_act', oneOf(table.act, DETAIL_ACTS)),
+    check('id_detail_events_reason', sql`${table.reason} is null or ${table.act} in ('turned_down', 'refused', 'unlocked')`),
   ]
 )
 
