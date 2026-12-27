@@ -110,7 +110,7 @@ export interface Messages {
   Shared: Message<Record<never, never>>
   /**
    * ```ftl
-   * shared-note = A service gets only what you agree to when you sign in to it. You are told what it asks for, what it cannot do without, and what the rules keep from it.
+   * shared-note = A service gets only what you agree to when you sign in to it. It is told when any of that changes, and when you sign out. You are told what it asks for, what it cannot do without, and what the rules keep from it.
    * ```
    */
   SharedNote: Message<Record<never, never>>

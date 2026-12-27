@@ -35,6 +35,7 @@ notifications = الإشعارات
 status-success = تم
 
 your-account = حسابك
+home = الصفحة الرئيسية
 your-services = خدماتك
 your-details = بياناتك
 passkeys = مفاتيح المرور
@@ -73,6 +74,8 @@ error-expired = انتهت الصلاحية، أو تم الاستخدام من 
 error-invalid = هناك معلومة غير صحيحة. يرجى مراجعتها ثم المحاولة مرة أخرى.
 error-refused = لم ينجح ذلك. يرجى المحاولة مرة أخرى، أو تجربة طريقة أخرى.
 error-conflict = تغيّر شيء ما منذ فتح هذه الصفحة. يرجى إعادة تحميلها ثم المحاولة مرة أخرى.
+error-signed-out = تم تسجيل خروجك. يرجى تسجيل الدخول من جديد في علامة تبويب أخرى، ثم العودة إلى هنا والمحاولة مرة أخرى.
+sign-in-elsewhere = فتح علامة تبويب أخرى لتسجيل الدخول
 
 ## Someone’s two names, asked as they set up and kept in their account
 
@@ -217,5 +220,8 @@ sign-out-asked-lede = طلبت خدمة { $client } تسجيل خروجك. سي�
 stay-signed-in = البقاء في الحساب
 signed-out-title = تم تسجيل الخروج
 signed-out-lede = لقد سجّلت الخروج على هذا الجهاز.
+signed-out-everywhere-lede = لقد سجّلت الخروج على جميع الأجهزة. ويُطلب من كل خدمة تسجيل خروجك منها.
 signed-out-of-lede = لقد سجّلت الخروج من { $client } ومن هذا الحساب على هذا الجهاز.
 sign-in-again = تسجيل الدخول مرة أخرى
+sign-out-everywhere = تسجيل الخروج من كل مكان
+lost-device = إذا فُقد جهاز أو سُرق، تجب إزالة مفتاح المرور الخاص به من هنا أيضًا. فما زال من الممكن تسجيل الدخول به.

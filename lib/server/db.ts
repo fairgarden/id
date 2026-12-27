@@ -121,6 +121,9 @@ export const openConnection = async ({
     connectionTimeoutMillis: 15_000,
   })
   pool.on('error', (error) => logError('[id] idle database client failed', error))
+  // Postgres can end one that is in use, as where a transaction took too long. Whoever uses it is told by the next query;
+  // an error that nobody listens for would end this process.
+  pool.on('connect', (client) => client.on('error', () => undefined))
   explainMissing(pool)
 
   if (embedded && autoMigrate) {

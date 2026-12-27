@@ -65,7 +65,8 @@ describe("what oidc-provider keeps", () => {
         loginTs: now - 60,
         amr: ['pop', 'mfa'],
         state: { secret: 's', clientId: 'events', state: 'x', postLogoutRedirectUri: 'https://events.test' },
-        authorizations: { events: { sid: 'sid', grantId: await grant() }, other: { sid: 'another' } },
+        // As each is read, whatever it was saved with: what ends with a session is for the storage to see to.
+        authorizations: { events: { sid: 'sid', grantId: await grant(), persistsLogout: true }, other: { sid: 'another', persistsLogout: true } },
         ...times,
       }),
     ],

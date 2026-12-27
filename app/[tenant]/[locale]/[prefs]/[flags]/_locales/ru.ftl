@@ -35,6 +35,7 @@ notifications = Уведомления
 status-success = Готово
 
 your-account = Ваш аккаунт
+home = Главная
 your-services = Ваши сервисы
 your-details = Ваши данные
 passkeys = Ключи доступа
@@ -73,6 +74,8 @@ error-expired = Срок действия истёк, или это уже бы�
 error-invalid = Что-то указано неверно. Проверьте и попробуйте ещё раз.
 error-refused = Не получилось. Попробуйте ещё раз или другим способом.
 error-conflict = Пока эта страница была открыта, что-то изменилось. Обновите её и попробуйте ещё раз.
+error-signed-out = Вы вышли из аккаунта. Войдите снова в другой вкладке, затем вернитесь сюда и попробуйте ещё раз.
+sign-in-elsewhere = Открыть другую вкладку, чтобы войти
 
 ## Someone’s two names, asked as they set up and kept in their account
 
@@ -215,5 +218,8 @@ sign-out-asked-lede = Сервис { $client } просит вас выйти и
 stay-signed-in = Не выходить
 signed-out-title = Вы вышли
 signed-out-lede = Вы вышли из аккаунта на этом устройстве.
+signed-out-everywhere-lede = Вы вышли из аккаунта на всех устройствах. Каждый сервис получает указание завершить ваш сеанс.
 signed-out-of-lede = На этом устройстве вы вышли из сервиса { $client } и из этого аккаунта.
 sign-in-again = Войти снова
+sign-out-everywhere = Выйти везде
+lost-device = Если устройство потеряно или украдено, удалите здесь и его ключ доступа. С ним всё ещё можно войти.

@@ -126,6 +126,8 @@ read-the-policy = Read the policy
 #   $email (String)
 #   $gender (String) - Who signed in.
 signed-in-as = Signed in as { $email }.
+# Of what somebody goes by, which a service was told before, and may be told no more.
+scope-name-stays = Even if you stop sharing this, your name stays on what you did there.
 scope-empty = Nothing added yet.
 # Variables:
 #   $email (String)
@@ -147,7 +149,7 @@ legal-name-shown = This is your legal name. You can share a preferred name inste
 # The same, where they can’t change by themselves what they go by, and there is no field.
 legal-name-locked = This is your legal name, and it is locked. To go by another, ask for a change from your account.
 # Under that field, after what a preferred name is.
-preferred-name-everywhere = It is kept in your account. Every service you share your profile with sees it the next time you sign in there.
+preferred-name-everywhere = It is kept in your account. Every service you share your profile with sees it soon after, or the next time you sign in there.
 preferred-name-missing = Enter the name you prefer.
 use-name = Use This Name
 # In place of all that, where they have a preferred name.

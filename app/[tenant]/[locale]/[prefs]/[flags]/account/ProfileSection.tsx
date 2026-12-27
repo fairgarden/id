@@ -187,6 +187,11 @@ export function ProfileSection({
   /** Both as they are now. */
   const refetch = async (): Promise<Account> => {
     const [now, asked] = await Promise.all([call<Account>('accounts/me'), call<DetailRequestList>('detailrequests')])
+    // Somebody else signed in meanwhile, in another window: nothing that was typed here is theirs to save.
+    if (now.metadata.name !== account.metadata.name) {
+      window.location.replace(window.location.pathname)
+      return new Promise(() => undefined)
+    }
     onChanged({ account: now, requests: asked.items })
     return now
   }

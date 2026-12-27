@@ -35,6 +35,7 @@ notifications = 알림
 status-success = 완료
 
 your-account = 내 계정
+home = 홈
 your-services = 내 서비스
 your-details = 내 정보
 passkeys = 패스키
@@ -73,6 +74,8 @@ error-expired = 만료되었거나 이미 사용되었습니다. 처음부터 �
 error-invalid = 입력하신 내용이 올바르지 않습니다. 확인하고 다시 시도해 주세요.
 error-refused = 처리하지 못했습니다. 다시 시도하시거나 다른 방법을 이용해 주세요.
 error-conflict = 이 페이지를 여신 뒤에 바뀐 내용이 있습니다. 페이지를 새로 고친 다음 다시 시도해 주세요.
+error-signed-out = 로그아웃되었습니다. 다른 탭에서 다시 로그인하신 다음 여기로 돌아와 다시 시도해 주세요.
+sign-in-elsewhere = 다른 탭을 열어 로그인
 
 ## Someone’s two names, asked as they set up and kept in their account
 
@@ -212,5 +215,8 @@ sign-out-asked-lede = { $client }에서 로그아웃을 요청했습니다. 이 
 stay-signed-in = 로그인 유지
 signed-out-title = 로그아웃되었습니다
 signed-out-lede = 이 기기에서 로그아웃하셨습니다.
+signed-out-everywhere-lede = 모든 기기에서 로그아웃하셨습니다. 각 서비스에도 로그아웃하도록 요청합니다.
 signed-out-of-lede = 이 기기에서 { $client } 서비스와 이 계정에서 모두 로그아웃하셨습니다.
 sign-in-again = 다시 로그인
+sign-out-everywhere = 모든 곳에서 로그아웃
+lost-device = 기기를 분실하거나 도난당하셨다면 여기에서 그 기기의 패스키도 삭제해 주세요. 아직 그 패스키로 로그인할 수 있습니다.

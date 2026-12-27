@@ -150,6 +150,21 @@ describe('policy decisions', () => {
       expect((await policy.decideRelease(AT, { user: { name: 'shown' }, client: EVENTS, scopes: ['phone_shown'], purpose: 'Preview' })).scopes).toEqual([])
     })
 
+    it('are on record once what they were made for has come about, or could not be made', async () => {
+      const policy = await load({ FG_POLICY_OPA_URL: url })
+      const asked = { user: { name: 'later' }, client: EVENTS, scopes: ['email', 'phone'], purpose: 'Release' as const }
+      const { result, keep } = await policy.decidedFor(() => policy.decideRelease(AT, asked))
+      expect(result.scopes).toEqual(['email'])
+      expect(await recorded('later')).toEqual([])
+      await keep()
+      expect(await recorded('later')).toMatchObject([{ path: 'fairgarden/id/release', input: { purpose: 'Release' }, result: { scopes: ['email'] } }])
+      server.close()
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      const cut = await load({ FG_POLICY_OPA_URL: url })
+      await expect(cut.decidedFor(() => cut.decideRelease(AT, asked))).rejects.toMatchObject({ code: 503 })
+      expect((await recorded('later')).map(({ error }) => Boolean(error)).sort()).toEqual([false, true])
+    })
+
     it('are no when it cannot be asked, and the failure is recorded', async () => {
       server.close()
       const policy = await load({ FG_POLICY_OPA_URL: url })

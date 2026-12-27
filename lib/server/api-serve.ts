@@ -18,6 +18,7 @@ import { logError } from './log.ts'
 import { asOneRequest } from './passing.ts'
 import { policies, receivingAt } from './policy-deliveries.ts'
 import { siteProvider } from './provider.ts'
+import { tellAfter } from './signals-sending.ts'
 import { requireSite, TenantNotFound, type Site } from './site.ts'
 
 /**
@@ -40,23 +41,24 @@ export const siteOf = async (request: Request, params: Record<string, string | s
   }
 }
 
-/**
- * Once somebody has their answer, look into whether this deployment has the
- * policy in force: see `policy-deliveries.ts`. Not in a test, which calls a
- * route with no request of Next's to come after.
- */
-const lookIntoPolicy = (site: Site) => {
+/** Do something once somebody has their answer. Not in a test, which calls a route with no request of Next's to come after. */
+const afterwards = (task: () => Promise<unknown>) => {
   try {
-    after(() => policies.look(receivingAt(site)).catch((error: unknown) => logError('[id] whether the policy is the one in force could not be looked into', error)))
+    after(task)
   } catch {
     // Nothing to come after.
   }
 }
 
+/** Look into whether this deployment has the policy in force: see `policy-deliveries.ts`. */
+const lookIntoPolicy = (site: Site) =>
+  afterwards(() => policies.look(receivingAt(site)).catch((error: unknown) => logError('[id] whether the policy is the one in force could not be looked into', error)))
+
 const answerTo = async (route: Route, request: Request, params: Params): Promise<Response> => {
+  let site: Site | undefined
   try {
     const { tenant, ...rest } = (await params) ?? {}
-    const site = await siteOf(request, { tenant })
+    site = await siteOf(request, { tenant })
     // Cookies authenticate every change, so none may come from another site.
     if (route.method !== 'GET') assertSameOrigin(request, site)
     const resolved = Object.fromEntries(
@@ -92,6 +94,9 @@ const answerTo = async (route: Route, request: Request, params: Params): Promise
     return json(result.status, result.body, {}, result.cookies)
   } catch (error) {
     return errorResponse(error)
+  } finally {
+    // Also where it was refused in the end: something may have come of it before that.
+    if (site) tellAfter(site, afterwards)
   }
 }
 

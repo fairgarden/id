@@ -6,6 +6,7 @@ import {
   giveEmail,
   inEnglish,
   madeElsewhere,
+  MOCK,
   mockClaims,
   openAddress,
   openAccount,
@@ -412,7 +413,8 @@ test.describe('while a page loads', () => {
     await page.goto('/')
     const account = await openAccount(page)
     const marks = account.locator('[style*="--skeleton-width"]')
-    await expect(marks).toHaveCount(1)
+    // The way home, and who they are.
+    await expect(marks).toHaveCount(2)
     giveUp()
     await expect(marks).toHaveCount(0)
     await expect(account.getByRole('link', { name: 'Your details' })).toBeVisible()
@@ -423,6 +425,7 @@ test.describe('while a page loads', () => {
       '/en/policy': 'Privacy policy',
       '/en/sign-out': 'Sign out',
       '/en/signed-out': 'You are signed out',
+      '/en/signed-out/everywhere': 'You are signed out',
       '/en/sign-in-ended': 'This sign-in has ended',
       '/fr/sign-in-ended': 'Cette demande de connexion n’est plus valable',
       '/en/error': 'Something went wrong',
@@ -435,6 +438,22 @@ test.describe('while a page loads', () => {
 })
 
 test.describe('the account menu', () => {
+  test('starts with the way home: the first page of the members, for whoever has an account', async ({ page }) => {
+    await inEnglish(page)
+    await page.goto('/policy')
+    const menu = await openAccount(page)
+    await expect(menu.getByRole('link', { name: 'Sign In' })).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'Home' })).toHaveCount(0)
+
+    await signedUp(page, 'way-home')
+    for (const path of ['/', '/account/passkeys']) {
+      await page.goto(path)
+      await openAccount(page)
+      await expect(menu.getByRole('link').first()).toHaveAccessibleName('Home')
+      await expect(menu.getByRole('link').first()).toHaveAttribute('href', `${MOCK}/members`)
+    }
+  })
+
   test('closes as a page is picked from it', async ({ page }) => {
     await signedUp(page, 'picked')
     await page.goto('/')

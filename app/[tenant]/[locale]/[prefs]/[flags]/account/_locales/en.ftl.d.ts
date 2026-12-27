@@ -27,7 +27,7 @@ export interface Messages {
   ShownLegal: Message<Record<never, never>>
   /**
    * ```ftl
-   * shown-when = A service sees a change the next time you sign in to it.
+   * shown-when = A service sees a change soon after you save it, or the next time you sign in to it.
    * ```
    */
   ShownWhen: Message<Record<never, never>>
@@ -828,6 +828,52 @@ export interface Messages {
    */
   KeepPasskey: Message<Record<never, never>>
   /**
+   * ```ftl
+   * sign-out-everywhere = Sign Out Everywhere
+   * ```
+   */
+  SignOutEverywhere: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * sign-out-everywhere-note = You will be signed out of this account on every device. Each service is told to sign you out. What you share with each service stays as it is.
+   * ```
+   */
+  SignOutEverywhereNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * sign-out-everywhere-title = Sign out everywhere?
+   * ```
+   */
+  SignOutEverywhereTitle: Message<Record<never, never>>
+  /**
+   * In the question before it does, with the choice under it.
+   *
+   * ```ftl
+   * sign-out-everywhere-after = After that, you have to sign in again on each device, and in each service.
+   * ```
+   */
+  SignOutEverywhereAfter: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * sign-out-everywhere-stay = Stay signed in to this account on this device
+   * ```
+   */
+  SignOutEverywhereStay: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * signing-out = Signing Out…
+   * ```
+   */
+  SigningOut: Message<Record<never, never>>
+  /**
+   * Once it did, for whoever stayed signed in here.
+   *
+   * ```ftl
+   * signed-out-elsewhere = You are signed out everywhere else. Each service is told to sign you out.
+   * ```
+   */
+  SignedOutElsewhere: Message<Record<never, never>>
+  /**
    * Variables:
    *   $count (Number) - How many things they kept from the service.
    *
@@ -871,6 +917,14 @@ export interface Messages {
    * ```
    */
   RemoveAccessNote: Message<Record<never, never>>
+  /**
+   * The same, of a service that has their name on what they did there.
+   *
+   * ```ftl
+   * remove-access-note-name = It gets nothing more from your account. When you next sign in to it, it has to ask again. Your name stays on what you did there.
+   * ```
+   */
+  RemoveAccessNoteName: Message<Record<never, never>>
   /**
    * ```ftl
    * keep-access = Keep Access

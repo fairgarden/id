@@ -35,6 +35,7 @@ notifications = اطلاعات
 status-success = مکمل
 
 your-account = آپ کا اکاؤنٹ
+home = ہوم
 your-services = آپ کی سروسز
 your-details = آپ کی معلومات
 passkeys = پاس کیز
@@ -73,6 +74,8 @@ error-expired = اس کا وقت ختم ہو گیا ہے، یا یہ پہلے ہ
 error-invalid = یہاں کچھ ٹھیک نہیں ہے۔ اسے چیک کریں، اور دوبارہ کوشش کریں۔
 error-refused = یہ نہیں ہو سکا۔ دوبارہ کوشش کریں، یا کوئی اور طریقہ آزمائیں۔
 error-conflict = یہ صفحہ کھلنے کے بعد کچھ بدل گیا ہے۔ صفحہ دوبارہ لوڈ کریں، اور پھر کوشش کریں۔
+error-signed-out = آپ کا سائن آؤٹ ہو چکا ہے۔ کسی دوسرے ٹیب میں دوبارہ سائن ان کریں، پھر یہاں واپس آ کر دوبارہ کوشش کریں۔
+sign-in-elsewhere = سائن ان کرنے کے لیے دوسرا ٹیب کھولیں
 
 ## Someone’s two names, asked as they set up and kept in their account
 
@@ -217,5 +220,8 @@ signed-out-title = { $gender ->
    *[other] آپ کا سائن آؤٹ مکمل ہو گیا ہے
 }
 signed-out-lede = آپ نے اس ڈیوائس پر سائن آؤٹ کر لیا ہے۔
+signed-out-everywhere-lede = آپ نے ہر ڈیوائس پر سائن آؤٹ کر لیا ہے۔ ہر سروس سے بھی کہا جاتا ہے کہ وہ آپ کو سائن آؤٹ کر دے۔
 signed-out-of-lede = آپ نے اس ڈیوائس پر { $client } اور اس اکاؤنٹ سے سائن آؤٹ کر لیا ہے۔
 sign-in-again = دوبارہ سائن ان کریں
+sign-out-everywhere = ہر جگہ سے سائن آؤٹ کریں
+lost-device = اگر کوئی ڈیوائس گم یا چوری ہو گئی ہو تو یہاں سے اس کی پاس کی بھی ہٹا دیں۔ اس سے اب بھی سائن ان ہو سکتا ہے۔

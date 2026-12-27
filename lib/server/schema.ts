@@ -173,6 +173,8 @@ export const accounts = pgTable(
      * null for one that never did. What anybody had of it before is over.
      */
     passedOnAt: at('passed_on_at'),
+    /** When they last signed out everywhere. What was under way then is over as well: see passing.ts. */
+    signedOutAt: at('signed_out_at'),
     /** @deprecated In `addresses`. */
     oldAddress: jsonb('address').$type<StoredAddress>(),
     /** @deprecated In `addresses`. */
@@ -816,7 +818,10 @@ export const sessionClients = pgTable(
       name: 'id_session_clients_session_fk',
       columns: [table.tenant, table.sessionId],
       foreignColumns: [sessions.tenant, sessions.id],
-    }).onDelete('cascade'),
+    })
+      .onDelete('cascade')
+      // It goes on under another as somebody signs in: see `Sessions` in adapter.ts.
+      .onUpdate('cascade'),
     ofGrant('id_session_clients', table),
     index('id_session_clients_grant').on(table.tenant, table.grantId),
   ]
@@ -897,6 +902,52 @@ export const refreshTokens = pgTable(
     ofGrant('id_refresh_tokens', table),
     index('id_refresh_tokens_grant').on(table.tenant, table.grantId),
     index('id_refresh_tokens_expires').on(table.expiresAt),
+  ]
+)
+
+/** What services are told of somebody, as `@fairgarden/policy/signals` has it. */
+export const SIGNAL_KINDS = ['sessions-ended', 'sign-in-ended', 'claims-changed'] as const
+export type SignalKind = (typeof SIGNAL_KINDS)[number]
+
+/**
+ * What each service has yet to be told: see signals.ts. Written with what it is
+ * about, and gone once the service has taken it. It names claims and has none of
+ * their values, which are read as it is sent.
+ *
+ * It refers to no account, as one that is gone is still to be told of; and to
+ * no service, as nothing here does.
+ */
+export const signals = pgTable(
+  'id_signals',
+  {
+    tenant: tenant(),
+    accountId: text('account_id').notNull(),
+    clientId: text('client_id').notNull(),
+    kind: text('kind').$type<SignalKind>().notNull(),
+    /** Which sign-in is over, as that service knows it. Empty for what is about all of them. */
+    sid: text('sid').notNull().default(''),
+    /** Which claims changed, by their names. */
+    claims: text('claims').array().notNull().default(sql`'{}'::text[]`),
+    /** And which scopes were taken back, another service's as well: what those come to is known where that is. */
+    scopes: text('scopes').array().notNull().default(sql`'{}'::text[]`),
+    /** The event's own ID: another once more is to be told, so that taking the one is not taking the other. */
+    jti: text('jti').notNull(),
+    /** When the last of it was written. */
+    changedAt: at('changed_at').notNull(),
+    /** When the event says that it happened: from the first time it is sent, and the same each time after. */
+    happenedAt: at('happened_at'),
+    attempts: integer('attempts').notNull().default(0),
+    nextAt: at('next_at').notNull(),
+    /** When it is given up. */
+    expiresAt: at('expires_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.accountId, table.clientId, table.kind, table.sid] }),
+    check('id_signals_kind', oneOf(table.kind, SIGNAL_KINDS)),
+    check('id_signals_sid', sql`(${table.sid} <> '') = (${table.kind} = 'sign-in-ended')`),
+    check('id_signals_claims', sql`(cardinality(${table.claims}) + cardinality(${table.scopes}) > 0) = (${table.kind} = 'claims-changed')`),
+    index('id_signals_next').on(table.tenant, table.nextAt),
+    index('id_signals_expires').on(table.expiresAt),
   ]
 )
 

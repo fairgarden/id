@@ -2,7 +2,7 @@
 
 shown-preferred = Andere sehen dann „{ $name }“ und nicht Ihren amtlichen Namen.
 shown-legal = Andere sehen dann Ihren amtlichen Namen.
-shown-when = Ein Dienst sieht eine Änderung, sobald Sie sich dort das nächste Mal anmelden.
+shown-when = Ein Dienst sieht eine Änderung kurz nach dem Speichern oder sobald Sie sich dort das nächste Mal anmelden.
 language-note = In dieser Sprache schreiben wir Ihnen. Auch Dienste, mit denen Sie Ihr Profil teilen, können Sie in dieser Sprache begrüßen.
 mailing-address = Postanschrift
 residential-address = Wohnanschrift
@@ -156,6 +156,16 @@ remove-passkey = Passkey entfernen
 removing = Wird entfernt…
 keep-passkey = Passkey behalten
 
+## Signing out everywhere, under the passkeys
+
+sign-out-everywhere = Überall abmelden
+sign-out-everywhere-note = Sie werden auf allen Geräten von diesem Konto abgemeldet. Jeder Dienst wird angewiesen, Sie abzumelden. Was Sie mit den einzelnen Diensten teilen, bleibt unverändert.
+sign-out-everywhere-title = Überall abmelden?
+sign-out-everywhere-after = Danach müssen Sie sich auf jedem Gerät und in jedem Dienst neu anmelden.
+sign-out-everywhere-stay = Auf diesem Gerät bei diesem Konto angemeldet bleiben
+signing-out = Abmeldung läuft…
+signed-out-elsewhere = Sie sind überall sonst abgemeldet. Jeder Dienst wird angewiesen, Sie abzumelden.
+
 ## Connected services
 
 services-declined = { $count ->
@@ -165,6 +175,7 @@ services-declined = { $count ->
 remove-access = Zugriff entfernen
 remove-access-title = Zugriff für { $client } entfernen?
 remove-access-note = Der Dienst bekommt nichts mehr aus Ihrem Konto. Wenn Sie sich das nächste Mal dort anmelden, muss er wieder fragen.
+remove-access-note-name = Der Dienst bekommt nichts mehr aus Ihrem Konto. Wenn Sie sich das nächste Mal dort anmelden, muss er wieder fragen. Ihr Name bleibt bei dem stehen, was Sie dort getan haben.
 keep-access = Zugriff behalten
 services-note = Möchten Sie etwas doch noch teilen? Entfernen Sie den Zugriff des Dienstes und melden Sie sich dort neu an. Oder teilen Sie es, wenn der Dienst wieder danach fragt. Was ein Dienst anderen zeigt, wählen Sie in diesem Dienst.
 

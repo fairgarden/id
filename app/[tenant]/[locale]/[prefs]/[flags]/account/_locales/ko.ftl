@@ -2,7 +2,7 @@
 
 shown-preferred = 다른 사람에게는 법적 이름 대신 “{ $name }”(으)로 보입니다.
 shown-legal = 다른 사람에게 법적 이름이 보입니다.
-shown-when = 변경하신 내용은 다음에 그 서비스에 로그인하실 때 반영됩니다.
+shown-when = 변경하신 내용은 저장하신 뒤 곧, 또는 다음에 그 서비스에 로그인하실 때 반영됩니다.
 language-note = 저희가 연락드릴 때 이 언어를 사용합니다. 프로필을 공유하시는 서비스에서도 이 언어로 안내해 드릴 수 있습니다.
 mailing-address = 우편 주소
 residential-address = 거주지 주소
@@ -156,6 +156,16 @@ remove-passkey = 패스키 삭제
 removing = 삭제 중…
 keep-passkey = 패스키 유지
 
+## Signing out everywhere, under the passkeys
+
+sign-out-everywhere = 모든 곳에서 로그아웃
+sign-out-everywhere-note = 모든 기기에서 이 계정이 로그아웃됩니다. 각 서비스에도 로그아웃하도록 요청합니다. 각 서비스와 공유하시는 내용은 그대로입니다.
+sign-out-everywhere-title = 모든 곳에서 로그아웃하시겠습니까?
+sign-out-everywhere-after = 이후에는 각 기기와 각 서비스에서 다시 로그인하셔야 합니다.
+sign-out-everywhere-stay = 이 기기에서는 이 계정에 로그인 유지
+signing-out = 로그아웃 중…
+signed-out-elsewhere = 이 기기를 제외한 모든 곳에서 로그아웃되었습니다. 각 서비스에도 로그아웃하도록 요청합니다.
+
 ## Connected services
 
 services-declined = { $count ->
@@ -164,6 +174,7 @@ services-declined = { $count ->
 remove-access = 연결 끊기
 remove-access-title = { $client } 연결을 끊을까요?
 remove-access-note = 이 서비스는 더 이상 계정에서 정보를 받지 못합니다. 다음에 로그인하실 때 다시 동의를 받아야 합니다.
+remove-access-note-name = 이 서비스는 더 이상 계정에서 정보를 받지 못합니다. 다음에 로그인하실 때 다시 동의를 받아야 합니다. 서비스에서 하신 일에는 이름이 그대로 남습니다.
 keep-access = 연결 유지
 services-note = 공유하지 않기로 하신 정보를 공유하시려면 서비스의 연결을 끊고 다시 로그인하시거나, 서비스에서 다시 요청할 때 공유하시면 됩니다. 서비스에서 다른 사람에게 보이는 정보는 해당 서비스에서 선택하실 수 있습니다.
 

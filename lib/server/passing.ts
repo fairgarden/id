@@ -19,19 +19,48 @@ import { accounts } from './schema.ts'
  * It remembers what it read, too. Something that is gone by the time it is
  * saved was taken away meanwhile, by signing out say, and is not put back.
  *
+ * And whoever is still in an account can have signed out everywhere else since.
+ * That puts nobody out of it who proves again that they are who they say, but
+ * whatever comes of a sign-in from before is not kept either.
+ *
  * Outside a request there is nothing to remember, and nothing is refused.
  */
 interface Underway {
   /** By account, when it had passed on as this request first read of it: null for never. */
   holders: Map<string, number | null>
-  /** What it read, and has not taken away itself. */
-  read: Set<string>
+  /** By account, when its holder had last signed out everywhere, as it first read a sign-in to it. */
+  signedOut: Map<string, number | null>
+  /** What it read, and has not taken away itself; and of a session, the services it was signed in to. */
+  read: Map<string, readonly string[]>
+  /** What a session goes by until it is saved under another ID. */
+  leaving?: string
+  /** What it makes a token from. */
+  source?: Source
+  /** Whether it wrote something that a service is to be told: see signals.ts. */
+  tells: boolean
+}
+
+/** A code, or a token that others are had for. */
+interface Source {
+  model: 'AuthorizationCode' | 'RefreshToken'
+  /** The ID it keeps. */
+  id: string
+  /** By the database's clock. */
+  readAt: Date
 }
 
 const underway = new AsyncLocalStorage<Underway>()
 
-/** Everything `act` does is one request's. */
-export const asOneRequest = <T>(act: () => Promise<T>): Promise<T> => underway.run({ holders: new Map(), read: new Set() }, act)
+/** Everything `act` does is one request's. Where that is part of another, what it has to tell is the other's to see to. */
+export const asOneRequest = async <T>(act: () => Promise<T>): Promise<T> => {
+  const around = underway.getStore()
+  const own: Underway = { holders: new Map(), signedOut: new Map(), read: new Map(), tells: false }
+  try {
+    return await underway.run(own, act)
+  } finally {
+    if (around && own.tells) around.tells = true
+  }
+}
 
 const key = (tenant: string, ...what: string[]) => JSON.stringify([tenant, ...what])
 const when = (passedOnAt: Date | null) => passedOnAt?.getTime() ?? null
@@ -42,6 +71,16 @@ export const sameHolder = (tenant: string, accountId: string, passedOnAt: Date |
   const known = holders?.get(key(tenant, accountId))
   if (known === undefined) holders?.set(key(tenant, accountId), when(passedOnAt))
   return known === undefined || known === when(passedOnAt)
+}
+
+/** A sign-in to an account was read, which had last been signed out of everywhere then. */
+export const signInRead = (tenant: string, accountId: string, signedOutAt: Date | null): void => {
+  const { signedOut } = underway.getStore() ?? {}
+  if (!signedOut?.has(key(tenant, accountId))) signedOut?.set(key(tenant, accountId), when(signedOutAt))
+}
+/** Its holder signed out everywhere by this very request, which goes on. */
+export const signedOutHere = (tenant: string, accountId: string, signedOutAt: Date | null): void => {
+  underway.getStore()?.signedOut.set(key(tenant, accountId), when(signedOutAt))
 }
 
 /** It passed on by this very request, whose it is from here on. */
@@ -62,14 +101,16 @@ const stillWhose = (tenant: string, accountId: string, passedOnAt: Date | null):
   return sameHolder(tenant, accountId, passedOnAt)
 }
 
-/** Hold an account until a transaction ends, and say whether it is still whose it was. One that is gone is nobody's. */
+/** Hold an account until a transaction ends, and say whether it is still whose it was, and what was read of a sign-in still counts. One that is gone is nobody's. */
 export const stillHeld = async (tx: Transaction, tenant: string, accountId: string): Promise<boolean> => {
   const [account] = await tx
-    .select({ passedOnAt: accounts.passedOnAt })
+    .select({ passedOnAt: accounts.passedOnAt, signedOutAt: accounts.signedOutAt })
     .from(accounts)
     .where(and(eq(accounts.tenant, tenant), eq(accounts.id, accountId)))
     .for('key share')
-  return account !== undefined && stillWhose(tenant, accountId, account.passedOnAt)
+  if (!account || !stillWhose(tenant, accountId, account.passedOnAt)) return false
+  const known = underway.getStore()?.signedOut.get(key(tenant, accountId))
+  return known === undefined || known === when(account.signedOutAt)
 }
 
 /** The same without holding it: for before something is told to somebody, which nothing takes back. */
@@ -91,13 +132,43 @@ const CLOCKS_MS = 60_000
 export const isFromBefore = (issuedAt: Date | null, passedOnAt: Date | null): boolean =>
   issuedAt !== null && passedOnAt !== null && issuedAt.getTime() < passedOnAt.getTime() - CLOCKS_MS
 
-/** This request read something, by the ID it keeps. */
-export const wasRead = (tenant: string, model: string, id: string): void => {
-  underway.getStore()?.read.add(key(tenant, model, id))
+/** This request read something, by the ID it keeps, and of a session the services it is signed in to. */
+export const wasRead = (tenant: string, model: string, id: string, clients: readonly string[] = []): void => {
+  underway.getStore()?.read.set(key(tenant, model, id), clients)
 }
+/** The services it was signed in to as it was read. */
+export const clientsRead = (tenant: string, model: string, id: string): readonly string[] => underway.getStore()?.read.get(key(tenant, model, id)) ?? []
 /** It took it away itself, to keep it under another ID or not at all. */
 export const tookAway = (tenant: string, model: string, id: string): void => {
   underway.getStore()?.read.delete(key(tenant, model, id))
 }
 /** Whether something it is about to save has to be there already. */
 export const isThere = (tenant: string, model: string, id: string): boolean => underway.getStore()?.read.has(key(tenant, model, id)) ?? false
+
+/** A session goes on under another ID, which it is saved by next. False outside a request, where nothing can be left for then. */
+export const isLeaving = (id: string): boolean => {
+  const store = underway.getStore()
+  if (store) store.leaving = id
+  return store !== undefined
+}
+/** What it went by until now, said once. */
+export const wentBy = (): string | undefined => {
+  const store = underway.getStore()
+  const id = store?.leaving
+  if (store) store.leaving = undefined
+  return id
+}
+
+/** A code or a token was read, which others are made from. The first counts: everything told in them is read after. */
+export const madeFrom = (source: Source): void => {
+  const store = underway.getStore()
+  if (store) store.source ??= source
+}
+export const sourceRead = (): Source | undefined => underway.getStore()?.source
+
+/** This request wrote something for a service to be told. */
+export const somethingToTell = (): void => {
+  const store = underway.getStore()
+  if (store) store.tells = true
+}
+export const hasSomethingToTell = (): boolean => underway.getStore()?.tells ?? false

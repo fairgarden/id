@@ -2,7 +2,7 @@
 
 shown-preferred = Le altre persone vedranno “{ $name }” e non il suo nome anagrafico.
 shown-legal = Le altre persone vedranno il suo nome anagrafico.
-shown-when = Un servizio vede una modifica al suo prossimo accesso a quel servizio.
+shown-when = Un servizio vede una modifica poco dopo il salvataggio, oppure al suo prossimo accesso a quel servizio.
 language-note = È la lingua in cui le scriviamo e in cui possono salutarla i servizi con cui condivide il profilo.
 mailing-address = Indirizzo postale
 residential-address = Indirizzo di residenza
@@ -156,6 +156,16 @@ remove-passkey = Rimuovi la passkey
 removing = Rimozione…
 keep-passkey = Mantieni la passkey
 
+## Signing out everywhere, under the passkeys
+
+sign-out-everywhere = Esci ovunque
+sign-out-everywhere-note = Uscirà da questo account su tutti i dispositivi. A ogni servizio viene chiesto di chiudere il suo accesso. Quello che condivide con ciascun servizio non cambia.
+sign-out-everywhere-title = Vuole uscire ovunque?
+sign-out-everywhere-after = Dopo dovrà accedere di nuovo su ogni dispositivo e in ogni servizio.
+sign-out-everywhere-stay = Non uscire da questo account su questo dispositivo
+signing-out = Uscita in corso…
+signed-out-elsewhere = Altrove non c’è più accesso al suo account. A ogni servizio viene chiesto di chiudere il suo accesso.
+
 ## Connected services
 
 services-declined = { $count ->
@@ -165,6 +175,7 @@ services-declined = { $count ->
 remove-access = Rimuovi l’accesso
 remove-access-title = Rimuovere l’accesso di { $client }?
 remove-access-note = Il servizio non riceverà più nulla dal suo account. Al prossimo accesso dovrà chiederglielo di nuovo.
+remove-access-note-name = Il servizio non riceverà più nulla dal suo account. Al prossimo accesso dovrà chiederglielo di nuovo. Il suo nome resterà su ciò che ha fatto lì.
 keep-access = Mantieni l’accesso
 services-note = Per condividere qualcosa che aveva rifiutato, rimuova l’accesso del servizio e acceda di nuovo, oppure lo condivida quando il servizio lo richiede. Ciò che un servizio mostra agli altri si sceglie da quel servizio.
 

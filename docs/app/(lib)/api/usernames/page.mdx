@@ -32,7 +32,8 @@ It answers `200`:
 - `status.username` is there where they have one and share their `profile` with the service.
   Without it, the answer doesn't say why: that is for the person, in their account.
 - It is kept for as long as the account is the same person's. A username that can't be made
-  yet is made once it can, and comes as `preferred_username` with the next sign-in.
+  yet is made once it can. Every service that they share their profile with
+  [is told](/overview/signals) of it as `preferred_username`, and has it with the next sign-in as well.
 - An account that [passes on](/overview/signing-in#proving-the-address-later) forgets it. So
   say it again whenever somebody who joined signs in and has no `preferred_username`: it is
   also what mends one that never arrived.

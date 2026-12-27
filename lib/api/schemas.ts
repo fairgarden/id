@@ -385,6 +385,7 @@ export const ClientInfo = define(
     id: z.string(),
     name: z.string(),
     uri: z.string().nullable(),
+    ours: z.boolean().describe('Whether the organization runs it. Such a service keeps the name of a person with what they did there, whatever it is told later'),
     logo: BrandLogo.nullable().optional().describe('Its own, in a list of them; null for one that has none'),
   })
 )
@@ -439,6 +440,7 @@ export const Session = define(
       issuer: Issuer,
       signInUrl: z.string(),
       signOutUrl: z.string().nullable(),
+      homeUrl: z.string().nullable().describe('The first page of the service that keeps the members, where the site has one and somebody is signed in: from there they find every other'),
     }),
   })
 )

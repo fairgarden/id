@@ -222,7 +222,7 @@ describe('an address nobody has proven', () => {
   it('is never marked proven when it is another by the time it would be', async () => {
     // The link proved this address; the account is given a stranger's before that counts.
     const account = (await createAccount(await db(), SITE.tenant, { email: 'mine@example.com' }))!
-    const racing = interleave(await db(), 'update', async () =>
+    const racing = interleave(await db(), 'transaction', async () =>
       changeUnverifiedEmail(await db(), SITE.tenant, account.id, 'victim@example.com')
     )
     expect(await verifyEmail(racing, SITE.tenant, account.id, 'mine@example.com')).toBeUndefined()

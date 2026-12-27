@@ -11,6 +11,7 @@
 - Name tags [New] - ([Outline](#name-tags), [Contents](./name-tags/page.mdx))
 - Services - ([Outline](#services), [Contents](./services/page.mdx))
 - Claims from other services - ([Outline](#claims-from-other-services), [Contents](./claims/page.mdx))
+- What services are told [New] - ([Outline](#what-services-are-told), [Contents](./signals/page.mdx))
 - Policy - ([Outline](#policy), [Contents](./policy/page.mdx))
 - Keys - ([Outline](#keys), [Contents](./keys/page.mdx))
 - Database - ([Outline](#database), [Contents](./database/page.mdx))
@@ -187,6 +188,7 @@ Every service that signs in is a group of environment variables.
   - In a monolith
   - How a service signs in
   - A service's keys
+  - Told what changes
   - Refused at start
 
 </details>
@@ -210,6 +212,27 @@ The id service keeps who someone is.
 </details>
 
 [Read more](./claims/page.mdx)
+
+## What services are told
+
+A service hears that something it was given has changed, or is over, soon after it happens. It
+does not wait for the person to sign in there again.
+
+<details>
+
+<summary>Outline</summary>
+
+- Sections:
+  - An event as it is sent
+  - Taking one
+  - What is told when
+  - What is not told
+  - How it is sent
+  - Signing out everywhere
+
+</details>
+
+[Read more](./signals/page.mdx)
 
 ## Policy
 

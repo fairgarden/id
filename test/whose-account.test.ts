@@ -21,7 +21,13 @@ const NEED_NOT: Record<string, string> = {
   'accounts.ts deletePasskey': 'only holds the account it was given, to remove a passkey of that one',
   'accounts.ts deleteUnused': 'asks whether anybody uses the account it was given, which `standing` holds, and not who',
   'accounts.ts renamePasskey': 'returns a passkey of the account it was given',
+  'adapter.ts endGrants': 'is of whoever each grant it was given says',
+  'adapter.ts endSession': 'ends the session it was given, whoever it is of',
+  'adapter.ts leave': 'is of whoever the session it was given is of',
   'adapter.ts passOn': 'is what passes an account on',
+  'adapter.ts holdGrants': 'only holds what is of the account it was given, to end it',
+  'adapter.ts revokeGrant': 'takes away the grant it was given, whoever it is of, and their others while that is there',
+  'adapter.ts signOutEverywhere': 'only holds what is of the account it was given, which `standing` holds, to end it',
   'adapter.ts UnderGrant.revokeByGrantId': 'holds a grant, to delete what is under it',
   'adapter.ts sweepExpired': 'deletes what it reads',
   'checks.ts decisionOf': 'is of a request `findReview` found the account of, with who decided it by `displayNamesOf`',
@@ -41,6 +47,12 @@ const NEED_NOT: Record<string, string> = {
   'policy.ts hasDecidedBy': 'says whether some rules decided anything here, and not of whom',
   'sign-in.ts finishEmailVerification': 'compares the account with the one it was given, and changes it by `verifyEmail`',
   'sign-in.ts verificationSent': 'counts, for the account it was given',
+  'signals-sending.ts giveUp': 'counts, for each service',
+  'signals-sending.ts inItsTurn': 'says only that something is there',
+  'signals-sending.ts secondsUntilNext': 'says only when',
+  'signals-sending.ts waitingFor': 'says only for which services',
+  'signals-sending.ts take': 'is for whoever has the account as it is sent, which `readNow` asks for, once the sessions of whoever had it before are over',
+  'signals.ts allowedTo': 'is only of the account it was given, as it is held or by `findAccount`',
   'username-digests.ts keyOf': 'is for a digest of each username, and not whose they are',
   'usernames.ts usernamesIn': 'is for `everybodyNamed`, which goes by the accounts it read',
   'usernames.ts usernamesOf': 'is only of the account it was given, by `withAddresses` or as it is held',
@@ -50,7 +62,7 @@ const NEED_NOT: Record<string, string> = {
 
 const tables = Object.entries(schema).flatMap(([name, value]): [string, PgTable][] => (is(value, PgTable) ? [[name, value]] : []))
 /** What has an account's ID and no foreign key to say so, which nothing here could find by itself. */
-const BY_HAND = ['nameTagBatches', 'oldOidc', 'organizations', 'policyDecisions']
+const BY_HAND = ['nameTagBatches', 'oldOidc', 'organizations', 'policyDecisions', 'signals']
 /** By the names they have in schema.ts: the accounts, what refers to them, and what refers to that. */
 const leading = new Set(['accounts', ...BY_HAND])
 for (let before = 0; before < leading.size; ) {
@@ -132,7 +144,7 @@ describe('whatever reads something that leads to an account', () => {
   it('is found: by any name a file has for a table, joined, changed, or in a method', () => {
     expect([...leading].sort()).toEqual([
       'accessTokens', 'accounts', 'addresses', 'authorizationCodes', 'detailEvents', 'detailLocks', 'detailRequests', 'emailVerifications', 'grantScopes', 'grants',
-      'interactions', 'nameTagBatches', 'nameTags', 'oldOidc', 'organizations', 'passkeys', 'policyDecisions', 'refreshTokens', 'sessionClients', 'sessions', 'usernames', 'verifications',
+      'interactions', 'nameTagBatches', 'nameTags', 'oldOidc', 'organizations', 'passkeys', 'policyDecisions', 'refreshTokens', 'sessionClients', 'sessions', 'signals', 'usernames', 'verifications',
     ])
     const text = `
       import { accounts, passkeys as keys, tenants } from './schema.ts'

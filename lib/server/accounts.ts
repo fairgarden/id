@@ -9,6 +9,7 @@ import { ApiError } from './errors.ts'
 import { logError } from './log.ts'
 import { passedOnHere, sameHolder } from './passing.ts'
 import { NOT_SENSITIVE } from './scopes.ts'
+import { claimsChanged } from './signals.ts'
 import {
   accounts,
   addresses,
@@ -43,7 +44,7 @@ import { digestOf, sealedDigest, verifiedOf, type Checkable, type DetailValue, t
 type AccountRow = typeof accounts.$inferSelect
 
 /** A person, with their addresses as the OIDC claims they are released as. */
-interface Person extends Omit<AccountRow, 'oldAddress' | 'oldResidentialAddress' | 'shownName' | 'passedOnAt' | 'usernameAgreedAt'> {
+interface Person extends Omit<AccountRow, 'oldAddress' | 'oldResidentialAddress' | 'shownName' | 'passedOnAt' | 'signedOutAt' | 'usernameAgreedAt'> {
   address: StoredAddress | null
   residentialAddress: StoredAddress | null
 }
@@ -117,7 +118,7 @@ const withAddresses = async (
   row: AccountRow | undefined
 ): Promise<Account | undefined> => {
   if (!row || !sameHolder(row.tenant, row.id, row.passedOnAt)) return undefined
-  const { oldAddress: _address, oldResidentialAddress: _residential, shownName: _shown, passedOnAt: _passed, usernameAgreedAt, ...account } = row
+  const { oldAddress: _address, oldResidentialAddress: _residential, shownName: _shown, passedOnAt: _passed, signedOutAt: _signedOut, usernameAgreedAt, ...account } = row
   const kept = await database
     .select()
     .from(addresses)
@@ -138,6 +139,9 @@ const withAddresses = async (
   }
 }
 
+/** Have every service that may know it told what is something else now of somebody whose account is held: see signals.ts. */
+const tell = (tx: Transaction, before: Account, after: Account): Promise<void> => claimsChanged(tx, after, accountClaims(before), accountClaims(after))
+
 let unsettled = false
 /**
  * An account that is held, with the username it comes to: see usernames.ts.
@@ -145,7 +149,7 @@ let unsettled = false
  * not to be saved, so where that fails there is none, and it is looked at
  * again the next time the account is read.
  */
-const withItsUsername = async (tx: Transaction, before: Account, now: Account, agreesTo?: string): Promise<Account> => {
+const usernameFor = async (tx: Transaction, before: Account, now: Account, agreesTo?: string): Promise<Account> => {
   try {
     return await tx.transaction(async (within) => {
       const account = await settleUsername(within, now, agreesTo)
@@ -157,6 +161,13 @@ const withItsUsername = async (tx: Transaction, before: Account, now: Account, a
     unsettled = true
     return now
   }
+}
+
+/** The same, once everything else about a change to it is written: services are told of the two together. */
+const withItsUsername = async (tx: Transaction, before: Account, now: Account, agreesTo?: string): Promise<Account> => {
+  const account = await usernameFor(tx, before, now, agreesTo)
+  await tell(tx, before, account)
+  return account
 }
 
 /**
@@ -273,7 +284,7 @@ export const createAccount = async (
  * has that one would find their name there once they prove it.
  *
  * Only one that nobody can ever have come in to anywhere else. A service knows
- * it from then on, and signing out leaves no session or grant to tell by. A
+ * it from then on, and there may be no session or grant left to tell by. A
  * code and a link both prove the address, so while that is not proven the one
  * way in is a passkey: none that it has was ever used, nor one that it had (see
  * `deletePasskey`). Whoever adds another way to sign in has to have it leave
@@ -391,7 +402,10 @@ const settle = async (
   }
 
   let passkeysRemoved = false
+  let before: Account | undefined
   if (found.id !== holder) {
+    passedOnHere(tenant, found.id, found.passedOnAt)
+    before = await withAddresses(tx, found)
     const removed = await tx
       .delete(passkeys)
       .where(and(eq(passkeys.tenant, tenant), eq(passkeys.accountId, found.id)))
@@ -415,7 +429,7 @@ const settle = async (
       .delete(emailVerifications)
       .where(and(eq(emailVerifications.tenant, tenant), eq(emailVerifications.accountId, found.id)))
   }
-  const account = await verifyEmail(tx, tenant, found.id, email)
+  const account = await verifyEmail(tx, tenant, found.id, email, before)
   return account && { account, created: false, passkeysRemoved }
 }
 
@@ -423,24 +437,28 @@ const settle = async (
  * The person signed in to an account proved its address, if it is still the
  * one it has. The address is part of the update: looked at first, it could be
  * changed to somebody else's before this marked it proven. A username that
- * waited for this is made with it.
+ * waited for this is made with it. `before` is the account as services last
+ * knew it, where it is another by now.
  */
-export const verifyEmail = async (
+export const verifyEmail = (
   database: Executor,
   tenant: string,
   id: string,
-  email: string
-): Promise<Account | undefined> => {
-  const [row] = await database
-    .update(accounts)
-    .set({ emailVerified: true, updatedAt: sql`now()` })
-    .where(
-      and(eq(accounts.tenant, tenant), eq(accounts.id, id), sql`lower(${accounts.email}) = lower(${email})`)
-    )
-    .returning()
-  const account = await withAddresses(database, row)
-  return account && withUsername(database, account)
-}
+  email: string,
+  before?: Account
+): Promise<Account | undefined> =>
+  database.transaction(async (tx) => {
+    const held = await hold(tx, tenant, id)
+    const [row] = await tx
+      .update(accounts)
+      .set({ emailVerified: true, updatedAt: sql`now()` })
+      .where(
+        and(eq(accounts.tenant, tenant), eq(accounts.id, id), sql`lower(${accounts.email}) = lower(${email})`)
+      )
+      .returning()
+    const account = await withAddresses(tx, row)
+    return held && account && withItsUsername(tx, before ?? held, account)
+  })
 
 /**
  * Give an account another address, which it can only do until it proves one:
@@ -569,7 +587,10 @@ export const giveUsernameTo = async (tx: Transaction, account: Account, username
     const message = 'No username can be given out right now. Try again shortly.'
     throw new ApiError(503, 'ServiceUnavailable', message, { causes: [{ field: 'spec.username', reason: 'UsernameUnavailable', message }] })
   })
-  return given && changedNow(tx, given)
+  if (!given) return undefined
+  const after = await changedNow(tx, given)
+  await tell(tx, account, after)
+  return after
 }
 
 const COLUMNS = { legal_name: 'legalName', preferred_name: 'preferredName', mailing_address: 'address', residential_address: 'residentialAddress' } as const
@@ -617,6 +638,7 @@ export const recordVerification = (
       .values({ tenant, accountId: id, detail, ...kept })
       .onConflictDoUpdate({ target: [verifications.tenant, verifications.accountId, verifications.detail], set: kept })
     // The account is not marked as changed: `updated_at` goes with the profile, and would say when.
+    await tell(tx, account, (await findAccount(tx, tenant, id))!)
     return true
   })
 

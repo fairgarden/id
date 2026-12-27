@@ -113,6 +113,11 @@ const OWN: Array<Omit<ScopeInfo, 'source'>> = [
   },
 ]
 
+/** What each scope lets a service know that this one keeps of somebody: beside who they are, and what another service says of them. */
+export const OWN_CLAIMS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
+  OWN.filter(({ name, claims }) => name !== 'openid' && claims.length > 0).map(({ name, claims }) => [name, claims])
+)
+
 /**
  * What lets a service show something of somebody to the other people who use
  * it. They are asked for these when they set out to show it, in a request that

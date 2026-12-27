@@ -198,6 +198,15 @@ with the current token key, typed `fg-claims-review+jwt` and addressed to the
 service, which checks it against this service's JWKS. The contract is in the
 OpenAPI document's `webhooks`; `apps/members` implements it.
 
+## What services are told
+
+When something a service was given changes, is taken back or is over, it is told soon after:
+a signed event (RFC 8417, with CAEP's `token-claims-change` and `session-revoked`) is sent to
+`<URL>/api/v1alpha1/securityevents`, with only what that service may know. It is written to
+`id_signals` in the transaction of the change, sent once the person has their answer, and
+tried again for three days. `@fairgarden/policy/signals` has what a service checks one with. See
+[What services are told](docs/app/(lib)/overview/signals/page.mdx).
+
 ## REST API
 
 The pages call a Kubernetes-style API, one route file per resource under

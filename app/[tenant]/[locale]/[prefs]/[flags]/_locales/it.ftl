@@ -35,6 +35,7 @@ notifications = Notifiche
 status-success = Fatto
 
 your-account = Il suo account
+home = Pagina iniziale
 your-services = I suoi servizi
 your-details = I suoi dati
 passkeys = Passkey
@@ -73,6 +74,8 @@ error-expired = È scaduto o è già stato usato. Ricominci da capo.
 error-invalid = C’è qualcosa che non va. Controlli e riprovi.
 error-refused = Non ha funzionato. Riprovi, oppure provi in un altro modo.
 error-conflict = Qualcosa è cambiato da quando ha aperto questa pagina. La ricarichi e riprovi.
+error-signed-out = Non c’è più accesso al suo account. Acceda di nuovo in un’altra scheda, poi torni qui e riprovi.
+sign-in-elsewhere = Apri un’altra scheda per accedere
 
 ## Someone’s two names, asked as they set up and kept in their account
 
@@ -213,5 +216,8 @@ sign-out-asked-lede = { $client } ha chiesto di farla uscire. Uscirà dal suo ac
 stay-signed-in = Non uscire
 signed-out-title = Uscita completata
 signed-out-lede = Su questo dispositivo non c’è più accesso al suo account.
+signed-out-everywhere-lede = Non c’è più accesso al suo account su nessun dispositivo. A ogni servizio viene chiesto di chiudere il suo accesso.
 signed-out-of-lede = Su questo dispositivo non c’è più accesso a { $client } né a questo account.
 sign-in-again = Accedi di nuovo
+sign-out-everywhere = Esci ovunque
+lost-device = Se un dispositivo è stato perso o rubato, rimuova qui anche la sua passkey. Si può ancora usare per accedere.

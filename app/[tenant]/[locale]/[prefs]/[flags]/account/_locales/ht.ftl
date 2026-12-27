@@ -2,7 +2,7 @@
 
 shown-preferred = Lòt moun ap wè “{ $name }”, yo p ap wè non legal ou.
 shown-legal = Lòt moun ap wè non legal ou.
-shown-when = Yon sèvis wè yon chanjman pwochen fwa ou konekte ladan l.
+shown-when = Yon sèvis wè yon chanjman yon ti tan apre ou anrejistre l, oswa pwochen fwa ou konekte ladan l.
 language-note = Se nan lang sa a n ap ekri w. Sèvis ou pataje pwofil ou avèk yo ka sèvi avè l tou pou yo salye w.
 mailing-address = Adrès postal
 residential-address = Adrès kay
@@ -156,6 +156,16 @@ remove-passkey = Retire kle a
 removing = N ap retire l…
 keep-passkey = Kenbe kle a
 
+## Signing out everywhere, under the passkeys
+
+sign-out-everywhere = Dekonekte toupatou
+sign-out-everywhere-note = N ap dekonekte w nan kont sa a sou tout aparèy. Nou mande chak sèvis pou l dekonekte w. Sa ou pataje ak chak sèvis pa chanje.
+sign-out-everywhere-title = Ou vle dekonekte toupatou?
+sign-out-everywhere-after = Apre sa, w ap oblije konekte ankò sou chak aparèy ak nan chak sèvis.
+sign-out-everywhere-stay = Rete konekte nan kont sa a sou aparèy sa a
+signing-out = N ap dekonekte w…
+signed-out-elsewhere = Ou dekonekte tout lòt kote. Nou mande chak sèvis pou l dekonekte w.
+
 ## Connected services
 
 services-declined = { $count ->
@@ -165,6 +175,7 @@ services-declined = { $count ->
 remove-access = Retire aksè
 remove-access-title = Retire aksè { $client }?
 remove-access-note = Sèvis la p ap jwenn anyen ankò nan kont ou. Pwochen fwa w konekte sou li, l ap oblije mande w ankò.
+remove-access-note-name = Sèvis la p ap jwenn anyen ankò nan kont ou. Pwochen fwa w konekte sou li, l ap oblije mande w ankò. Non w ap rete sou sa ou te fè ladan l.
 keep-access = Kenbe aksè a
 services-note = Pou w pataje yon enfòmasyon ou te refize pataje, retire aksè sèvis la epi konekte sou li ankò, oswa pataje l lè sèvis la mande w li ankò. Sa yon sèvis montre lòt moun, se nan sèvis la ou chwazi l.
 

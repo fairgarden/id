@@ -35,6 +35,7 @@ notifications = Notifications
 status-success = Terminé
 
 your-account = Votre compte
+home = Accueil
 your-services = Vos services
 your-details = Vos informations
 passkeys = Clés d’accès
@@ -73,6 +74,8 @@ error-expired = Cela a expiré, ou a déjà été utilisé. Recommencez depuis l
 error-invalid = Quelque chose n’est pas correct. Vérifiez, puis réessayez.
 error-refused = Cela n’a pas marché. Réessayez, ou essayez autrement.
 error-conflict = Quelque chose a changé depuis l’ouverture de cette page. Rechargez-la, puis réessayez.
+error-signed-out = Votre session est fermée. Reconnectez-vous dans un autre onglet, puis revenez ici et réessayez.
+sign-in-elsewhere = Ouvrir un autre onglet pour se connecter
 
 ## Someone’s two names, asked as they set up and kept in their account
 
@@ -221,5 +224,8 @@ signed-out-title = { $gender ->
    *[other] Déconnexion réussie
 }
 signed-out-lede = Votre session est fermée sur cet appareil.
+signed-out-everywhere-lede = Votre session est fermée sur tous vos appareils. Il est demandé à chaque service de la fermer aussi.
 signed-out-of-lede = Sur cet appareil, votre session est fermée pour { $client } et pour ce compte.
 sign-in-again = Se reconnecter
+sign-out-everywhere = Se déconnecter partout
+lost-device = Si un appareil a été perdu ou volé, retirez aussi sa clé d’accès ici. Elle permet encore de se connecter.

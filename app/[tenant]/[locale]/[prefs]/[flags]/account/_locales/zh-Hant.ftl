@@ -2,7 +2,7 @@
 
 shown-preferred = 其他人會看到「{ $name }」，而不是您的法定姓名。
 shown-legal = 其他人會看到您的法定姓名。
-shown-when = 每項服務會在您下次登入該服務時看到變更。
+shown-when = 每項服務會在您儲存後不久，或在您下次登入該服務時看到變更。
 language-note = 我們會用這種語言寫信給您。您選擇分享個人檔案的服務，也可以用這種語言與您溝通。
 mailing-address = 郵寄地址
 residential-address = 居住地址
@@ -156,6 +156,16 @@ remove-passkey = 移除通行密鑰
 removing = 正在移除…
 keep-passkey = 保留通行密鑰
 
+## Signing out everywhere, under the passkeys
+
+sign-out-everywhere = 在所有地方登出
+sign-out-everywhere-note = 您將在所有裝置上登出這個帳戶。系統會通知每項服務將您登出。您與各項服務分享的內容維持不變。
+sign-out-everywhere-title = 要在所有地方登出嗎？
+sign-out-everywhere-after = 之後，您需要在每部裝置和每項服務上重新登入。
+sign-out-everywhere-stay = 在這部裝置上保持登入這個帳戶
+signing-out = 正在登出…
+signed-out-elsewhere = 您已在其他所有地方登出。系統會通知每項服務將您登出。
+
 ## Connected services
 
 services-declined = { $count ->
@@ -164,6 +174,7 @@ services-declined = { $count ->
 remove-access = 取消授權
 remove-access-title = 要取消對{ $client }的授權嗎？
 remove-access-note = 該服務將不再從您的帳戶取得任何資料。您下次登入該服務時，它需要重新徵得您的同意。
+remove-access-note-name = 該服務將不再從您的帳戶取得任何資料。您下次登入該服務時，它需要重新徵得您的同意。您在該服務中所做的事情仍會顯示您的姓名。
 keep-access = 保留授權
 services-note = 如果您想分享之前拒絕分享的資料，請取消對該服務的授權，然後重新登入該服務；也可以等該服務再次詢問時分享。服務向其他人顯示哪些資料，請在該服務中選擇。
 

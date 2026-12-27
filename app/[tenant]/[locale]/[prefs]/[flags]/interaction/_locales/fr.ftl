@@ -91,6 +91,7 @@ signed-in-as = { $gender ->
     [male] Vous êtes connecté avec le compte { $email }.
    *[other] Vous utilisez le compte { $email }.
 }
+scope-name-stays = Même si vous ne partagez plus cela, votre nom reste sur ce que vous y avez fait.
 scope-empty = Rien n’a encore été ajouté.
 scope-unverified = Pas de partage tant que vous n’avez pas ouvert le lien envoyé à { $email }.
 scope-required = Partage obligatoire
@@ -101,7 +102,7 @@ scope-unavailable = Non disponible pour { $client }
 scope-unexplained = La politique de l’organisation ne le permet pas.
 legal-name-shown = C’est votre nom légal. Vous pouvez partager un nom préféré à la place.
 legal-name-locked = C’est votre nom légal, et il est verrouillé. Pour en utiliser un autre, demandez un changement depuis votre compte.
-preferred-name-everywhere = Il est conservé dans votre compte. Chaque service avec lequel vous partagez votre profil le verra à votre prochaine connexion à ce service.
+preferred-name-everywhere = Il est conservé dans votre compte. Chaque service avec lequel vous partagez votre profil le verra peu après, ou à votre prochaine connexion à ce service.
 preferred-name-missing = Entrez le nom que vous préférez.
 use-name = Utiliser ce nom
 legal-name-kept = Votre nom légal n’est pas partagé.

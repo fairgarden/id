@@ -35,6 +35,7 @@ notifications = 通知
 status-success = 完成
 
 your-account = 您的账户
+home = 首页
 your-services = 您的服务
 your-details = 您的个人信息
 passkeys = 通行密钥
@@ -73,6 +74,8 @@ error-expired = 已过期，或已经使用过。请重新开始。
 error-invalid = 填写的内容有误。请检查后重试。
 error-refused = 操作没有成功。请重试，或换一种方式。
 error-conflict = 此页面打开后，有些内容发生了变化。请刷新页面，然后重试。
+error-signed-out = 您已退出登录。请在另一个标签页中重新登录，然后回到这里重试。
+sign-in-elsewhere = 打开另一个标签页登录
 
 ## Someone’s two names, asked as they set up and kept in their account
 
@@ -212,5 +215,8 @@ sign-out-asked-lede = { $client } 请求让您退出登录。您将在此设备�
 stay-signed-in = 保持登录
 signed-out-title = 您已退出登录
 signed-out-lede = 您已在此设备上退出登录。
+signed-out-everywhere-lede = 您已在所有设备上退出登录。系统会通知每项服务让您退出登录。
 signed-out-of-lede = 您已在此设备上退出 { $client } 和此账户。
 sign-in-again = 重新登录
+sign-out-everywhere = 在所有地方退出登录
+lost-device = 如果设备丢失或被盗，请在这里一并移除它的通行密钥。它仍可用于登录。

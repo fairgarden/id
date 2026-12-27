@@ -35,6 +35,7 @@ notifications = Powiadomienia
 status-success = Gotowe
 
 your-account = Twoje konto
+home = Strona główna
 your-services = Twoje usługi
 your-details = Twoje dane
 passkeys = Klucze dostępu
@@ -73,6 +74,8 @@ error-expired = To już wygasło albo zostało wykorzystane. Zacznij od nowa.
 error-invalid = Coś się nie zgadza. Sprawdź dane i spróbuj ponownie.
 error-refused = Nie udało się. Spróbuj ponownie albo w inny sposób.
 error-conflict = Coś się zmieniło, odkąd ta strona jest otwarta. Odśwież ją i spróbuj ponownie.
+error-signed-out = Wylogowano Cię. Zaloguj się ponownie w innej karcie, a potem wróć tutaj i spróbuj jeszcze raz.
+sign-in-elsewhere = Otwórz inną kartę, aby się zalogować
 
 ## Someone’s two names, asked as they set up and kept in their account
 
@@ -215,5 +218,8 @@ sign-out-asked-lede = Usługa { $client } prosi o wylogowanie. Wylogujesz się n
 stay-signed-in = Nie wylogowuj
 signed-out-title = Wylogowano
 signed-out-lede = Wylogowano Cię z konta na tym urządzeniu.
+signed-out-everywhere-lede = Wylogowano Cię na wszystkich urządzeniach. Każda usługa dostaje polecenie, aby Cię wylogować.
 signed-out-of-lede = Na tym urządzeniu wylogowano Cię z usługi { $client } i z tego konta.
 sign-in-again = Zaloguj się ponownie
+sign-out-everywhere = Wyloguj się wszędzie
+lost-device = Jeśli urządzenie zginęło lub zostało skradzione, usuń tutaj także jego klucz dostępu. Nadal można się nim zalogować.

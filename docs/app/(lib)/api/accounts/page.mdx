@@ -15,7 +15,8 @@ Who is signed in, and their details.
     "account": null,
     "issuer": { "name": "FairGarden", "url": "http://localhost:3010", "preview": false },
     "signInUrl": "http://localhost:3010/auth/signin",
-    "signOutUrl": null
+    "signOutUrl": null,
+    "homeUrl": null
   }
 }
 ```
@@ -27,7 +28,14 @@ another of the account's, such as `?page=/account/passkeys`.
 Signed in, `account` has the `name`, `email`, `emailVerified` and
 `displayName` of whoever it is, which of their details were verified, how many `passkeys` they have for this
 domain, and how many more for others, `passkeysElsewhere`: enough for a
-page to keep room for the rest before it asks for it.
+page to keep room for the rest before it asks for it. `homeUrl` is then the first page of the service that
+keeps the membership, where the site has one.
+
+## `sessions`
+
+`DELETE` signs whoever is signed in out everywhere: of this service in every browser, and of
+[every service](/overview/signals) they use with it. `?fieldSelector=metadata.name!=current` keeps
+this session. There is no other selector, and no list.
 
 ## `accounts/<name>`
 

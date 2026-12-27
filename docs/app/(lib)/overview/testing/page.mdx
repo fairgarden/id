@@ -13,7 +13,8 @@ For the parts where a mistake would be quiet: configuration, merge patches,
 migrations and their rollbacks, key rotation, email codes, passkeys, policy,
 claims reviews, and the API's shape. Anything that touches the database gets a
 fresh in-memory Postgres per file, reached through `pg` like the real thing.
-Passkeys are driven by a software authenticator. The compiled-Rego test runs
+Passkeys are driven by a software authenticator, and services that people sign
+in to by `test/helpers/services.ts`, with keys of their own. The compiled-Rego test runs
 when the `opa` CLI is installed, and is skipped otherwise.
 
 ## Browser tests
@@ -28,7 +29,8 @@ a fresh database, beside `e2e/mock-service.ts` on 3111, which plays two
 services:
 
 - **Mock Service**, an ordinary OIDC client to sign in to, which shows the
-  claims it was given, calls userinfo, and signs out.
+  claims it was given, calls userinfo, and signs out. It takes what services
+  [are told](/overview/signals), and shows that too.
 - **Club**, which owns the `club` scope and answers claims reviews, recording
   each so tests can check what was asked, and when.
 

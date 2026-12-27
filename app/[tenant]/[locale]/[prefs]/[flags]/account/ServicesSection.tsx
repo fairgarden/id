@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { IndexRow, IndexRowMeta, IndexRows, IndexRowsList, IndexRowTitle } from '@fairgarden/design/content/index-rows'
@@ -9,6 +8,7 @@ import { Skeleton } from '@fairgarden/design/feedback/skeleton'
 import { Tag } from '@fairgarden/design/feedback/tag'
 import type { Grant } from '@fairgarden/id/lib/api/schemas'
 import { unlessGone, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { Failure } from '@fairgarden/id/lib/ui/Failure'
 import { Loading } from '@fairgarden/id/lib/ui/Loading'
 import { NoServices } from '@fairgarden/id/lib/ui/NoServices'
 import { Note } from '@fairgarden/id/lib/ui/Page'
@@ -58,7 +58,7 @@ function GrantRow({ grant, onChanged }: { grant: Grant; onChanged: () => Promise
       <div className={`${styles.actions} ${styles.own}`}>
         <RemoveDialog
           title={<LocaleAccount.RemoveAccessTitle client={client.name} />}
-          note={<LocaleAccount.RemoveAccessNote />}
+          note={client.ours && shared.some(({ name }) => name === 'profile') ? <LocaleAccount.RemoveAccessNoteName /> : <LocaleAccount.RemoveAccessNote />}
           remove={<LocaleAccount.RemoveAccess />}
           removing={<Locale.Saving />}
           keep={<LocaleAccount.KeepAccess />}
@@ -68,11 +68,7 @@ function GrantRow({ grant, onChanged }: { grant: Grant; onChanged: () => Promise
           <LocaleAccount.RemoveAccess />
         </RemoveDialog>
       </div>
-      {error ? (
-        <Alert status="danger" statusLabel={<Locale.StatusError />}>
-          {error}
-        </Alert>
-      ) : null}
+      {error ? <Failure>{error}</Failure> : null}
     </IndexRow>
   )
 }

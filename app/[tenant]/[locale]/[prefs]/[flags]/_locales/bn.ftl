@@ -35,6 +35,7 @@ notifications = বিজ্ঞপ্তি
 status-success = সম্পন্ন
 
 your-account = আপনার অ্যাকাউন্ট
+home = হোম
 your-services = আপনার সেবাগুলো
 your-details = আপনার তথ্য
 passkeys = পাসকি
@@ -73,6 +74,8 @@ error-expired = এটির মেয়াদ শেষ হয়ে গেছ
 error-invalid = কোনো একটি তথ্য ঠিক নেই। দেখে নিয়ে আবার চেষ্টা করুন।
 error-refused = কাজ হয়নি। আবার চেষ্টা করুন, অথবা অন্য কোনো উপায়ে চেষ্টা করুন।
 error-conflict = এই পেজ খোলার পর কিছু একটা বদলেছে। পেজটি আবার লোড করে চেষ্টা করুন।
+error-signed-out = আপনি সাইন আউট হয়ে গেছেন। অন্য একটি ট্যাবে আবার সাইন ইন করুন, তারপর এখানে ফিরে এসে আবার চেষ্টা করুন।
+sign-in-elsewhere = সাইন ইন করতে আরেকটি ট্যাব খুলুন
 
 ## Someone’s two names, asked as they set up and kept in their account
 
@@ -213,5 +216,8 @@ sign-out-asked-lede = { $client } আপনাকে সাইন আউট ক�
 stay-signed-in = সাইন ইন করা থাকুক
 signed-out-title = সাইন আউট হয়েছে
 signed-out-lede = এই ডিভাইসে আপনি সাইন আউট করেছেন।
+signed-out-everywhere-lede = সব ডিভাইসে আপনি সাইন আউট করেছেন। আপনাকে সাইন আউট করে দিতে প্রতিটি সেবাকে বলা হয়।
 signed-out-of-lede = এই ডিভাইসে আপনি { $client } ও এই অ্যাকাউন্ট থেকে সাইন আউট করেছেন।
 sign-in-again = আবার সাইন ইন করুন
+sign-out-everywhere = সব জায়গা থেকে সাইন আউট করুন
+lost-device = কোনো ডিভাইস হারিয়ে গেলে বা চুরি হলে, এখান থেকে সেটির পাসকিও মুছে ফেলুন। সেটি দিয়ে এখনো সাইন ইন করা যায়।

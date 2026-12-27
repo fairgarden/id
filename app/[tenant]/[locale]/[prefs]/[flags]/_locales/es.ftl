@@ -35,6 +35,7 @@ notifications = Notificaciones
 status-success = Listo
 
 your-account = Su cuenta
+home = Inicio
 your-services = Sus servicios
 your-details = Sus datos
 passkeys = Llaves de acceso
@@ -73,6 +74,8 @@ error-expired = Eso ya venció o ya se usó. Empiece de nuevo.
 error-invalid = Hay algo que no está bien. Revíselo e inténtelo de nuevo.
 error-refused = Eso no funcionó. Inténtelo de nuevo o pruebe de otra manera.
 error-conflict = Algo cambió desde que se abrió esta página. Vuelva a cargarla e inténtelo de nuevo.
+error-signed-out = Se cerró su sesión. Vuelva a iniciar sesión en otra pestaña, regrese aquí e inténtelo de nuevo.
+sign-in-elsewhere = Abrir otra pestaña para iniciar sesión
 
 ## Someone’s two names, asked as they set up and kept in their account
 
@@ -213,5 +216,8 @@ sign-out-asked-lede = { $client } pidió cerrar su sesión. Se cerrará en este 
 stay-signed-in = Mantener la sesión abierta
 signed-out-title = Su sesión está cerrada
 signed-out-lede = Cerró su sesión en este dispositivo.
+signed-out-everywhere-lede = Cerró su sesión en todos los dispositivos. A cada servicio se le pide que también la cierre.
 signed-out-of-lede = En este dispositivo, cerró su sesión en { $client } y en esta cuenta.
 sign-in-again = Volver a iniciar sesión
+sign-out-everywhere = Cerrar sesión en todas partes
+lost-device = Si perdió un dispositivo o se lo robaron, quite también aquí la llave de acceso de ese dispositivo. Todavía sirve para iniciar sesión.

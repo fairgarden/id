@@ -2,7 +2,6 @@
 
 import { useCallback, useRef, useState } from 'react'
 import { Button } from '@fairgarden/design/actions/button'
-import { Alert } from '@fairgarden/design/feedback/alert'
 import { Skeleton } from '@fairgarden/design/feedback/skeleton'
 import { useToastManager } from '@fairgarden/design/feedback/toast'
 import { Field, FieldError, FieldLabel } from '@fairgarden/design/forms/field'
@@ -14,6 +13,7 @@ import { useAccess, useCheckingAgain } from '@fairgarden/id/lib/client/checking'
 import { focusOnceGone } from '@fairgarden/id/lib/client/focus'
 import { localTime } from '@fairgarden/id/lib/client/time'
 import type { Without } from '@fairgarden/id/lib/client/without'
+import { Failure } from '@fairgarden/id/lib/ui/Failure'
 import { Loading } from '@fairgarden/id/lib/ui/Loading'
 import { Note, Section } from '@fairgarden/id/lib/ui/Page'
 import { SignedIn } from '@fairgarden/id/lib/ui/SignedIn'
@@ -85,11 +85,7 @@ function Opened({ record: { spec, status }, onGone }: { record: DetailRecord; on
 
   return (
     <>
-      {error ? (
-        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.LoadFailed />}>
-          {error}
-        </Alert>
-      ) : null}
+      {error ? <Failure title={<Locale.LoadFailed />}>{error}</Failure> : null}
       <div ref={sections} style={{ display: 'contents' }}>
         {details.map((one) => {
           const isOpen = forms.includes(one.detail)
@@ -201,11 +197,7 @@ function Person() {
         </FormActions>
       </Form>
       <div role="status">{none ? <Note><LocaleChecks.PersonNone /></Note> : null}</div>
-      {error ? (
-        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.LoadFailed />}>
-          {error}
-        </Alert>
-      ) : null}
+      {error ? <Failure title={<Locale.LoadFailed />}>{error}</Failure> : null}
       {record ? (
         <Opened
           record={record}

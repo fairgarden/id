@@ -2,7 +2,7 @@
 
 shown-preferred = Inne osoby zobaczą „{ $name }”, a nie Twoje imię i nazwisko z dokumentów.
 shown-legal = Inne osoby zobaczą Twoje imię i nazwisko z dokumentów.
-shown-when = Usługa zobaczy zmianę przy Twoim następnym logowaniu do niej.
+shown-when = Usługa zobaczy zmianę wkrótce po jej zapisaniu albo przy Twoim następnym logowaniu do niej.
 language-note = W tym języku do Ciebie piszemy. Mogą go też używać usługi, którym udostępniasz swój profil.
 mailing-address = Adres do korespondencji
 residential-address = Adres zamieszkania
@@ -156,6 +156,16 @@ remove-passkey = Usuń klucz
 removing = Usuwanie…
 keep-passkey = Zachowaj klucz
 
+## Signing out everywhere, under the passkeys
+
+sign-out-everywhere = Wyloguj się wszędzie
+sign-out-everywhere-note = Wylogujesz się z tego konta na wszystkich urządzeniach. Każda usługa dostaje polecenie, aby Cię wylogować. To, co udostępniasz poszczególnym usługom, się nie zmieni.
+sign-out-everywhere-title = Wylogować się wszędzie?
+sign-out-everywhere-after = Potem trzeba będzie zalogować się ponownie na każdym urządzeniu i w każdej usłudze.
+sign-out-everywhere-stay = Nie wylogowuj z tego konta na tym urządzeniu
+signing-out = Wylogowywanie…
+signed-out-elsewhere = Wylogowano Cię wszędzie indziej. Każda usługa dostaje polecenie, aby Cię wylogować.
+
 ## Connected services
 
 services-declined = { $count ->
@@ -167,6 +177,7 @@ services-declined = { $count ->
 remove-access = Cofnij dostęp
 remove-access-title = Cofnąć dostęp usłudze { $client }?
 remove-access-note = Usługa nie dostanie już nic z Twojego konta. Przy następnym logowaniu będzie musiała zapytać ponownie.
+remove-access-note-name = Usługa nie dostanie już nic z Twojego konta. Przy następnym logowaniu będzie musiała zapytać ponownie. Przy Twoich działaniach w usłudze pozostanie Twoje imię i nazwisko.
 keep-access = Zachowaj dostęp
 services-note = Chcesz jednak coś udostępnić? Cofnij usłudze dostęp i zaloguj się do niej ponownie albo udostępnij to, gdy usługa znów o to poprosi. To, co usługa pokazuje innym, wybiera się w tej usłudze.
 

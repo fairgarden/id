@@ -462,6 +462,14 @@ export interface Messages {
     gender: 'female' | 'male' | 'other' | (string & {})
   }>
   /**
+   * Of what somebody goes by, which a service was told before, and may be told no more.
+   *
+   * ```ftl
+   * scope-name-stays = Even if you stop sharing this, your name stays on what you did there.
+   * ```
+   */
+  ScopeNameStays: Message<Record<never, never>>
+  /**
    * ```ftl
    * scope-empty = Nothing added yet.
    * ```
@@ -551,7 +559,7 @@ export interface Messages {
    * Under that field, after what a preferred name is.
    *
    * ```ftl
-   * preferred-name-everywhere = It is kept in your account. Every service you share your profile with sees it the next time you sign in there.
+   * preferred-name-everywhere = It is kept in your account. Every service you share your profile with sees it soon after, or the next time you sign in there.
    * ```
    */
   PreferredNameEverywhere: Message<Record<never, never>>

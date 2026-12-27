@@ -2,7 +2,7 @@
 
 shown-preferred = Las demás personas verán «{ $name }», y no su nombre legal.
 shown-legal = Las demás personas verán su nombre legal.
-shown-when = Un servicio ve los cambios la próxima vez que usted inicia sesión en él.
+shown-when = Un servicio ve los cambios poco después de guardarlos o la próxima vez que usted inicia sesión en él.
 language-note = El idioma en que le escribimos, y en el que pueden saludarle los servicios con los que comparta su perfil.
 mailing-address = Dirección postal
 residential-address = Dirección residencial
@@ -156,6 +156,16 @@ remove-passkey = Quitar la llave
 removing = Quitando…
 keep-passkey = Conservar la llave
 
+## Signing out everywhere, under the passkeys
+
+sign-out-everywhere = Cerrar sesión en todas partes
+sign-out-everywhere-note = Se cerrará la sesión de esta cuenta en todos los dispositivos. A cada servicio se le pide que también cierre su sesión. Lo que comparte con cada servicio no cambia.
+sign-out-everywhere-title = ¿Cerrar sesión en todas partes?
+sign-out-everywhere-after = Después tendrá que volver a iniciar sesión en cada dispositivo y en cada servicio.
+sign-out-everywhere-stay = Mantener abierta la sesión de esta cuenta en este dispositivo
+signing-out = Cerrando sesión…
+signed-out-elsewhere = Se cerró su sesión en todos los demás lugares. A cada servicio se le pide que también la cierre.
+
 ## Connected services
 
 services-declined = { $count ->
@@ -166,6 +176,7 @@ services-declined = { $count ->
 remove-access = Quitar acceso
 remove-access-title = ¿Quitar el acceso de { $client }?
 remove-access-note = El servicio no recibirá nada más de su cuenta. La próxima vez que inicie sesión en él, tendrá que volver a pedírselo.
+remove-access-note-name = El servicio no recibirá nada más de su cuenta. La próxima vez que inicie sesión en él, tendrá que volver a pedírselo. Su nombre seguirá apareciendo en lo que haya hecho allí.
 keep-access = Mantener el acceso
 services-note = Si cambia de opinión y quiere compartir un dato, quite el acceso del servicio y vuelva a iniciar sesión en él, o compártalo cuando el servicio se lo pida de nuevo. Lo que un servicio muestra a otras personas se elige desde ese servicio.
 

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { and, eq, gt, lt, sql } from 'drizzle-orm'
 import {
   BundleRejectedError,
@@ -242,6 +243,32 @@ const decisionLog: DecisionLogger = async (entry) => {
   await (await db()).insert(policyDecisions).values({ ...toRow(entry), tenant })
 }
 
+/** What was decided and is not on record yet, by what puts it there. */
+const unsettled = new AsyncLocalStorage<(() => unknown)[]>()
+
+/**
+ * Decide what is for something that may still not come about, which is then
+ * tried again: with `keep`, once it has, what was decided goes on record. One
+ * that could not be made is there at once.
+ */
+export const decidedFor = async <T>(decide: () => Promise<T>): Promise<{ result: T; keep: () => Promise<void> }> => {
+  const waiting: (() => unknown)[] = []
+  const result = await unsettled.run(waiting, decide)
+  return {
+    result,
+    keep: async () => {
+      for (const one of await Promise.allSettled(waiting.map(async (log) => log()))) if (one.status === 'rejected') logError('[id] a decision could not be put on record', one.reason)
+    },
+  }
+}
+const onceSettled =
+  (logger: DecisionLogger): DecisionLogger =>
+  (entry) => {
+    const waiting = unsettled.getStore()
+    if (!waiting || entry.error !== undefined) return logger(entry)
+    waiting.push(() => logger(entry))
+  }
+
 const policyFrom = (source: PolicySource | undefined): Policy<IdDecisions> => {
   const { policyLog } = getConfig()
   return createPolicy<IdDecisions>({
@@ -249,7 +276,7 @@ const policyFrom = (source: PolicySource | undefined): Policy<IdDecisions> => {
     standards: STANDARDS,
     source,
     builtIn,
-    loggers: [withoutValuesFrom(decisionLog), ...(policyLog.stdout ? [jsonLinesLogger()] : [])],
+    loggers: [withoutValuesFrom(decisionLog), ...(policyLog.stdout ? [jsonLinesLogger()] : [])].map(onceSettled),
     onRevision: withoutValuesFrom(revisions.record),
     labels: { service: 'id' },
   })

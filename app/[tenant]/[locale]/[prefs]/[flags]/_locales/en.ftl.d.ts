@@ -211,6 +211,14 @@ export interface Messages {
    */
   YourAccount: Message<Record<never, never>>
   /**
+   * First in the account menu: the first page of the site’s members, which is the way to everything else.
+   *
+   * ```ftl
+   * home = Home
+   * ```
+   */
+  Home: Message<Record<never, never>>
+  /**
    * ```ftl
    * your-services = Your services
    * ```
@@ -378,6 +386,20 @@ export interface Messages {
    * ```
    */
   ErrorConflict: Message<Record<never, never>>
+  /**
+   * Where the page was open since before, and what they typed is still on it; and the link after that.
+   *
+   * ```ftl
+   * error-signed-out = You have been signed out. Sign in again in another tab, then come back here and try again.
+   * ```
+   */
+  ErrorSignedOut: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * sign-in-elsewhere = Open another tab to sign in
+   * ```
+   */
+  SignInElsewhere: Message<Record<never, never>>
   /**
    * Their name on official documents: use the ordinary words a respectful form has
    * for it in your language. Neither name is to sound less real than the other.
@@ -1122,6 +1144,12 @@ export interface Messages {
    */
   SignedOutLede: Message<Record<never, never>>
   /**
+   * ```ftl
+   * signed-out-everywhere-lede = You signed out on every device. Each service is told to sign you out.
+   * ```
+   */
+  SignedOutEverywhereLede: Message<Record<never, never>>
+  /**
    * Variables:
    *   $client (String) - The service they signed out of.
    *
@@ -1141,6 +1169,22 @@ export interface Messages {
    * ```
    */
   SignInAgain: Message<Record<never, never>>
+  /**
+   * Over the button for it on another page, and the way there from “Sign out?”.
+   *
+   * ```ftl
+   * sign-out-everywhere = Sign out everywhere
+   * ```
+   */
+  SignOutEverywhere: Message<Record<never, never>>
+  /**
+   * Beside that button; and once it was used, before a link to the passkeys.
+   *
+   * ```ftl
+   * lost-device = If a device was lost or stolen, remove its passkey here as well. It can still be used to sign in.
+   * ```
+   */
+  LostDevice: Message<Record<never, never>>
 }
 
 declare const messages: LocaleMessages<Messages>

@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@fairgarden/design/actions/button'
 import { IndexRows, IndexRowsFooter, IndexRowsList } from '@fairgarden/design/content/index-rows'
-import { Alert } from '@fairgarden/design/feedback/alert'
 import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import { Failure } from '@fairgarden/id/lib/ui/Failure'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleChecks } from './_locales'
 
@@ -68,11 +68,7 @@ export function Pages<List extends Listed>({
       <IndexRowsList>{left.map(children)}</IndexRowsList>
       {metadata.continue ? (
         <IndexRowsFooter>
-          {error ? (
-            <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.LoadFailed />}>
-              {error}
-            </Alert>
-          ) : null}
+          {error ? <Failure title={<Locale.LoadFailed />}>{error}</Failure> : null}
           <Button onClick={more} disabled={busy} focusableWhenDisabled aria-busy={busy || undefined}>
             <LocaleChecks.ShowMore count={metadata.remainingItemCount ?? 0} />
           </Button>

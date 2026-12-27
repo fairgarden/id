@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, type ReactElement, type ReactNode } from 'react'
-import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import {
   EmptyState,
@@ -139,11 +138,7 @@ function PasskeyRow({ passkey, onChanged }: { passkey: Passkey; onChanged: () =>
           </div>
         </>
       )}
-      {error ? (
-        <Alert status="danger" statusLabel={<Locale.StatusError />}>
-          {error}
-        </Alert>
-      ) : null}
+      {error ? <Failure>{error}</Failure> : null}
     </IndexRow>
   )
 }
@@ -222,23 +217,19 @@ export function PasskeysSkeleton({ count, elsewhere }: { count: number; elsewher
   if (count + elsewhere === 0) return null
   return (
     <Loading>
-      {count > 0 ? <Rows>{skeletonRows(count, <h2 />)}</Rows> : null}
-      {elsewhere > 0 ? (
+      {count > 0 ? (
         <>
-          {count > 0 ? (
-            <>
-              {/* To add another, which what is under it has to keep clear of. */}
-              <Stack row>
-                <Button variant="outline">
-                  <Skeleton width="10ch" />
-                </Button>
-              </Stack>
-              <PreviewNote />
-            </>
-          ) : null}
-          <Elsewhere>{skeletonRows(elsewhere, <h3 />, { domain: true })}</Elsewhere>
+          <Rows>{skeletonRows(count, <h2 />)}</Rows>
+          {/* To add another, which what is under it has to keep clear of. */}
+          <Stack row>
+            <Button variant="outline">
+              <Skeleton width="10ch" />
+            </Button>
+          </Stack>
+          <PreviewNote />
         </>
       ) : null}
+      {elsewhere > 0 ? <Elsewhere>{skeletonRows(elsewhere, <h3 />, { domain: true })}</Elsewhere> : null}
     </Loading>
   )
 }

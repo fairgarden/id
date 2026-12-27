@@ -7,7 +7,7 @@
 #   $name (String) - The name they prefer.
 shown-preferred = Other people will see “{ $name }”, and not your legal name.
 shown-legal = Other people will see your legal name.
-shown-when = A service sees a change the next time you sign in to it.
+shown-when = A service sees a change soon after you save it, or the next time you sign in to it.
 language-note = What we write to you in, and what services you share your profile with can greet you in.
 mailing-address = Mailing Address
 residential-address = Residential Address
@@ -189,6 +189,18 @@ remove-passkey = Remove Passkey
 removing = Removing…
 keep-passkey = Keep Passkey
 
+## Signing out everywhere, under the passkeys
+
+sign-out-everywhere = Sign Out Everywhere
+sign-out-everywhere-note = You will be signed out of this account on every device. Each service is told to sign you out. What you share with each service stays as it is.
+sign-out-everywhere-title = Sign out everywhere?
+# In the question before it does, with the choice under it.
+sign-out-everywhere-after = After that, you have to sign in again on each device, and in each service.
+sign-out-everywhere-stay = Stay signed in to this account on this device
+signing-out = Signing Out…
+# Once it did, for whoever stayed signed in here.
+signed-out-elsewhere = You are signed out everywhere else. Each service is told to sign you out.
+
 ## Connected services
 
 # Variables:
@@ -203,6 +215,8 @@ remove-access = Remove Access
 #   $client (String) - The service.
 remove-access-title = Remove access for { $client }?
 remove-access-note = It gets nothing more from your account. When you next sign in to it, it has to ask again.
+# The same, of a service that has their name on what they did there.
+remove-access-note-name = It gets nothing more from your account. When you next sign in to it, it has to ask again. Your name stays on what you did there.
 keep-access = Keep Access
 services-note = To share something you declined, remove the service’s access and sign in to it again, or share it when the service asks again. What a service shows other people, you choose from the service.
 

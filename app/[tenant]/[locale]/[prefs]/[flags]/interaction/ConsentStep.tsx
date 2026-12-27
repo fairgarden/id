@@ -188,7 +188,7 @@ export function ConsentStep({
               ref={scope.name === 'phone_shown' ? numberBox : undefined}
               value={scope.name}
               disabled={scope.required || !scope.available || busy !== undefined}
-              description={<ScopeDetails scope={scope} client={client.name} account={account} />}
+              description={<ScopeDetails scope={scope} client={client} account={account} />}
             >
               {scope.source ? scope.title : scopeTitle(scope)}
             </Checkbox>
@@ -286,7 +286,7 @@ function ScopeDetails({
   account,
 }: {
   scope: ScopeRequest
-  client: string
+  client: Interaction['spec']['client']
   account: InteractionAccount
 }) {
   const genders = {
@@ -298,7 +298,7 @@ function ScopeDetails({
   const unverified = ['email', 'email_shown'].includes(scope.name) && !scope.source && account && !account.emailVerified
   return (
     <span className={styles.details}>
-      <span>{scope.source ? scope.description : scopeDescription(scope, { client, usernames: Boolean(account?.username ?? account?.usernameHeld) })}</span>
+      <span>{scope.source ? scope.description : scopeDescription(scope, { client: client.name, usernames: Boolean(account?.username ?? account?.usernameHeld) })}</span>
       {unverified ? (
         <span className={styles.missing}>
           <LocaleInteraction.ScopeUnverified email={account.email} />
@@ -312,6 +312,12 @@ function ScopeDetails({
       ) : preview ? (
         <span className={styles.missing}>
           <LocaleInteraction.ScopeEmpty />
+        </span>
+      ) : null}
+      {/* From the start, not once it is unticked: nothing moves under their hand. */}
+      {client.ours && isProfile(scope) && scope.available && !scope.required && scope.previously === 'granted' ? (
+        <span>
+          <LocaleInteraction.ScopeNameStays />
         </span>
       ) : null}
       {scope.available ? null : <span className={styles.missing}>{scope.reason ?? <LocaleInteraction.ScopeUnexplained />}</span>}
@@ -338,7 +344,7 @@ function ScopeDetails({
         ) : null}
         {!scope.available ? (
           <Tag>
-            <LocaleInteraction.ScopeUnavailable client={client} />
+            <LocaleInteraction.ScopeUnavailable client={client.name} />
           </Tag>
         ) : null}
       </span>

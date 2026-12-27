@@ -61,6 +61,8 @@ status-success = Done
 
 # Each is a page, or a group of them, and the title of the page itself.
 your-account = Your account
+# First in the account menu: the first page of the site’s members, which is the way to everything else.
+home = Home
 your-services = Your services
 your-details = Your details
 passkeys = Passkeys
@@ -104,6 +106,9 @@ error-expired = That has expired, or was used already. Start again.
 error-invalid = Something there is not right. Check it, and try again.
 error-refused = That did not work. Try again, or try another way.
 error-conflict = Something changed since this page opened. Reload it, and try again.
+# Where the page was open since before, and what they typed is still on it; and the link after that.
+error-signed-out = You have been signed out. Sign in again in another tab, then come back here and try again.
+sign-in-elsewhere = Open another tab to sign in
 
 ## Someone’s two names, asked as they set up and kept in their account
 
@@ -284,7 +289,12 @@ stay-signed-in = Stay Signed In
 #   $gender (String) - Who it is said to.
 signed-out-title = You are signed out
 signed-out-lede = You signed out on this device.
+signed-out-everywhere-lede = You signed out on every device. Each service is told to sign you out.
 # Variables:
 #   $client (String) - The service they signed out of.
 signed-out-of-lede = You signed out of { $client } and this account on this device.
 sign-in-again = Sign In Again
+# Over the button for it on another page, and the way there from “Sign out?”.
+sign-out-everywhere = Sign out everywhere
+# Beside that button; and once it was used, before a link to the passkeys.
+lost-device = If a device was lost or stolen, remove its passkey here as well. It can still be used to sign in.

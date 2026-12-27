@@ -2,7 +2,7 @@
 
 shown-preferred = Les autres verront « { $name } », et non votre nom légal.
 shown-legal = Les autres verront votre nom légal.
-shown-when = Un service voit un changement à votre prochaine connexion à ce service.
+shown-when = Un service voit un changement peu après son enregistrement, ou à votre prochaine connexion à ce service.
 language-note = La langue dans laquelle nous vous écrivons. Les services avec lesquels vous partagez votre profil peuvent aussi l’utiliser pour vous accueillir.
 mailing-address = Adresse postale
 residential-address = Adresse du domicile
@@ -156,6 +156,16 @@ remove-passkey = Retirer la clé
 removing = Retrait en cours…
 keep-passkey = Garder la clé
 
+## Signing out everywhere, under the passkeys
+
+sign-out-everywhere = Se déconnecter partout
+sign-out-everywhere-note = La session de ce compte sera fermée sur tous vos appareils. Il est demandé à chaque service de fermer aussi la vôtre. Ce que vous partagez avec chaque service ne change pas.
+sign-out-everywhere-title = Se déconnecter partout ?
+sign-out-everywhere-after = Il faudra ensuite vous reconnecter sur chaque appareil et dans chaque service.
+sign-out-everywhere-stay = Garder la session de ce compte ouverte sur cet appareil
+signing-out = Déconnexion en cours…
+signed-out-elsewhere = Votre session est fermée partout ailleurs. Il est demandé à chaque service de la fermer aussi.
+
 ## Connected services
 
 services-declined = { $count ->
@@ -166,6 +176,7 @@ services-declined = { $count ->
 remove-access = Retirer l’accès
 remove-access-title = Retirer l’accès de { $client } ?
 remove-access-note = Ce service ne recevra plus rien de votre compte. À votre prochaine connexion, il devra vous le redemander.
+remove-access-note-name = Ce service ne recevra plus rien de votre compte. À votre prochaine connexion, il devra vous le redemander. Votre nom reste sur ce que vous y avez fait.
 keep-access = Garder l’accès
 services-note = Pour partager une information que vous avez refusée, retirez l’accès du service, puis connectez-vous à nouveau. Vous pouvez aussi attendre que le service vous la redemande. Ce qu’un service montre aux autres se choisit depuis ce service.
 

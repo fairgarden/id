@@ -85,6 +85,9 @@ Undoing `0013_usernames` forgets [who had which username](/overview/usernames#wh
 Undoing `0014_name_tags` forgets which name tags were made, and how each tray was set up. What
 was locked for a tag stays locked.
 
+Undoing `0015_signals` forgets what services have [yet to be told](/overview/signals). Each hears of it at the next
+sign-in there, and of a sign-in that is over not at all.
+
 Where the migrations are, the journal table they are recorded in
 (`id_migrations`) and the lock they run under are declared in `package.json`,
 under `fairgarden.migrations`. That is what lets a monolith migrate this app

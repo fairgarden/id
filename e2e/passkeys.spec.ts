@@ -205,8 +205,12 @@ test.describe('passkeys', () => {
     // Someone testing them can still add one.
     await page.goto('/account/passkeys')
     await expect(page.getByText('A passkey you add here works only here.')).toBeVisible()
+    const lost = page.getByText('If a device was lost or stolen, remove its passkey here as well.')
+    await expect(lost).toHaveCount(0)
     await page.getByRole('button', { name: 'Add a Passkey' }).click()
     await expect(page.getByText('not used yet')).toBeVisible()
+    // From then on signing out everywhere is not all there is to do about a phone that is gone.
+    await expect(lost).toHaveCount(1)
     expect(await authenticator.credentials()).toHaveLength(1)
 
     // And then it is the way in: from autofill, or the button.

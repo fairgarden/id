@@ -51,7 +51,7 @@ export const authorized = async (
       ...(owner && account ? { owner: await owner(account) } : {}),
     },
   })
-  if (!account) throw new ApiError(401, 'Unauthorized', decision.reason ?? 'Sign in first.')
+  if (!account) throw new ApiError(401, 'Unauthorized', decision.reason ?? 'Sign in first.', { kind: 'Session' })
   if (!decision.allowed) throw new ApiError(403, 'Forbidden', decision.reason ?? 'Not allowed.')
   return { account, sessionUid: session!.uid }
 }

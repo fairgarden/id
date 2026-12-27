@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { ask, emailFor, emailsTo, existingPerson, expectSignInPage, giveCode, giveEmail, introduce, mockClaims, signUp, skipPasskey, startSignIn, uniqueEmail, verifyEmail, VirtualAuthenticator } from './fixtures'
+import { ask, emailFor, emailsTo, existingPerson, expectSignInPage, giveCode, giveEmail, introduce, MOCK, mockClaims, signUp, skipPasskey, startSignIn, uniqueEmail, verifyEmail, VirtualAuthenticator } from './fixtures'
 
 /**
  * What the service did, and its answer never came: the signal was weak, or the
@@ -456,7 +456,12 @@ test.describe('whose sign-in it is', () => {
       await introduce(there, 'Syd Since')
       await there.getByRole('button', { name: 'Allow' }).click()
       const { sub } = await mockClaims(there)
-      await there.getByRole('link', { name: 'Sign out' }).click()
+      // What they share goes on when they sign out, so that is taken back before it.
+      await there.goto('/account/sharing')
+      await there.getByRole('main').getByRole('button', { name: 'Remove Access' }).click()
+      await there.getByRole('alertdialog').getByRole('button', { name: 'Remove Access' }).click()
+      await expect(there.getByText('You have not signed in to any services yet.')).toBeVisible()
+      await there.goto(`${MOCK}/logout`)
       await there.getByRole('button', { name: 'Sign Out' }).click()
       await expect(there.locator('#signed-out')).toBeVisible()
       // Nothing but the passkey says so any more.

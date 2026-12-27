@@ -48,7 +48,7 @@ the consent screen doesn't speak of it.
 
 Somebody whose profile would share their legal name is told so on the consent
 screen, and can add a preferred name right there. It is kept in their account, for
-every service from then on: each hears of it the next time they sign in there.
+every service from then on, and each that has their name [is told](/overview/signals).
 
 ## Having it, and showing it
 
@@ -103,7 +103,8 @@ person refused is remembered too, so they are not asked again every time.
 A service that sends `prompt=consent` is asking the person to think again —
 members does, when the organization's rules for joining need something they
 declined. Then every scope it asks for is shown, ticked as they answered last
-time, and they can share what they refused before, or stop sharing something.
+time, and they can share what they refused before, or stop sharing something. The service
+[is told](/overview/signals) what it may not know any more.
 
 ## Taking it back
 
@@ -111,7 +112,10 @@ time, and they can share what they refused before, or stop sharing something.
 Removing a service's access deletes the grant and every token issued under
 it — its access token stops working at once — and the next time the service
 sends them to sign in, they are asked afresh — which is also how to share
-something they refused before, with a service that does not ask again.
+something they refused before, with a service that does not ask again. The service
+[is told](/overview/signals) that their sessions there are over, and that it may know nothing of them any
+more. One of the organization's own keeps their name with what they did there, and the question
+before it is removed says so.
 
 ## Details kept here
 

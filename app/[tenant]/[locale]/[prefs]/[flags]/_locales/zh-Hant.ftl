@@ -35,6 +35,7 @@ notifications = 通知
 status-success = 完成
 
 your-account = 您的帳戶
+home = 首頁
 your-services = 您的服務
 your-details = 您的個人資料
 passkeys = 通行密鑰
@@ -73,6 +74,8 @@ error-expired = 已過期，或已經使用過。請重新開始。
 error-invalid = 填寫的內容有誤。請檢查後再試一次。
 error-refused = 操作沒有成功。請再試一次，或換一種方式。
 error-conflict = 這個頁面開啟後，有些內容已經變更。請重新整理頁面，然後再試一次。
+error-signed-out = 您已登出。請在另一個分頁中重新登入，然後回到這裡再試一次。
+sign-in-elsewhere = 開啟另一個分頁登入
 
 ## Someone’s two names, asked as they set up and kept in their account
 
@@ -212,5 +215,8 @@ sign-out-asked-lede = { $client } 要求讓您登出。您將在這部裝置上�
 stay-signed-in = 保持登入
 signed-out-title = 您已登出
 signed-out-lede = 您已在這部裝置上登出。
+signed-out-everywhere-lede = 您已在所有裝置上登出。系統會通知每項服務將您登出。
 signed-out-of-lede = 您已在這部裝置上登出 { $client } 和這個帳戶。
 sign-in-again = 重新登入
+sign-out-everywhere = 在所有地方登出
+lost-device = 如果裝置遺失或遭竊，請在這裡一併移除它的通行密鑰。它仍可用於登入。

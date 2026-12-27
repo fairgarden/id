@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import http from 'node:http'
 import { createRemoteJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose'
 import * as client from 'openid-client'
+import { receiveEvent, type ClaimValue } from '@fairgarden/policy/signals'
 
 /**
  * Stands in for the services that sign in with the id service, so its
@@ -10,7 +11,8 @@ import * as client from 'openid-client'
  * - "Mock Service" (`mock`), an ordinary client, as FAPI 2.0 has them: `/login`
  *   signs in, `/` shows the claims it was given, `/userinfo` asks for them
  *   again with its access token, and `/logout` signs out. It signs in with the
- *   key it publishes at /auth/jwks.
+ *   key it publishes at /auth/jwks. It is told what changes, as every service
+ *   is: `/` shows that as well, and nobody in a session that is over.
  * - "Gate" (`gate`), the same one again, `/login?as=gate`, enrolled as being no use
  *   without the `club` scope.
  * - "Club" (`club`), which supplies the `club` scope's claims, answering the
@@ -38,6 +40,8 @@ interface Session {
   DPoP: client.DPoPHandle
   claims: Record<string, unknown>
   userinfo: Record<string, unknown>
+  /** Its access token is kept, to see whether that is still good for anything. */
+  over?: boolean
 }
 const sessions = new Map<string, Session>()
 const flows = new Map<string, { as: string; verifier: string; nonce: string }>()
@@ -121,7 +125,8 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
   'GET /members/auth/jwks': async (req, res, url) => routes['GET /auth/jwks'](req, res, url),
 
   'GET /': async (req, res, url) => {
-    const session = sessions.get(cookie(req) ?? '')
+    const known = sessions.get(cookie(req) ?? '')
+    const session = known?.over ? undefined : known
     const error = url.searchParams.get('error')
     page(
       res,
@@ -204,6 +209,28 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
     }
     const answer = await ask()
     json(res, 200, { status: answer.status, body: await answer.json().catch(() => null) })
+  },
+
+  'POST /api/v1alpha1/securityevents': async (req, res) => {
+    const request = new Request(`${BASE}${req.url}`, { method: 'POST', headers: { 'content-type': req.headers['content-type'] ?? '' }, body: await readBody(req) })
+    const of = (sub: string) => [...sessions.values()].filter(({ claims }) => claims.sub === sub)
+    const { status } = await receiveEvent(request, {
+      audience: BASE,
+      subjects: ID_URL,
+      id: {
+        jwks: `${ID_URL}/oidc/jwks`,
+        endSessions: async ({ sub, before }) => {
+          for (const session of of(sub)) session.over ||= Number(session.claims.iat) * 1000 < before.getTime()
+        },
+        endSignIn: async ({ sub, sid }) => {
+          for (const session of of(sub)) session.over ||= session.claims.sid === sid
+        },
+        changeClaims: async ({ sub, newerThan }) => {
+          for (const session of of(sub)) Object.assign(session.claims, newerThan(() => undefined) satisfies Partial<Record<string, ClaimValue>>)
+        },
+      },
+    })
+    res.writeHead(status).end()
   },
 
   'GET /logout': async (req, res) => {

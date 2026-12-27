@@ -167,10 +167,13 @@ export const useMessageOf = (): ((error: unknown) => string) => {
   const invalid = useText(Locale.ErrorInvalid)
   const refused = useText(Locale.ErrorRefused)
   const conflict = useText(Locale.ErrorConflict)
+  const signedOut = useText(Locale.ErrorSignedOut)
   return useCallback(
     (error) => {
       if (error instanceof ApiFailure) {
         if (error.code === 0) return error.unanswered ? unanswered : unreachable
+        // Nobody is signed in any more, which this page has yet to hear. `Failure` has the way back in beside it.
+        if (error.code === 401 && error.status.details?.kind === 'Session') return signedOut
         if (locale === DEFAULT_LANGUAGE) return error.status.message ?? unknown
         const kind = error.status.reason && REASONS[error.status.reason]
         const said = { TooMany: tooMany, Expired: expired, Invalid: invalid, Refused: refused, Conflict: conflict }
@@ -178,6 +181,6 @@ export const useMessageOf = (): ((error: unknown) => string) => {
       }
       return error instanceof Error && locale === DEFAULT_LANGUAGE ? error.message : unknown
     },
-    [locale, unreachable, unanswered, unknown, tooMany, expired, invalid, refused, conflict]
+    [locale, unreachable, unanswered, unknown, tooMany, expired, invalid, refused, conflict, signedOut]
   )
 }

@@ -180,6 +180,23 @@ test.describe('the account', () => {
     await expect(page.getByRole('checkbox', { name: 'Same as My Mailing Address' })).toBeChecked()
   })
 
+  test('keeps what somebody typed from whoever signs in beside them', async ({ page, context }) => {
+    await signUp(page, { email: uniqueEmail('left-open'), name: 'Left Open' })
+    await page.goto('/account')
+    await page.getByLabel('Phone Number').fill('+64 21 555 0111')
+
+    // In another window of the same browser, before that is saved.
+    await context.clearCookies()
+    const beside = await context.newPage()
+    await signUp(beside, { email: uniqueEmail('beside'), name: 'Beside Them' })
+
+    await page.getByRole('button', { name: 'Save Details' }).click()
+    await expect(page.getByLabel('Legal Name')).toHaveValue('Beside Them')
+    await expect(page.getByLabel('Phone Number')).toHaveValue('')
+    await page.reload()
+    await expect(page.getByLabel('Phone Number')).toHaveValue('')
+  })
+
   test('removing a service’s access revokes it, and it has to ask again', async ({ page, request }) => {
     await signUp(page, { email: uniqueEmail('revoke') })
     await page.getByRole('button', { name: 'Allow' }).click()

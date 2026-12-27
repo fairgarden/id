@@ -6,7 +6,7 @@ import * as api from '@fairgarden/id/lib/api/schemas'
 import type { Logo } from '@fairgarden/id/lib/brand'
 import { displayNameOf, nameFrom } from '@fairgarden/id/lib/display-name'
 import { accountSignInUrl, pageUrl } from '@fairgarden/id/lib/pages'
-import { listGrants as grantsOf, revokeGrant } from './adapter.ts'
+import { listGrants as grantsOf, revokeGrant, signOutEverywhere } from './adapter.ts'
 import {
   agreeToUsername,
   deletePasskey as removePasskey,
@@ -34,12 +34,13 @@ import { clientNameIn } from './clients.ts'
 import { ACCOUNT_CLIENT_ID, type Service } from './config.ts'
 import { db, type Transaction } from './db.ts'
 import { ApiError, invalid } from './errors.ts'
+import { membersServiceOf } from './organization.ts'
 import { isStillTheirs } from './passing.ts'
 import { registrationOptions, verifyRegistration, worksHere } from './passkeys.ts'
 import type { AuthorizationInput, ReleaseInput } from './policy.ts'
-import { chosenLocale, rememberAccount } from './remember.ts'
+import { chosenLocale, forgetGender, rememberAccount } from './remember.ts'
 import { mockMessages, policyDecisions } from './schema.ts'
-import { scopeInfo as scopeOf } from './scopes.ts'
+import { isOursById, scopeInfo as scopeOf } from './scopes.ts'
 import { finishEmailVerification, startEmailVerification } from './sign-in.ts'
 import { standing } from './standing.ts'
 import { emailFor, type Site } from './site.ts'
@@ -87,6 +88,7 @@ const toApiGrant = async (
         id: grant.clientId,
         name: clientNameIn(context, grant.clientId),
         uri: client?.clientUri ?? null,
+        ours: isOursById(site, services, grant.clientId),
         logo: logo && toApiLogo(site, logo),
       },
       shared: scopes(grant.scope).map((name) => ({ name, title: scopeOf(services, name).title })),
@@ -132,9 +134,35 @@ export const readSession = defineRoute({
         issuer: toIssuer(site, context.locale),
         signInUrl: accountSignInUrl(site.issuer),
         signOutUrl: account ? signOutUrl(site) : null,
+        homeUrl: (account && membersServiceOf(context.services)?.url) ?? null,
       },
     }
     return { status: 200, body }
+  },
+})
+
+/** Kubernetes' way to say all of them but the one that asks. */
+const BUT_THIS_ONE = 'metadata.name!=current'
+
+export const deleteSessions = defineRoute({
+  method: 'DELETE',
+  path: 'sessions',
+  verb: 'deletecollection',
+  operationId: 'deleteSessions',
+  summary: 'Sign out everywhere',
+  description:
+    'Of this service in every browser. Each service they share something with is told that their sessions there are over, and no code or token it was given is good any more. What it may know of them stays as it is. ' +
+    '`?fieldSelector=metadata.name!=current` leaves the session that asks.',
+  security: 'session',
+  responses: { 200: { description: 'Signed out', schema: api.Status } },
+  async handle(context) {
+    const { site, request } = context
+    const selector = new URL(request.url).searchParams.get('fieldSelector')
+    if (selector && selector !== BUT_THIS_ONE) throw new ApiError(400, 'BadRequest', `The only selector for sessions is ${BUT_THIS_ONE}.`)
+    const { account, sessionUid } = await authorized(context, 'deletecollection', 'sessions', { owner: (me) => me.id })
+    const but = selector ? sessionUid : undefined
+    await standing(await db(), account, { type: 'Session', uid: sessionUid }, (tx) => signOutEverywhere(tx, site.tenant, account.id, { but }))
+    return { status: 200, body: success('Signed out everywhere.', { kind: 'sessions' }), ...(but ? {} : { cookies: forgetGender(site) }) }
   },
 })
 
@@ -606,6 +634,7 @@ export const listPolicyDecisions = defineRoute({
 
 export const accountRoutes: Route[] = [
   readSession,
+  deleteSessions,
   readAccount,
   patchAccount,
   createAccountUsername,

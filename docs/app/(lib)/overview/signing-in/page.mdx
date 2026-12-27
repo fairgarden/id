@@ -266,4 +266,18 @@ domain writes the cookies itself from the claims, as `apps/members` does in
 ## Signing out
 
 A service sends someone to `/oidc/session/end`. They are asked to confirm on
-`/sign-out`, then sent back to the service, or to `/signed-out`.
+`/sign-out`, then sent back to the service, or to `/signed-out`. Every service they signed in to in that
+browser [is told](/overview/signals).
+
+| Signing out ends | It does not end |
+| --- | --- |
+| The session here, in this browser | A session in another browser, and what services were given in that |
+| Every sign-in that came of it, at each service | What the person shares with each: they are not asked again when they come back |
+| Every code and token given in it, a refresh token as well, and what is being made from one at that moment | A session of a service that takes no events: that is over when the service says so |
+
+A session here that runs out by itself, two weeks after it was last used, ends nothing at the services. A
+service with `offline_access` goes on with its refresh token then, for the 90 days that it is good, or until
+the person signs out everywhere or takes its access away.
+
+[Signing out everywhere](/overview/signals#signing-out-everywhere) is on the page of their passkeys, with a
+link from `/sign-out`.

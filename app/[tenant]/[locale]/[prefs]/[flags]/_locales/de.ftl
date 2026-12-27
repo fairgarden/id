@@ -35,6 +35,7 @@ notifications = Benachrichtigungen
 status-success = Erledigt
 
 your-account = Ihr Konto
+home = Startseite
 your-services = Ihre Dienste
 your-details = Ihre Daten
 passkeys = Passkeys
@@ -73,6 +74,8 @@ error-expired = Das ist abgelaufen oder wurde schon benutzt. Fangen Sie bitte vo
 error-invalid = Da stimmt etwas nicht. Prüfen Sie Ihre Eingabe und versuchen Sie es noch einmal.
 error-refused = Das hat nicht geklappt. Versuchen Sie es noch einmal oder auf einem anderen Weg.
 error-conflict = Etwas hat sich geändert, seit Sie diese Seite geöffnet haben. Laden Sie die Seite neu und versuchen Sie es noch einmal.
+error-signed-out = Sie sind abgemeldet. Melden Sie sich in einem anderen Tab neu an, kommen Sie dann hierher zurück und versuchen Sie es noch einmal.
+sign-in-elsewhere = Zum Anmelden einen anderen Tab öffnen
 
 ## Someone’s two names, asked as they set up and kept in their account
 
@@ -213,5 +216,8 @@ sign-out-asked-lede = { $client } hat darum gebeten, Sie abzumelden. Sie werden 
 stay-signed-in = Angemeldet bleiben
 signed-out-title = Sie sind abgemeldet
 signed-out-lede = Sie haben sich auf diesem Gerät abgemeldet.
+signed-out-everywhere-lede = Sie haben sich auf allen Geräten abgemeldet. Jeder Dienst wird angewiesen, Sie abzumelden.
 signed-out-of-lede = Sie haben sich auf diesem Gerät von { $client } und von diesem Konto abgemeldet.
 sign-in-again = Erneut anmelden
+sign-out-everywhere = Überall abmelden
+lost-device = Wenn ein Gerät verloren ging oder gestohlen wurde, entfernen Sie hier auch seinen Passkey. Damit ist die Anmeldung weiterhin möglich.

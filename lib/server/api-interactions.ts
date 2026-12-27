@@ -258,7 +258,7 @@ const toInteraction = async (
       prompt: interaction.prompt.name === 'consent' ? 'consent' : 'login',
       issuer: toIssuer(site, context.locale),
       // Named for the person; what is decided and recorded below goes by the one name.
-      client: { ...client, name: clientNameIn(context, client.id) },
+      client: { ...client, name: clientNameIn(context, client.id), ours: isOursById(site, context.services, client.id) },
       loginHint: typeof interaction.params.login_hint === 'string' ? interaction.params.login_hint : null,
       scopes: requestedScopes(interaction),
     },

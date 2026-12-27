@@ -35,6 +35,7 @@ notifications = Notifikasyon
 status-success = Fini
 
 your-account = Kont ou
+home = Akèy
 your-services = Sèvis ou yo
 your-details = Enfòmasyon w yo
 passkeys = Kle aksè
@@ -73,6 +74,8 @@ error-expired = Li ekspire, oswa yo te gentan sèvi avè l. Rekòmanse.
 error-invalid = Gen yon bagay ki pa bon. Tcheke l, epi eseye ankò.
 error-refused = Sa pa mache. Eseye ankò, oswa eseye yon lòt jan.
 error-conflict = Gen yon bagay ki chanje depi paj sa a te louvri. Rechaje paj la, epi eseye ankò.
+error-signed-out = Ou dekonekte. Konekte ankò nan yon lòt onglè, epi retounen isit la pou eseye ankò.
+sign-in-elsewhere = Louvri yon lòt onglè pou konekte
 
 ## Someone’s two names, asked as they set up and kept in their account
 
@@ -212,5 +215,8 @@ sign-out-asked-lede = { $client } mande pou nou dekonekte w. N ap dekonekte w so
 stay-signed-in = Rete konekte
 signed-out-title = Ou dekonekte
 signed-out-lede = Ou dekonekte sou aparèy sa a.
+signed-out-everywhere-lede = Ou dekonekte sou tout aparèy. Nou mande chak sèvis pou l dekonekte w.
 signed-out-of-lede = Sou aparèy sa a, ou dekonekte sou { $client } ak sou kont sa a.
 sign-in-again = Konekte ankò
+sign-out-everywhere = Dekonekte toupatou
+lost-device = Si yon aparèy pèdi oswa yo vòlè l, retire kle aksè li isit la tou. Yo ka toujou konekte avè l.
