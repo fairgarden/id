@@ -50,6 +50,7 @@ now-left = { $length } hacia la izquierda
 now-down = { $length } hacia abajo
 now-up = { $length } hacia arriba
 now-nothing = nada movido
+card-says = La línea «Posición» de una tarjeta dice para qué posición se imprimió.
 how-many = ¿Cuántas líneas rojas hay en la tarjeta?
 how-many-note = Deben ser cuatro en cada lado. Todo se mueve según las que falten.
 count-missing = Escriba de 0 a { $most } para cada lado.

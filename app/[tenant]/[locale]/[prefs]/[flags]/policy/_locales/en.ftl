@@ -17,6 +17,8 @@ kept-username = Your username, and the ones you had before, so that they never l
 kept-if-given = Only if you give it.
 checked = What has been verified
 kept-checks = What you asked to have checked, which whoever checks details here sees, one at a time. And what they did about it: how, who and when. Never a number or a copy from a document.
+# Of the tags with their name that were made for them. Somebody has a position, “Treasurer”, or is on a committee.
+kept-name-tags = What each of yours says, who made it, and when. If it has a color for your position or committee, it says that, too. Whoever makes name tags here can see this.
 kept-passkeys = What checks them, what each is called, and when it was last used. Your fingerprint or face never leaves your device.
 # Beside it is what is kept of them, or for how long.
 sign-ins = Where you are signed in
@@ -68,7 +70,7 @@ cited-procedures = { $place }, in the policies and procedures (for members)
 rules = The rules behind this
 rules-note = The rules as they run here: who can see and change what, and what each service may ask you for.
 policy-builtin-note = No organization has set a policy here, so the service’s own rules decide.
-policy-recorded = Every decision is recorded. Yours are in your account, with what each one decided.
+policy-recorded = Every decision on what is allowed is recorded. Yours are in your account, with what each one decided.
 
 ## When the rules are not the ones in force
 

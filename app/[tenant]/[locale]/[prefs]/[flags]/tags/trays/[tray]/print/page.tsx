@@ -8,7 +8,7 @@ import { askForPage } from '@fairgarden/id/lib/server/for-page'
 import { lengthIn } from '@fairgarden/id/lib/tag/length'
 import { laidOut } from '@fairgarden/id/lib/tag/page'
 import { MOST_LINES } from '@fairgarden/id/lib/tag/check'
-import { Page } from '@fairgarden/id/lib/ui/Page'
+import { Note, Page } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleTags } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/_locales'
 import { PrintNow } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/[name]/print/PrintNow'
@@ -86,6 +86,9 @@ export default async function PrintPage({ params }: { params: Promise<{ tenant: 
       <p>
         <SavedNow tray={tray} locale={locale} />
       </p>
+      <Note>
+        <LocaleTray.CardSays />
+      </Note>
       <CheckSteps name={name} />
       <PrintNow />
       <CheckCards {...placed} label={await LocaleTray.CheckCard.text()} />

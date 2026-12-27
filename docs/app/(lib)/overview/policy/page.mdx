@@ -5,7 +5,7 @@ Every authorization decision the id service makes goes through
 [@fairgarden/policy](https://github.com/fairgarden/policy). Who may see and
 change an account is id's own rule. What another service is given from one is
 the organization's to say, in its [documents](#what-it-asks-of-the-organizations-documents).
-Every decision is recorded.
+Every decision on what is allowed is recorded.
 
 ## The decisions
 
@@ -61,6 +61,7 @@ own subject, whatever the policy is called:
 | `accounts.fairgarden.org/policies/sharing` | About each scope a service asks for but `openid` and `offline_access`: may it be given this? |
 | `accounts.fairgarden.org/policies/retention` | How long is what somebody did here kept? |
 | `…/verifying`, `…/correcting`, `…/locking` | May somebody with these roles [check, put right or lock](/overview/checking) this detail of somebody else's? |
+| `…/name-tag` | [What color](/overview/name-tags#the-color) is the name tag of somebody with these roles, and for which of them? |
 
 **Sharing** is asked with these facts, as if the person agrees: nothing is given
 to a service until they have.
@@ -200,7 +201,8 @@ revision id runs is kept whole in `id_policy_revisions`, so each decision can
 be read beside the rules that made it: the page at `/account/decisions` links each decision
 the organization's policy made to `/policy?revision=…`. Decisions are kept
 `FG_ID_POLICY_LOG_RETENTION_DAYS` (400), and also written to standard output,
-for a log drain, with `FG_ID_POLICY_LOG_STDOUT=true`.
+for a log drain, with `FG_ID_POLICY_LOG_STDOUT=true`. What color a name tag has is in
+neither: it lets nobody do anything, and is asked with the roles of somebody else.
 
 ```bash
 pnpm policy:log --subject d4618cea-… --since 30d

@@ -31,18 +31,20 @@ const loadWith = (access: ReturnType<typeof useAccess>) => (call: Call): Promise
 function Checking({ tray, placed, onChanged }: { tray: NameTagTray; placed: NonNullable<ReturnType<typeof laidOut>>; onChanged: (tray: NameTagTray) => void }) {
   const sides = useCheckSides(placed)
   const name = tray.metadata.name!
+  /** For where everything is now, wherever it is pressed. */
+  const download = (solid: boolean) => (
+    <Download solid={solid} make={() => keepCheck(`check-${name}`, placed, sides().map(({ side }) => side))}>
+      <LocaleTray.DownloadCheck />
+    </Download>
+  )
   return (
     <Section title={<LocaleTray.Position />}>
       <p>
         <LocaleTray.PositionNote />
       </p>
-      <div>
-        <Download solid make={() => keepCheck(`check-${name}`, placed, sides().map(({ side }) => side))}>
-          <LocaleTray.DownloadCheck />
-        </Download>
-      </div>
+      <div>{download(true)}</div>
       <CheckSteps name={name} open={<LocaleTags.StepOpen />} />
-      <Position tray={tray} onChanged={onChanged} />
+      <Position tray={tray} again={download(false)} onChanged={onChanged} />
     </Section>
   )
 }

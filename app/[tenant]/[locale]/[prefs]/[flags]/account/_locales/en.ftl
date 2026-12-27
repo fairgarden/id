@@ -224,7 +224,7 @@ services-note = To share something you declined, remove the service’s access a
 
 decisions-none = No service has asked for anything yet.
 decisions-none-note = Policy decides what each may have.
-decisions-note = Every decision is recorded, and kept for audits.
+decisions-note = Every decision on what is allowed is recorded, and kept for audits.
 read-the-policy = Read the policy
 # Variables:
 #   $at (Date) - When it was decided.

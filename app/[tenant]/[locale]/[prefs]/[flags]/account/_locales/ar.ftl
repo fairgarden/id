@@ -187,7 +187,7 @@ services-note = لمشاركة شيء رفضته من قبل، يمكنك إلغ
 
 decisions-none = لم تطلب أي خدمة شيئًا بعد.
 decisions-none-note = القواعد هي التي تحدد ما يمكن أن تحصل عليه كل خدمة.
-decisions-note = يتم تسجيل كل قرار وحفظه لأغراض المراجعة.
+decisions-note = يتم تسجيل كل قرار بشأن ما هو مسموح به وحفظه لأغراض المراجعة.
 read-the-policy = قراءة القواعد
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = القواعد، الإصدار { $revision }

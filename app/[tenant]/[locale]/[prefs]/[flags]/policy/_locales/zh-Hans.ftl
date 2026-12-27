@@ -8,6 +8,7 @@ kept-username = 您的用户名，以及您以前用过的用户名，使它们�
 kept-if-given = 仅在您提供时保存。
 checked = 已验证的信息
 kept-checks = 您申请核对的资料，这里负责核对的人每次只看到一项；以及处理情况：方式、处理人和时间。绝不保存证件号码或副本。
+kept-name-tags = 您的每张名牌上写了什么、由谁制作以及制作时间。如果名牌的颜色代表您的职务或委员会，上面也会写明。这里负责制作名牌的人可以看到这些。
 kept-passkeys = 用于验证的信息、每个通行密钥的名称以及上次使用的时间。您的指纹或面容绝不会离开您的设备。
 sign-ins = 您在哪里登录
 kept-sign-ins = 您已登录的每个浏览器，以及您从那里进入的服务。
@@ -33,7 +34,7 @@ cited-procedures = 政策与程序：{ $place }（供会员查阅）
 rules = 背后的规则
 rules-note = 政策决定谁可以在这里查看和更改哪些内容，以及每项服务可以要求您提供什么。
 policy-builtin-note = 还没有机构在这里制定政策，因此由服务自带的规则决定。
-policy-recorded = 每项决定都会记录下来。您可以在账户中查看与您有关的决定和结果。
+policy-recorded = 关于是否允许的每项决定都会记录下来。您可以在账户中查看与您有关的决定和结果。
 
 ## When the rules are not the ones in force
 

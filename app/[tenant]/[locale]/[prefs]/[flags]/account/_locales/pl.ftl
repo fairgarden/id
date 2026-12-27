@@ -185,7 +185,7 @@ services-note = Chcesz jednak coś udostępnić? Cofnij usłudze dostęp i zalog
 
 decisions-none = Żadna usługa o nic jeszcze nie poprosiła.
 decisions-none-note = Zasady określają, co każda z nich może dostać.
-decisions-note = Każda decyzja jest zapisywana i przechowywana na potrzeby kontroli.
+decisions-note = Każda decyzja o tym, co jest dozwolone, jest zapisywana i przechowywana na potrzeby kontroli.
 read-the-policy = Przeczytaj zasady
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = Zasady, wersja { $revision }

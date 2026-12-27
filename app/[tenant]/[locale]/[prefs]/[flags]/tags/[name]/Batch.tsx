@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useMemo, useRef, useState } from 'react'
+import { Fragment, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@fairgarden/design/actions/button'
 import { Link as TextLink } from '@fairgarden/design/actions/link'
@@ -26,8 +26,9 @@ import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleTags } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/_locales'
 import { Download } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/Download'
+import { ColorOf } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/ColorOf'
 import { Names, NamesOrCount } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/Names'
-import { isMembersUnknown } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/People'
+import { notKnown } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/People'
 import { useSides, useSince } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/Organization'
 import styles from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/tags.module.css'
 import { useTrayNames } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/trays'
@@ -35,6 +36,7 @@ import { Unknown, type WithoutTags } from '@fairgarden/id/app/[tenant]/[locale]/
 import { LocaleTags as LocaleBatch } from './_locales'
 import { Chips, useWrites } from './Chips'
 import { CheckFirst, TraySteps } from './TraySteps'
+import { useStillRight } from './useStillRight'
 
 type Tag = NameTagBatch['status']['tags'][number]
 type Person = NameTagBatch['status']['outdated'][number]
@@ -43,9 +45,14 @@ interface Found {
   trays: NameTagTray[]
 }
 type Loaded = { found?: Found; without?: WithoutTags }
+/** Have something made of these tags, once it is known that all of them are still right. */
+type OnceRight = (tags: readonly Tag[], make: () => Promise<void>) => () => Promise<ReactNode | void>
 
 const loadWith = (name: string, access: ReturnType<typeof useAccess>) => (call: Call): Promise<Loaded> =>
-  Promise.all([call<NameTagBatch>(`nametagbatches/${name}`), call<NameTagTrayList>('nametagtrays')]).then(([batch, { items: trays }]) => ({ found: { batch, trays } }), async (failure: unknown): Promise<Loaded> => (isMembersUnknown(failure) ? { without: 'members' } : withoutIt(access)(failure)))
+  Promise.all([call<NameTagBatch>(`nametagbatches/${name}`), call<NameTagTrayList>('nametagtrays')]).then(([batch, { items: trays }]) => ({ found: { batch, trays } }), async (failure: unknown): Promise<Loaded> => {
+    const unknown = notKnown(failure)
+    return unknown ? { without: unknown } : withoutIt(access)(failure)
+  })
 
 const useTagSides = () => {
   const [sides, sinceOf] = [useSides(), useSince()]
@@ -66,7 +73,7 @@ const useSideNames = () => {
  * the PDF: it may have been put right since this page was opened, in another
  * tab or by somebody else. With no answer it is as it was here.
  */
-function InTray({ name, batch, tray: before, tags }: { name: string; batch: string; tray: NameTagTray; tags: readonly Tag[] }) {
+function InTray({ name, batch, tray: before, tags, onceRight }: { name: string; batch: string; tray: NameTagTray; tags: readonly Tag[]; onceRight: OnceRight }) {
   const sides = useTagSides()
   const names = useTrayNames()
   const call = useApi()
@@ -88,7 +95,7 @@ function InTray({ name, batch, tray: before, tags }: { name: string; batch: stri
       </p>
       <CheckFirst tray={tray} to={trayPage(trayName, batch)} />
       <div>
-        <Download solid make={download}>
+        <Download solid make={onceRight(tags, download)}>
           <LocaleBatch.DownloadPdf />
         </Download>
       </div>
@@ -111,7 +118,7 @@ const useAgain = ({ on, memberSince }: NameTagBatch['spec'], onChanged: () => Pr
   const [{ busy, failed, error }, setState] = useState<{ busy?: string; failed?: string; error?: string }>({})
   /** Of what is being made for whom: the same when it is tried again, as it may have been made and nobody heard. */
   const names = useRef(new Map<string, string>())
-  const again = async (people: readonly Person[]) => {
+  const again = async (people: readonly Pick<Person, 'username' | 'person'>[]) => {
     const whose = people.map(({ username }) => username).join(' ')
     setState({ busy: whose })
     const next = names.current.get(whose) ?? crypto.randomUUID()
@@ -133,7 +140,7 @@ const useAgain = ({ on, memberSince }: NameTagBatch['spec'], onChanged: () => Pr
 type Again = ReturnType<typeof useAgain>
 
 /** The tags as they are printed, how each name stands, and the way to another of one, whose card is spoiled or lost. As pictures, each side can be downloaded by itself. */
-function Tags({ tags, size, pictures, making: { again, busy, failed, error } }: { tags: readonly Tag[]; size: TagSize; pictures: boolean; making: Again }) {
+function Tags({ tags, size, pictures, onceRight, making: { again, busy, failed, error } }: { tags: readonly Tag[]; size: TagSize; pictures: boolean; onceRight: OnceRight; making: Again }) {
   const sides = useTagSides()
   const names = useSideNames()
   const words = { front: useText(LocaleBatch.Front), back: useText(LocaleBatch.Back) }
@@ -153,7 +160,7 @@ function Tags({ tags, size, pictures, making: { again, busy, failed, error } }: 
                       <Drawn id={its} side={drawn[which]} label={names[which](tag.person)} className={styles.side} />
                       {pictures ? (
                         <div>
-                          <Download of={its} make={() => keepPictures(tag.username, [{ name: `${tag.username}-${words[which]}`, side: drawn[which] }])}>
+                          <Download of={its} make={onceRight([tag], () => keepPictures(tag.username, [{ name: `${tag.username}-${words[which]}`, side: drawn[which] }]))}>
                             <LocaleBatch.Download />
                           </Download>
                         </div>
@@ -163,11 +170,12 @@ function Tags({ tags, size, pictures, making: { again, busy, failed, error } }: 
                 })}
               </div>
               <span className={styles.facts}>
-                <bdi id={`${id}-${place}-whose`} className={styles.username}>
-                  {tag.username}
-                </bdi>
+                <span id={`${id}-${place}-whose`} className={styles.username}>
+                  <bdi>{tag.username}</bdi>
+                </span>
                 <span>{tag.checked ? <LocaleTags.NameChecked /> : <LocaleTags.NameUnchecked />}</span>
                 <span>{tag.locked ? <LocaleTags.NameLocked /> : <LocaleBatch.NameUnlocked />}</span>
+                <ColorOf color={tag.color} role={tag.role} />
               </span>
               <div>
                 <Button
@@ -191,18 +199,17 @@ function Tags({ tags, size, pictures, making: { again, busy, failed, error } }: 
   )
 }
 
-function AllPictures({ name, tags }: { name: string; tags: readonly Tag[] }) {
+function AllPictures({ name, tags, onceRight }: { name: string; tags: readonly Tag[]; onceRight: OnceRight }) {
   const sides = useTagSides()
   const words = { front: useText(LocaleBatch.Front), back: useText(LocaleBatch.Back) }
+  const colored = tags.filter(({ color }) => color !== 'White').length
   return (
     <>
-      <p>
-        <LocaleBatch.PicturesNote />
-      </p>
+      <p>{colored === 0 ? <LocaleBatch.PicturesNote /> : colored === tags.length ? <LocaleBatch.PicturesNoteColor /> : <LocaleBatch.PicturesNoteBoth />}</p>
       <div>
         <Download
           solid
-          make={() =>
+          make={onceRight(tags, () =>
             keepPictures(
               name,
               tags.flatMap((tag) => {
@@ -213,7 +220,7 @@ function AllPictures({ name, tags }: { name: string; tags: readonly Tag[] }) {
                 ]
               })
             )
-          }
+          )}
         >
           <LocaleBatch.DownloadAll />
         </Download>
@@ -301,6 +308,10 @@ function Locking({ tags, onLocked, onChanged }: { tags: readonly Tag[]; onLocked
 /** Those whose tags are not printed as they are: out of date, to be made again as they are now, or not possible any more. */
 function LeftOut({ status: { tags, outdated, impossible }, making: { again, busy, failed, error } }: { status: NameTagBatch['status']; making: Again }) {
   const whose = outdated.map(({ username }) => username).join(' ')
+  const whys = [
+    { note: <LocaleBatch.OutdatedNote />, people: outdated.filter(({ reason }) => reason === 'DetailChanged') },
+    { note: <LocaleBatch.OutdatedColor />, people: outdated.filter(({ reason }) => reason === 'ColorChanged') },
+  ].flatMap(({ note, people }) => (people.length > 0 ? [<Fragment key={people[0].reason}>{note} <Names people={people} /></Fragment>] : []))
   return (
     <>
       {outdated.length > 0 ? (
@@ -314,7 +325,15 @@ function LeftOut({ status: { tags, outdated, impossible }, making: { again, busy
             </Button>
           }
         >
-          <LocaleBatch.OutdatedNote /> <Names people={outdated} />
+          {whys.length === 1 ? (
+            whys
+          ) : (
+            <Stack tight>
+              {whys.map((why) => (
+                <p key={why.key}>{why}</p>
+              ))}
+            </Stack>
+          )}
         </Alert>
       ) : null}
       {failed !== undefined && !tags.some(({ username }) => username === failed) ? <Failure title={<LocaleTags.NoTagMade />}>{error}</Failure> : null}
@@ -345,6 +364,11 @@ function Batch({ found: { batch, trays } }: { found: Found }) {
     // Where what the keyboard was on went with them.
     focusOnceGone(() => leftOut.current)
   }
+  const stillRight = useStillRight(name, (now) => {
+    setStatus(now)
+    focusOnceGone(() => leftOut.current)
+  })
+  const onceRight: OnceRight = (some, make) => async () => (await stillRight(some.map(({ username }) => username))) ?? make()
   const making = useAgain(batch.spec, readAgain)
   const made = localTime(batch.metadata.creationTimestamp!)
   /** On a phone that writes them, that is what this page was opened for. */
@@ -371,8 +395,8 @@ function Batch({ found: { batch, trays } }: { found: Found }) {
       {tags.length > 0 ? (
         <>
           <Section title={<LocaleBatch.Print />}>
-            {tray ? <InTray name="name-tags" batch={name} tray={tray} tags={tags} /> : null}
-            {on.kind === 'Pictures' ? <AllPictures name="name-tags" tags={tags} /> : null}
+            {tray ? <InTray name="name-tags" batch={name} tray={tray} tags={tags} onceRight={onceRight} /> : null}
+            {on.kind === 'Pictures' ? <AllPictures name="name-tags" tags={tags} onceRight={onceRight} /> : null}
             {'size' in on ? (
               <Stack>
                 <p>
@@ -386,7 +410,7 @@ function Batch({ found: { batch, trays } }: { found: Found }) {
               </Stack>
             ) : null}
           </Section>
-          <Tags tags={tags} size={'size' in on ? on.size : 'Card'} pictures={on.kind === 'Pictures'} making={making} />
+          <Tags tags={tags} size={'size' in on ? on.size : 'Card'} pictures={on.kind === 'Pictures'} onceRight={onceRight} making={making} />
           {may.lock ? <Locking tags={tags} onLocked={(username) => change(username, { locked: true })} onChanged={readAgain} /> : null}
           <Chips batch={name} tags={tags} onChanged={(username, chipTimestamp) => change(username, { chipTimestamp })} />
         </>

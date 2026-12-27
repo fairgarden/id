@@ -183,7 +183,7 @@ services-note = Per condividere qualcosa che aveva rifiutato, rimuova l’access
 
 decisions-none = Nessun servizio ha ancora chiesto nulla.
 decisions-none-note = Il regolamento stabilisce che cosa può avere ciascuno.
-decisions-note = Ogni decisione viene registrata e conservata per i controlli.
+decisions-note = Ogni decisione su ciò che è permesso viene registrata e conservata per i controlli.
 read-the-policy = Leggi il regolamento
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = Regolamento { $revision }

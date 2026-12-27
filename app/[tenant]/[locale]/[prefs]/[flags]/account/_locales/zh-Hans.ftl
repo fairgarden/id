@@ -182,7 +182,7 @@ services-note = 如果您想分享之前拒绝分享的信息，请取消对该�
 
 decisions-none = 还没有服务提出过请求。
 decisions-none-note = 每项服务可以获得哪些信息，由政策决定。
-decisions-note = 每项决定都会记录并保存下来，以备审查。
+decisions-note = 关于是否允许的每项决定都会记录并保存下来，以备审查。
 read-the-policy = 查看政策
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = 政策版本 { $revision }

@@ -53,7 +53,7 @@ export const paint = async (sides: readonly Side[]): Promise<Picture[]> => {
     canvas.width = toDots(side.width)
     canvas.height = toDots(side.height)
     const context = canvas.getContext('2d', { willReadFrequently: true })!
-    context.fillStyle = '#fff'
+    context.fillStyle = side.ground ?? '#fff'
     context.fillRect(0, 0, canvas.width, canvas.height)
     for (const mark of side.marks) draw(context, mark, family, pictures)
     painted.push(await pictureOf(context.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height))

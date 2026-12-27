@@ -183,7 +183,7 @@ services-note = Möchten Sie etwas doch noch teilen? Entfernen Sie den Zugriff d
 
 decisions-none = Bisher hat kein Dienst nach Daten gefragt.
 decisions-none-note = Die Regeln der Organisation legen fest, welche Daten jeder Dienst bekommen darf.
-decisions-note = Jede Entscheidung wird gespeichert und für Prüfungen aufbewahrt.
+decisions-note = Jede Entscheidung darüber, was erlaubt ist, wird gespeichert und für Prüfungen aufbewahrt.
 read-the-policy = Regeln lesen
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = Regeln, Version { $revision }

@@ -14,9 +14,9 @@ import { LocaleTags } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]
 import { CheckFirst, TraySteps } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/[name]/TraySteps'
 import { NamesOrCount } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/Names'
 import { toMillimeters } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/Sheet'
-import { Unknown } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/Unknown'
+import { notKnownBy, Unknown } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/Unknown'
 import { Printed } from './Printed'
-import { PrintNow } from './PrintNow'
+import { PrintTags } from './PrintTags'
 
 // It is for whoever asks, and there without JavaScript.
 export const dynamic = 'force-dynamic'
@@ -51,7 +51,7 @@ export default async function PrintPage({ params }: { params: Params }) {
             <LocaleTags.NoneSuch />
           </p>
         ) : (
-          <Unknown without={code === 403 ? 'refused' : reasons?.includes('MembershipUnknown') ? 'members' : 'unknown'} />
+          <Unknown without={code === 403 ? 'refused' : (notKnownBy(reasons) ?? 'unknown')} />
         )}
         {all}
       </Page>
@@ -62,11 +62,12 @@ export default async function PrintPage({ params }: { params: Params }) {
   const { tags, outdated, impossible } = batch.status
   const others = [...outdated, ...impossible]
   const printed = await Promise.all(
-    tags.map(async ({ person, address, memberSince }) => ({ person, address, since: memberSince && (await LocaleTags.MemberSince.text({ month: monthIn(locale, memberSince) })) }))
+    tags.map(async ({ person, address, memberSince, color, role }) => ({ person, address, color, role, since: memberSince && (await LocaleTags.MemberSince.text({ month: monthIn(locale, memberSince) })) }))
   )
   const tray = on.kind === 'Tray' ? trays.items.find(({ metadata }) => metadata.name === on.tray) : undefined
   // Pictures are for a program. Here they are on paper, on both sides.
   const placed = tray && laidOut(tray)
+  const hasColor = tags.some(({ color }) => color !== 'White')
   const how = placed ?? ('size' in on ? on : { kind: 'Sheets' as const, size: 'Card' as const })
   return (
     <Page
@@ -75,9 +76,13 @@ export default async function PrintPage({ params }: { params: Params }) {
         placed ? (
           <LocaleTags.PrintTray width={lengthIn(locale, toMillimeters(placed.layout.paper.width))} height={lengthIn(locale, toMillimeters(placed.layout.paper.height))} />
         ) : 'kind' in how && how.kind === 'Fold' ? (
-          <LocaleBatch.PrintFold />
+          <>
+            <LocaleBatch.PrintFold /> {hasColor ? <LocaleBatch.MarksFold /> : null}
+          </>
         ) : (
-          <LocaleBatch.PrintSheets />
+          <>
+            <LocaleBatch.PrintSheets /> {hasColor ? <LocaleBatch.MarksSheets /> : null}
+          </>
         )
       }
     >
@@ -86,18 +91,14 @@ export default async function PrintPage({ params }: { params: Params }) {
           <LocaleBatch.ImpossibleNote /> <NamesOrCount people={others} />
         </p>
       ) : null}
-      {printed.length > 0 ? (
+      {printed.length > 0 && placed ? (
         <>
-          {placed ? (
-            <>
-              <CheckFirst tray={tray} to={`${trayPage(tray.metadata.name!, asked.name)}/print`} />
-              <TraySteps tray={tray} people={tags} />
-            </>
-          ) : null}
-          <PrintNow />
-          <Printed tags={printed} on={how} />
+          <CheckFirst tray={tray} to={`${trayPage(tray.metadata.name!, asked.name)}/print`} />
+          <TraySteps tray={tray} people={tags} />
         </>
       ) : null}
+      <PrintTags batch={asked.name} usernames={tags.map(({ username }) => username)} />
+      {printed.length > 0 ? <Printed tags={printed} on={how} /> : null}
       {all}
     </Page>
   )

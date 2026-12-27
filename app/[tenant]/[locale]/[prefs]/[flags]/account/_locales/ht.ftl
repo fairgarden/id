@@ -183,7 +183,7 @@ services-note = Pou w pataje yon enfòmasyon ou te refize pataje, retire aksè s
 
 decisions-none = Okenn sèvis poko mande anyen.
 decisions-none-note = Se règleman an ki deside sa chak sèvis ka jwenn.
-decisions-note = Nou anrejistre chak desizyon, epi nou konsève yo pou moun ka kontwole yo.
+decisions-note = Nou anrejistre chak desizyon sou sa ki otorize, epi nou konsève yo pou moun ka kontwole yo.
 read-the-policy = Li règleman an
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = Règleman, vèsyon { $revision }

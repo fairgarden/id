@@ -17,7 +17,8 @@ says, and the browser draws it.
 
 All but the last answer `403` to anybody else, and `503` where the members service doesn't
 say who is what. If it is about the people on the tags, and not about who may make them, the
-`503` has a cause with the reason `MembershipUnknown`.
+`503` has a cause with the reason `MembershipUnknown`. The reason is `ColorUnknown` where the
+organization's documents can't be asked [what color](/overview/name-tags#the-color) a tag has.
 
 ## Finding people
 
@@ -25,13 +26,19 @@ say who is what. If it is about the people on the tags, and not about who may ma
 { "spec": { "name": "maya", "from": 0 } }
 ```
 
-With no `name` it finds those who have no tag, or one that is out of date. It is a `POST` so
+With no `name` it finds those who have no tag, or one that is out of date by its name, its
+address, its color or its role. It is a `POST` so
 that the name is in no log, and it makes nothing. Only members in good standing are found: the
 members service is asked about them, and a `503` says that it didn't answer.
 
+Each has the `color` that a tag of theirs has now, and the `role` that it is for, which is
+`null` for one that is white or every member's. `last.outdated` says that the tag they have
+isn't right any more, by its name, its address, its color or its role.
+
 Up to 25 come at a time. `status.next` is what to send as `from` to go on, and `null` where
-there is nobody else. An answer looks at 100 people at most, so it can have few or nobody in
-it and still a `next`.
+there is nobody else. An answer stops once it has looked at 100 people and found somebody, so it
+can have few in it and still a `next`. While it finds nobody it goes on for up to five seconds,
+and after that it has nobody in it and a `next`.
 
 ## Making them
 
@@ -71,10 +78,14 @@ A `422` for `spec.on.tray` says that there is no such tray, or that nobody has m
 `status` has each of them in one of these:
 
 - `tags`: the tags to print, as they were made.
-- `outdated`: those whose name or address is another now. `person` and `username` are as they
-  are now, for a new one. What their tag says isn't there.
+- `outdated`: those whose tag isn't right any more. `reason` is `DetailChanged` where their
+  name or address is another now, and `ColorChanged` where only the color or the role is.
+  `person` and `username` are as they are now, for a new one. What their tag says isn't there.
 - `impossible`: those who can't have one now. `person` is `null` for somebody who goes by
   another name than their tag has.
+
+Each of `tags` has its `color`, one of `White`, `Blue`, `Green`, `Yellow`, `Orange`, `Red` and
+`Purple`, and its `role` or `null`.
 
 `status.may.lock` says whether whoever asks may lock the names, which is
 [one `POST` for each](/api/details#a-name-on-a-name-tag).

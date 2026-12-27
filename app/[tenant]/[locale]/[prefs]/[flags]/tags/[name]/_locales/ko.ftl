@@ -6,10 +6,13 @@
 all-tags = 모든 이름표
 outdated-title = 예전 이름표가 있습니다.
 outdated-note = 이름표의 이름이나 주소가 지금과 달라 여기서 빠진 분:
+outdated-color = 이름표의 색이나 역할이 더 이상 맞지 않아 여기서 빠진 분:
 make-again = 다시 만들기
 make-this-again = 이것 다시 만들기
 impossible-title = 지금 인쇄할 수 없는 이름표가 있습니다.
 impossible-note = 여기서 빠진 분:
+nothing-made-yet = 아직 아무것도 만들지 않았습니다.
+changed-meanwhile = 이 페이지를 연 뒤에 바뀐 것이 있습니다.
 print = 인쇄
 the-tags = 이름표
 name-unlocked = 잠기지 않음
@@ -31,18 +34,25 @@ step-fill = 이름표가 하나뿐이어도 트레이의 모든 자리에 카드
 step-print-fronts = { $page }쪽만 인쇄하세요.
 step-dry = 잉크가 마를 때까지 만지지 마세요.
 step-turn = 카드를 제자리에서 하나씩 뒤집으세요. 위쪽 가장자리는 같은 쪽에 그대로 둡니다.
+step-dry-wipe = 잉크가 마를 때까지 기다리세요. 그런 다음 트레이를 뒤집어 카드를 꺼내고 트레이를 닦으세요. 잉크가 카드 가장자리를 넘어갑니다.
+step-turn-back = 카드를 뒤집어 원래 있던 자리에 다시 놓으세요. 자리가 바뀌면 다른 사람의 뒷면이 인쇄됩니다. 위쪽 가장자리는 같은 쪽에 그대로 둡니다. 누구의 카드가 어느 자리인지는 { $page }쪽에 나와 있습니다.
 step-backs = 같은 방법으로 { $page }쪽만 인쇄하고, 잉크가 다시 마를 때까지 기다리세요.
+step-backs-wipe = 같은 방법으로 { $page }쪽만 인쇄하세요. 잉크가 마르면 카드를 꺼내고 트레이를 다시 닦으세요. 카드마다 앞면의 이름과 뒷면의 주소가 같은 사람의 것인지 확인하세요.
 step-next = 다음 카드도 똑같이 하세요. { $front }쪽과 { $back }쪽입니다.
 step-next-ones = 다음 카드도 똑같이 하세요. { $front }쪽과 { $back }쪽이며, 그 뒤도 같습니다.
 which-pages = 페이지별 카드 주인
 pages-of = { $front }쪽과 { $back }쪽
 pictures-note = 그림마다 85.7 × 54mm, 600dpi이며 도련이 없습니다. 이 크기 그대로 인쇄하세요.
+pictures-note-color = 그림마다 88.9 × 57.2mm, 600dpi입니다. 카드에 사방 1.6mm의 도련을 더한 크기입니다. 카드 가장자리를 넘어가도록 이 크기 그대로 인쇄하세요.
+pictures-note-both = 색이 있는 이름표의 그림은 도련을 더해 88.9 × 57.2mm입니다. 흰 이름표의 그림은 도련 없이 85.7 × 54mm입니다. 모두 600dpi입니다. 각각 제 크기로 인쇄하세요.
 
 ## Printing on paper
 
 paper-note = 별도의 페이지에서 실제 크기로 인쇄합니다.
 print-fold = 실제 크기 100%로 인쇄하세요. 바깥쪽 선을 따라 자르고 점선을 따라 접으세요.
 print-sheets = 긴 쪽으로 넘기는 양면 인쇄로, 실제 크기 100%로 인쇄하세요. 그러면 앞면 뒤에 그 뒷면이 옵니다.
+marks-fold = 색이 있는 이름표에는 선 대신 둘레에 표시가 있습니다. 표시에서 표시까지 색을 가로질러 자르고, 점선 표시에서 다른 점선 표시까지 접으세요.
+marks-sheets = 색이 있는 쪽에는 선 대신 가장자리에 표시가 있습니다. 표시에서 표시까지 색을 가로질러 자르세요.
 
 ## Locking the names
 

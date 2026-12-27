@@ -15,6 +15,11 @@
   position: absolute;
 }
 
+/* Under the button that made no file. */
+.instead {
+  margin-block-start: var(--size-px-3);
+}
+
 .leftOut {
   display: grid;
   gap: var(--size-px-5);
@@ -40,7 +45,7 @@
   list-style: none;
 }
 
-/* What there is to know of somebody, one thing after the other, with a dot between two on a line. */
+/* What there is to know of somebody, one thing after the other, with a dot between two on a line. Words that may run the other way are inside of what has the dot, for it to be on the page's side of them. */
 .facts {
   display: flex;
   flex-wrap: wrap;

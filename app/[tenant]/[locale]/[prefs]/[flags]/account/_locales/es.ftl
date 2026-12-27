@@ -184,7 +184,7 @@ services-note = Si cambia de opinión y quiere compartir un dato, quite el acces
 
 decisions-none = Ningún servicio ha pedido nada todavía.
 decisions-none-note = El reglamento decide qué puede recibir cada uno.
-decisions-note = Cada decisión queda registrada y se guarda para auditorías.
+decisions-note = Cada decisión sobre lo que está permitido queda registrada y se guarda para auditorías.
 read-the-policy = Leer el reglamento
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = Reglamento, versión { $revision }

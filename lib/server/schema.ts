@@ -5,6 +5,7 @@ import { deliveredPolicyTable, revisionTable } from '@fairgarden/policy/drizzle'
 import type { Logos } from '../brand.ts'
 import { GENDERS, type Gender } from '../gender.ts'
 import type { Names } from '../names.ts'
+import type { TagColor } from '../tag/colors.ts'
 /* eslint-enable no-relative-import-paths/no-relative-import-paths */
 import {
   bigint,
@@ -463,6 +464,9 @@ export type TagMedium = (typeof TAG_MEDIA)[number]
 /** A plastic card, or larger, to wear around the neck. */
 export const TAG_SIZES = ['card', 'neck'] as const
 export type StoredTagSize = (typeof TAG_SIZES)[number]
+/** As the organization's documents name them. */
+export const STORED_TAG_COLORS = ['white', 'blue', 'green', 'yellow', 'orange', 'red', 'purple'] as const satisfies readonly Lowercase<TagColor>[]
+export type StoredTagColor = (typeof STORED_TAG_COLORS)[number]
 
 /** Name tags that were made at once: by whom, when and for what. See name-tags.ts. */
 export const nameTagBatches = pgTable(
@@ -509,8 +513,14 @@ export const nameTags = pgTable(
     memberSince: at('member_since'),
     /** When its address was last written to the chip in it. */
     chipWrittenAt: at('chip_written_at'),
+    /** White where nobody said another, as those from before there were any are. */
+    color: text('color').$type<StoredTagColor>().notNull().default('white'),
+    /** The position or committee it has that color for, in the words it says it with; none for white, or for a color that every member has. */
+    role: text('role'),
   },
   (table) => [
+    check('id_name_tags_color', oneOf(table.color, STORED_TAG_COLORS)),
+    check('id_name_tags_role', sql`${table.role} is null or ${table.color} <> 'white'`),
     primaryKey({ columns: [table.tenant, table.batchId, table.accountId] }),
     foreignKey({
       name: 'id_name_tags_batch_fk',

@@ -21,6 +21,8 @@ interface Laid {
   cut?: boolean
   /** How much of it is printed, where that isn't all. */
   within?: Box
+  /** Where its color goes, which is over its edges. */
+  over?: Box
 }
 
 /** How wide a line to cut or fold by is. It goes around a tag, which measures what it says. */
@@ -37,13 +39,14 @@ export function Sheet({ width, height, label, laid, children }: { width: number;
   return (
     <svg role="img" aria-label={label} viewBox={`0 0 ${width} ${height}`} width={`${width}mm`} height={`${height}mm`} className={styles.sheet}>
       <rect width={width} height={height} fill="#fff" />
-      {laid.map(({ side, x, y, onSide, cut, within }, at) => (
+      {laid.map(({ side, x, y, onSide, cut, within, over }, at) => (
         <g key={at} clipPath={within && `url(#${id}-${at})`}>
           {within ? (
             <clipPath id={`${id}-${at}`}>
               <rect {...within} />
             </clipPath>
           ) : null}
+          {over ? <rect {...over} fill={side.ground} /> : null}
           <g transform={onSide ? `translate(${x} ${y + side.width}) rotate(-90)` : `translate(${x} ${y})`}>
             <DrawnSide side={side} />
             {cut ? <rect x={-LINE / 2} y={-LINE / 2} width={side.width + LINE} height={side.height + LINE} fill="none" stroke="#767676" strokeWidth={LINE} /> : null}

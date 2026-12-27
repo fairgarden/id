@@ -1,11 +1,11 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdtempSync } from 'node:fs'
+import { cpSync, mkdtempSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as api from '@fairgarden/id/lib/api/schemas'
 import type { Route, RouteContext } from '@fairgarden/id/lib/server/api-route'
 import type { Service } from '@fairgarden/id/lib/server/config'
@@ -58,6 +58,23 @@ describe('making name tags', () => {
     asked.length = 0
     // With who had which username, or nobody else here could go by “Maya O.” again.
     for (const table of ['id_name_tag_batches', 'id_name_tag_trays', 'id_accounts', 'id_username_digests']) await database.pool.query(`delete from ${table}`)
+  })
+
+  /** As it is with an organization's documents, until the test is over: those in the example, with what is given in place of what they say of colors. */
+  const goBy = (colors?: string) => {
+    const root = mkdtempSync(path.join(tmpdir(), 'name-tags-'))
+    const [said, bundle] = [path.join(root, 'documents'), path.join(root, 'policies.tar.gz')]
+    cpSync(path.join(ROOT, 'examples/privacy'), said, { recursive: true, filter: (from) => !from.endsWith('_test.rego') })
+    if (colors !== undefined) writeFileSync(path.join(said, 'records/name-tags/name-tag-colors.rego'), colors)
+    execFileSync(path.join(ROOT, 'node_modules', '.bin', 'fg-policy'), ['build', '--dir', said, '--out', bundle], { cwd: ROOT, stdio: 'ignore' })
+    vi.resetModules()
+    vi.stubEnv('FG_POLICY_BUNDLE', bundle)
+    vi.stubEnv('FG_POLICY_ALLOW_UNSIGNED', 'true')
+  }
+  afterEach(() => {
+    if (process.env.FG_POLICY_BUNDLE === 'none') return
+    vi.unstubAllEnvs()
+    vi.resetModules()
   })
 
   let people = 0
@@ -141,7 +158,7 @@ describe('making name tags', () => {
     await somebody({ preferredName: 'Ned New', joins: false })
     await somebody({ legalName: 'Lena Legal' })
     expect((await search(olu)).people.map(({ person }) => person)).toEqual(['José Ruiz', 'Maya O.', 'Olu P.', '李伟'])
-    expect((await search(olu, { name: 'jose r' })).people).toEqual([{ username: jose.username, person: 'José Ruiz', checked: false, locked: false, own: false, last: null }])
+    expect((await search(olu, { name: 'jose r' })).people).toEqual([{ username: jose.username, person: 'José Ruiz', checked: false, locked: false, own: false, color: 'White', role: null, last: null }])
     expect((await search(olu, { name: 'MAYA-O' })).people.map(({ person }) => person)).toEqual(['Maya O.'])
     expect((await search(olu, { name: '李' })).people.map(({ username }) => username)).toEqual([li.username])
     for (const nothing of ['Lena', 'Ned', 'Somebody', maya.email]) expect((await search(olu, { name: nothing })).people).toEqual([])
@@ -177,19 +194,24 @@ describe('making name tags', () => {
     expect((await search(olu, { name: 'bo l' })).people).toMatchObject([{ username: bo.username }])
   })
 
-  it('reads on until 25 are found, four times at most, and says where to go on', { timeout: 60_000 }, async () => {
-    const olu = await officer({ preferredName: 'Olu P.' })
+  /** So many people one after the other by their names, of whom only some are members. */
+  const many = async (family: string, count: number, isOne: (at: number) => boolean) => {
     const { proveEmail, updateProfile, startJoining } = await import('@fairgarden/id/lib/server/accounts')
     const { db } = await import('@fairgarden/id/lib/server/db')
-    /** So many people one after the other by their names, of whom only some are members. */
-    const many = async (family: string, count: number, isOne: (at: number) => boolean) => {
-      for (let at = 0; at < count; at += 1) {
-        const { id } = (await proveEmail(await db(), SITE.tenant, `${family}-${at}@example.com`)).account
-        await updateProfile(await db(), SITE.tenant, id, { legalName: 'Somebody Else Entirely', preferredName: `${family} ${String.fromCharCode(97 + Math.floor(at / 26), 97 + (at % 26))}q` })
-        await startJoining(await db(), SITE.tenant, id)
-        memberships.set(id, { status: isOne(at) ? 'active' : 'lapsed', since: SINCE })
-      }
+    const all: { id: string; username: string; person: string }[] = []
+    for (let at = 0; at < count; at += 1) {
+      const person = `${family} ${String.fromCharCode(97 + Math.floor(at / 26), 97 + (at % 26))}q`
+      const { id } = (await proveEmail(await db(), SITE.tenant, `${family}-${at}@example.com`)).account
+      await updateProfile(await db(), SITE.tenant, id, { legalName: 'Somebody Else Entirely', preferredName: person })
+      await startJoining(await db(), SITE.tenant, id)
+      memberships.set(id, { status: isOne(at) ? 'active' : 'lapsed', since: SINCE })
+      all.push({ id, person, username: person.toLowerCase().replaceAll(' ', '-') })
     }
+    return all
+  }
+
+  it('reads on until 25 are found, four times or while there is nobody yet, and says where to go on', { timeout: 60_000 }, async () => {
+    const olu = await officer({ preferredName: 'Olu P.' })
     await many('Every', 60, (at) => at % 2 === 0)
     asked.length = 0
     const first = await search(olu, { name: 'every' })
@@ -201,12 +223,13 @@ describe('making name tags', () => {
     expect(rest).toMatchObject({ next: null, people: { length: 5 } })
     expect(new Set([...first.people, ...rest.people].map(({ username }) => username)).size).toBe(30)
 
-    await many('Rarely', 110, (at) => at === 105)
+    await many('Rarely', 110, (at) => at === 5 || at === 105)
     asked.length = 0
-    const nobody = await search(olu, { name: 'rarely' })
-    expect(nobody).toEqual({ people: [], next: 100 })
+    expect(await search(olu, { name: 'rarely' })).toMatchObject({ people: [{ person: 'Rarely afq' }], next: 100 })
     expect(asked.filter((id) => id !== olu.id)).toHaveLength(100)
-    expect(await search(olu, { name: 'rarely', from: 100 })).toMatchObject({ next: null, people: [{ person: 'Rarely ebq' }] })
+    // Nobody among those: it goes on by itself until there is somebody.
+    memberships.delete([...memberships.keys()].at(-105)!)
+    expect(await search(olu, { name: 'rarely' })).toMatchObject({ people: [{ person: 'Rarely ebq' }], next: null })
   })
 
   it('says nothing to a tag of a legal name that its owner has not agreed to', async () => {
@@ -245,7 +268,7 @@ describe('making name tags', () => {
     expect(body.spec).toEqual({ on: { kind: 'Tray', tray: 'canon-mp' }, memberSince: true })
     expect(body.status.by).toBe(olu.person)
     expect(body.status.tags).toEqual([
-      { username: 'maya-o', person: 'Maya O.', address: 'https://acme.org/members/maya-o', memberSince: SINCE, checked: false, locked: false, own: false, chipTimestamp: null },
+      { username: 'maya-o', person: 'Maya O.', address: 'https://acme.org/members/maya-o', memberSince: SINCE, checked: false, locked: false, own: false, chipTimestamp: null, color: 'White', role: null },
       expect.objectContaining({ username: 'bo-l', memberSince: '2024-01-31T12:00:00.000Z' }),
     ])
     expect([body.status.outdated, body.status.impossible]).toEqual([[], []])
@@ -298,7 +321,7 @@ describe('making name tags', () => {
     await updateProfile(await db(), SITE.tenant, di.id, { preferredName: 'Dan F.' })
     memberships.set(di.id, { status: 'lapsed', since: SINCE })
     expect(await now()).toEqual({ tags: [], outdated: ['Mayra O.'], impossible: ['Bo L.', null, null] })
-    expect((await read(olu, metadata.name)).body.status.outdated).toEqual([{ username: 'mayra-o', person: 'Mayra O.' }])
+    expect((await read(olu, metadata.name)).body.status.outdated).toEqual([{ username: 'mayra-o', person: 'Mayra O.', reason: 'DetailChanged' }])
     expect(await before()).toEqual([['Mayra O.', 'Bo L.', 'Dan F.']])
     for (const answer of [await read(olu, metadata.name), await call(olu, 'listNameTagBatches')]) expect(JSON.stringify(answer.body)).not.toMatch(/Maya O\.|maya-o|Cy D\.|Di F\.|Somebody Else/)
     expect((await search(olu)).people.map(({ person, last }) => [person, last?.outdated])).toContainEqual(['Mayra O.', true])
@@ -323,11 +346,7 @@ describe('making name tags', () => {
 
   // It builds the documents, which takes as long as the computer has other things to do.
   withDocuments('locks the names on them by the lock there is, and says which are checked and locked', { timeout: 60_000 }, async () => {
-    const documents = path.join(mkdtempSync(path.join(tmpdir(), 'name-tags-')), 'policies.tar.gz')
-    execFileSync(path.join(ROOT, 'node_modules', '.bin', 'fg-policy'), ['build', '--dir', 'examples/privacy', '--out', documents], { cwd: ROOT, stdio: 'ignore' })
-    vi.resetModules()
-    vi.stubEnv('FG_POLICY_BUNDLE', documents)
-    vi.stubEnv('FG_POLICY_ALLOW_UNSIGNED', 'true')
+    goBy()
     const [olu, maya] = [await officer(), await somebody({ preferredName: 'Maya O.' })]
     const { metadata, status } = (await make(olu, [maya, olu])).body
     expect(status.may.lock).toBe(true)
@@ -339,8 +358,125 @@ describe('making name tags', () => {
     await recordVerification(await db(), SITE.tenant, maya.id, { detail: 'preferred_name', method: 'in_use', verifiedBy: olu.id, checked: 'Maya O.' })
     expect((await read(olu, metadata.name)).body.status.tags.map(({ checked, locked }) => [checked, locked])).toEqual([[true, true], [false, false]])
     expect((await search(olu, { name: 'maya' })).people[0]).toMatchObject({ checked: true, locked: true })
-    vi.unstubAllEnvs()
-    vi.resetModules()
+  })
+
+  withDocuments('has the color that the documents give a role, says which that is, and nothing of the others', { timeout: 60_000 }, async () => {
+    goBy()
+    const olu = await officer()
+    const [maya, bo, cy] = [await somebody({ preferredName: 'Maya O.', roles: ['Garden Committee', 'Night Watch', 'treasurer'] }), await somebody({ preferredName: 'Bo L.', roles: ['Garden Committee'] }), await somebody({ preferredName: 'Cy D.', roles: ['Night Watch'] })]
+    const colorsOf = (all: readonly { person: string; color: string; role: string | null }[]) => all.map(({ person, color, role }) => [person, color, role])
+    const THEIRS = [['Bo L.', 'Green', 'Garden Committee'], ['Cy D.', 'White', null], ['Maya O.', 'Orange', 'Treasurer'], [olu.person, 'White', null]]
+    const found = await search(olu)
+    expect(colorsOf(found.people)).toEqual(THEIRS)
+    const { metadata, status } = (await make(olu, [bo, cy, maya, olu])).body
+    expect(colorsOf(status.tags)).toEqual(THEIRS)
+    for (const said of [found, status]) expect(JSON.stringify(said)).not.toMatch(/night watch|officers/i)
+    const kept = async () => (await database.pool.query<{ color: string; role: string | null }>('select t.color, t.role from id_name_tags t join id_name_tag_batches b on b.id = t.batch_id order by b.made_at, t.name')).rows.map(({ color, role }) => [color, role])
+    expect(await kept()).toEqual([['green', 'Garden Committee'], ['white', null], ['orange', 'Treasurer'], ['white', null]])
+
+    // Nobody's roles are in the log for it: who may make them is, who they are for is not.
+    const { rows: log } = await database.pool.query<{ path: string; input: unknown }>('select path, input from id_policy_decisions')
+    expect(log.filter(({ path: asked }) => asked.endsWith('/verifying/decision'))).not.toEqual([])
+    expect(JSON.stringify(log)).not.toMatch(/name-tag|night watch/i)
+
+    // Another role by now, or none: the tag is out of date for that, and for another name where they have one, too.
+    const standing = async () => {
+      const { tags, outdated, impossible } = (await read(olu, metadata.name)).body.status
+      return { tags: tags.map(({ person }) => person), outdated: outdated.map(({ person, reason }) => [person, reason]), impossible }
+    }
+    const has = (who: Somebody, roles: string[]) => memberships.set(who.id, { status: 'active', since: SINCE, roles })
+    has(maya, ['Garden Committee'])
+    has(cy, ['Treasurer'])
+    has(olu, ['officers', 'Night Watch'])
+    expect(await standing()).toEqual({ tags: ['Bo L.', olu.person], outdated: [['Cy D.', 'ColorChanged'], ['Maya O.', 'ColorChanged']], impossible: [] })
+    expect((await search(olu, { name: 'maya' })).people[0]).toMatchObject({ color: 'Green', role: 'Garden Committee', last: { outdated: true } })
+    has(bo, [])
+    const { updateProfile } = await import('@fairgarden/id/lib/server/accounts')
+    const { db } = await import('@fairgarden/id/lib/server/db')
+    await updateProfile(await db(), SITE.tenant, bo.id, { preferredName: 'Bodil L.' })
+    expect((await standing()).outdated).toEqual([['Bodil L.', 'DetailChanged'], ['Cy D.', 'ColorChanged'], ['Maya O.', 'ColorChanged']])
+    expect(colorsOf((await make(olu, [cy, maya])).body.status.tags)).toEqual([['Cy D.', 'Orange', 'Treasurer'], ['Maya O.', 'Green', 'Garden Committee']])
+    expect((await search(olu, { name: 'maya' })).people[0].last).toMatchObject({ outdated: false })
+  })
+
+  withDocuments('is wanted by two who changed places, and by the last few of 300 once the others’ are right', { timeout: 120_000 }, async () => {
+    goBy()
+    const olu = await officer({ preferredName: 'Olu P.' })
+    const [maya, bo] = [await somebody({ preferredName: 'Maya O.', roles: ['Treasurer'] }), await somebody({ preferredName: 'Bo L.' })]
+    await make(olu, [maya, bo, olu])
+    // Everybody's is right, which is only known of them all once each was asked about.
+    asked.length = 0
+    expect(await search(olu)).toEqual({ people: [], next: null })
+    expect(new Set(asked)).toEqual(new Set([maya.id, bo.id, olu.id]))
+    const has = (id: string, roles: string[]) => memberships.set(id, { status: 'active', since: SINCE, roles })
+    has(maya.id, [])
+    has(bo.id, ['Treasurer'])
+    expect((await search(olu)).people.map(({ person, color, role, last }) => [person, color, role, last?.outdated])).toEqual([['Bo L.', 'Orange', 'Treasurer', true], ['Maya O.', 'White', null, true]])
+    await make(olu, [maya, bo])
+    expect((await search(olu)).people).toEqual([])
+
+    const all = await many('Someone', 297, () => true)
+    for (let at = 0; at < all.length; at += 20) expect((await make(olu, all.slice(at, at + 20))).code).toBe(201)
+    for (const { id } of all.slice(-3)) has(id, ['Garden Committee'])
+    const theirs = all.slice(-3).map(({ person }) => person)
+    asked.length = 0
+    expect(await search(olu)).toMatchObject({ people: theirs.map((person) => ({ person, color: 'Green' })), next: null })
+    // One question about each, and the one whether he may ask.
+    expect(asked).toHaveLength(301)
+    // Where each answer takes long, it stops before somebody has waited for too long, and the next time finds them.
+    let late = 0
+    const now = performance.now.bind(performance)
+    vi.spyOn(performance, 'now').mockImplementation(() => now() + late)
+    meanwhile = async () => (late += 40)
+    const first = await search(olu)
+    expect(first).toEqual({ people: [], next: 125 })
+    expect((await search(olu, { from: first.next! })).next).toBe(250)
+    expect((await search(olu, { from: 250 })).people.map(({ person }) => person)).toEqual(theirs)
+    vi.restoreAllMocks()
+  })
+
+  withDocuments('is white where the documents say nothing of it or a color that is not known here, and is not made where they can’t be asked', { timeout: 60_000 }, async () => {
+    const saying = (rules: string) => `# METADATA
+# title: What color name tags are
+package handbook.club.policies["name-tag-colors"]
+
+import rego.v1
+
+${rules}
+
+# METADATA
+# title: What color name tags are
+# entrypoint: true
+# custom:
+#   kind: statement
+#   standard: accounts.fairgarden.org/policies/name-tag
+decision := {"statement": "Some have a color.", "terms": terms, "missing": []}
+`
+    goBy(saying(`default terms := {}
+
+terms := {"color": "pink", "role": "Pink Ladies"} if "pink" in input.facts.roles
+
+terms := {"color": "red", "role": "  The   Grievance Committee "} if "spaces" in input.facts.roles
+
+terms := {"color": "blue"} if "both" in input.facts.roles
+
+terms := {"color": "white", "role": "Nobody"} if "both" in input.facts.roles`))
+    const olu = await officer()
+    const some = async (roles: string[], preferredName: string) => somebody({ preferredName, roles })
+    const [maya, bo, cy, di] = [await some(['pink'], 'Maya O.'), await some([], 'Bo L.'), await some(['spaces'], 'Cy D.'), await some(['both'], 'Di F.')]
+    const { body } = await make(olu, [maya, bo, cy])
+    expect(body.status.tags.map(({ color, role }) => [color, role])).toEqual([['White', null], ['White', null], ['Red', 'The Grievance Committee']])
+    // An answer that is two at once is none: no tag, and nobody listed with a color that may be wrong.
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    for (const { code, body: said } of [await make(olu, [bo, di]), await call(olu, 'createNameTagSearch', { body: { spec: { name: 'di' } } })]) {
+      expect([code, why({ body: said })]).toEqual([503, [[undefined, 'ColorUnknown']]])
+      expect(JSON.stringify(said)).not.toContain('Di F.')
+    }
+    expect((await call<api.NameTagBatchList>(olu, 'listNameTagBatches')).body.items).toHaveLength(1)
+    // Nor are those shown that are made already, once it can't be told whether they are right.
+    memberships.set(bo.id, { status: 'active', since: SINCE, roles: ['both'] })
+    expect((await read(olu, body.metadata.name)).code).toBe(503)
+    vi.restoreAllMocks()
   })
 
   it('keeps what became of each chip, and of nobody else’s', async () => {

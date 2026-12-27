@@ -50,6 +50,7 @@ now-left = { $length } sou bò gòch
 now-down = { $length } desann
 now-up = { $length } monte
 now-nothing = anyen pa deplase
+card-says = Liy “Pozisyon” sou yon kat di pou ki pozisyon li te enprime.
 how-many = Konbyen liy wouj ki sou kat la?
 how-many-note = Dwe gen kat sou chak bò. Tout bagay deplase selon sa ki manke yo.
 count-missing = Antre 0 jiska { $most } pou chak bò.

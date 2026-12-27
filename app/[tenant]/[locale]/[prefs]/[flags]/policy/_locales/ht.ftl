@@ -8,6 +8,7 @@ kept-username = Non itilizatè ou, ak sa ou te gen anvan yo, pou yo pa janm menn
 kept-if-given = Sèlman si ou bay li.
 checked = Sa yo verifye
 kept-checks = Sa ou mande pou yo tcheke: moun ki tcheke enfòmasyon isit la wè yo youn alafwa. Ak sa yo fè: kijan, ki moun, ak kilè. Pa janm yon nimewo oswa yon kopi yon dokiman.
+kept-name-tags = Sa ki ekri sou chak badj ou, ki moun ki fè l, ak kilè. Si l gen koulè pou pòs ou oswa komite ou, sa ekri sou li tou. Moun ki fè badj isit la ka wè sa.
 kept-passkeys = Sa ki sèvi pou verifye yo, non chak, ak dènye fwa yo te sèvi. Anprent dwèt ou oswa figi w pa janm kite aparèy ou.
 sign-ins = Kote ou konekte
 kept-sign-ins = Chak navigatè kote ou konekte, ak sèvis ou te ale ladan yo apre sa.
@@ -33,7 +34,7 @@ cited-procedures = { $place }, nan politik ak pwosedi yo (pou manm yo)
 rules = Règ ki dèyè sa
 rules-note = Règ ki deside ki moun ki ka wè ak chanje chak bagay isit la, ak sa chak sèvis ka mande w.
 policy-builtin-note = Pa gen òganizasyon ki mete yon règleman isit la, kidonk se pwòp règ sèvis la ki deside.
-policy-recorded = Nou anrejistre chak desizyon. Desizyon ki konsène w yo nan kont ou, ansanm ak rezilta yo.
+policy-recorded = Nou anrejistre chak desizyon sou sa ki otorize. Desizyon ki konsène w yo nan kont ou, ansanm ak rezilta yo.
 
 ## When the rules are not the ones in force
 

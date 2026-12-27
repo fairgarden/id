@@ -4,6 +4,7 @@ import { createContext, use, useMemo, type ReactNode } from 'react'
 import { isMark, logoPath, type Brand } from '@fairgarden/id/lib/brand'
 import { LANGUAGES } from '@fairgarden/id/lib/languages'
 import { useHref, useLocale } from '@fairgarden/id/lib/link'
+import type { Colored } from '@fairgarden/id/lib/tag/colors'
 import { monthIn } from '@fairgarden/id/lib/tag/month'
 import { backOf, frontOf, type Emblem, type Side } from '@fairgarden/id/lib/tag/side'
 import type { TagSize } from '@fairgarden/id/lib/tag/size'
@@ -27,7 +28,7 @@ export const useSince = (): ((memberSince: string | null) => string | null) => {
 }
 
 /** Both sides of somebody's tag, in the language of the page: that of whoever makes it. */
-export const useSides = (): ((tag: { person: string; address: string; since: string | null }, size: TagSize) => { front: Side; back: Side }) => {
+export const useSides = (): ((tag: Colored & { person: string; address: string; since: string | null }, size: TagSize) => { front: Side; back: Side }) => {
   const { name: organization, logo } = use(OrganizationContext)
   const toHref = useHref()
   const locale = useLocale()
@@ -36,9 +37,9 @@ export const useSides = (): ((tag: { person: string; address: string; since: str
     const fromRight = LANGUAGES.find((language) => language.locale === locale)?.direction === 'rtl'
     // The one for light pages, as paper is.
     const emblem: Emblem | null = logo && { address: toHref(logoPath(logo.light)), width: logo.light.width, height: logo.light.height, hasName: !isMark(logo.light) }
-    return ({ person, address, since }, size) => ({
-      front: frontOf({ name: person, since: since && withoutIsolates(since), address, organization, emblem }, size, fromRight),
-      back: backOf({ address }, scan, size),
+    return ({ person, address, since, color, role }, size) => ({
+      front: frontOf({ name: person, role, since: since && withoutIsolates(since), address, organization, emblem, color }, size, fromRight),
+      back: backOf({ address, color }, scan, size),
     })
   }, [organization, logo, toHref, locale, scan])
 }

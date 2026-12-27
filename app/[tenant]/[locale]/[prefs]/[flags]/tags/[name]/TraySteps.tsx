@@ -3,6 +3,7 @@ import { Button } from '@fairgarden/design/actions/button'
 import { Alert } from '@fairgarden/design/feedback/alert'
 import type { NameTagTray } from '@fairgarden/id/lib/api/schemas'
 import { Link } from '@fairgarden/id/lib/link'
+import type { TagColor } from '@fairgarden/id/lib/tag/colors'
 import { inGroups, laidOut } from '@fairgarden/id/lib/tag/page'
 import { trayOf } from '@fairgarden/id/lib/tag/trays'
 import { Said } from '@fairgarden/id/lib/ui/Standing'
@@ -37,10 +38,13 @@ export function CheckFirst({ tray, to }: { tray: NameTagTray; to: string }) {
  * Printing cards in a tray: whose are on which pages, and then what to do, one
  * thing after the other, with the page that each prints. `open` is how
  * somebody comes to those pages, where they aren't in front of them already.
+ * With a color there is ink beside the cards too, which would be on the next:
+ * they come out before their backs, and each has to go back to its own place.
  */
-export function TraySteps({ tray: api, people, open }: { tray: NameTagTray; people: readonly { username: string; person: string }[]; open?: ReactNode }) {
+export function TraySteps({ tray: api, people, open }: { tray: NameTagTray; people: readonly { username: string; person: string; color: TagColor }[]; open?: ReactNode }) {
   const tray = trayOf(api.metadata.name!)
   const turns = inGroups(people, laidOut(api)!.layout.cards.length)
+  const hasColor = people.some(({ color }) => color !== 'White')
   return (
     <>
       <div className={styles.group}>
@@ -70,15 +74,9 @@ export function TraySteps({ tray: api, people, open }: { tray: NameTagTray; peop
         <Printing tray={tray}>
           <LocaleBatch.StepPrintFronts page={1} />
         </Printing>
-        <li>
-          <LocaleBatch.StepDry />
-        </li>
-        <li>
-          <LocaleBatch.StepTurn />
-        </li>
-        <li>
-          <LocaleBatch.StepBacks page={2} />
-        </li>
+        <li>{hasColor ? <LocaleBatch.StepDryWipe /> : <LocaleBatch.StepDry />}</li>
+        <li>{hasColor ? <LocaleBatch.StepTurnBack page={1} /> : <LocaleBatch.StepTurn />}</li>
+        <li>{hasColor ? <LocaleBatch.StepBacksWipe page={2} /> : <LocaleBatch.StepBacks page={2} />}</li>
         {turns.length > 1 ? <li>{turns.length > 2 ? <LocaleBatch.StepNextOnes front={3} back={4} /> : <LocaleBatch.StepNext front={3} back={4} />}</li> : null}
       </Steps>
     </>

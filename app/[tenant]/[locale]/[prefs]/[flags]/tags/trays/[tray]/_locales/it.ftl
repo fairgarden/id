@@ -50,6 +50,7 @@ now-left = { $length } verso sinistra
 now-down = { $length } verso il basso
 now-up = { $length } verso l’alto
 now-nothing = niente è spostato
+card-says = La riga “Posizione” su una tessera dice per quale posizione è stata stampata.
 how-many = Quante linee rosse ci sono sulla tessera?
 how-many-note = Devono essere quattro su ogni lato. Tutto viene spostato secondo quelle che mancano.
 count-missing = Inserisca da 0 a { $most } per ogni lato.

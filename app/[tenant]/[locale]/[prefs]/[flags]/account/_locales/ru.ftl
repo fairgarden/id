@@ -185,7 +185,7 @@ services-note = Хотите поделиться тем, в чём раньше
 
 decisions-none = Сервисы пока ничего не запрашивали.
 decisions-none-note = Что может получить каждый из них, определяют правила.
-decisions-note = Каждое решение записывается и хранится для проверок.
+decisions-note = Каждое решение о том, что разрешено, записывается и хранится для проверок.
 read-the-policy = Прочитать правила
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = Редакция правил { $revision }

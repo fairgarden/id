@@ -6,10 +6,13 @@
 all-tags = Wszystkie identyfikatory
 outdated-title = Niektóre są nieaktualne.
 outdated-note = Na ich identyfikatorach jest inne imię lub inny adres niż teraz, więc tu ich brakuje:
+outdated-color = Kolor lub funkcja na ich identyfikatorach nie są już właściwe, więc tu ich brakuje:
 make-again = Zrób je ponownie
 make-this-again = Zrób ten ponownie
 impossible-title = Niektórych nie można teraz wydrukować.
 impossible-note = Tu ich brakuje:
+nothing-made-yet = Niczego jeszcze nie zrobiono.
+changed-meanwhile = Coś się zmieniło, odkąd ta strona jest otwarta.
 print = Drukowanie
 the-tags = Identyfikatory
 name-unlocked = Niezablokowane
@@ -31,18 +34,25 @@ step-fill = Włóż kartę w każde miejsce tacy, nawet dla jednego identyfikato
 step-print-fronts = Wydrukuj tylko stronę { $page }.
 step-dry = Poczekaj, aż tusz wyschnie, zanim go dotkniesz.
 step-turn = Odwróć każdą kartę na jej miejscu. Jej górna krawędź zostaje po tej samej stronie.
+step-dry-wipe = Poczekaj, aż tusz wyschnie. Potem odwróć tacę, aby wyjąć karty, i wytrzyj ją: tusz wychodzi poza ich brzeg.
+step-turn-back = Odłóż każdą kartę na jej miejsce, odwróconą, bo inaczej dostanie tył innej osoby. Jej górna krawędź zostaje po tej samej stronie. Na stronie { $page } widać, gdzie jest miejsce każdej karty.
 step-backs = Tak samo wydrukuj tylko stronę { $page } i znów poczekaj, aż tusz wyschnie.
+step-backs-wipe = Tak samo wydrukuj tylko stronę { $page }. Poczekaj, aż tusz wyschnie, wyjmij karty i znów wytrzyj tacę. Sprawdź każdą kartę: imię z przodu i adres z tyłu należą do tej samej osoby.
 step-next = Zrób to samo z następnymi kartami: strony { $front } i { $back }.
 step-next-ones = Zrób to samo z następnymi kartami: strony { $front } i { $back }, i tak dalej.
 which-pages = Czyje karty są na których stronach
 pages-of = Strony { $front } i { $back }
-pictures-note = Każdy obraz ma 85,7 × 54 mm, 600 punktów na cal i nie ma spadu. Wydrukuj go w tym rozmiarze.
+pictures-note = Każdy obraz ma 85,7 × 54 mm, 600 punktów na cal i nie ma spadu. Wydrukuj go w tym rozmiarze.
+pictures-note-color = Każdy obraz ma 88,9 × 57,2 mm i 600 punktów na cal: karta ze spadem 1,6 mm z każdej strony. Wydrukuj go w tym rozmiarze, poza brzegi karty.
+pictures-note-both = Obrazy kolorowych identyfikatorów mają 88,9 × 57,2 mm, ze spadem. Obrazy białych mają 85,7 × 54 mm, bez spadu. Wszystkie mają 600 punktów na cal. Wydrukuj każdy w jego rozmiarze.
 
 ## Printing on paper
 
 paper-note = Drukuje się je z osobnej strony, w rzeczywistym rozmiarze.
 print-fold = Wydrukuj w rzeczywistym rozmiarze, 100%. Wytnij wzdłuż zewnętrznej linii i złóż wzdłuż przerywanej.
 print-sheets = Drukuj dwustronnie, z odwróceniem wzdłuż długiej krawędzi, w rzeczywistym rozmiarze, 100%. Każdy tył jest wtedy za swoim przodem.
+marks-fold = Kolorowe identyfikatory mają wokół siebie znaczniki zamiast linii. Tnij od znacznika do znacznika, przez kolor, i złóż od jednego przerywanego znacznika do drugiego.
+marks-sheets = Strona z kolorem ma na brzegach znaczniki zamiast linii. Tnij od znacznika do znacznika, przez kolor.
 
 ## Locking the names
 

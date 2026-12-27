@@ -13,6 +13,7 @@ import {
   type PolicySource,
 } from '@fairgarden/policy'
 import { drizzleRevisions, toRow } from '@fairgarden/policy/drizzle'
+import { colorCalled, type Colored } from '@fairgarden/id/lib/tag/colors'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
 import { ApiError } from './errors.ts'
@@ -38,7 +39,7 @@ import type { Site } from './site.ts'
  * or else as this service was deployed with them. Where they say nothing of
  * it, it is up to the person alone.
  *
- * Every decision is recorded in `id_policy_decisions` for audits, labelled
+ * Every decision on what is allowed is recorded in `id_policy_decisions` for audits, labelled
  * with the revision that made it, and every revision in
  * `id_policy_revisions`, so the two can be read side by side. If a decision
  * cannot be made, the answer is no.
@@ -123,6 +124,8 @@ type IdDecisions = {
   correcting: { input: AskedOfDetail<{ 'person-asked': boolean }>; result: Permission }
   /** May they lock it, so that changing it has to be asked for? */
   locking: { input: AskedOfDetail; result: Permission }
+  /** What color is the name tag of somebody with these roles, and for which of them? It is about nobody in particular, as far as this knows. */
+  'name-tag': { input: Asked<{ roles: string[] }>; result: { terms?: Record<string, unknown> } }
   /** How long what somebody did here is kept. */
   retention: { input: Asked<Record<never, never>>; result: { terms?: Record<string, unknown> } }
 }
@@ -132,6 +135,7 @@ const STANDARDS = {
   verifying: 'accounts.fairgarden.org/policies/verifying',
   correcting: 'accounts.fairgarden.org/policies/correcting',
   locking: 'accounts.fairgarden.org/policies/locking',
+  'name-tag': 'accounts.fairgarden.org/policies/name-tag',
   retention: 'accounts.fairgarden.org/policies/retention',
 } as const
 
@@ -225,6 +229,7 @@ const builtIn: PolicyOptions<IdDecisions>['builtIn'] = {
   verifying: (input) => ({ allow: isOfficer(input) }),
   correcting: (input) => ({ allow: isOfficer(input) && input.facts['person-asked'] }),
   locking: () => ({ allow: false }),
+  'name-tag': () => ({ terms: {} }),
   retention: () => ({ terms: {} }),
 }
 
@@ -242,6 +247,15 @@ const decisionLog: DecisionLogger = async (entry) => {
   if (typeof tenant !== 'string') throw new Error(`The ${entry.path} decision names no tenant`)
   await (await db()).insert(policyDecisions).values({ ...toRow(entry), tenant })
 }
+
+/**
+ * The color of a name tag lets nobody do anything, and is asked with the roles
+ * of somebody else, which are kept nowhere here: that is in no log.
+ */
+const butColors =
+  (log: DecisionLogger): DecisionLogger =>
+  (entry) =>
+    entry.path.endsWith('/name-tag/decision') ? undefined : log(entry)
 
 /** What was decided and is not on record yet, by what puts it there. */
 const unsettled = new AsyncLocalStorage<(() => unknown)[]>()
@@ -276,7 +290,9 @@ const policyFrom = (source: PolicySource | undefined): Policy<IdDecisions> => {
     standards: STANDARDS,
     source,
     builtIn,
-    loggers: [withoutValuesFrom(decisionLog), ...(policyLog.stdout ? [jsonLinesLogger()] : [])].map(onceSettled),
+    loggers: [withoutValuesFrom(decisionLog), ...(policyLog.stdout ? [jsonLinesLogger()] : [])]
+      .map(onceSettled)
+      .map(butColors),
     onRevision: withoutValuesFrom(revisions.record),
     labels: { service: 'id' },
   })
@@ -341,6 +357,25 @@ export const mayDo = async (site: Site, act: 'verifying' | 'correcting' | 'locki
     act === 'correcting' ? policy.decide('correcting', { ...asked, facts: { ...facts, 'person-asked': personAsked } }) : policy.decide(act, { ...asked, facts })
   )
   return allow === true
+}
+
+/**
+ * The color of the name tag of somebody with these roles, by the
+ * organization's documents as they are now: white where they say nothing, or
+ * something that isn't known here. White is for no role. Undefined where the documents could
+ * not be asked, for nobody to be given a tag in the wrong color.
+ */
+export const tagColorFor = async (site: Site, roles: string[]): Promise<Colored | undefined> => {
+  try {
+    const { terms = {} } = await (await policyAt(site)).decide('name-tag', { tenant: site.tenant, facts: { roles } })
+    const color = colorCalled(terms.color)
+    const role = typeof terms.role === 'string' ? terms.role.replace(/\s+/g, ' ').trim() : ''
+    return { color, role: color === 'White' ? null : role || null }
+  } catch (error) {
+    if (!(error instanceof PolicyUnavailableError)) throw error
+    logError('[id] the color of a name tag could not be decided', error.cause)
+    return undefined
+  }
 }
 
 /**

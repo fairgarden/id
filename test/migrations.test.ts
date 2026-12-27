@@ -189,6 +189,36 @@ describe('the migrations', () => {
     await pool.query(`delete from id_accounts where tenant = 'tags.test'`)
   })
 
+  it('give each name tag a color, white for those that were made before and by a release that knows none, and forget them again', async () => {
+    const migrations = declaredMigrations(ROOT)!
+    const { pool } = database
+    await rollback(pool, migrations.directory, migrations, { to: '0015_signals' })
+    for (const id of ['ann', 'ben', 'cy', 'di']) await pool.query(`insert into id_accounts (tenant, id, email) values ('colors.test', $1, $1 || '@example.com')`, [id])
+    await pool.query(`insert into id_name_tag_batches (tenant, id, made_by, medium, tray, size, with_since) values ('colors.test', 'one', 'ann', 'fold', null, 'neck', true)`)
+    const before = (id: string) => pool.query(`insert into id_name_tags (tenant, batch_id, account_id, place, name, username, address) values ('colors.test', 'one', $1, 0, $1, $1, 'https://x.test')`, [id])
+    await before('ann')
+    await migrate(pool, migrations.directory, migrations)
+    await before('ben')
+    const color = (id: string, is: string, role: string | null) =>
+      pool.query(`insert into id_name_tags (tenant, batch_id, account_id, place, name, username, address, color, role) values ('colors.test', 'one', $1, 0, $1, $1, 'https://x.test', $2, $3)`, [id, is, role])
+    await color('cy', 'orange', 'Treasurer')
+    await color('di', 'purple', null)
+    await expect(color('ann', 'white', 'Treasurer')).rejects.toThrow(/id_name_tags_role/)
+    await expect(color('ann', 'pink', null)).rejects.toThrow(/id_name_tags_color/)
+    const colors = async () => (await pool.query(`select account_id, color, role from id_name_tags where tenant = 'colors.test' order by account_id`)).rows
+    expect(await colors()).toEqual([
+      { account_id: 'ann', color: 'white', role: null },
+      { account_id: 'ben', color: 'white', role: null },
+      { account_id: 'cy', color: 'orange', role: 'Treasurer' },
+      { account_id: 'di', color: 'purple', role: null },
+    ])
+    await rollback(pool, migrations.directory, migrations, { to: '0015_signals' })
+    expect((await pool.query(`select account_id from id_name_tags where tenant = 'colors.test'`)).rows).toHaveLength(4)
+    await migrate(pool, migrations.directory, migrations)
+    expect(new Set((await colors()).map((one) => one.color))).toEqual(new Set(['white']))
+    await pool.query(`delete from id_accounts where tenant = 'colors.test'`)
+  })
+
   it('turn what was JSON into rows, and back', async () => {
     const migrations = declaredMigrations(ROOT)!
     const { pool } = database

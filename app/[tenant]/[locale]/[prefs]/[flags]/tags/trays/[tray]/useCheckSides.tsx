@@ -7,6 +7,7 @@ import type { Side } from '@fairgarden/id/lib/tag/side'
 import { placesIn, QUARTERS, type Layout, type Move, type Place } from '@fairgarden/id/lib/tag/trays'
 import { withoutIsolates } from '@fairgarden/id/lib/tag/words'
 import { useText } from '@fairgarden/localization/locale'
+import { LocaleTags } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/_locales'
 import { LocaleTagsTrays as LocaleTray } from './_locales'
 
 /** How far everything is moved, in the words of the page, as a line on the card: see `SavedNow`. */
@@ -15,9 +16,9 @@ const usePosition = ({ right, down }: Move): string => {
   const [across, along] = [right, down].map((move) => lengthIn(locale, Math.abs(move) / QUARTERS, 2))
   const [toRight, toLeft] = [useText(LocaleTray.NowRight, { length: across }), useText(LocaleTray.NowLeft, { length: across })]
   const [toFoot, toTop] = [useText(LocaleTray.NowDown, { length: along }), useText(LocaleTray.NowUp, { length: along })]
-  const nothing = useText(LocaleTray.NowNothing)
+  const [nothing, comma] = [useText(LocaleTray.NowNothing), useText(LocaleTags.Comma)]
   const ways = [...(right ? [right > 0 ? toRight : toLeft] : []), ...(down ? [down > 0 ? toFoot : toTop] : [])]
-  return withoutIsolates(`${useText(LocaleTray.CardPosition)} ${ways.join(', ') || nothing}`)
+  return withoutIsolates(`${useText(LocaleTray.CardPosition)} ${ways.join(comma) || nothing}`)
 }
 
 /** The card to check a tray with, for each place in it: where that is, and what is on it. */

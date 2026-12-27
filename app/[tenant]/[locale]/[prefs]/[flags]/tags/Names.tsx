@@ -5,7 +5,7 @@ import styles from './tags.module.css'
 export const Names = ({ people }: { people: readonly { username: string; person: string }[] }) =>
   people.map(({ username, person }, at) => (
     <span key={username} className={styles.name}>
-      {at > 0 ? ', ' : null}
+      {at > 0 ? <LocaleTags.Comma /> : null}
       <bdi>{person}</bdi>
     </span>
   ))
@@ -19,7 +19,7 @@ export function NamesOrCount({ people }: { people: readonly { person: string | n
       <Names people={named} />
       {others > 0 ? (
         <>
-          {named.length > 0 ? ', ' : null}
+          {named.length > 0 ? <LocaleTags.Comma /> : null}
           <LocaleTags.Unnamed count={others} />
         </>
       ) : null}

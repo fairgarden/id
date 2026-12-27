@@ -17,7 +17,9 @@ import { Note, Section } from '@fairgarden/id/lib/ui/Page'
 import { Said } from '@fairgarden/id/lib/ui/Standing'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleTags } from './_locales'
+import { ColorOf } from './ColorOf'
 import { Names } from './Names'
+import { notKnownBy, type NotKnown } from './Unknown'
 import styles from './tags.module.css'
 
 type Person = NameTagSearch['status']['people'][number]
@@ -27,25 +29,28 @@ interface Shown {
   next: number | null
   /** What they were looked for by; undefined for those who want a tag. */
   looked?: string
-  /** Nobody is listed, as it can't be found out now who is a member. */
-  unknown?: boolean
+  /** Nobody is listed, as this can't be found out now. */
+  unknown?: NotKnown
 }
-const UNKNOWN: Shown = { people: [], next: null, unknown: true }
+const without = (unknown: NotKnown): Shown => ({ people: [], next: null, unknown })
 
-/** Whether the service that keeps the membership did not say who is a member, for a search by somebody who may make tags. */
-export const isMembersUnknown = (failure: unknown): boolean => failure instanceof ApiFailure && failure.code === 503 && failure.status.details?.causes?.some(({ reason }) => reason === 'MembershipUnknown') === true
+/** What nobody could say, for a request by somebody who may make tags; undefined for any other failure. */
+export const notKnown = (failure: unknown): NotKnown | undefined => (failure instanceof ApiFailure && failure.code === 503 ? notKnownBy(failure.status.details?.causes?.map(({ reason }) => reason)) : undefined)
 
 /** What there is to know of a name before it goes on a tag, and of the tag they have. */
-function HowTheyStand({ person: { username, checked, locked, last } }: { person: Person }) {
+function HowTheyStand({ person: { username, checked, locked, last, color, role } }: { person: Person }) {
   return (
     <span className={styles.facts}>
-      <bdi className={styles.username}>{username}</bdi>
+      <span className={styles.username}>
+        <bdi>{username}</bdi>
+      </span>
       <span>{checked ? <LocaleTags.NameChecked /> : <LocaleTags.NameUnchecked />}</span>
       {locked ? (
         <span>
           <LocaleTags.NameLocked />
         </span>
       ) : null}
+      <ColorOf color={color} role={role} />
       {last ? <span>{last.outdated ? <LocaleTags.TagOutdated /> : <LocaleTags.TagMade made={localTime(last.madeTimestamp)} />}</span> : null}
     </span>
   )
@@ -53,7 +58,7 @@ function HowTheyStand({ person: { username, checked, locked, last } }: { person:
 
 /** What is said over the list, or in place of it. There can be nobody yet and more to look through. */
 function Listed({ people, next, looked, unknown }: Shown) {
-  if (unknown) return <LocaleTags.MembersUnknown />
+  if (unknown) return unknown === 'members' ? <LocaleTags.MembersUnknown /> : <LocaleTags.UnknownColor />
   if (people.length === 0) return next !== null ? <LocaleTags.FoundNoneYet /> : looked === undefined ? <LocaleTags.WantingNone /> : <LocaleTags.FoundNone />
   if (looked === undefined) return <LocaleTags.Wanting />
   return next !== null ? <LocaleTags.FoundSoFar count={people.length} /> : <LocaleTags.Found count={people.length} />
@@ -65,10 +70,10 @@ function Listed({ people, next, looked, unknown }: Shown) {
  * good standing are among them. Whoever is picked stays so whatever is looked
  * for next.
  */
-export function People({ first, picks, onPick }: { first?: NameTagSearch; picks: readonly Pick[]; onPick: (change: (before: readonly Pick[]) => readonly Pick[]) => void }) {
+export function People({ first, picks, onPick }: { first: NameTagSearch | NotKnown; picks: readonly Pick[]; onPick: (change: (before: readonly Pick[]) => readonly Pick[]) => void }) {
   const call = useApi()
   const messageOf = useMessageOf()
-  const [shown, setShown] = useState<Shown>(first?.status ?? UNKNOWN)
+  const [shown, setShown] = useState<Shown>(typeof first === 'string' ? without(first) : first.status)
   const { looked, people, next } = shown
   const [name, setName] = useState('')
   const [busy, setBusy] = useState<'find' | 'more'>()
@@ -94,7 +99,8 @@ export function People({ first, picks, onPick }: { first?: NameTagSearch; picks:
       // The button to go on goes with the last of them.
       if (what === 'more' && others.length === 0) focusOnceGone(() => listed.current)
     } catch (failure) {
-      if (what === 'find' && isMembersUnknown(failure)) setShown({ ...UNKNOWN, looked: wanted })
+      const unknown = notKnown(failure)
+      if (what === 'find' && unknown) setShown({ ...without(unknown), looked: wanted })
       else setError(messageOf(failure))
     }
     setBusy(undefined)

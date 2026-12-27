@@ -50,6 +50,7 @@ now-left = { $length } vers la gauche
 now-down = { $length } vers le bas
 now-up = { $length } vers le haut
 now-nothing = rien n’est déplacé
+card-says = La ligne « Position » d’une carte dit pour quelle position elle a été imprimée.
 how-many = Combien de lignes rouges sont sur la carte ?
 how-many-note = Il en faut quatre de chaque côté. Le tout est déplacé selon celles qui manquent.
 count-missing = Saisissez de 0 à { $most } pour chaque côté.

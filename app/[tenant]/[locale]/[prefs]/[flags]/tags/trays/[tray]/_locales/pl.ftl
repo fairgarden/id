@@ -50,6 +50,7 @@ now-left = { $length } w lewo
 now-down = { $length } w dół
 now-up = { $length } w górę
 now-nothing = nic nie jest przesunięte
+card-says = Wiersz „Położenie” na karcie mówi, dla jakiego położenia ją wydrukowano.
 how-many = Ile czerwonych linii jest na karcie?
 how-many-note = Z każdej strony powinny być cztery. Wszystko przesuwa się o te, których brakuje.
 count-missing = Wpisz od 0 do { $most } dla każdej strony.

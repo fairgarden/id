@@ -6,10 +6,13 @@
 all-tags = Tutti i cartellini
 outdated-title = Alcuni non sono più aggiornati.
 outdated-note = I loro cartellini hanno un nome o un indirizzo diverso da quello di adesso, quindi qui mancano:
+outdated-color = Il colore o il ruolo sui loro cartellini non è più giusto, quindi qui mancano:
 make-again = Rifalli
 make-this-again = Rifai questo
 impossible-title = Alcuni non si possono stampare adesso.
 impossible-note = Qui mancano:
+nothing-made-yet = Non è stato ancora fatto nulla.
+changed-meanwhile = Qualcosa è cambiato da quando ha aperto questa pagina.
 print = Stampa
 the-tags = I cartellini
 name-unlocked = Non bloccato
@@ -31,18 +34,25 @@ step-fill = Metta una tessera in ogni posto del vassoio, anche per un solo carte
 step-print-fronts = Stampi solo la pagina { $page }.
 step-dry = Lasci asciugare l’inchiostro prima di toccarlo.
 step-turn = Giri ogni tessera al suo posto. Il bordo superiore resta dalla stessa parte.
+step-dry-wipe = Lasci asciugare l’inchiostro. Poi capovolga il vassoio per togliere le tessere, e lo pulisca: l’inchiostro supera il loro bordo.
+step-turn-back = Rimetta ogni tessera dov’era, girata, altrimenti avrà il retro di un’altra persona. Il bordo superiore resta dalla stessa parte. La pagina { $page } mostra dove va la tessera di ciascuno.
 step-backs = Stampi allo stesso modo solo la pagina { $page } e lasci asciugare di nuovo l’inchiostro.
+step-backs-wipe = Stampi allo stesso modo solo la pagina { $page }. Lasci asciugare l’inchiostro, tolga le tessere e pulisca di nuovo il vassoio. Controlli ogni tessera: il nome sul fronte e l’indirizzo sul retro sono della stessa persona.
 step-next = Faccia lo stesso con le tessere successive: pagine { $front } e { $back }.
 step-next-ones = Faccia lo stesso con le tessere successive: pagine { $front } e { $back }, e così via.
 which-pages = Di chi sono le tessere di ogni pagina
 pages-of = Pagine { $front } e { $back }
-pictures-note = Ogni immagine misura 85,7 × 54 mm, a 600 punti per pollice e senza abbondanza. La stampi a queste dimensioni.
+pictures-note = Ogni immagine misura 85,7 × 54 mm, a 600 punti per pollice e senza abbondanza. La stampi a queste dimensioni.
+pictures-note-color = Ogni immagine misura 88,9 × 57,2 mm, a 600 punti per pollice: la tessera con 1,6 mm di abbondanza per lato. La stampi a queste dimensioni, oltre i bordi della tessera.
+pictures-note-both = Le immagini dei cartellini colorati misurano 88,9 × 57,2 mm, con abbondanza. Quelle dei cartellini bianchi misurano 85,7 × 54 mm, senza abbondanza. Tutte hanno 600 punti per pollice. Stampi ognuna alle sue dimensioni.
 
 ## Printing on paper
 
 paper-note = Si stampano da una pagina a parte, a grandezza reale.
 print-fold = Stampi a grandezza reale, al 100%. Tagli lungo la linea esterna e pieghi lungo quella tratteggiata.
 print-sheets = Stampi sui due lati, girando sul lato lungo, a grandezza reale, al 100%. Così ogni retro è dietro al suo fronte.
+marks-fold = I cartellini colorati hanno intorno dei segni al posto delle linee. Tagli da un segno all’altro, attraverso il colore, e pieghi da un segno tratteggiato all’altro.
+marks-sheets = Una pagina con un colore ha sui bordi dei segni al posto delle linee. Tagli da un segno all’altro, attraverso il colore.
 
 ## Locking the names
 

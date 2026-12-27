@@ -56,12 +56,14 @@ not-checked = Nobody has checked the position on this tray yet.
 # Before one or two of the four after it, with a comma between them.
 position-now = Saved now:
 # Variables:
-#   $length (String) - With its unit, “0.75 mm”.
+#   $length (String) - With its unit, “0.75 mm”.
 now-right = { $length } to the right
 now-left = { $length } to the left
 now-down = { $length } down
 now-up = { $length } up
 now-nothing = nothing is moved
+# Under that. “Position” is what the line on the card starts with: the last of these.
+card-says = The line “Position” on a card says which position it was printed for.
 # Over four fields, one for each side of the card.
 how-many = How many red lines are on the card?
 how-many-note = Four belong on each side. Everything is moved by those that are missing.
@@ -72,7 +74,7 @@ correct-position = Correct the Position
 right-as-it-is = It Is Right as It Is
 # After it was saved. One sentence for each way, one after the other.
 # Variables:
-#   $length (String) - With its unit, “0.75 mm”.
+#   $length (String) - With its unit, “0.75 mm”.
 moved-right = Moved { $length } to the right.
 moved-left = Moved { $length } to the left.
 moved-down = Moved { $length } down.
@@ -85,7 +87,7 @@ position-right = The position is right. Nothing was moved.
 other-size = Nothing was moved, as the card was printed at another size. Choose 100% in the printer’s settings, and print the same file again.
 other-size-page = Nothing was moved, as the card was printed at another size. Choose 100% in the printer’s settings, and print this page again.
 # Variables:
-#   $most (String) - With its unit, “10 mm”.
+#   $most (String) - With its unit, “10 mm”.
 too-far = Nothing was moved, as that would be more than { $most } in all. Look whether this is the right tray.
 # When somebody else saved it since the page was opened.
 counted-for-nothing = Somebody has just changed this tray, so nothing was moved. Download the check card again, print that one, and count once more: the file from before has an old position.
@@ -116,5 +118,5 @@ edge-bottom = Bottom
 edge-of-tag = The arrow shows the top edge of a tag
 # The same as on the page, in fewer words.
 count-lines = Count the red lines on each side of this card. Four belong there.
-# The one that this card was made for. Before the same as after “Saved now:”, “1.5 mm to the right”.
+# The one that this card was made for. Before the same as after “Saved now:”, “1.5 mm to the right”.
 card-position = Position:

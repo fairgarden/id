@@ -38,6 +38,8 @@ found-none = Nobody found by that name.
 members-unknown = Nobody is listed, as we could not find out who is a member. Try again in a while.
 # Under the list, whoever is in it.
 not-here = Not here? A name tag is for members in good standing who have a username.
+# Between two of several things in a row: names, or ways that something is moved. With the space after it, where the language has one.
+comma = { ", " }
 # After names, or in place of them, for people who don’t go by the name on their tag any more.
 # Variables:
 #   $count (Number) - How many.
@@ -53,6 +55,13 @@ name-locked = Locked
 #   $made (Date) - When.
 tag-made = Tag made { DATETIME($made, dateStyle: "medium") }
 tag-outdated = Tag out of date
+# What color their tag has, front and back, where it is not white. What the color is for comes after it, as a fact of its own: “Events Committee”.
+color-blue = Blue tag
+color-green = Green tag
+color-yellow = Yellow tag
+color-orange = Orange tag
+color-red = Red tag
+color-purple = Purple tag
 unchecked-note = A tag can be made with a name that nobody has checked. Make sure that people know them by it.
 show-more = Show More
 # Variables:
@@ -70,6 +79,8 @@ unknown-title = Name tags can’t be made right now.
 unknown-note = We could not find out whether you may make them here. Try again in a while.
 # In its place, where that is the reason.
 unknown-members = We could not find out who is a member. Try again in a while.
+# The organization’s documents say it, and could not be asked.
+unknown-color = We could not find out what color name tags have here. Try again in a while.
 not-yours = This is for somebody else here to do.
 unproven = You can make name tags here once your own email address is verified.
 none-such = There are no such name tags.
@@ -98,8 +109,8 @@ tray-own = A tray of our own
 tray-unmeasured = Measure this tray first.
 set-up-tray = Set Up This Tray
 size = Size
-size-card = Card, 3⅜ by 2⅛ inches (86 by 54 mm)
-size-neck = Around the neck, 3⅜ by 4¾ inches (86 by 120 mm)
+size-card = Card, 3⅜ by 2⅛ inches (86 by 54 mm)
+size-neck = Around the neck, 3⅜ by 4¾ inches (86 by 120 mm)
 say-since = Say since when they are a member
 make-tags = Make Name Tags
 making = Making…

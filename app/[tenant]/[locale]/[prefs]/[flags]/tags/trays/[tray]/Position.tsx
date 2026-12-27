@@ -53,14 +53,21 @@ type Counts = Record<keyof Counted, number | null>
 export const Not = ({ why, page = false, locale }: { why: 'size' | 'far'; page?: boolean; locale: string }) =>
   why === 'size' ? page ? <LocaleTray.OtherSizePage /> : <LocaleTray.OtherSize /> : <LocaleTray.TooFar most={lengthIn(locale, FURTHEST / QUARTERS)} />
 
+interface Placed {
+  tray: NameTagTray
+  /** The button for another card to check with, beside the words that send somebody for one: the first is a page further up. */
+  again: ReactNode
+  onChanged: (tray: NameTagTray) => void
+}
+
 /**
  * How many red lines somebody sees on each side of the card, from which it is
  * worked out how far everything goes, and which way. A count is of one card:
  * once it is used, the next is of the next one. `onCounted` is told of it.
  */
-function Counting({ tray, onChanged, onCounted }: { tray: NameTagTray; onChanged: (tray: NameTagTray) => void; onCounted: () => void }) {
+function Counting({ tray, again, onChanged, onCounted }: Placed & { onCounted: () => void }) {
   const locale = useLocale()
-  const { save, busy, error } = useSaveTray(tray, onChanged, <LocaleTray.CountedForNothing />)
+  const { save, busy, error, isChanged } = useSaveTray(tray, onChanged, <LocaleTray.CountedForNothing />)
   const [typed, setTyped] = useState<Counts>(RIGHT)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [came, setCame] = useState<FromCount>()
@@ -130,6 +137,7 @@ function Counting({ tray, onChanged, onCounted }: { tray: NameTagTray; onChanged
           <LocaleTray.PositionRight />
         )}
       </p>
+      {isChanged || (came && 'by' in came && (came.by.right || came.by.down)) ? <div>{again}</div> : null}
     </Form>
   )
 }
@@ -167,7 +175,7 @@ function Way({ name, legend, back, forth, value, onChange }: { name: string; leg
 }
 
 /** The same by hand, for whoever measured it, or wants it somewhere else. */
-function MoveYourself({ tray, onChanged }: { tray: NameTagTray; onChanged: (tray: NameTagTray) => void }) {
+function MoveYourself({ tray, again, onChanged }: Placed) {
   const toasts = useToastManager()
   const { save, busy, error } = useSaveTray(tray, onChanged)
   const [across, setAcross] = useState(() => typedFrom(tray.spec.move.right))
@@ -196,12 +204,13 @@ function MoveYourself({ tray, onChanged }: { tray: NameTagTray; onChanged: (tray
       <p role="status" className={styles.told}>
         {moved ? <LocaleTray.PrintAgain /> : null}
       </p>
+      {moved ? <div>{again}</div> : null}
     </Form>
   )
 }
 
 /** How far everything is moved on a tray: by what somebody counted on the card to check it with, or by hand. */
-export function Position({ tray, onChanged }: { tray: NameTagTray; onChanged: (tray: NameTagTray) => void }) {
+export function Position({ tray, again, onChanged }: Placed) {
   const locale = useLocale()
   /** What is typed by hand is from before that, once everything was moved by a count. */
   const [counts, setCounts] = useState(0)
@@ -210,14 +219,17 @@ export function Position({ tray, onChanged }: { tray: NameTagTray; onChanged: (t
       <p>
         <SavedNow tray={tray} locale={locale} />
       </p>
-      <Counting tray={tray} onChanged={onChanged} onCounted={() => setCounts((before) => before + 1)} />
+      <Note>
+        <LocaleTray.CardSays />
+      </Note>
+      <Counting tray={tray} again={again} onChanged={onChanged} onCounted={() => setCounts((before) => before + 1)} />
       <Collapsible>
         <CollapsibleTrigger>
           <LocaleTray.MoveYourself />
         </CollapsibleTrigger>
         <CollapsiblePanel>
           <div className={styles.moving}>
-            <MoveYourself key={counts} tray={tray} onChanged={onChanged} />
+            <MoveYourself key={counts} tray={tray} again={again} onChanged={onChanged} />
           </div>
         </CollapsiblePanel>
       </Collapsible>

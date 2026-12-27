@@ -25,6 +25,14 @@ export interface Messages {
    */
   OutdatedNote: Message<Record<never, never>>
   /**
+   * The same for those whose name and address are still right. Color and role are both on the tag.
+   *
+   * ```ftl
+   * outdated-color = The color or the role on their tags is not right any more, so they are left out here:
+   * ```
+   */
+  OutdatedColor: Message<Record<never, never>>
+  /**
    * ```ftl
    * make-again = Make These Again
    * ```
@@ -52,6 +60,20 @@ export interface Messages {
    * ```
    */
   ImpossibleNote: Message<Record<never, never>>
+  /**
+   * In place of a file, or of printing the page. The next is under it, and why after that, or that somebody is left out and who.
+   *
+   * ```ftl
+   * nothing-made-yet = Nothing was made yet.
+   * ```
+   */
+  NothingMadeYet: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * changed-meanwhile = Something has changed since you opened this page.
+   * ```
+   */
+  ChangedMeanwhile: Message<Record<never, never>>
   /**
    * ```ftl
    * print = Print
@@ -180,11 +202,34 @@ export interface Messages {
    */
   StepDry: Message<Record<never, never>>
   /**
+   * In place of that, for cards with a color.
+   *
+   * ```ftl
+   * step-dry-wipe = Let the ink dry. Then turn the tray over to take the cards out, and wipe it: the ink goes over their edges.
+   * ```
+   */
+  StepDryWipe: Message<Record<never, never>>
+  /**
    * ```ftl
    * step-turn = Turn each card over in its own place. Its top edge stays on the same side.
    * ```
    */
   StepTurn: Message<Record<never, never>>
+  /**
+   * In place of that, once the cards are out.
+   * Variables:
+   *   $page (Number) - The page with the fronts.
+   *
+   * ```ftl
+   * step-turn-back = Put each card back where it was, turned over, or it gets the back of somebody else’s. Its top edge stays on the same side. Page { $page } shows whose goes where.
+   * ```
+   */
+  StepTurnBack: Message<{
+    /**
+     * The page with the fronts.
+     */
+    page: number | NumberValue
+  }>
   /**
    * Variables:
    *   $page (Number) - The page with the backs.
@@ -194,6 +239,21 @@ export interface Messages {
    * ```
    */
   StepBacks: Message<{
+    /**
+     * The page with the backs.
+     */
+    page: number | NumberValue
+  }>
+  /**
+   * In place of that, for cards with a color. The code on a back leads to somebody’s page, whose address is under it.
+   * Variables:
+   *   $page (Number) - The page with the backs.
+   *
+   * ```ftl
+   * step-backs-wipe = Print only page { $page } the same way. Let the ink dry, take the cards out, and wipe the tray again. Check each card: the name on its front and the address on its back belong to the same person.
+   * ```
+   */
+  StepBacksWipe: Message<{
     /**
      * The page with the backs.
      */
@@ -256,10 +316,24 @@ export interface Messages {
   }>
   /**
    * ```ftl
-   * pictures-note = Each picture is 3.375 by 2.125 inches (85.7 by 54 mm) with 600 dots to the inch, and has no bleed. Print it at that size.
+   * pictures-note = Each picture is 3.375 by 2.125 inches (85.7 by 54 mm) with 600 dots to the inch, and has no bleed. Print it at that size.
    * ```
    */
   PicturesNote: Message<Record<never, never>>
+  /**
+   * In its place, where all of the tags have a color, and where some have.
+   *
+   * ```ftl
+   * pictures-note-color = Each picture is 3.5 by 2.25 inches (88.9 by 57.2 mm) with 600 dots to the inch: the card and its bleed, 1/16 inch (1.6 mm) on each side. Print it at that size, over the edges of the card.
+   * ```
+   */
+  PicturesNoteColor: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * pictures-note-both = Pictures of tags with a color are 3.5 by 2.25 inches (88.9 by 57.2 mm): the card and its bleed. Those of white ones are 3.375 by 2.125 inches (85.7 by 54 mm), and have none. All have 600 dots to the inch. Print each at its size.
+   * ```
+   */
+  PicturesNoteBoth: Message<Record<never, never>>
   /**
    * ```ftl
    * paper-note = They are printed from a page of their own, at the size they are.
@@ -278,6 +352,20 @@ export interface Messages {
    * ```
    */
   PrintSheets: Message<Record<never, never>>
+  /**
+   * After these, where a tag has a color, which goes over where it is cut.
+   *
+   * ```ftl
+   * marks-fold = Tags with a color have marks around them in place of lines. Cut from mark to mark, through the color, and fold from one dashed mark to the other.
+   * ```
+   */
+  MarksFold: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * marks-sheets = A page with a color has marks at its edges in place of lines. Cut from mark to mark, through the color.
+   * ```
+   */
+  MarksSheets: Message<Record<never, never>>
   /**
    * ```ftl
    * lock-title = Lock the names

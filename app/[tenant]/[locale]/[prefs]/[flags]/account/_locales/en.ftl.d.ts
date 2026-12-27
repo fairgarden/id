@@ -951,7 +951,7 @@ export interface Messages {
   DecisionsNoneNote: Message<Record<never, never>>
   /**
    * ```ftl
-   * decisions-note = Every decision is recorded, and kept for audits.
+   * decisions-note = Every decision on what is allowed is recorded, and kept for audits.
    * ```
    */
   DecisionsNote: Message<Record<never, never>>

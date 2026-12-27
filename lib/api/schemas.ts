@@ -2,6 +2,7 @@ import * as z from 'zod'
 import { GENDERS, PRONOUN_SET } from '@fairgarden/id/lib/gender'
 import { LANGUAGE_TAGS } from '@fairgarden/id/lib/languages'
 import { NAME_LENGTH } from '@fairgarden/id/lib/preferred-name'
+import { TAG_COLORS } from '@fairgarden/id/lib/tag/colors'
 import { MOST_AT_A_TIME } from '@fairgarden/id/lib/tag/size'
 import { FURTHEST, MOST_CARDS, PAPER, QUARTERS } from '@fairgarden/id/lib/tag/trays'
 import { GROUP_VERSION } from './group.ts'
@@ -922,6 +923,10 @@ const tagged = {
   username: z.string().min(1).describe('Whose it is'),
   person: z.string().min(1).describe('The name on the tag'),
 }
+const colored = {
+  color: z.enum(TAG_COLORS).describe('What color all of the tag has, front and back, by what the organization’s documents say of their roles. `White` where they say nothing'),
+  role: z.string().nullable().describe('The position or committee that the color is for, in the words of those documents, which the tag has under the name. Null where it is for every member, or white'),
+}
 const madeFor = z
   .discriminatedUnion('kind', [
     z.object({ kind: z.literal('Tray'), tray: z.string().min(1).describe('A `NameTagTray`') }).describe('Plastic cards, in a tray that takes them into a printer'),
@@ -934,7 +939,7 @@ const madeFor = z
 export const NameTagSearchCreate = define(
   'NameTagSearchCreate',
   'Find whom a name tag can be made for.',
-  request('NameTagSearch', z.object({ name: z.string().max(200).optional().describe('Part of the name they go by, or of their username. Without it, those who have no tag, or one that is out of date'), from: z.int().min(0).optional().describe('Where to go on: `next`, as the answer before had it') }))
+  request('NameTagSearch', z.object({ name: z.string().max(200).optional().describe('Part of the name they go by, or of their username. Without it, those who have no tag, or one that is not as it would be now'), from: z.int().min(0).optional().describe('Where to go on: `next`, as the answer before had it') }))
 )
 
 export const NameTagSearch = define(
@@ -951,7 +956,8 @@ export const NameTagSearch = define(
           checked: z.boolean().describe('Whether somebody checked that name'),
           locked: z.boolean().describe('Whether it is locked, so that it stays as it is on the tag'),
           own: z.boolean().describe('It is whoever asks'),
-          last: z.object({ madeTimestamp: timestamp, outdated: z.boolean().describe('It has another name or another address than they have now') }).nullable().describe('The last tag made for them'),
+          ...colored,
+          last: z.object({ madeTimestamp: timestamp, outdated: z.boolean().describe('It has another name, address, color or role than one would have now') }).nullable().describe('The last tag made for them'),
         })
       ),
       next: z.int().nullable().describe('Where to go on, where there may be others after these; null where there is nobody else. There can be some with nobody found yet, as only so many are looked at for one answer'),
@@ -997,9 +1003,12 @@ export const NameTagBatch = define(
           locked: z.boolean(),
           own: z.boolean().describe('It is whoever asks'),
           chipTimestamp: timestamp.nullable().describe('When the address was written to the chip in it'),
+          ...colored,
         })
       ),
-      outdated: z.array(z.object(tagged)).describe('Whose tag has another name or another address than they have now: this is what a new one would be made of. What the tag says is not told'),
+      outdated: z
+        .array(z.object({ ...tagged, reason: z.enum(['DetailChanged', 'ColorChanged']).describe('`DetailChanged`: they have another name or address now. `ColorChanged`: that is as it was, and the color or what it is for is another') }))
+        .describe('Whose tag is not as one would be now: this is what a new one would be made of. What the tag says is not told'),
       impossible: z.array(z.object({ person })).describe('Who can’t have a tag now; why is not said. Null for somebody who doesn’t go by the name on it any more'),
       may: z.object({ lock: z.boolean().describe('Lock the names on them, each with a `DetailLock`: not their own') }),
     }),

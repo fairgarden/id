@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { isDeepStrictEqual } from 'node:util'
 import { inflateSync } from 'node:zlib'
 import jsQR from 'jsqr'
 import { getDocument, OPS, type PDFDocumentProxy, type PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
@@ -11,13 +10,15 @@ import { directionOf, fit, heldTogether } from '@fairgarden/id/lib/tag/fit'
 import { LANGUAGES } from '@fairgarden/id/lib/languages'
 import { returnPageOf } from '@fairgarden/id/lib/pages'
 import { bytesOnChip, CHIP_ROOM, fitsOnChip } from '@fairgarden/id/lib/tag/chip'
+import { colorCalled, groundOf, TAG_COLORS } from '@fairgarden/id/lib/tag/colors'
 import { lengthIn } from '@fairgarden/id/lib/tag/length'
 import { checkPage, laidOut, tagPages } from '@fairgarden/id/lib/tag/page'
+import { onSheet, toFold } from '@fairgarden/id/lib/tag/paper'
 import { pdfOf } from '@fairgarden/id/lib/tag/pdf'
 import { pictureOf, pngOf, sumOf, type Picture } from '@fairgarden/id/lib/tag/picture'
 import { qrOf } from '@fairgarden/id/lib/tag/qr'
-import { backOf, frontOf, inWords, type Mark, type Side, type Tag } from '@fairgarden/id/lib/tag/side'
-import { BLEED, INCH, MARGIN, TAG_SIZES, toDots } from '@fairgarden/id/lib/tag/size'
+import { backOf, frontOf, inWords, overEdges, type Mark, type Side, type Tag } from '@fairgarden/id/lib/tag/side'
+import { BLEED, INCH, MARGIN, TAG_SIZES, TAGS_A_PAGE, toDots } from '@fairgarden/id/lib/tag/size'
 import { placesIn, TRAY_NAMES, TRAYS, trayOf, type Layout, type Place } from '@fairgarden/id/lib/tag/trays'
 import { zipOf } from '@fairgarden/id/lib/tag/zip'
 
@@ -28,7 +29,9 @@ const drawn = JSON.parse(readFileSync(path.join(import.meta.dirname, 'helpers', 
   trays: Record<string, { paper: [number, number]; cards: { left: number; top: number; lies: string }[] }>
 }
 
-const TAG: Tag = { name: 'Maya O.', since: 'Member since March 2019', address: 'https://members.acme.org/maya-o', organization: 'Acme Community Garden', emblem: null }
+const TAG: Tag = { name: 'Maya O.', role: null, since: 'Member since March 2019', address: 'https://members.acme.org/maya-o', organization: 'Acme Community Garden', emblem: null, color: 'White' }
+/** As long as committees are called. */
+const ROLE = 'Grievance and Accessibility Committee'
 const words = (side: Side) => side.marks.filter((mark) => mark.is === 'words')
 type Words = Extract<Mark, { is: 'words' }>
 
@@ -100,7 +103,7 @@ describe('the sides of a tag', () => {
     for (const size of ['Card', 'Neck'] as const) {
       for (const name of Object.values(NAMES)) {
         for (const fromRight of [false, true]) {
-          for (const over of [{}, { since: null }, { emblem }, { emblem: { ...emblem, width: 400, hasName: true } }, { organization: 'The Friends of the Upper East Side and Yorkville Community Gardens Association of New York City Inc' }]) {
+          for (const over of [{}, { since: null }, { role: ROLE, color: 'Red' as const }, { role: 'Arbeitsgemeinschaftsversammlung '.repeat(4).trim(), since: null, color: 'Blue' as const }, { emblem }, { emblem: { ...emblem, width: 400, hasName: true } }, { organization: 'The Friends of the Upper East Side and Yorkville Community Gardens Association of New York City Inc' }]) {
             const address = `https://members.acme.org/${encodeURIComponent(name.toLowerCase().replaceAll(' ', '-'))}`
             const tag = { ...TAG, name, address, ...over }
             for (const side of [frontOf(tag, size, fromRight), backOf(tag, 'Scan the code, or go to', size)]) {
@@ -143,6 +146,24 @@ describe('the sides of a tag', () => {
     expect(words(frontOf({ ...TAG, emblem }, 'Card', false)).map(({ text }) => text)).toEqual(['Maya\u00A0O.', 'Member since March 2019'])
   })
 
+  it('say what the color is for under the name, over since when, and give the name what is left', () => {
+    const front = frontOf({ ...TAG, role: 'Treasurer', color: 'Orange' }, 'Card', false)
+    expect(words(front).map(({ text }) => text)).toEqual(['Acme Community Garden', 'Maya\u00A0O.', 'Treasurer', 'Member since March 2019'])
+    expect(front.ground).toBe(groundOf('Orange'))
+    expect(backOf({ ...TAG, color: 'Orange' }, 'Scan the code, or go to', 'Card').ground).toBe(front.ground)
+    // One line of a tag is under the one before it, whichever there are.
+    for (const over of [{ role: ROLE }, { role: ROLE, since: null }, { role: null }, { role: 'لجنة العضوية' }]) {
+      for (const size of ['Card', 'Neck'] as const) {
+        const lines = words(frontOf({ ...TAG, ...over, name: NAMES.long, color: 'Red' }, size, true))
+        for (const [at, { y, tall }] of lines.entries()) if (at > 0) expect(y - 0.75 * tall, `${size} ${lines[at].text}`).toBeGreaterThan(lines[at - 1].y + 0.2 * lines[at - 1].tall)
+        expect(Math.min(...lines.map(({ tall }) => tall)), JSON.stringify(over)).toBeGreaterThanOrEqual(2.5)
+      }
+    }
+    // A color that every member has is for no role, and white has nothing to say.
+    expect(words(frontOf({ ...TAG, color: 'Purple' }, 'Card', false))).toEqual(words(frontOf(TAG, 'Card', false)))
+    expect(frontOf(TAG, 'Card', false)).not.toHaveProperty('ground')
+  })
+
   it('have as much over the code as under the address', () => {
     for (const size of ['Card', 'Neck'] as const) {
       const { marks, height } = backOf(TAG, 'Scan the code, or go to', size)
@@ -169,7 +190,7 @@ describe('the sides of a tag', () => {
     }
     for (const username of ['maya-o', '李伟', 'maximiliana-wolfeschlegelsteinhausen', `${'maria-'.repeat(20)}ruiz`, 'محمد-عبد-الرحمن']) {
       const address = `https://members.acme.org/${encodeURIComponent(username)}`
-      const { marks } = backOf({ address }, 'Scan the code, or go to', 'Card')
+      const { marks } = backOf({ address, color: 'White' }, 'Scan the code, or go to', 'Card')
       const code = marks.find((mark) => mark.is === 'shape')!
       const across = qrOf(address, Infinity).across
       expect((code.each / INCH) * 600, username).toBeCloseTo(Math.round((code.each / INCH) * 600), 6)
@@ -183,6 +204,125 @@ describe('the sides of a tag', () => {
     const places = [0.35, 0.45, 0.5, 0.55, 0.65]
     const read = places.flatMap((left) => places.map((top) => readBack(code, across, (x, y) => Math.hypot(x + 0.5 - 4 - left * (across - 8), y + 0.5 - 4 - top * (across - 8)) < Math.sqrt(0.15 / Math.PI) * (across - 8))))
     expect(read.filter((one) => one === TAG.address).length).toBeGreaterThanOrEqual(20)
+  })
+})
+
+describe('the color of a tag', () => {
+  const styles = (name: string) => readFileSync(path.join(import.meta.dirname, '..', 'node_modules/@fairgarden/design/utils', name), 'utf8')
+  const GROUNDS = { Blue: 'tide', Green: 'meadow', Yellow: 'pollen', Orange: 'apricot', Red: 'rose', Purple: 'heather' }
+  const [colors, roles] = [styles('colors.css'), styles('roles.css')]
+
+  it('is that of a page of the design system in the light, two steps darker', () => {
+    // The first of each is the light one, without what a wider screen shows.
+    const lightOf = (scale: string) => new RegExp(`--${scale}: (#[0-9a-f]{6});`).exec(colors)?.[1]
+    for (const [color, ground] of Object.entries(GROUNDS) as [keyof typeof GROUNDS, string][]) {
+      const [, scale, step] = new RegExp(`\\[data-ground='${ground}'\\] \\{\\s*--role-ground: var\\(--([a-z]+)(\\d+)\\)`).exec(roles)!
+      expect(groundOf(color), color).toBe(lightOf(`${scale}${Number(step) + 2}`))
+    }
+    expect(groundOf('White')).toBeUndefined()
+    expect(Object.keys(GROUNDS)).toEqual(TAG_COLORS.filter((color) => color !== 'White'))
+  })
+
+  it('leaves the letters and the code easy to read, which are black', () => {
+    const lightness = (hex: string) => {
+      const [red, green, blue] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    }
+    const against = (hex: string) => (lightness(hex) + 0.05) / 0.05
+    for (const color of TAG_COLORS.filter((one) => one !== 'White')) {
+      // Twice what the smallest letters need, by the stricter rule.
+      expect(against(groundOf(color)!), color).toBeGreaterThan(14.8)
+      for (const mark of [frontOf({ ...TAG, color, role: ROLE }, 'Card', false), backOf({ ...TAG, color }, 'Scan the code, or go to', 'Card')].flatMap(({ marks }) => marks)) expect('color' in mark && mark.color, color).toBeFalsy()
+    }
+  })
+
+  it('is white where it is called something else', () => {
+    expect(['blue', 'purple', 'white', 'Blue', 'pink', '', undefined, null, 3, {}].map(colorCalled)).toEqual(['Blue', 'Purple', 'White', 'White', 'White', 'White', 'White', 'White', 'White', 'White'])
+  })
+
+  it('goes over the edges by a sixteenth of an inch, and leaves all else where it was', () => {
+    for (const size of ['Card', 'Neck'] as const) {
+      for (const side of [frontOf({ ...TAG, color: 'Red', role: ROLE }, size, false), backOf({ ...TAG, color: 'Red' }, 'Scan the code, or go to', size)]) {
+        const over = overEdges(side)
+        expect([over.width - side.width, over.height - side.height].map((more) => more / INCH)).toEqual([expect.closeTo(1 / 8), expect.closeTo(1 / 8)])
+        expect(over.ground).toBe(side.ground)
+        over.marks.forEach((mark, at) => {
+          // Half a dot at most, so that the squares of the code are whole ones here too.
+          for (const way of ['x', 'y'] as const) expect(Math.abs(mark[way] - side.marks[at][way] - BLEED)).toBeLessThan(INCH / 600)
+          if (mark.is === 'shape') expect((mark.x / INCH) * 600).toBeCloseTo(Math.round((mark.x / INCH) * 600), 6)
+        })
+      }
+      expect(overEdges(frontOf(TAG, size, false))).toEqual(frontOf(TAG, size, false))
+    }
+    const { width, height } = overEdges(frontOf({ ...TAG, color: 'Blue' }, 'Card', false))
+    expect([width / INCH, height / INCH]).toEqual([expect.closeTo(3.5), expect.closeTo(2.25)])
+    expect([toDots(width), toDots(height)]).toEqual([2100, 1350])
+  })
+
+  it('is printed over the edges of a card in every tray, wherever it is moved, and never on another card', async () => {
+    const picture = await flag(28, 18)
+    const colored = { front: picture, back: picture, isOver: true }
+    for (const name of TRAY_NAMES) {
+      const tray = TRAYS[name]
+      for (const move of [{ right: 0, down: 0 }, { right: -6, down: 3 }]) {
+        const places = placesIn(tray, move)
+        const pages = tagPages(tray, move, tray.cards.map((_, at) => (at === 1 ? { ...colored, isOver: false } : colored)))
+        for (const { printed } of pages) {
+          printed.forEach(({ left, top, width, height, within, onSide }, at) => {
+            const { rooms, ...card } = places[at]
+            expect(onSide, name).toBe(tray.lies === 'Upright')
+            // One that is white beside it is as it always was.
+            if (at === 1) return expect({ left, top, width, height, within }).toEqual({ ...card, within: undefined })
+            expect([card.left - left, card.top - top, left + width - card.left - card.width, top + height - card.top - card.height].map(toMillimeters), name).toEqual(Array(4).fill(expect.closeTo(BLEED)))
+            expect(within, name).toEqual({ left: card.left - rooms.left, top: card.top - rooms.top, width: rooms.left + card.width + rooms.right, height: rooms.top + card.height + rooms.bottom })
+            return expect(Math.min(...Object.values(rooms)), name).toBeGreaterThan(0)
+          })
+        }
+      }
+    }
+  })
+
+  it('never comes together with another where paper is cut, and marks to cut by are clear of it', () => {
+    const PAPERS = { A4: [210, 297], Letter: [215.9, 279.4] }
+    const linesIn = (path_: string) => [...path_.matchAll(/M([\d.]+) ([\d.]+)([hv])([\d.]+)/g)].map(([, x, y, way, long]) => ({ x: Number(x), y: Number(y), way, long: Number(long) }))
+    for (const size of ['Card', 'Neck'] as const) {
+      const { width, height } = TAG_SIZES[size]
+      for (const count of [1, 2, 3, TAGS_A_PAGE[size]]) {
+        const [front, back] = [onSheet(size, count, 'front', true), onSheet(size, count, 'back', true)]
+        for (const [paper, [wide, high]] of Object.entries(PAPERS)) {
+          expect(front.width, `${size} on ${paper}`).toBeLessThanOrEqual(wide - 20)
+          expect(front.height, `${size} on ${paper}`).toBeLessThanOrEqual(high - 20)
+        }
+        expect([back.width, back.height, back.cuts]).toEqual([front.width, front.height, undefined])
+        // Turned on the long edge, a back is behind its front.
+        back.tags.forEach(({ x, y }, at) => expect([front.width - x - width, y]).toEqual([expect.closeTo(front.tags[at].x), expect.closeTo(front.tags[at].y)]))
+        for (const [at, one] of front.tags.entries()) {
+          for (const other of front.tags.slice(at + 1)) expect(Math.max(Math.abs(one.x - other.x) - width, Math.abs(one.y - other.y) - height)).toBeGreaterThanOrEqual(2 * BLEED - 0.001)
+        }
+        const marks = linesIn(front.cuts!)
+        const edges = (starts: number[], long: number) => [...new Set(starts.flatMap((start) => [start, start + long]))].sort((one, other) => one - other)
+        for (const [way, wanted] of [['v', edges(front.tags.map(({ x }) => x), width)], ['h', edges(front.tags.map(({ y }) => y), height)]] as const) {
+          const there = [...new Set(marks.filter((one) => one.way === way).map((one) => (way === 'v' ? one.x : one.y)))].sort((one, other) => one - other)
+          expect(there, `${size} ${count} ${way}`).toEqual(wanted.map((one) => expect.closeTo(one)))
+        }
+        for (const { x, y, way, long } of marks) {
+          const [right, bottom] = way === 'h' ? [x + long, y] : [x, y + long]
+          for (const tag of front.tags) expect(Math.max(tag.x - BLEED - right, x - tag.x - width - BLEED, tag.y - BLEED - bottom, y - tag.y - height - BLEED)).toBeGreaterThan(0.9)
+          expect(Math.min(x, y, front.width - right, front.height - bottom)).toBeGreaterThanOrEqual(-0.001)
+        }
+      }
+      const fold = toFold(size, true)
+      expect(fold.width).toBeLessThanOrEqual(190)
+      expect(fold.tags[1].x - fold.tags[0].x).toBeCloseTo(width)
+      for (const { x, y, long } of linesIn(fold.folds)) {
+        expect(x).toBeCloseTo(fold.tags[1].x)
+        expect(Math.max(fold.tags[0].y - BLEED - y - long, y - fold.tags[0].y - height - BLEED)).toBeGreaterThan(0.9)
+      }
+      // White ones lie edge to edge, with lines around them, as they always did.
+      const white = onSheet(size, TAGS_A_PAGE[size], 'front', false)
+      expect(white).toEqual({ width: 2 * width + 2, height: (TAGS_A_PAGE[size] / 2) * height + 2, tags: white.tags.map((_, at) => ({ x: 1 + (at % 2) * width, y: 1 + Math.floor(at / 2) * height })) })
+      expect(toFold(size, false)).toEqual({ width: 2 * (width + 1), height: height + 2, tags: [{ x: 1, y: 1 }, { x: 1 + width, y: 1 }], folds: `M${1 + width} 1v${height}` })
+    }
   })
 })
 
@@ -415,23 +555,31 @@ describe('the card to check a tray with', () => {
     }
   })
 
-  it('says on a small line for which position it was made, clear of all else, whatever the language', () => {
-    const folder = path.join(import.meta.dirname, '..', 'app/[tenant]/[locale]/[prefs]/[flags]/tags/trays/[tray]/_locales')
+  it('says for which position it was made, large enough to read and clear of all else, whatever the language', () => {
+    const folder = path.join(import.meta.dirname, '..', 'app/[tenant]/[locale]/[prefs]/[flags]/tags')
+    const messagesIn = (file: string) => Object.fromEntries(readFileSync(path.join(folder, file), 'utf8').split('\n').flatMap((line) => (/^[a-z-]+ = /.test(line) ? [line.split(' = ', 2)] : [])))
     for (const { locale } of LANGUAGES) {
-      const messages = Object.fromEntries(readFileSync(path.join(folder, `${locale}.ftl`), 'utf8').split('\n').flatMap((line) => (/^[a-z-]+ = /.test(line) ? [line.split(' = ', 2)] : [])))
+      const messages = messagesIn(`trays/[tray]/_locales/${locale}.ftl`)
+      const comma = JSON.parse(messagesIn(`_locales/${locale}.ftl`).comma.slice(1, -1)) as string
+      expect(comma.trim(), locale).toBe(/^(ar|ur)$/.test(locale) ? '،' : locale.startsWith('zh') ? '，' : ',')
       const way = (name: string) => messages[name].replace('{ $length }', lengthIn(locale, 9.75, 2))
       const said = {
         ...{ left: messages['edge-left'], right: messages['edge-right'], top: messages['edge-top'], bottom: messages['edge-bottom'] },
-        ...{ edge: messages['edge-of-tag'], count: messages['count-lines'], position: `${messages['card-position']} ${way('now-left')}, ${way('now-down')}` },
+        ...{ edge: messages['edge-of-tag'], count: messages['count-lines'], position: `${messages['card-position']} ${way('now-left')}${comma}${way('now-down')}` },
       }
       for (const lies of ['Flat', 'Upright'] as const) {
         const tray = Object.values(TRAYS).find((one) => one.lies === lies)!
-        const drawnWith = (position: string) => checkOf(placesIn(tray, { right: -39, down: 39 })[0], lies, { ...said, position }).marks.filter((one) => one.is === 'words') as Words[]
-        const others = drawnWith('').filter(({ text }) => text !== '')
-        const line = drawnWith(said.position).filter((one) => !others.some((other) => isDeepStrictEqual(one, other)))
-        expect(line.map(({ text }) => text).join('').replace(/\s/g, ''), `${locale} ${lies}`).toBe(said.position.replace(/\s/g, ''))
-        // Small, and still to be read.
-        for (const { tall } of line) expect(tall >= 1.5 && tall <= 2.2, `${locale} ${lies}: ${tall}`).toBe(true)
+        const all = checkOf(placesIn(tray, { right: -39, down: 39 })[0], lies, said).marks.filter((one) => one.is === 'words') as Words[]
+        const letters = (some: readonly Words[]) => some.map(({ text }) => text).join('').replace(/\s/g, '')
+        /** The lines that say it, wherever they are among the others. */
+        const line = all.flatMap((_, from) => [1, 2, 3].map((count) => all.slice(from, from + count))).find((some) => letters(some) === said.position.replace(/\s/g, ''))!
+        expect(line, `${locale} ${lies}`).toBeDefined()
+        const others = all.filter((one) => !line.includes(one))
+        // The middle of what is under the sides' names is for it and for what to count.
+        for (const { tall } of line) expect(tall >= 2.2 && tall <= 3, `${locale} ${lies}: ${tall}`).toBe(true)
+        // A length is on one line.
+        for (const { text } of line) expect(text, `${locale} ${lies}`).not.toMatch(/[\d٠-٩۰-۹০-৯]$/)
+        for (const { text, tall } of others) if (said.count.includes(text)) expect(tall, `${locale} ${lies}: ${text}`).toBeGreaterThanOrEqual(1.8)
         const [top, bottom] = [Math.min(...line.map(({ y, tall }) => y - 0.8 * tall)), Math.max(...line.map(({ y, tall }) => y + 0.25 * tall))]
         for (const { text, y, tall } of others) expect(y + 0.25 * tall <= top || y - 0.8 * tall >= bottom, `${locale} ${lies}: ${text}`).toBe(true)
       }

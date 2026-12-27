@@ -183,7 +183,7 @@ services-note = جس چیز سے آپ نے انکار کیا تھا اسے شی�
 
 decisions-none = ابھی تک کسی سروس نے کچھ نہیں مانگا۔
 decisions-none-note = کس سروس کو کیا مل سکتا ہے، یہ پالیسی سے طے ہوتا ہے۔
-decisions-note = ہر فیصلہ ریکارڈ کیا جاتا ہے، اور جانچ پڑتال کے لیے محفوظ رکھا جاتا ہے۔
+decisions-note = کس چیز کی اجازت ہے، اس کا ہر فیصلہ ریکارڈ کیا جاتا ہے، اور جانچ پڑتال کے لیے محفوظ رکھا جاتا ہے۔
 read-the-policy = پالیسی پڑھیں
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = پالیسی، ورژن { $revision }

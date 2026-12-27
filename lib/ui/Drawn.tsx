@@ -22,14 +22,15 @@ function Marked({ mark }: { mark: Mark }) {
 
 /**
  * One side of a name tag as it is printed, by the millimeter: see
- * lib/tag/side.ts. Black on white, whatever the page is. For within a drawing.
+ * lib/tag/side.ts. Black on its own color or on white, whatever the page is. For
+ * within a drawing.
  * Its letters are where they belong: otherwise a browser may put each at a
  * whole dot of the screen, also on paper, and over a name in large letters
  * that adds up to more than half a millimeter.
  */
 export const DrawnSide = ({ side }: { side: Side }) => (
   <>
-    <rect width={side.width} height={side.height} fill="#fff" />
+    <rect width={side.width} height={side.height} fill={side.ground ?? '#fff'} />
     <g fill="#000" textRendering="geometricPrecision">
       {side.marks.map((mark, at) => (
         <Marked key={at} mark={mark} />

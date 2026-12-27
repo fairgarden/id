@@ -8,6 +8,7 @@ kept-username = Votre nom d’utilisateur et ceux que vous aviez avant, pour qu�
 kept-if-given = Seulement si vous l’indiquez.
 checked = Ce qui a été vérifié
 kept-checks = Ce que vous avez demandé de contrôler, que voit la personne qui contrôle les informations ici, une à la fois. Et ce qui a été fait : comment, par qui et quand. Jamais un numéro ni une copie d’un document.
+kept-name-tags = Ce qui est écrit sur chacun de vos badges, qui l’a fait et quand. S’il a la couleur de votre fonction ou de votre comité, cela y est écrit aussi. La personne qui fait les badges ici peut voir tout cela.
 kept-passkeys = Ce qui sert à les vérifier, le nom de chacune et la date de sa dernière utilisation. Votre empreinte ou votre visage ne quitte jamais votre appareil.
 sign-ins = Vos connexions en cours
 kept-sign-ins = Chaque navigateur dans lequel votre compte est connecté, et les services que vous avez ouverts depuis.
@@ -33,7 +34,7 @@ cited-procedures = { $place }, dans les règles et procédures (pour les membres
 rules = Les règles derrière tout cela
 rules-note = Les règles qui disent qui peut voir et modifier quoi ici, et ce que chaque service peut vous demander.
 policy-builtin-note = Aucune organisation n’a établi de règlement ici. Ce sont donc les règles du service qui s’appliquent.
-policy-recorded = Chaque décision est enregistrée. Celles qui vous concernent sont dans votre compte, avec le résultat de chacune.
+policy-recorded = Chaque décision sur ce qui est autorisé est enregistrée. Celles qui vous concernent sont dans votre compte, avec le résultat de chacune.
 
 ## When the rules are not the ones in force
 

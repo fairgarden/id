@@ -24,20 +24,22 @@ import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_lo
 import { LocaleTags } from './_locales'
 import { Names } from './Names'
 import { chosenFrom, On, toOn } from './On'
-import { isMembersUnknown, People } from './People'
+import { notKnown, People } from './People'
 import { useTrayNames } from './trays'
-import { Unknown } from './Unknown'
+import { Unknown, type NotKnown } from './Unknown'
 
 interface Found {
-  /** Undefined where nobody can say who is a member. */
-  first?: NameTagSearch
+  /** Or what nobody can say now, without which nobody is listed. */
+  first: NameTagSearch | NotKnown
   batches: NameTagBatchList['items']
 }
 type Loaded = { found?: Found; without?: Without }
 
 /** Where they may make tags and only this is not known, the rest of the page is there all the same. */
-const unlessUnknown = (failure: unknown): undefined => {
-  if (!isMembersUnknown(failure)) throw failure
+const unlessUnknown = (failure: unknown): NotKnown => {
+  const unknown = notKnown(failure)
+  if (!unknown) throw failure
+  return unknown
 }
 
 const loadWith = (access: ReturnType<typeof useAccess>) => (call: Call): Promise<Loaded> =>

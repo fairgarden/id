@@ -76,10 +76,12 @@ export const checkOf = (place: Place, lies: Layout['lies'], words: CheckWords): 
     { is: 'shape', path: ARROWS[lies], x: inner.left, y: (over.top + over.bottom) / 2 - 4.5 * arrow, each: arrow },
     ...written(edge, { x: inner.left + beyond, at: 'left', most: room - beyond, weight: 400, ...over })
   )
-  // Small, over the name of the lower edge: of all of it, this is only for whoever has two of these cards.
-  const made = { top: bottom - 2 * LINE, bottom: bottom - LINE }
-  marks.push(...written(fit(words.position, { width: room, height: made.bottom - made.top, most: 2.2, readable: 1.5 }), { x: middle, at: 'center', most: room, weight: 400, ...made }))
-  const under = { top: beside + LINE / 2, bottom: made.top }
+  // Over the name of the lower edge, for whoever has two of these cards: as large as the rest, and on two lines where one is too short for that.
+  const under = { top: beside + LINE / 2, bottom: bottom - LINE }
+  const position = fit(words.position, { width: room, height: (under.bottom - under.top) * 0.45, most: 3, readable: 2.2 })
+  const made = { top: under.bottom - Math.max(LINE, position.lines.length * position.leading + 1.5), bottom: under.bottom }
+  marks.push(...written(position, { x: middle, at: 'center', most: room, weight: 400, ...made }))
+  under.bottom = made.top
   marks.push(...written(fit(words.count, { width: room, height: under.bottom - under.top, most: 3, readable: 1.8 }), { x: middle, at: 'center', most: room, weight: 400, ...under }))
   return { width: across + 2 * BLEED, height: tall + 2 * BLEED, marks }
 }

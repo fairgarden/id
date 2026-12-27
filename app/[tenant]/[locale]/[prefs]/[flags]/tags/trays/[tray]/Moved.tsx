@@ -1,6 +1,7 @@
 import type { NameTagTray } from '@fairgarden/id/lib/api/schemas'
 import { lengthIn } from '@fairgarden/id/lib/tag/length'
 import type { Move } from '@fairgarden/id/lib/tag/trays'
+import { LocaleTags } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/_locales'
 import { LocaleTagsTrays as LocaleTray } from './_locales'
 
 /** How far everything was just moved, in millimeters: a sentence for each way. Nothing, where it was not. */
@@ -24,7 +25,7 @@ export function SavedNow({ tray: { spec, status }, locale }: { tray: NameTagTray
     <>
       <LocaleTray.PositionNow />{' '}
       {right > 0 ? <LocaleTray.NowRight length={across} /> : right < 0 ? <LocaleTray.NowLeft length={across} /> : null}
-      {right && down ? ', ' : null}
+      {right && down ? <LocaleTags.Comma /> : null}
       {down > 0 ? <LocaleTray.NowDown length={along} /> : down < 0 ? <LocaleTray.NowUp length={along} /> : null}
       {right || down ? null : <LocaleTray.NowNothing />}
     </>

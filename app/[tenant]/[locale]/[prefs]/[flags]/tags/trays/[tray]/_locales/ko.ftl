@@ -50,6 +50,7 @@ now-left = 왼쪽으로 { $length }
 now-down = 아래로 { $length }
 now-up = 위로 { $length }
 now-nothing = 옮기지 않음
+card-says = 카드의 “위치” 줄은 그 카드가 어느 위치에 맞춰 인쇄되었는지 알려 줍니다.
 how-many = 카드에 빨간 선이 몇 개 있나요?
 how-many-note = 각 변에 네 개가 있어야 합니다. 모자라는 만큼 전체를 옮깁니다.
 count-missing = 각 변에 0에서 { $most }까지의 숫자를 입력해 주세요.

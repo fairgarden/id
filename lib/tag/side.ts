@@ -1,6 +1,7 @@
+import { groundOf, type TagColor } from './colors'
 import { directionOf, fit, heldTogether, type Fitted } from './fit'
 import { qrOf } from './qr'
-import { INCH, MARGIN, onDots, TAG_SIZES, type TagSize } from './size'
+import { BLEED, INCH, MARGIN, onDots, TAG_SIZES, type TagSize } from './size'
 
 /**
  * The sides of a name tag, as what is on them and where: millimeters from the
@@ -20,7 +21,19 @@ export interface Side {
   width: number
   height: number
   marks: Mark[]
+  /** The color of all of it, under everything else. With none it is white, as what it is printed on is. */
+  ground?: string
 }
+
+/**
+ * A side whose color goes over its edges, so that a card printed a little
+ * off has no white one: it is larger by that much all around. One that is
+ * white has nothing to go over them, and stays as it is.
+ */
+export const overEdges = (side: Side): Side =>
+  side.ground === undefined
+    ? side
+    : { ...side, width: side.width + 2 * BLEED, height: side.height + 2 * BLEED, marks: side.marks.map((mark) => ({ ...mark, x: onDots(mark.x + BLEED), y: onDots(mark.y + BLEED) })) }
 
 /** The organization's logo, for paper. One with the name in it is drawn by itself. */
 export interface Emblem {
@@ -33,8 +46,11 @@ export interface Emblem {
 /** What a tag says. */
 export interface Tag {
   name: string
+  /** The position or committee that it has its color for, as the documents have it: color alone says nothing. */
+  role: string | null
   /** Since when they are a member, in words; null where that is left out. */
   since: string | null
+  color: TagColor
   /** Where the code leads: the whole address, as a browser takes it. */
   address: string
   organization: string
@@ -69,8 +85,14 @@ export const written = ({ lines, tall, leading, middle }: Fitted, { x, at, top, 
 const ROW = { Card: { height: 8, letters: 4 }, Neck: { height: 11, letters: 5 } }
 const LARGEST = { Card: 17, Neck: 24 }
 
-/** The front: the organization, the name as large as it fits, and since when. From the right where the page's language is. */
-export const frontOf = ({ name, since, organization, emblem }: Tag, size: TagSize, fromRight: boolean): Side => {
+/** What a side has for its color: nothing, where it is white. */
+const groundIn = (color: TagColor): Pick<Side, 'ground'> => {
+  const ground = groundOf(color)
+  return ground ? { ground } : {}
+}
+
+/** The front: the organization, the name as large as it fits, and under it what they are and since when. From the right where the page's language is. */
+export const frontOf = ({ name, role, since, organization, emblem, color }: Tag, size: TagSize, fromRight: boolean): Side => {
   const { width, height } = TAG_SIZES[size]
   const across = width - 2 * SIDES
   const row = ROW[size]
@@ -90,13 +112,24 @@ export const frontOf = ({ name, since, organization, emblem }: Tag, size: TagSiz
     const place = { ...start, x: start.x + (fromRight ? -used : used), top, bottom: top + row.height, most: room, weight: 600 } as const
     marks.push(...written(fit(organization, { width: room, height: row.height, most: row.letters, readable: 2.5 }), place))
   }
-  // One line, and as much room as its letters take over and under it.
-  const under = since === null ? undefined : fit(since, { width: across, height: row.letters * 2, most: row.letters, readable: 2.5 })
-  const sinceTall = under ? under.lines.length * under.leading : 0
-  const place = { ...start, top: top + row.height + 1, bottom: foot - sinceTall - (under ? 1 : 0), most: across, weight: 700 } as const
-  marks.push(...written(fit(heldTogether(name), { width: across, height: place.bottom - place.top, most: LARGEST[size] }), place))
-  if (under) marks.push(...written(under, { ...start, top: foot - sinceTall, bottom: foot, most: across, weight: 400 }))
-  return { width, height, marks }
+  // From the foot up, and the name has what is left. One line each, and as much room as its letters take over and under it.
+  let bottom = foot
+  const lines = [
+    { text: since, weight: 400 },
+    { text: role, weight: 600 },
+  ] as const
+  const under = lines.flatMap(({ text, weight }) => {
+    if (text === null) return []
+    const fitted = fit(text, { width: across, height: row.letters * 2, most: row.letters, readable: 2.5 })
+    const place = { ...start, top: bottom - fitted.lines.length * fitted.leading, bottom, most: across, weight }
+    bottom = place.top
+    return [written(fitted, place)]
+  })
+  // What it is for has heavier letters than since when, and needs to be further from the name.
+  const clear = role !== null ? 2 : since !== null ? 1 : 0
+  const place = { ...start, top: top + row.height + 1, bottom: bottom - clear, most: across, weight: 700 } as const
+  marks.push(...written(fit(heldTogether(name), { width: across, height: place.bottom - place.top, most: LARGEST[size] }), place), ...under.reverse().flat())
+  return { ...groundIn(color), width, height, marks }
 }
 
 const BACK = { Card: { scan: 3, address: 3.6, lines: 9 }, Neck: { scan: 4, address: 5, lines: 24 } }
@@ -104,7 +137,7 @@ const BACK = { Card: { scan: 3, address: 3.6, lines: 9 }, Neck: { scan: 4, addre
 const SQUARE = 0.5
 
 /** The back: the code, which leads to their page, and the address of that in words. `scan` is what to do with it. */
-export const backOf = ({ address }: Pick<Tag, 'address'>, scan: string, size: TagSize): Side => {
+export const backOf = ({ address, color }: Pick<Tag, 'address' | 'color'>, scan: string, size: TagSize): Side => {
   const { width, height } = TAG_SIZES[size]
   const across = width - 2 * SIDES
   const { scan: tall, address: letters, lines } = BACK[size]
@@ -123,6 +156,7 @@ export const backOf = ({ address }: Pick<Tag, 'address'>, scan: string, size: Ta
   const start = onDots(top + (left - side) / 2)
   const under = start + side
   return {
+    ...groundIn(color),
     width,
     height,
     marks: [

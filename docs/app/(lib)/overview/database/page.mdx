@@ -88,6 +88,9 @@ was locked for a tag stays locked.
 Undoing `0015_signals` forgets what services have [yet to be told](/overview/signals). Each hears of it at the next
 sign-in there, and of a sign-in that is over not at all.
 
+Undoing `0016_tag_colors` forgets what color each name tag has, and for which role. Until it is
+applied again, all are white.
+
 Where the migrations are, the journal table they are recorded in
 (`id_migrations`) and the lock they run under are declared in `package.json`,
 under `fairgarden.migrations`. That is what lets a monolith migrate this app

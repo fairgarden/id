@@ -50,6 +50,7 @@ now-left = { $length } nach links
 now-down = { $length } nach unten
 now-up = { $length } nach oben
 now-nothing = nichts ist verschoben
+card-says = Die Zeile „Position“ auf einer Karte sagt, für welche Position sie gedruckt wurde.
 how-many = Wie viele rote Linien sind auf der Karte?
 how-many-note = Auf jede Seite gehören vier. Alles wird um die verschoben, die fehlen.
 count-missing = Geben Sie für jede Seite 0 bis { $most } ein.

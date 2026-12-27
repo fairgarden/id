@@ -6,10 +6,13 @@
 all-tags = Todas las credenciales
 outdated-title = Algunas ya no están al día.
 outdated-note = Sus credenciales tienen otro nombre u otra dirección que ahora, así que aquí faltan:
+outdated-color = El color o el cargo de sus credenciales ya no es correcto, así que aquí faltan:
 make-again = Hacerlas de nuevo
 make-this-again = Hacer esta de nuevo
 impossible-title = Algunas no se pueden imprimir ahora.
 impossible-note = Aquí faltan:
+nothing-made-yet = Todavía no se hizo nada.
+changed-meanwhile = Algo ha cambiado desde que abrió esta página.
 print = Imprimir
 the-tags = Las credenciales
 name-unlocked = Sin bloquear
@@ -31,18 +34,25 @@ step-fill = Ponga una tarjeta en cada lugar de la bandeja, aunque sea para una s
 step-print-fronts = Imprima solo la página { $page }.
 step-dry = Deje secar la tinta antes de tocarla.
 step-turn = Dé la vuelta a cada tarjeta en su lugar. El borde superior se queda del mismo lado.
+step-dry-wipe = Deje secar la tinta. Después dé la vuelta a la bandeja para sacar las tarjetas y límpiela: la tinta pasa del borde de las tarjetas.
+step-turn-back = Vuelva a poner cada tarjeta donde estaba, del otro lado, o se imprimirá en ella el reverso de otra persona. El borde superior se queda del mismo lado. La página { $page } muestra dónde va la tarjeta de cada persona.
 step-backs = Imprima de la misma manera solo la página { $page } y deje secar la tinta otra vez.
+step-backs-wipe = Imprima de la misma manera solo la página { $page }. Deje secar la tinta, saque las tarjetas y limpie otra vez la bandeja. Revise cada tarjeta: el nombre del anverso y la dirección del reverso son de la misma persona.
 step-next = Haga lo mismo con las tarjetas siguientes: páginas { $front } y { $back }.
 step-next-ones = Haga lo mismo con las tarjetas siguientes: páginas { $front } y { $back }, y así sucesivamente.
 which-pages = De quién son las tarjetas de cada página
 pages-of = Páginas { $front } y { $back }
-pictures-note = Cada imagen mide 85,7 por 54 mm, a 600 puntos por pulgada y sin sangrado. Imprímala a ese tamaño.
+pictures-note = Cada imagen mide 85,7 por 54 mm, a 600 puntos por pulgada y sin sangrado. Imprímala a ese tamaño.
+pictures-note-color = Cada imagen mide 88,9 por 57,2 mm, a 600 puntos por pulgada: la tarjeta con 1,6 mm de sangrado en cada lado. Imprímala a ese tamaño, de modo que pase de los bordes de la tarjeta.
+pictures-note-both = Las imágenes de credenciales de color miden 88,9 por 57,2 mm, con sangrado. Las de credenciales blancas miden 85,7 por 54 mm, sin sangrado. Todas tienen 600 puntos por pulgada. Imprima cada una a su tamaño.
 
 ## Printing on paper
 
 paper-note = Se imprimen desde una página aparte, a su tamaño real.
 print-fold = Imprima a tamaño real, al 100 %. Corte por la línea exterior y doble por la discontinua.
 print-sheets = Imprima por las dos caras, girando por el borde largo, a tamaño real, al 100 %. Así cada reverso queda detrás de su anverso.
+marks-fold = Las credenciales de color tienen marcas alrededor en lugar de líneas. Corte de marca a marca, a través del color, y doble de una marca discontinua a la otra.
+marks-sheets = Una página con color tiene marcas en los bordes en lugar de líneas. Corte de marca a marca, a través del color.
 
 ## Locking the names
 

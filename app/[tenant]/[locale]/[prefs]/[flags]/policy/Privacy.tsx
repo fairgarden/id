@@ -14,7 +14,7 @@ import styles from './policy.module.css'
 
 export type Privacy = NonNullable<Policy['spec']['privacy']>
 
-/** What is kept about somebody, each with what it is for. It is the same on every site: see `accounts`, `usernames`, `verifications`, `passkeys`, `sessions` and `policyDecisions` in lib/server/schema.ts. */
+/** What is kept about somebody, each with what it is for. It is the same on every site: see `accounts`, `usernames`, `verifications`, `nameTags`, `passkeys`, `sessions` and `policyDecisions` in lib/server/schema.ts. */
 const KEPT: ReadonlyArray<[what: ReactNode, why: ReactNode]> = [
   [<Locale.ScopeEmail key="what" />, <LocalePolicy.KeptEmail key="why" />],
   [<Locale.ScopeProfile key="what" />, <LocalePolicy.KeptProfile key="why" />],
@@ -23,6 +23,7 @@ const KEPT: ReadonlyArray<[what: ReactNode, why: ReactNode]> = [
   [<Locale.ScopeAddress key="what" />, <LocalePolicy.KeptIfGiven key="why" />],
   [<Locale.ScopeResidentialAddress key="what" />, <LocalePolicy.KeptIfGiven key="why" />],
   [<LocalePolicy.Checked key="what" />, <LocalePolicy.KeptChecks key="why" />],
+  [<Locale.NameTags key="what" />, <LocalePolicy.KeptNameTags key="why" />],
   [<Locale.Passkeys key="what" />, <LocalePolicy.KeptPasskeys key="why" />],
   [<LocalePolicy.SignIns key="what" />, <LocalePolicy.KeptSignIns key="why" />],
   [<Locale.Decisions key="what" />, <LocalePolicy.KeptDecisions key="why" />],

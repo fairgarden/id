@@ -6,10 +6,13 @@
 all-tags = Tout badj yo
 outdated-title = Gen kèk ki pa ajou.
 outdated-note = Badj yo gen yon lòt non oswa yon lòt adrès pase sa yo genyen kounye a, kidonk yo manke isit la:
+outdated-color = Koulè a oswa wòl la sou badj yo pa bon ankò, kidonk yo manke isit la:
 make-again = Refè sa yo
 make-this-again = Refè sa a
 impossible-title = Gen kèk ki pa ka enprime kounye a.
 impossible-note = Sa yo manke isit la:
+nothing-made-yet = Nou poko fè anyen.
+changed-meanwhile = Gen yon bagay ki chanje depi ou te louvri paj sa a.
 print = Enprime
 the-tags = Badj yo
 name-unlocked = Pa bloke
@@ -31,18 +34,25 @@ step-fill = Mete yon kat nan chak plas plato a, menm pou yon sèl badj.
 step-print-fronts = Enprime sèlman paj { $page }.
 step-dry = Kite lank lan sèch anvan ou manyen li.
 step-turn = Vire chak kat nan plas li. Bò anlè li rete menm kote a.
+step-dry-wipe = Kite lank lan sèch. Apre sa, vire plato a tèt anba pou retire kat yo, epi siye li: lank lan depase bò kat yo.
+step-turn-back = Remete chak kat kote li te ye a, vire sou lòt bò a, sinon l ap resevwa dèyè badj yon lòt moun. Bò anlè li rete menm kote a. Paj { $page } montre ki kote kat chak moun ale.
 step-backs = Enprime sèlman paj { $page } menm jan an, epi kite lank lan sèch ankò.
+step-backs-wipe = Enprime sèlman paj { $page } menm jan an. Kite lank lan sèch, retire kat yo, epi siye plato a ankò. Gade chak kat: non ki devan an ak adrès ki dèyè a se pou menm moun nan.
 step-next = Fè menm bagay la ak kat ki vin apre yo: paj { $front } ak { $back }.
 step-next-ones = Fè menm bagay la ak kat ki vin apre yo: paj { $front } ak { $back }, epi kontinye konsa.
 which-pages = Kat ki moun ki sou ki paj
 pages-of = Paj { $front } ak { $back }
-pictures-note = Chak imaj se 85,7 pa 54 mm, ak 600 pwen pa pous, san depase bò a. Enprime li nan gwosè sa a.
+pictures-note = Chak imaj se 85,7 pa 54 mm, ak 600 pwen pa pous, san depase bò a. Enprime li nan gwosè sa a.
+pictures-note-color = Chak imaj se 88,9 pa 57,2 mm, ak 600 pwen pa pous: kat la ak 1,6 mm depase chak bò. Enprime li nan gwosè sa a, pou li depase bò kat la.
+pictures-note-both = Imaj badj ki gen koulè yo se 88,9 pa 57,2 mm, ak depase bò a. Imaj badj blan yo se 85,7 pa 54 mm, san depase. Tout gen 600 pwen pa pous. Enprime chak nan gwosè pa li.
 
 ## Printing on paper
 
 paper-note = Yo enprime sou yon paj apa, nan vrè gwosè yo.
 print-fold = Enprime nan vrè gwosè a, 100%. Koupe sou liy deyò a, epi pliye sou liy pwentiye a.
 print-sheets = Enprime sou de bò, vire sou bò long lan, nan vrè gwosè a, 100%. Konsa chak dèyè tonbe dèyè devan li.
+marks-fold = Badj ki gen koulè yo gen mak otou yo olye liy. Koupe soti nan yon mak rive nan lòt la, nan mitan koulè a, epi pliye soti nan yon mak pwentiye rive nan lòt la.
+marks-sheets = Yon paj ki gen koulè gen mak sou bò li yo olye liy. Koupe soti nan yon mak rive nan lòt la, nan mitan koulè a.
 
 ## Locking the names
 

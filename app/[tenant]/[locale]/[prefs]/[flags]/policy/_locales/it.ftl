@@ -8,6 +8,7 @@ kept-username = Il suo nome utente e quelli che ha avuto prima, perché non port
 kept-if-given = Solo se lo indica.
 checked = Che cosa è stato verificato
 kept-checks = Quello che ha chiesto di controllare, che chi controlla i dati qui vede un dato alla volta. E quello che è stato fatto: come, da chi e quando. Mai un numero o una copia di un documento.
+kept-name-tags = Che cosa c’è scritto su ogni suo cartellino, chi lo ha fatto e quando. Se ha il colore del suo incarico o del suo comitato, c’è scritto anche quello. Chi fa i cartellini qui può vederlo.
 kept-passkeys = Ciò che serve a verificarle, il nome di ciascuna e quando è stata usata l’ultima volta. La sua impronta o il suo volto non lasciano mai il suo dispositivo.
 sign-ins = Dove ha effettuato l’accesso
 kept-sign-ins = Ogni browser in cui ha effettuato l’accesso e i servizi che ha aperto da lì.
@@ -33,7 +34,7 @@ cited-procedures = { $place }, nelle politiche e procedure (per i membri)
 rules = Le regole alla base
 rules-note = Stabilisce chi può vedere e modificare che cosa, e che cosa può chiederle ogni servizio.
 policy-builtin-note = Nessuna organizzazione ha stabilito un regolamento qui, quindi valgono le regole del servizio stesso.
-policy-recorded = Ogni decisione viene registrata. Quelle che la riguardano sono nel suo account, con il loro esito.
+policy-recorded = Ogni decisione su ciò che è permesso viene registrata. Quelle che la riguardano sono nel suo account, con il loro esito.
 
 ## When the rules are not the ones in force
 

@@ -271,7 +271,7 @@ export interface Messages {
   PositionNow: Message<Record<never, never>>
   /**
    * Variables:
-   *   $length (String) - With its unit, “0.75 mm”.
+   *   $length (String) - With its unit, “0.75 mm”.
    *
    * ```ftl
    * now-right = { $length } to the right
@@ -279,7 +279,7 @@ export interface Messages {
    */
   NowRight: Message<{
     /**
-     * With its unit, “0.75 mm”.
+     * With its unit, “0.75 mm”.
      */
     length: string
   }>
@@ -313,6 +313,14 @@ export interface Messages {
    * ```
    */
   NowNothing: Message<Record<never, never>>
+  /**
+   * Under that. “Position” is what the line on the card starts with: the last of these.
+   *
+   * ```ftl
+   * card-says = The line “Position” on a card says which position it was printed for.
+   * ```
+   */
+  CardSays: Message<Record<never, never>>
   /**
    * Over four fields, one for each side of the card.
    *
@@ -356,7 +364,7 @@ export interface Messages {
   /**
    * After it was saved. One sentence for each way, one after the other.
    * Variables:
-   *   $length (String) - With its unit, “0.75 mm”.
+   *   $length (String) - With its unit, “0.75 mm”.
    *
    * ```ftl
    * moved-right = Moved { $length } to the right.
@@ -364,7 +372,7 @@ export interface Messages {
    */
   MovedRight: Message<{
     /**
-     * With its unit, “0.75 mm”.
+     * With its unit, “0.75 mm”.
      */
     length: string
   }>
@@ -428,7 +436,7 @@ export interface Messages {
   OtherSizePage: Message<Record<never, never>>
   /**
    * Variables:
-   *   $most (String) - With its unit, “10 mm”.
+   *   $most (String) - With its unit, “10 mm”.
    *
    * ```ftl
    * too-far = Nothing was moved, as that would be more than { $most } in all. Look whether this is the right tray.
@@ -436,7 +444,7 @@ export interface Messages {
    */
   TooFar: Message<{
     /**
-     * With its unit, “10 mm”.
+     * With its unit, “10 mm”.
      */
     most: string
   }>
@@ -573,7 +581,7 @@ export interface Messages {
    */
   CountLines: Message<Record<never, never>>
   /**
-   * The one that this card was made for. Before the same as after “Saved now:”, “1.5 mm to the right”.
+   * The one that this card was made for. Before the same as after “Saved now:”, “1.5 mm to the right”.
    *
    * ```ftl
    * card-position = Position:

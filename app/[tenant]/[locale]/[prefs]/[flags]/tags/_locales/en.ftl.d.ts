@@ -129,6 +129,14 @@ export interface Messages {
    */
   NotHere: Message<Record<never, never>>
   /**
+   * Between two of several things in a row: names, or ways that something is moved. With the space after it, where the language has one.
+   *
+   * ```ftl
+   * comma = { ", " }
+   * ```
+   */
+  Comma: Message<Record<never, never>>
+  /**
    * After names, or in place of them, for people who don’t go by the name on their tag any more.
    * Variables:
    *   $count (Number) - How many.
@@ -186,6 +194,44 @@ export interface Messages {
    * ```
    */
   TagOutdated: Message<Record<never, never>>
+  /**
+   * What color their tag has, front and back, where it is not white. What the color is for comes after it, as a fact of its own: “Events Committee”.
+   *
+   * ```ftl
+   * color-blue = Blue tag
+   * ```
+   */
+  ColorBlue: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * color-green = Green tag
+   * ```
+   */
+  ColorGreen: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * color-yellow = Yellow tag
+   * ```
+   */
+  ColorYellow: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * color-orange = Orange tag
+   * ```
+   */
+  ColorOrange: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * color-red = Red tag
+   * ```
+   */
+  ColorRed: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * color-purple = Purple tag
+   * ```
+   */
+  ColorPurple: Message<Record<never, never>>
   /**
    * ```ftl
    * unchecked-note = A tag can be made with a name that nobody has checked. Make sure that people know them by it.
@@ -258,6 +304,14 @@ export interface Messages {
    * ```
    */
   UnknownMembers: Message<Record<never, never>>
+  /**
+   * The organization’s documents say it, and could not be asked.
+   *
+   * ```ftl
+   * unknown-color = We could not find out what color name tags have here. Try again in a while.
+   * ```
+   */
+  UnknownColor: Message<Record<never, never>>
   /**
    * ```ftl
    * not-yours = This is for somebody else here to do.
@@ -397,13 +451,13 @@ export interface Messages {
   Size: Message<Record<never, never>>
   /**
    * ```ftl
-   * size-card = Card, 3⅜ by 2⅛ inches (86 by 54 mm)
+   * size-card = Card, 3⅜ by 2⅛ inches (86 by 54 mm)
    * ```
    */
   SizeCard: Message<Record<never, never>>
   /**
    * ```ftl
-   * size-neck = Around the neck, 3⅜ by 4¾ inches (86 by 120 mm)
+   * size-neck = Around the neck, 3⅜ by 4¾ inches (86 by 120 mm)
    * ```
    */
   SizeNeck: Message<Record<never, never>>

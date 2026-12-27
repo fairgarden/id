@@ -289,7 +289,8 @@ kept. Where the documents say nothing of it, it is up to each person. Three more
 `verifying`, `correcting` and `locking`, say who may check somebody's name or address,
 put it right and lock it: an officer, once the person asked, and nobody, where they say
 nothing. Whoever may lock a preferred name can also lock the name on somebody's name tag,
-checked or not.
+checked or not. `name-tag` says what color somebody's name tag has by what they do, and every
+tag is white where they say nothing.
 
 The documents are the distribution's `policies/`, kept with
 [procedure](https://github.com/fairgarden/procedure). id's build takes a copy
@@ -305,7 +306,7 @@ then the organization's own policies on it, in the words that were adopted. The
 rules behind them are folded away, and there to download and check with an
 `opa` of one's own. What is in a private repository is left out.
 
-Every decision is recorded in `id_policy_decisions`, in OPA's decision log
+Every decision on what is allowed is recorded in `id_policy_decisions`, in OPA's decision log
 format, labelled with the revision of the policy that made it, and kept 400
 days (`FG_ID_POLICY_LOG_RETENTION_DAYS`), or less where the documents say so; every revision is kept in
 `id_policy_revisions`, so a decision can be read beside its rules.

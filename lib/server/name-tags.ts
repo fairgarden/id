@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, sql, type SQL } from 'drizzle-orm'
 import { displayNameOf, nameFrom } from '@fairgarden/id/lib/display-name'
 import { OWN_TRAY, type Move } from '@fairgarden/id/lib/tag/trays'
+import { colorCalled, type Colored } from '@fairgarden/id/lib/tag/colors'
 import { tellsLegalName } from '@fairgarden/id/lib/username'
 import { displayNamesOf, everybodyNamed, findAccount, type Account } from './accounts.ts'
 import type { Actor } from './checks.ts'
@@ -9,7 +10,7 @@ import type { Service } from './config.ts'
 import type { Database, Executor } from './db.ts'
 import { ApiError } from './errors.ts'
 import { sameHolder } from './passing.ts'
-import { accounts, nameTagBatches, nameTags, nameTagTrayCards, nameTagTrays, type StoredTagSize, type TagMedium } from './schema.ts'
+import { accounts, nameTagBatches, nameTags, nameTagTrayCards, nameTagTrays, type StoredTagColor, type StoredTagSize, type TagMedium } from './schema.ts'
 import { standing } from './standing.ts'
 import { standingOf, type Named } from './usernames.ts'
 
@@ -21,8 +22,10 @@ import { standingOf, type Named } from './usernames.ts'
  * keeps the membership, so it is only for somebody who has a username, and
  * who is a member as that service has it, asked each time. What a tag says is
  * kept as it was made, as it hangs around somebody's neck: when they go by
- * another name, or their address is another, it can be told from that that it
- * wants making again. The drawing is done in the browser (lib/tag/).
+ * another name, or their address is another, or the color that the
+ * organization's documents give it, it can be told from that that it wants
+ * making again. Roles are asked for with the membership and kept nowhere, but
+ * for the one that a tag says. The drawing is done in the browser (lib/tag/).
  */
 
 /**
@@ -46,8 +49,8 @@ export const addressOf = ({ url }: Pick<Service, 'url'>, username: string): stri
 const MEMBERS: readonly (string | null)[] = ['active', 'probationary']
 export const isMember = ({ status }: Membership): boolean => MEMBERS.includes(status)
 
-/** The last tag of somebody's, and whether it says something else than one would now. */
-export interface LastTag {
+/** The last tag of somebody's, and whether it has another name or address than one would now. Its color is for whoever knows what they are now. */
+export interface LastTag extends Colored {
   madeAt: Date
   outdated: boolean
 }
@@ -62,6 +65,8 @@ type TagRow = typeof nameTags.$inferSelect
 type AsNow = { name: string; username: string }
 const isOutdated = (service: Service, { name, username, address }: Pick<TagRow, 'name' | 'username' | 'address'>, now: AsNow): boolean =>
   name !== now.name || username !== now.username || address !== addressOf(service, now.username)
+
+export const coloredAs = ({ color, role }: Pick<TagRow, 'color' | 'role'>): Colored => ({ color: colorCalled(color), role })
 
 /** Some of the tags on a site as they were made, the last batch first. Those of an account go as it passes on, so none is of whoever had one before. */
 const tagsIn = async (database: Executor, tenant: string, which?: SQL): Promise<(TagRow & { madeAt: Date })[]> => {
@@ -80,9 +85,10 @@ const folded = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu
 
 /**
  * Whom a tag can be made for, as far as is known here, which is not whether
- * they are members: everybody whose name or username has `looked` in it, or
- * with nothing to look for, those who have no tag or one that is not as they
- * are now. Those come first in any case.
+ * they are members: everybody whose name or username has `looked` in it, and
+ * with nothing to look for, everybody. Those who have no tag, or one with
+ * another name or address than theirs, come first. Of the others nobody knows
+ * here whether they want one: that is for whoever asks what they are now.
  */
 export const candidates = async (database: Executor, tenant: string, service: Service, { looked, locale }: { looked: string | undefined; locale: string }): Promise<Candidate[]> => {
   const everybody = (await everybodyNamed(database, tenant)).flatMap((person) => {
@@ -97,9 +103,9 @@ export const candidates = async (database: Executor, tenant: string, service: Se
   return everybody
     .map(({ id, name, username }): Candidate => {
       const tag = last.get(id)
-      return { id, name, username, last: tag ? { madeAt: tag.madeAt, outdated: isOutdated(service, tag, { name, username }) } : null }
+      return { id, name, username, last: tag ? { madeAt: tag.madeAt, outdated: isOutdated(service, tag, { name, username }), ...coloredAs(tag) } : null }
     })
-    .filter((one) => (words.length > 0 ? words.every((word) => folded(`${one.name} ${one.username}`).includes(word)) : wants(one)))
+    .filter((one) => words.every((word) => folded(`${one.name} ${one.username}`).includes(word)))
     .sort((one, other) => Number(wants(other)) - Number(wants(one)) || compare(one.name, other.name) || compare(one.username, other.username))
 }
 
@@ -111,7 +117,7 @@ export interface MadeFor {
   withSince: boolean
 }
 
-export interface ToMake {
+export interface ToMake extends Colored {
   id: string
   name: string
   username: string
@@ -144,7 +150,18 @@ export const makeBatch = (database: Database, actor: Actor, service: Service, id
       }
       if (causes.length > 0) throw new ApiError(409, 'Conflict', 'Some of them have changed since. Look at them again.', { causes })
       await tx.insert(nameTags).values(
-        people.map(({ id: accountId, name, username, since }, place) => ({ tenant, batchId: id, accountId, place, name, username, address: addressOf(service, username)!, memberSince: what.withSince ? since : null }))
+        people.map(({ id: accountId, name, username, since, color, role }, place) => ({
+          tenant,
+          batchId: id,
+          accountId,
+          place,
+          name,
+          username,
+          address: addressOf(service, username)!,
+          memberSince: what.withSince ? since : null,
+          color: color.toLowerCase() as StoredTagColor,
+          role,
+        }))
       )
       return true
     },
@@ -200,6 +217,7 @@ export const batchesIn = async (database: Executor, tenant: string): Promise<(Ba
 export interface Tagged {
   account: Account
   tag: TagRow
+  /** Whether it has another name or address than one would now. */
   outdated: boolean
 }
 /** One batch, with each tag as it was made and whose it is as they are now. */

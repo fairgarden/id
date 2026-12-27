@@ -50,6 +50,7 @@ now-left = 向左 { $length }
 now-down = 向下 { $length }
 now-up = 向上 { $length }
 now-nothing = 沒有移動
+card-says = 卡片上的「位置」一行說明這張卡片是按哪個位置列印的。
 how-many = 卡片上有幾條紅線？
 how-many-note = 每一邊應該有四條。缺少幾條，全部內容就相應移動。
 count-missing = 請為每一邊輸入 0 到 { $most }。

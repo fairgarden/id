@@ -182,7 +182,7 @@ services-note = 공유하지 않기로 하신 정보를 공유하시려면 서�
 
 decisions-none = 아직 정보를 요청한 서비스가 없습니다.
 decisions-none-note = 각 서비스가 받을 수 있는 정보는 정책에 따라 정해집니다.
-decisions-note = 모든 결정은 기록되며, 나중에 검토할 수 있도록 보관됩니다.
+decisions-note = 허용 여부에 관한 모든 결정은 기록되며, 나중에 검토할 수 있도록 보관됩니다.
 read-the-policy = 정책 보기
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = 정책 버전 { $revision }

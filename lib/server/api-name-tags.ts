@@ -1,6 +1,7 @@
 import { API_GROUP, GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import * as api from '@fairgarden/id/lib/api/schemas'
 import { nameFrom } from '@fairgarden/id/lib/display-name'
+import { isColoredAs, type Colored } from '@fairgarden/id/lib/tag/colors'
 import { MOST_AT_A_TIME, TAG_SIZES } from '@fairgarden/id/lib/tag/size'
 import { OWN_TRAY, QUARTERS, TRAY_NAMES, trayOf } from '@fairgarden/id/lib/tag/trays'
 import { usernameIn } from '@fairgarden/id/lib/username'
@@ -13,8 +14,9 @@ import { fetchMembership, type Membership } from './claims.ts'
 import { ACCOUNT_CLIENT_ID, type Service } from './config.ts'
 import { db } from './db.ts'
 import { ApiError, invalid } from './errors.ts'
-import { batchesIn, candidates, CHANGED, findBatch, isMember, keepChip, madeFor, makeBatch, saveTray, taggable, traysOf, type KeptTray, type MadeFor, type OwnLayout, type Tagged, type ToMake, type Candidate } from './name-tags.ts'
+import { batchesIn, candidates, CHANGED, coloredAs, findBatch, isMember, keepChip, madeFor, makeBatch, saveTray, taggable, traysOf, type KeptTray, type MadeFor, type OwnLayout, type Tagged, type ToMake, type Candidate } from './name-tags.ts'
 import { membersServiceOf } from './organization.ts'
+import { tagColorFor } from './policy.ts'
 import { currentSigningKey } from './provider.ts'
 
 /**
@@ -28,15 +30,25 @@ import { currentSigningKey } from './provider.ts'
  * read: whoever makes them reads no name here that members don't read of each
  * other there. Of somebody who is none it says that there can be no tag, and
  * not why.
+ *
+ * What color a tag has is for the organization's documents to say, by the
+ * roles that come with the membership. They are asked at the same moments, of
+ * members alone, and of anybody's roles nothing is told but the one that is on
+ * their tag.
  */
 
 const nobodys = () => new ApiError(403, 'Forbidden', 'Making name tags is for somebody else here.')
 
 /** Another reason than that nobody can say whether whoever asks may do this: the page says which. */
-const UNKNOWN = 'Where who is a member can’t be found out now, a cause has the reason `MembershipUnknown`; otherwise it is whether they may do this'
+const UNKNOWN = 'Where who is a member can’t be found out now, a cause has the reason `MembershipUnknown`, and `ColorUnknown` where the organization’s documents can’t be asked what color a tag has; otherwise it is whether they may do this'
 const membersUnknown = () => {
   const message = 'Who is a member can’t be checked right now. Try again shortly.'
   return new ApiError(503, 'ServiceUnavailable', message, { causes: [{ reason: 'MembershipUnknown', message }] })
+}
+
+const colorUnknown = () => {
+  const message = 'What color name tags have can’t be found out right now. Try again shortly.'
+  return new ApiError(503, 'ServiceUnavailable', message, { causes: [{ reason: 'ColorUnknown', message }] })
 }
 
 type Maker = Actor & { may: May; service: Service }
@@ -61,6 +73,24 @@ const membershipsOf = async ({ site, services }: RouteContext, ids: readonly str
   )
 }
 
+/** What color the tag of each of these who is a member has now, and for which role. Refused where the documents can't be asked. */
+const colorsOf = async ({ site }: RouteContext, memberships: ReadonlyMap<string, Membership>): Promise<Map<string, Colored>> => {
+  // Many have the same roles, and most have none: each is asked once.
+  const answers = new Map<string, Promise<Colored | undefined>>()
+  const colors = new Map<string, Colored>()
+  for (const [id, membership] of memberships) {
+    if (!isMember(membership)) continue
+    const { roles } = membership
+    const key = JSON.stringify(roles)
+    const asking = answers.get(key) ?? tagColorFor(site, roles)
+    answers.set(key, asking)
+    const color = await asking
+    if (!color) throw colorUnknown()
+    colors.set(id, color)
+  }
+  return colors
+}
+
 const isChecked = ({ verified, preferredName }: Account): boolean => (nameFrom(preferredName) === null ? verified.legal_name : verified.preferred_name)
 const isLocked = ({ locks }: Account): boolean => locks.preferred_name !== undefined
 
@@ -68,6 +98,10 @@ const isLocked = ({ locks }: Account): boolean => locks.preferred_name !== undef
 const FOUND = 25
 /** How many times that service is asked for them, about as many each time. After that it is for whoever looks to go on. */
 const TIMES = 4
+/** While there is nobody yet it goes on by itself, for as long as somebody waits for a page: in milliseconds. */
+const WAITED = 5_000
+/** Whether the tag that somebody has is as it would be now. Nobody has to be asked to make that one again. */
+const isRight = ({ last }: Candidate, now: Colored): boolean => last !== null && !last.outdated && isColoredAs(last, now)
 
 export const createNameTagSearch = defineRoute({
   method: 'POST',
@@ -76,11 +110,11 @@ export const createNameTagSearch = defineRoute({
   operationId: 'createNameTagSearch',
   summary: 'Find whom a name tag can be made for',
   description:
-    'Of every member in good standing with a username, by the name they go by: the service that keeps the membership is asked of each before they are listed. Nobody is who goes by their legal name and has not said that it may be in their username, as a tag would tell it. Nothing is made by it: it is sent in the body so that the name is in no log.',
+    'Members in good standing with a username: by the name they go by or that username, or without one, whoever has no tag, or one that is not as it would be now. The service that keeps the membership is asked of each before they are listed. Nobody is who goes by their legal name and has not said that it may be in their username, as a tag would tell it. Nothing is made by it: it is sent in the body so that the name is in no log.',
   security: 'session',
   body: api.NameTagSearchCreate,
   responses: {
-    200: { description: `Those without a tag, or with one that is out of date, first; ${FOUND} at most`, schema: api.NameTagSearch },
+    200: { description: `Those without a tag, or with another name or address on it than theirs, first; ${FOUND} at most`, schema: api.NameTagSearch },
     403: { description: 'Making name tags is for somebody else', schema: api.Status },
     503: { description: `Nobody is listed. ${UNKNOWN}`, schema: api.Status },
   },
@@ -88,26 +122,32 @@ export const createNameTagSearch = defineRoute({
     const making = await maker(context, 'create', 'nametagsearches', 'Show')
     const { tenant, id: me } = making.account
     const database = await db()
-    const all = await candidates(database, tenant, making.service, { looked: spec.name, locale: context.locale })
-    const members: Candidate[] = []
+    const looked = spec.name?.trim() || undefined
+    const all = await candidates(database, tenant, making.service, { looked, locale: context.locale })
+    const members: (Candidate & { now: Colored })[] = []
     let at = spec.from ?? 0
-    for (let time = 0; time < TIMES && members.length < FOUND && at < all.length; time += 1) {
+    const began = performance.now()
+    const goesOn = (time: number) => time < TIMES || (members.length === 0 && performance.now() - began < WAITED)
+    for (let time = 0; goesOn(time) && members.length < FOUND && at < all.length; time += 1) {
       const some = all.slice(at, at + FOUND)
-      const memberships = await membershipsOf(context, some.map(({ id }) => id))
+      const colors = await colorsOf(context, await membershipsOf(context, some.map(({ id }) => id)))
       for (const one of some) {
         if (members.length === FOUND) break
         at += 1
-        if (isMember(memberships.get(one.id)!)) members.push(one)
+        const now = colors.get(one.id)
+        // Everybody was asked about, as roles change without a word to anybody here. Those whose tag is right are only for whoever looks for them.
+        if (now && (looked || !isRight(one, now))) members.push({ ...one, now })
       }
     }
     // Read after that, which can take a while.
     const people = await Promise.all(
-      members.map(async ({ id, name, username, last }) => {
+      members.map(async (one) => {
+        const { id, name, username, last } = one
         const account = await findAccount(database, tenant, id)
         const now = account && taggable(account)
         // Gone by now, or somebody else's, or they go by another name.
         if (now?.name !== name || now.username !== username) return []
-        return [{ username, person: name, checked: isChecked(account!), locked: isLocked(account!), own: id === me, last: last && { madeTimestamp: last.madeAt.toISOString(), outdated: last.outdated } }]
+        return [{ username, person: name, checked: isChecked(account!), locked: isLocked(account!), own: id === me, ...one.now, last: last && { madeTimestamp: last.madeAt.toISOString(), outdated: !isRight(one, one.now) } }]
       })
     )
     await stillHere(making)
@@ -132,12 +172,14 @@ const hasTray = async (tenant: string, name: string): Promise<boolean> => trayOf
 
 type TagsNow = Pick<api.NameTagBatch['status'], 'tags' | 'outdated' | 'impossible'>
 /** The tags of a batch by how each stands now. A name that somebody has left behind is on none of them, and is not told with it. */
-const toApiTags = (memberships: ReadonlyMap<string, Membership>, me: string, tagged: readonly Tagged[]): TagsNow => {
+const toApiTags = (colors: ReadonlyMap<string, Colored>, me: string, tagged: readonly Tagged[]): TagsNow => {
   const sorted: TagsNow = { tags: [], outdated: [], impossible: [] }
   for (const { account, tag, outdated } of tagged) {
     const now = taggable(account)
-    if (!now || !isMember(memberships.get(account.id)!)) sorted.impossible.push({ person: now?.name === tag.name ? tag.name : null })
-    else if (outdated) sorted.outdated.push({ username: now.username, person: now.name })
+    // Only a member has one.
+    const color = colors.get(account.id)
+    if (!now || !color) sorted.impossible.push({ person: now?.name === tag.name ? tag.name : null })
+    else if (outdated || !isColoredAs(coloredAs(tag), color)) sorted.outdated.push({ username: now.username, person: now.name, reason: outdated ? 'DetailChanged' : 'ColorChanged' })
     else {
       sorted.tags.push({
         username: tag.username,
@@ -148,6 +190,7 @@ const toApiTags = (memberships: ReadonlyMap<string, Membership>, me: string, tag
         locked: isLocked(account),
         own: account.id === me,
         chipTimestamp: tag.chipWrittenAt?.toISOString() ?? null,
+        ...color,
       })
     }
   }
@@ -156,7 +199,7 @@ const toApiTags = (memberships: ReadonlyMap<string, Membership>, me: string, tag
 
 const noSuch = () => new ApiError(404, 'NotFound', 'There are no such name tags.')
 
-/** A batch as it is now: it is asked again who of them is still a member. */
+/** A batch as it is now: it is asked again who of them is still a member, and what color their tag has. */
 const readBatch = async (context: RouteContext, making: Maker, id: string): Promise<api.NameTagBatch> => {
   const { tenant, id: me } = making.account
   const read = async () => {
@@ -164,7 +207,7 @@ const readBatch = async (context: RouteContext, making: Maker, id: string): Prom
     if (!batch) throw noSuch()
     return batch
   }
-  const memberships = await membershipsOf(context, (await read()).tags.map(({ account }) => account.id))
+  const colors = await colorsOf(context, await membershipsOf(context, (await read()).tags.map(({ account }) => account.id)))
   // Read after that, which can take a while: an account may be gone by then, or somebody else's.
   const batch = await read()
   return {
@@ -172,7 +215,7 @@ const readBatch = async (context: RouteContext, making: Maker, id: string): Prom
     kind: 'NameTagBatch',
     metadata: { name: batch.id, creationTimestamp: batch.madeAt.toISOString() },
     spec: { on: toApiOn(batch), memberSince: batch.withSince },
-    status: { by: batch.by, ...toApiTags(memberships, me, batch.tags), may: { lock: await making.may('locking', 'preferred_name', 'Show') } },
+    status: { by: batch.by, ...toApiTags(colors, me, batch.tags), may: { lock: await making.may('locking', 'preferred_name', 'Show') } },
   }
 }
 
@@ -182,7 +225,7 @@ export const createNameTagBatch = defineRoute({
   verb: 'create',
   operationId: 'createNameTagBatch',
   summary: 'Make name tags',
-  description: `For ${MOST_AT_A_TIME} people at most, or fewer, and for all of them or none. Each has the name that they go by and the address of their page at the service that keeps the membership, which is asked whether they are a member, and since when. It is kept what each says, by whom it was made, when and for what. The sides are drawn by the page.`,
+  description: `For ${MOST_AT_A_TIME} people at most, or fewer, and for all of them or none. Each has the name that they go by and the address of their page at the service that keeps the membership, which is asked whether they are a member, since when, and with which roles: the organization’s documents say what color a tag has for those. It is kept what each says, by whom it was made, when and for what. The sides are drawn by the page.`,
   security: 'session',
   body: api.NameTagBatchCreate,
   responses: {
@@ -220,14 +263,15 @@ export const createNameTagBatch = defineRoute({
       })
     )
     const memberships = await membershipsOf(context, found.flatMap((one) => (one ? [one.id] : [])))
+    const colors = await colorsOf(context, memberships)
     const causes: { field: string; reason: string; message: string }[] = []
     const toMake = new Map<string, ToMake>()
     found.forEach((one, place) => {
       const field = `spec.people.${place}`
-      const membership = one && memberships.get(one.id)!
-      if (!membership) causes.push({ field, ...CHANGED })
-      else if (!isMember(membership)) causes.push({ field, reason: 'NotPossible', message: 'They can’t have a name tag now.' })
-      else toMake.set(one.id, { ...one, since: membership.since })
+      const color = one && colors.get(one.id)
+      if (!one) causes.push({ field, ...CHANGED })
+      else if (!color) causes.push({ field, reason: 'NotPossible', message: 'They can’t have a name tag now.' })
+      else toMake.set(one.id, { ...one, since: memberships.get(one.id)!.since, ...color })
     })
     // The page has it that no tag was made.
     if (causes.length > 0) throw new ApiError(409, 'Conflict', people.length === 1 ? 'They can’t have a name tag as it is.' : 'Some of them can’t have a name tag as it is.', { causes })

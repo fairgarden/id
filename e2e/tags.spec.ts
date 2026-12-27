@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { expect, test as base, type Browser, type BrowserContextOptions, type Download, type Page } from '@playwright/test'
 import type { NameTagBatch } from '@fairgarden/id/lib/api/schemas'
+import { groundOf } from '@fairgarden/id/lib/tag/colors'
 import { giveCode, giveEmail, giveRoles, inEnglish, mockClaims, signUp, skipPasskey, startJoining, uniqueEmail, verifyEmail } from './fixtures'
-import { cardsIn, codeIn, inkIn, linesOn, pagesOf, pictureOf, TRAYS, wordsOf, type Box, type Printed } from './printed'
+import { cardsIn, codeIn, colorIn, inkIn, isAll, linesOn, pagesOf, pictureOf, TRAYS, wordsOf, type Box, type Printed } from './printed'
 
 /**
  * Making name tags: for whom and by whom, what is on them, and that each
@@ -36,6 +37,10 @@ const letters = (of = 'bcdfghjklmnpqrstvwxz') => Array.from({ length: 5 }, () =>
 const NARROWED = 'ghnptx'
 /** How far apart the same may be in the PDF and from the browser: a dot or two of either. */
 const APART = 0.3
+/** How far a color goes over the edge of a card: a sixteenth of an inch. */
+const BLEED = 25.4 / 16
+/** As the documents of these tests have it, in examples/privacy: the treasurer's, and the Garden Committee's. */
+const [ORANGE, GREEN] = [groundOf('Orange')!, groundOf('Green')!]
 const usernameOf = (name: string) => name.toLowerCase().replaceAll(' ', '-')
 
 /** Somebody who goes by a name, has started to join with an address that is theirs, and has the username that comes of both. */
@@ -65,6 +70,8 @@ const made = async (page: Page, whose: readonly Somebody[], on: NameTagBatch['sp
   return name
 }
 
+/** Whatever can be used on it can be: the browser has taken over what the server wrote. */
+const takenOver = (page: Page) => page.waitForFunction(() => [...document.querySelectorAll('main, main :is(a, button, input)')].every((one) => Object.keys(one).some((key) => key.startsWith('__react'))))
 const loaded = async (page: Page) => {
   await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -93,10 +100,11 @@ const make = async (page: Page) => {
   await page.getByRole('button', { name: 'Make Name Tags' }).click()
   await expect(page.getByRole('heading', { name: 'The tags' })).toBeVisible()
 }
-/** The file that a button has made. */
-const downloaded = async (page: Page, button: string): Promise<{ bytes: Buffer; called: string }> => {
+/** The file that a button has made: the `last` of its name, where there are several. */
+const downloaded = async (page: Page, button: string, which?: 'last'): Promise<{ bytes: Buffer; called: string }> => {
   const waiting = page.waitForEvent('download')
-  await page.getByRole('button', { name: button, exact: true }).click()
+  const all = page.getByRole('button', { name: button, exact: true })
+  await (which ? all.last() : all).click()
   const download: Download = await waiting
   return { bytes: readFileSync(await download.path()), called: download.suggestedFilename() }
 }
@@ -304,6 +312,274 @@ test.describe('name tags', () => {
         if (which === 'Back') expect(codeIn(picture, card), name.slice(0, 20)).toBe(`${MEMBERS}/${encodeURIComponent(username)}`)
       }
     }
+  })
+})
+
+test.describe('name tags with a color', () => {
+  /** A treasurer, who is on the Garden Committee too, somebody else who is on that, and somebody who is neither. */
+  const three = async (browser: Browser, last = letters()) => {
+    const [maya, bo, zoe] = [await somebody(browser, `Maya ${last}`, { roles: ['Garden Committee', 'Treasurer'] }), await somebody(browser, `Bo ${last}`, { roles: ['Garden Committee'] }), await somebody(browser, `Zoe ${last}`, { roles: ['Night Watch'] })]
+    return { maya, bo, zoe, last }
+  }
+  /** The color of a tag goes as far over each edge of its card as is said, and the rest of the page has none of it. */
+  const isOver = (page: Printed, color: string, card: Box, over: Record<'left' | 'top' | 'right' | 'bottom', number>, say: string, near = CLOSE) => {
+    const there = colorIn(page, color)!
+    expect(there, say).toBeDefined()
+    const wanted = { left: card.left - over.left, top: card.top - over.top, right: card.left + card.width + over.right, bottom: card.top + card.height + over.bottom }
+    for (const side of ['left', 'top', 'right', 'bottom'] as const) expect(Math.abs(there[side] - wanted[side]), `${say}: ${side}`).toBeLessThan(near)
+    // Up to its corners, and nothing shows where the edge of the card is.
+    const [width, height] = [wanted.right - wanted.left, wanted.bottom - wanted.top]
+    const strips: Box[] = [
+      { left: wanted.left, top: wanted.top, width, height: over.top + 2 },
+      { left: wanted.left, top: wanted.bottom - over.bottom - 2, width, height: over.bottom + 2 },
+      { left: wanted.left, top: wanted.top, width: over.left + 2, height },
+      { left: wanted.right - over.right - 2, top: wanted.top, width: over.right + 2, height },
+    ]
+    for (const [at, { left, top, ...strip }] of strips.entries()) expect(isAll(page, { left: left + near, top: top + near, width: strip.width - 2 * near, height: strip.height - 2 * near }, color), `${say}: strip ${at}`).toBe(true)
+  }
+
+  test('are printed over the edges of their cards in every kind of tray, by the browser too, with whose color it is in words', async ({ browser }) => {
+    test.setTimeout(240_000)
+    const olu = await officer(browser)
+    const { maya, bo, zoe, last } = await three(browser)
+    const { page } = olu
+    await page.goto('/tags')
+    await pick(page, last, [maya, bo, zoe])
+    // In words where they are picked: what is on their tag, and nothing else that they are.
+    const found = (name: string) => main(page).getByRole('listitem').filter({ has: page.getByRole('checkbox', { name, exact: true }) })
+    await expect(found(maya.name)).toContainText(/Orange tag\s*Treasurer/)
+    await expect(found(bo.name)).toContainText(/Green tag\s*Garden Committee/)
+    await expect(found(zoe.name)).not.toContainText(/ tag/)
+    await expect(main(page)).not.toContainText(/night watch|officers/i)
+    await choose(page, 'Cards, in a printer’s tray', { tray: 'Canon MP' })
+    await make(page)
+    await expect(main(page)).toContainText(/Orange tag\s*Treasurer/)
+    // The ink beside the cards is wiped off before the backs, and again before the next ones.
+    await expect(main(page)).toContainText(
+      /Let the ink dry\. Then turn the tray over to take the cards out, and wipe it: the ink goes over their edges\.[^]*Put each card back where it was, turned over[^]*Page 1 shows whose goes where\.[^]*Print only page 2 the same way\. Let the ink dry, take the cards out, and wipe the tray again\.[^]*belong to the same person\.[^]*Do the same with the next cards/
+    )
+    await expect(main(page).getByRole('listitem').filter({ hasText: /^(Download the PDF|In the printer’s|Put|When|Push|Print only|Let the ink|Do the same)/ })).toHaveCount(10)
+
+    for (const tray of ['canon-mp', 'canon-m', 'canon-g', 'epson-1430']) {
+      const batch = await made(page, [maya, bo, zoe], { kind: 'Tray', tray })
+      const { cards } = cardsIn(tray)
+      /** As far as there is room for: to the middle between two cards, where they are nearer than that. */
+      const overOf = (at: number) => {
+        const card = cards[at]
+        const over = { left: BLEED, top: BLEED, right: BLEED, bottom: BLEED }
+        for (const other of cards) {
+          const beside = other.top < card.top + card.height && card.top < other.top + other.height
+          const under = other.left < card.left + card.width && card.left < other.left + other.width
+          if (beside && other.left > card.left) over.right = Math.min(over.right, (other.left - card.left - card.width) / 2)
+          if (beside && other.left < card.left) over.left = Math.min(over.left, (card.left - other.left - other.width) / 2)
+          if (under && other.top > card.top) over.bottom = Math.min(over.bottom, (other.top - card.top - card.height) / 2)
+          if (under && other.top < card.top) over.top = Math.min(over.top, (card.top - other.top - other.height) / 2)
+        }
+        return over
+      }
+      await page.goto(`/tags/${batch}`)
+      const pdf = await pagesOf((await downloaded(page, 'Download PDF')).bytes)
+      await page.goto(`/tags/${batch}/print`)
+      await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeVisible()
+      await expect(main(page)).toContainText('wipe the tray again')
+      // As it is for whoever hasn't chosen that backgrounds are printed.
+      const bytes = await page.pdf({ preferCSSPageSize: true, printBackground: false })
+      for (const [how, pages, near] of [['PDF', pdf, CLOSE], ['browser', await pagesOf(bytes), APART]] as const) {
+        const whose = [maya, bo, zoe]
+        expect(pages).toHaveLength(2 * Math.ceil(whose.length / cards.length))
+        for (const [at, one] of pages.entries()) {
+          const turn = whose.slice(Math.floor(at / 2) * cards.length, (Math.floor(at / 2) + 1) * cards.length)
+          for (const [color, who] of [[ORANGE, maya], [GREEN, bo]] as const) {
+            const place = turn.indexOf(who)
+            if (place < 0) expect(colorIn(one, color), `${tray} ${how} page ${at + 1}`).toBeUndefined()
+            else isOver(one, color, cards[place], overOf(place), `${tray} ${how} page ${at + 1} ${who.name}`, near)
+          }
+          withinCards(one, cards, turn.length, `${tray} ${how} page ${at + 1}`)
+          if (at % 2 === 1) turn.forEach(({ username }, place) => expect(codeIn(one, cards[place]), `${tray} ${how}`).toBe(`${MEMBERS}/${username}`))
+        }
+      }
+      const [front] = await wordsOf(bytes)
+      const { left, top, width, height } = cards[0]
+      const there = front.filter((one) => one.left >= left && one.left < left + width && one.top >= top && one.top < top + height).map(({ text }) => text.replaceAll('\u00A0', ' '))
+      // Upright ones have their lines from left to right: what is first is as it may be.
+      expect([...there].sort().join('|')).toBe(['Test Garden', maya.name, 'Treasurer', 'Member since March 2019'].sort().join('|'))
+    }
+
+    // White ones have neither: no ink beside the cards, so nothing to wipe.
+    const white = await made(page, [zoe])
+    await page.goto(`/tags/${white}`)
+    await expect(main(page)).toContainText('Turn each card over in its own place.')
+    await expect(main(page)).not.toContainText(/wipe|goes over|Page 1 shows| tag\b.*Treasurer/)
+
+    // From right to left, the dot after a name or a role in other letters is on the left of it, as it is after everything else.
+    await page.context().addCookies([{ name: 'locale', value: 'ar', domain: 'localhost', path: '/' }])
+    await page.goto('/tags')
+    await loaded(page)
+    await main(page).getByRole('textbox').first().fill(maya.name)
+    await main(page).getByRole('textbox').first().press('Enter')
+    const hers = main(page).getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: maya.name, exact: true }) })
+    for (const words of [maya.username, 'Treasurer']) {
+      const { before, after } = await hers.getByText(words, { exact: true }).evaluate((one) => {
+        const [mine, around] = [one.getBoundingClientRect(), one.parentElement!.getBoundingClientRect()]
+        return { before: around.right - mine.right, after: mine.left - around.left }
+      })
+      expect(Math.abs(before), words).toBeLessThan(1)
+      expect(after, words).toBeGreaterThan(3)
+    }
+  })
+
+  test('are asked about again on a page that was left open: what is not right any more is not made, and the page says whose', async ({ browser }) => {
+    test.setTimeout(180_000)
+    const olu = await officer(browser)
+    const { maya, bo, zoe } = await three(browser)
+    const { page } = olu
+    const [tray, pictures] = [await made(page, [maya, bo, zoe]), await made(page, [maya, bo, zoe], { kind: 'Pictures' })]
+    const [single, all, paper] = [await page.context().newPage(), await page.context().newPage(), await page.context().newPage()]
+    await paper.addInitScript(() => {
+      Object.assign(window, { printed: 0, print: () => ((window as unknown as { printed: number }).printed += 1) })
+    })
+    const printed = () => paper.evaluate(() => (window as unknown as { printed: number }).printed)
+    const print = paper.getByRole('button', { name: 'Print', exact: true })
+    const files: string[] = []
+    for (const [one, address] of [[page, `/tags/${tray}`], [single, `/tags/${pictures}`], [all, `/tags/${pictures}`], [paper, `/tags/${tray}/print`]] as const) {
+      await one.goto(address)
+      await expect(one.getByRole('img', { name: new RegExp(`^Front.*${maya.name}`) }).first()).toBeVisible()
+      one.on('download', (download) => files.push(download.suggestedFilename()))
+    }
+    await print.click()
+    await expect.poll(printed).toBe(1)
+
+    // It can’t be found out: nothing is made, and it says so. The next time it can.
+    const refuse = (one: Page, reason?: string) =>
+      one.route(`**/nametagbatches/*`, (route) => (reason ? route.fulfill({ status: 503, json: { apiVersion: 'v1', kind: 'Status', metadata: {}, status: 'Failure', code: 503, reason: 'ServiceUnavailable', message: 'No.', details: { causes: [{ reason, message: 'No.' }] } } }) : route.abort()))
+    await refuse(page, 'ColorUnknown')
+    await page.getByRole('button', { name: 'Download PDF' }).click()
+    await expect(page.getByRole('alert').filter({ hasText: 'The file could not be made.' })).toContainText('We could not find out what color name tags have here. Try again in a while.')
+    await refuse(paper)
+    await print.click()
+    await expect(paper.getByRole('alert').filter({ hasText: 'Nothing was made yet.' })).toBeVisible()
+    expect([await printed(), files]).toEqual([1, []])
+    for (const one of [page, paper]) await one.unroute('**/nametagbatches/*')
+
+    // She is the treasurer no more, while each of them is open.
+    await giveRoles(maya.page, ['Garden Committee'])
+    const says = `Something has changed since you opened this page. They are left out here: ${maya.name}`
+    await page.getByRole('button', { name: 'Download PDF' }).click()
+    await expect(page.getByRole('alert').filter({ hasText: 'Nothing was made yet.' })).toContainText(says)
+    await expect(main(page)).toContainText(`The color or the role on their tags is not right any more, so they are left out here: ${maya.name}`)
+    await expect(page.getByRole('img', { name: `Front of ${maya.name}` })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Download PDF' })).toBeFocused()
+    await print.click()
+    await expect(paper.getByRole('alert').filter({ hasText: 'Nothing was made yet.' })).toContainText(says)
+    await expect(paper.getByRole('img', { name: new RegExp(maya.name) })).toHaveCount(0)
+    await all.getByRole('button', { name: 'Download All' }).click()
+    await expect(all.getByRole('alert').filter({ hasText: 'Nothing was made yet.' })).toContainText(says)
+    // Of one that is right a picture is made; hers is not, and is gone from the page, which the keyboard stays on.
+    await downloaded(single, `Download Front of ${bo.name}`)
+    await single.getByRole('button', { name: `Download Back of ${maya.name}` }).click()
+    await expect(main(single)).toContainText(`so they are left out here: ${maya.name}`)
+    await expect(single.getByRole('img', { name: `Back of ${maya.name}` })).toHaveCount(0)
+    await expect.poll(() => single.evaluate(() => document.querySelector('main')!.contains(document.activeElement))).toBe(true)
+    expect([await printed(), files]).toEqual([1, [`${bo.username}-Front.png`]])
+
+    // The others are made as they are there now.
+    const { cards } = cardsIn('canon-mp')
+    const pages = await pagesOf((await downloaded(page, 'Download PDF')).bytes)
+    expect(pages).toHaveLength(2)
+    expect([bo, zoe].map((_, place) => codeIn(pages[1], cards[place]))).toEqual([bo, zoe].map(({ username }) => `${MEMBERS}/${username}`))
+    await print.click()
+    await expect.poll(printed).toBe(2)
+    await expect(paper.getByRole('alert').filter({ hasText: 'Nothing was made yet.' })).toHaveCount(0)
+    // None is left: the button goes, and what is said stays, with the keyboard on it.
+    for (const { page: theirs } of [bo, zoe]) await giveRoles(theirs, [], 'lapsed')
+    await print.click()
+    await expect(print).toHaveCount(0)
+    await expect(paper.getByRole('alert').filter({ hasText: 'Nothing was made yet.' })).toBeVisible()
+    await expect.poll(() => paper.evaluate(() => document.activeElement?.textContent?.includes('Nothing was made yet.') && document.activeElement !== document.body)).toBe(true)
+    expect(await printed()).toBe(2)
+  })
+
+  test('go over the line where paper is cut, with marks outside of it, and are one color over a fold, without JavaScript too', async ({ browser }) => {
+    test.setTimeout(180_000)
+    const olu = await officer(browser)
+    const { maya, bo, zoe } = await three(browser)
+    const options: BrowserContextOptions = { storageState: await olu.page.context().storageState(), javaScriptEnabled: false }
+    const page = await (await browser.newContext(options)).newPage()
+    for (const [size, wide, high] of [['Card', 3.375 * 25.4, 2.125 * 25.4], ['Neck', 86, 120]] as const) {
+      const batches = { sheets: await made(olu.page, [maya, bo, zoe], { kind: 'Sheets', size }), fold: await made(olu.page, [maya, zoe], { kind: 'Fold', size }) }
+      for (const format of ['Letter', 'A4'] as const) {
+        const say = `${size} on ${format}`
+        await page.goto(`/tags/${batches.sheets}/print`)
+        await expect(main(page)).toContainText('Cut from mark to mark, through the color.')
+        const sheets = await pagesOf(await page.pdf({ format, preferCSSPageSize: true, printBackground: false }))
+        expect(sheets, say).toHaveLength(2)
+        const [front, back] = sheets
+        const orange = colorIn(front, ORANGE)!
+        const first: Box = { left: orange.left + BLEED, top: orange.top + BLEED, width: wide, height: high }
+        const second = { ...first, left: first.left + wide + 2 * BLEED }
+        const around = { left: BLEED, top: BLEED, right: BLEED, bottom: BLEED }
+        isOver(front, ORANGE, first, around, say, APART)
+        isOver(front, GREEN, second, around, say, APART)
+        // Turned on its long edge, each back is behind its front: but for what the browser puts more of the margin on one side, which is a third of a millimeter, and far less than the bleed.
+        for (const [color, card] of [[ORANGE, first], [GREEN, second]] as const) isOver(back, color, { ...card, left: back.width - card.left - wide }, around, `${say}, back`, 2 * APART)
+        expect(codeIn(back, { ...first, left: back.width - first.left - wide })).toBe(`${MEMBERS}/${maya.username}`)
+        // What to cut by is in line with each edge, clear of the color, and on the fronts alone.
+        const over = (x: number): Box => ({ left: x - 1, top: first.top - BLEED - 5, width: 2, height: 5 })
+        for (const x of [first.left, first.left + wide, second.left, second.left + wide]) {
+          const mark = inkIn(front, over(x))!
+          expect(Math.abs((mark.left + mark.right) / 2 - x), `${say}: marks`).toBeLessThan(APART)
+          expect(mark.bottom, say).toBeLessThan(first.top - BLEED - 0.7)
+          expect(mark.bottom - mark.top, say).toBeGreaterThan(3.5)
+        }
+        for (const y of [first.top, first.top + high]) {
+          const mark = inkIn(front, { left: first.left - BLEED - 5, top: y - 1, width: 5, height: 2 })!
+          expect(Math.abs((mark.top + mark.bottom) / 2 - y), `${say}: marks`).toBeLessThan(APART)
+        }
+        expect(inkIn(back)!.top).toBeGreaterThan(first.top)
+
+        await page.goto(`/tags/${batches.fold}/print`)
+        await expect(main(page)).toContainText('fold from one dashed mark to the other')
+        const folds = await pagesOf(await page.pdf({ format, preferCSSPageSize: true, printBackground: false }))
+        const both = colorIn(folds[0], ORANGE)!
+        const open: Box = { left: both.left + BLEED, top: both.top + BLEED, width: 2 * wide, height: high }
+        isOver(folds[0], ORANGE, open, around, `${say}, fold`, APART)
+        // Over the fold there is no edge of either half, from top to bottom.
+        expect(isAll(folds[0], { left: open.left + wide - 2, top: open.top - 1, width: 4, height: high + 2 }, ORANGE), `${say}, fold`).toBe(true)
+        expect(codeIn(folds[0], { ...open, left: open.left + wide, width: wide })).toBe(`${MEMBERS}/${maya.username}`)
+        expect(folds.length, say).toBeLessThanOrEqual(2)
+      }
+    }
+  })
+
+  test('are pictures with the bleed in them; and with another role by now they are out of date, and say so', async ({ browser }) => {
+    test.setTimeout(120_000)
+    const olu = await officer(browser)
+    const { maya, bo, zoe } = await three(browser)
+    const { page } = olu
+    const batch = await made(page, [maya, bo, zoe], { kind: 'Pictures' })
+    await page.goto(`/tags/${batch}`)
+    await expect(main(page)).toContainText('Pictures of tags with a color are 3.5 by 2.25 inches (88.9 by 57.2 mm): the card and its bleed.')
+    for (const [which, who, color] of [['Front', maya, ORANGE], ['Back', maya, ORANGE], ['Back', bo, GREEN]] as const) {
+      const picture = pictureOf((await downloaded(page, `Download ${which} of ${who.name}`)).bytes)
+      expect([picture.across, picture.high, Math.round(picture.perInch)]).toEqual([2100, 1350, 600])
+      const card = { left: BLEED, top: BLEED, width: 3.375 * 25.4, height: 2.125 * 25.4 }
+      isOver(picture, color, card, { left: BLEED, top: BLEED, right: BLEED, bottom: BLEED }, `${which} of ${who.name}`)
+      withinCards(picture, [card], 1, `${which} of ${who.name}`)
+      if (which === 'Back') expect(codeIn(picture, card)).toBe(`${MEMBERS}/${who.username}`)
+    }
+    const white = pictureOf((await downloaded(page, `Download Front of ${zoe.name}`)).bytes)
+    expect([white.across, white.high]).toEqual([2025, 1275])
+
+    // She is the treasurer no more: hers would be a wrong color.
+    await giveRoles(maya.page, ['Garden Committee'])
+    await page.reload()
+    await expect(main(page)).toContainText(`The color or the role on their tags is not right any more, so they are left out here: ${maya.name}`)
+    await expect(page.getByRole('img', { name: `Front of ${maya.name}` })).toHaveCount(0)
+    await expect(page.getByRole('img', { name: `Front of ${bo.name}` })).toBeVisible()
+    await page.getByRole('button', { name: 'Make These Again' }).click()
+    await expect(page).not.toHaveURL(`/tags/${batch}`)
+    await expect(main(page)).toContainText(/Green tag\s*Garden Committee/)
+    await expect(main(page)).toContainText('Each picture is 3.5 by 2.25 inches (88.9 by 57.2 mm) with 600 dots to the inch: the card and its bleed')
   })
 })
 
@@ -718,7 +994,15 @@ test.describe('a tray', () => {
     // A printer that prints everything 1.75 mm too far left and 0.95 mm too far up: each card is that much further right and down in what it gets.
     const off = (card: Box): Box => ({ ...card, left: card.left + 1.75, top: card.top + 0.95 })
     const { cards } = cardsIn(tray)
-    const checkCard = async () => (await pagesOf((await downloaded(page, 'Download Check Card')).bytes))[0]
+    const checkCard = async (which?: 'last') => (await pagesOf((await downloaded(page, 'Download Check Card', which)).bytes))[0]
+    /** The words that send somebody for another card have the button for it right under them. */
+    const hasButton = async (whose: Page, words: string) => {
+      const [said, button] = [await whose.getByText(words).last().boundingBox(), await whose.getByRole('button', { name: 'Download Check Card' }).last().boundingBox()]
+      expect(await whose.getByRole('button', { name: 'Download Check Card' }).count()).toBeGreaterThan(1)
+      const under = button!.y - said!.y - said!.height
+      expect(under, words).toBeGreaterThanOrEqual(0)
+      expect(under, words).toBeLessThan(200)
+    }
     const seen = async () => linesOn(await checkCard(), off(cards[0]))
     /** From where to where there are letters in a row at the foot of the first card, which is moved so far: the edge's name, or over it the position. */
     const written = (printed: Printed, up: number, by = { right: 0, down: 0 }) => {
@@ -737,8 +1021,10 @@ test.describe('a tray', () => {
     await count(page, counted)
     await expect(page.getByRole('status').filter({ hasText: 'Moved 1.5 mm to the right. Moved 0.75 mm down. Download the check card again, and print that one: the file from before still has the old position. Download your name tags again, too.' })).toBeVisible()
     await expect(main(page)).toContainText('Saved now: 1.5 mm to the right, 0.75 mm down')
+    await expect(main(page)).toContainText('The line “Position” on a card says which position it was printed for.')
+    await hasButton(page, 'Download the check card again, and print that one')
     // The file from before is another than the one that is made now, which says for which position it is, and so does the page to print from.
-    const now = await checkCard()
+    const now = await checkCard('last')
     const [edges, positions] = [4.5, 9].map((up) => [written(old, up), written(now, up, { right: 1.5, down: 0.75 })])
     for (const at of [0, 1]) expect(Math.abs(edges[0][at] - edges[1][at])).toBeLessThan(0.2)
     expect(Math.abs(positions[0][0] - positions[1][0]) + Math.abs(positions[0][1] - positions[1][1])).toBeGreaterThan(2)
@@ -772,6 +1058,7 @@ test.describe('a tray', () => {
     await count(pat.page, counted)
     await expect(main(pat.page)).toContainText('Somebody has just changed this tray, so nothing was moved. Download the check card again, print that one, and count once more: the file from before has an old position.')
     await expect(main(pat.page)).toContainText('Saved now: 1.5 mm to the right, 0.75 mm down')
+    await hasButton(pat.page, 'Download the check card again, print that one')
     await expect(pat.page.getByLabel('Left', { exact: true })).toHaveValue('2')
     // A card that was printed smaller, one that is far off, and a box with nothing in it.
     await count(pat.page, { left: 3, right: 3, top: 4, bottom: 4 })
@@ -793,6 +1080,7 @@ test.describe('a tray', () => {
     await says(page, 'The position is saved.')
     await expect(main(page)).toContainText('Saved now: 0.25 mm to the right, 0.5 mm up')
     await expect(page.getByRole('status').filter({ hasText: 'Download the check card again, and print that one: the file from before still has the old position. Download your name tags again, too.' })).toBeVisible()
+    await hasButton(page, 'Download the check card again, and print that one')
     await pat.page.getByRole('button', { name: 'Move It Yourself' }).click()
     await pat.page.getByRole('group', { name: 'Left or right' }).getByLabel('How Far').fill('2')
     await pat.page.getByRole('button', { name: 'Save Position' }).click()
@@ -839,6 +1127,7 @@ test.describe('a tray', () => {
     await expect(page).toHaveURL(`${at}/print`)
     await expect(main(page)).toContainText('The position is right. Nothing was moved.')
     await expect(main(page)).toContainText('Saved now: nothing is moved')
+    await expect(main(page)).toContainText('The line “Position” on a card says which position it was printed for.')
     const other = await (await browser.newContext(options)).newPage()
     await other.goto(`/tags/trays/${tray}/print`)
     await page.getByLabel('Left', { exact: true }).fill('3')
@@ -961,7 +1250,8 @@ test('nothing moves and nothing runs past the window on the pages for name tags,
   test.setTimeout(300_000)
   const last = letters()
   const olu = await officer(browser)
-  const whose = [await somebody(browser, `Maximiliana Featherstonehaugh-Cholmondeley ${last}`), await somebody(browser, `Maya ${last}`), await somebody(browser, `Bo ${last}`)]
+  // One with a color, which has more to say of itself wherever it is.
+  const whose = [await somebody(browser, `Maximiliana Featherstonehaugh-Cholmondeley ${last}`, { roles: ['Garden Committee'] }), await somebody(browser, `Maya ${last}`), await somebody(browser, `Bo ${last}`)]
   const [cards, pictures] = [await made(olu.page, whose), await made(olu.page, whose, { kind: 'Pictures' })]
   const out = await made(olu.page, whose)
   await whose[2].page.request.patch('/api/v1alpha1/accounts/me', { data: { spec: { preferredName: `Bodil ${last}` } } })
@@ -973,26 +1263,32 @@ test('nothing moves and nothing runs past the window on the pages for name tags,
       await (await page.context().newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: 16 * scale, fixed: 13 * scale } })
       await page.setViewportSize({ width, height: 900 })
       await page.addInitScript(() => {
-        const moved: { shifts: [number, number][]; fonts: number[] } = { shifts: [], fonts: [] }
-        Object.assign(window, { moved })
+        const shifts: number[] = []
+        Object.assign(window, { shifts })
         new PerformanceObserver((list) => {
-          for (const entry of list.getEntries()) moved.shifts.push([entry.startTime, (entry as unknown as { value: number }).value])
+          for (const entry of list.getEntries()) shifts.push((entry as unknown as { value: number }).value)
         }).observe({ type: 'layout-shift', buffered: true })
-        document.fonts.addEventListener('loadingdone', () => moved.fonts.push(performance.now()))
+      })
+      // A font that was not there yet makes words wider or narrower on every page. So they are kept back until it is known what this one does by itself, however busy the machine is.
+      const { promise: known, resolve: letFontsCome } = Promise.withResolvers<void>()
+      await page.route('**/*.woff2*', async (route) => {
+        await known
+        await route.continue()
       })
       await page.context().addCookies([{ name: 'locale', value: language, domain: 'localhost', path: '/' }])
-      await page.goto(path)
+      await page.goto(path, { waitUntil: 'domcontentloaded' })
       await expect(page.locator('html')).toHaveAttribute('lang', language)
-      await loaded(page)
+      await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
+      await takenOver(page)
       await page.waitForTimeout(300)
-      const { shifted, over, end, start, cut } = await page.evaluate(() => {
+      const shifted = await page.evaluate(() => (window as unknown as { shifts: number[] }).shifts.reduce((sum, one) => sum + one, 0))
+      letFontsCome()
+      await loaded(page)
+      const { over, end, start, cut } = await page.evaluate(() => {
         const root = document.documentElement
         const main = document.querySelector('main')!
         const { left, right } = main.getBoundingClientRect()
-        const { shifts, fonts } = (window as unknown as { moved: { shifts: [number, number][]; fonts: number[] } }).moved
         return {
-          // Not as a font comes that was not there yet, which makes words wider or narrower on every page.
-          shifted: shifts.filter(([at]) => !fonts.some((came) => Math.abs(came - at) < 100)).reduce((sum, [, one]) => sum + one, 0),
           over: root.scrollWidth - root.clientWidth,
           end: Math.round(document.body.getBoundingClientRect().right - right),
           start: Math.round(left),

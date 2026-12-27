@@ -102,6 +102,34 @@ export const inkIn = ({ dots, across, each, width, height }: Printed, box: Box =
   return right < 0 ? undefined : { left: left / each, top: top / each, right: (right + 1) / each, bottom: (bottom + 1) / each }
 }
 
+/** Whether a dot has this color: as good as, since a page is read by drawing it. */
+const has = (dots: Uint8ClampedArray, at: number, [red, green, blue]: readonly number[]) => Math.max(Math.abs(dots[at] - red), Math.abs(dots[at + 1] - green), Math.abs(dots[at + 2] - blue)) <= 3
+const partsOf = (color: string) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16))
+
+/** From where to where a page has a color, from its corner; nothing where it hasn't. */
+export const colorIn = ({ dots, across, each }: Printed, color: string): { left: number; top: number; right: number; bottom: number } | undefined => {
+  const wanted = partsOf(color)
+  let [left, top, right, bottom] = [Infinity, Infinity, -1, -1]
+  for (let at = 0; at < dots.length; at += 4) {
+    if (!has(dots, at, wanted)) continue
+    const [x, y] = [(at / 4) % across, Math.floor(at / 4 / across)]
+    if (x < left) left = x
+    if (x > right) right = x
+    if (y < top) top = y
+    if (y > bottom) bottom = y
+  }
+  return right < 0 ? undefined : { left: left / each, top: top / each, right: (right + 1) / each, bottom: (bottom + 1) / each }
+}
+
+/** Whether a part of a page is all of one color, without a white dot or a line in it. */
+export const isAll = ({ dots, across, each }: Printed, { left, top, width, height }: Box, color: string): boolean => {
+  const wanted = partsOf(color)
+  for (let y = Math.ceil(top * each); y < Math.floor((top + height) * each); y += 1) {
+    for (let x = Math.ceil(left * each); x < Math.floor((left + width) * each); x += 1) if (!has(dots, (y * across + x) * 4, wanted)) return false
+  }
+  return true
+}
+
 /** Where a code in a part of a page leads, as a camera reads it. On its side it is read as well. */
 export const codeIn = ({ dots, across, each }: Printed, box: Box): string | undefined => {
   const [left, top, wide, high] = [box.left, box.top, box.width, box.height].map((side) => Math.round(side * each))

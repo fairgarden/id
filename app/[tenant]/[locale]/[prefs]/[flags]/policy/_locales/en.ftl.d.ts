@@ -65,6 +65,14 @@ export interface Messages {
    */
   KeptChecks: Message<Record<never, never>>
   /**
+   * Of the tags with their name that were made for them. Somebody has a position, “Treasurer”, or is on a committee.
+   *
+   * ```ftl
+   * kept-name-tags = What each of yours says, who made it, and when. If it has a color for your position or committee, it says that, too. Whoever makes name tags here can see this.
+   * ```
+   */
+  KeptNameTags: Message<Record<never, never>>
+  /**
    * ```ftl
    * kept-passkeys = What checks them, what each is called, and when it was last used. Your fingerprint or face never leaves your device.
    * ```
@@ -263,7 +271,7 @@ export interface Messages {
   PolicyBuiltinNote: Message<Record<never, never>>
   /**
    * ```ftl
-   * policy-recorded = Every decision is recorded. Yours are in your account, with what each one decided.
+   * policy-recorded = Every decision on what is allowed is recorded. Yours are in your account, with what each one decided.
    * ```
    */
   PolicyRecorded: Message<Record<never, never>>

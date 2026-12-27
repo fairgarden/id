@@ -6,10 +6,13 @@
 all-tags = 所有名牌
 outdated-title = 其中有些已过时。
 outdated-note = 名牌上的名字或网址与现在不同，因此这里没有：
+outdated-color = 名牌上的颜色或职务已不正确，因此这里没有：
 make-again = 重新制作
 make-this-again = 重新制作这一张
 impossible-title = 其中有些现在不能打印。
 impossible-note = 这里没有：
+nothing-made-yet = 尚未生成任何内容。
+changed-meanwhile = 您打开此页面后，有些内容已发生变化。
 print = 打印
 the-tags = 名牌
 name-unlocked = 未锁定
@@ -31,18 +34,25 @@ step-fill = 托盘的每个位置都要放一张卡片，只做一个名牌也�
 step-print-fronts = 只打印第 { $page } 页。
 step-dry = 等墨水干了再碰。
 step-turn = 在原位把每张卡片翻过来，上边缘仍在同一侧。
+step-dry-wipe = 等墨水干了，把托盘翻过来取出卡片，再把托盘擦干净：墨水会超出卡片边缘。
+step-turn-back = 把每张卡片翻面放回原位，否则会印上别人的背面。上边缘仍在同一侧。第 { $page } 页显示每个人的卡片放在哪里。
 step-backs = 用同样的方法只打印第 { $page } 页，再等墨水变干。
+step-backs-wipe = 用同样的方法只打印第 { $page } 页。等墨水干了，取出卡片，再把托盘擦干净。检查每张卡片：正面的姓名和背面的地址属于同一个人。
 step-next = 对接下来的卡片也这样做：第 { $front } 页和第 { $back } 页。
 step-next-ones = 对接下来的卡片也这样做：第 { $front } 页和第 { $back } 页，依此类推。
 which-pages = 各页上是谁的卡片
 pages-of = 第 { $front } 页和第 { $back } 页
-pictures-note = 每张图片为 85.7 × 54 毫米，每英寸 600 点，没有出血。请按这个尺寸打印。
+pictures-note = 每张图片为 85.7 × 54 毫米，每英寸 600 点，没有出血。请按这个尺寸打印。
+pictures-note-color = 每张图片为 88.9 × 57.2 毫米，每英寸 600 点：卡片加每边 1.6 毫米的出血。请按这个尺寸打印，使其超出卡片边缘。
+pictures-note-both = 彩色名牌的图片为 88.9 × 57.2 毫米，含出血。白色名牌的图片为 85.7 × 54 毫米，没有出血。都是每英寸 600 点。请按各自的尺寸打印。
 
 ## Printing on paper
 
 paper-note = 名牌从单独的页面打印，大小与实物相同。
 print-fold = 请按实际大小 100% 打印。沿外侧的线剪下，再沿虚线对折。
 print-sheets = 请双面打印，沿长边翻转，按实际大小 100%。这样每个背面都在其正面的后面。
+marks-fold = 彩色名牌周围有标记，没有线。从标记到标记穿过颜色剪下，再从一个虚线标记到另一个对折。
+marks-sheets = 有颜色的页面边上有标记，没有线。从标记到标记穿过颜色剪下。
 
 ## Locking the names
 

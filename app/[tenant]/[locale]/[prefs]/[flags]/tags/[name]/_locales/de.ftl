@@ -6,10 +6,13 @@
 all-tags = Alle Namensschilder
 outdated-title = Einige davon sind veraltet.
 outdated-note = Auf ihren Namensschildern steht ein anderer Name oder eine andere Adresse als jetzt, deshalb fehlen sie hier:
+outdated-color = Die Farbe oder die Funktion auf ihren Namensschildern stimmt nicht mehr, deshalb fehlen sie hier:
 make-again = Neu erstellen
 make-this-again = Dieses noch einmal erstellen
 impossible-title = Einige davon lassen sich jetzt nicht drucken.
 impossible-note = Hier fehlen:
+nothing-made-yet = Es wurde noch nichts erstellt.
+changed-meanwhile = Seit Sie diese Seite geöffnet haben, hat sich etwas geändert.
 print = Drucken
 the-tags = Die Namensschilder
 name-unlocked = Nicht gesperrt
@@ -31,18 +34,25 @@ step-fill = Legen Sie an jeden Platz im Einschub eine Karte, auch für ein einzi
 step-print-fronts = Drucken Sie nur Seite { $page }.
 step-dry = Lassen Sie die Farbe trocknen, bevor Sie sie berühren.
 step-turn = Drehen Sie jede Karte an ihrem Platz um. Ihre Oberkante bleibt auf derselben Seite.
+step-dry-wipe = Lassen Sie die Farbe trocknen. Drehen Sie dann den Einschub um, um die Karten herauszunehmen, und wischen Sie ihn ab: Die Farbe geht über ihren Rand hinaus.
+step-turn-back = Legen Sie jede Karte umgedreht an ihren Platz zurück, sonst bekommt sie die Rückseite einer anderen Person. Ihre Oberkante bleibt auf derselben Seite. Seite { $page } zeigt, wessen Karte wohin gehört.
 step-backs = Drucken Sie auf dieselbe Weise nur Seite { $page }, und lassen Sie die Farbe wieder trocknen.
+step-backs-wipe = Drucken Sie auf dieselbe Weise nur Seite { $page }. Lassen Sie die Farbe trocknen, nehmen Sie die Karten heraus und wischen Sie den Einschub wieder ab. Prüfen Sie jede Karte: Der Name vorne und die Adresse hinten gehören zu derselben Person.
 step-next = Machen Sie dasselbe mit den nächsten Karten: Seiten { $front } und { $back }.
 step-next-ones = Machen Sie dasselbe mit den nächsten Karten: Seiten { $front } und { $back }, und so weiter.
 which-pages = Wessen Karten auf welchen Seiten sind
 pages-of = Seiten { $front } und { $back }
-pictures-note = Jedes Bild ist 85,7 × 54 mm groß, hat 600 dpi und keinen Beschnitt. Drucken Sie es in dieser Größe.
+pictures-note = Jedes Bild ist 85,7 × 54 mm groß, hat 600 dpi und keinen Beschnitt. Drucken Sie es in dieser Größe.
+pictures-note-color = Jedes Bild ist 88,9 × 57,2 mm groß und hat 600 dpi: die Karte mit 1,6 mm Beschnitt an jeder Seite. Drucken Sie es in dieser Größe, über die Ränder der Karte hinaus.
+pictures-note-both = Bilder farbiger Namensschilder sind 88,9 × 57,2 mm groß, mit Beschnitt. Die von weißen sind 85,7 × 54 mm groß und haben keinen. Alle haben 600 dpi. Drucken Sie jedes in seiner Größe.
 
 ## Printing on paper
 
 paper-note = Sie werden von einer eigenen Seite aus gedruckt, in ihrer wirklichen Größe.
 print-fold = Drucken Sie in Originalgröße, 100 %. Schneiden Sie entlang der äußeren Linie und falten Sie an der gestrichelten.
 print-sheets = Drucken Sie beidseitig, über die lange Kante gewendet, in Originalgröße, 100 %. Jede Rückseite liegt dann hinter ihrer Vorderseite.
+marks-fold = Um farbige Namensschilder sind Marken statt Linien. Schneiden Sie von Marke zu Marke durch die Farbe, und falten Sie von einer gestrichelten Marke zur anderen.
+marks-sheets = Eine Seite mit Farbe hat an den Rändern Marken statt Linien. Schneiden Sie von Marke zu Marke durch die Farbe.
 
 ## Locking the names
 

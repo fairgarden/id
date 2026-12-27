@@ -183,7 +183,7 @@ services-note = আগে শেয়ার করেননি এমন কি
 
 decisions-none = এখনো কোনো সেবা কিছু চায়নি।
 decisions-none-note = কোন সেবা কী পেতে পারে, তা নীতিমালায় ঠিক করা আছে।
-decisions-note = প্রতিটি সিদ্ধান্তের রেকর্ড রাখা হয়, যাতে পরে পরীক্ষা করে দেখা যায়।
+decisions-note = কী করা যাবে আর কী যাবে না, সে বিষয়ে প্রতিটি সিদ্ধান্তের রেকর্ড রাখা হয়, যাতে পরে পরীক্ষা করে দেখা যায়।
 read-the-policy = নীতিমালা পড়ুন
 decided-at = { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
 policy-revision = নীতিমালার সংস্করণ { $revision }
