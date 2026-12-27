@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.1.0-alpha.7
+
 ## 0.1.0-alpha.6
 
 - **Breaking:** An account has a legal name, asked for as it is made, and a preferred name, which is what everybody else sees. `profile` gives a service the preferred one as `name` and `nickname`, or else the legal one as `name`. A legal name goes to a service only with the new scope `legal_name`, which is never selected for somebody. Whoever has an account keeps the name they gave as their legal one, until they change it. Migration `0011_preferred_name` adds the columns ([#33](https://github.com/fairgarden/id/pull/33))
