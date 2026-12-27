@@ -55,10 +55,7 @@ mock-mailbox-link = Прочитать письмо в тестовом ящик
 ## A new account's name and gender
 
 profile-title = Добро пожаловать
-profile-lede = Как нам к вам обращаться?
-your-name = Ваше имя
-your-name-note = Его увидят сервисы, с которыми вы решите им поделиться.
-your-name-missing = Напишите, как вас зовут.
+profile-lede = Добавьте несколько данных, чтобы настроить аккаунт.
 profile-note = Эти данные можно изменить в вашем аккаунте. Мы передаём их только с вашего согласия.
 
 ## A passkey, offered to a new account, and after signing in by email
@@ -82,10 +79,28 @@ signed-in-as = Вы вошли как { $email }.
 scope-empty = Пока ничего не добавлено.
 scope-unverified = Сервис не увидит адрес, пока вы не откроете ссылку, которую мы отправили на { $email }.
 scope-required = Передаётся всегда
+scope-verified = Проверено
 scope-sensitive = Конфиденциально
 scope-source = Из сервиса { $source }
 scope-unavailable = Недоступно сервису { $client }
 scope-unexplained = Правила организации этого не разрешают.
+legal-name-shown = Это ваши имя и фамилия по документам. Вместо них можно указать предпочитаемое имя.
+preferred-name-everywhere = Оно сохранится в вашем аккаунте. Каждый сервис, с которым вы делитесь профилем, увидит его, когда вы в следующий раз туда войдёте.
+preferred-name-missing = Напишите имя, которое вы предпочитаете.
+use-name = Использовать это имя
+legal-name-kept = Ваши имя и фамилия по документам не передаются.
+legal-name-choice = Ваши имя и фамилия по документам передаются, только если вы их выберете.
+legal-name-needed = Сервису { $client } нужны ваши имя и фамилия по документам, и он их получит. Другие люди видят предпочитаемое имя, когда оно у вас есть.
+legal-name-allowed = Вы уже разрешили сервису { $client } получать ваши имя и фамилию по документам.
+
+## Asked by itself: what the service may show the other people who use it
+
+show-title = Что видят другие в сервисе { $client }
+show-lede = Другие люди, которые пользуются сервисом { $client }, увидят то, что вы выберете. Позже это можно изменить через сервис { $client }.
+save-choices = Сохранить выбор
+phone-number-kept = Он сохранится в вашем аккаунте.
+add-number = Добавить этот номер
+phone-number-wrong = Напишите номер телефона с кодом страны, например +1 555 010 0000.
 
 ## A site nobody has set up yet
 

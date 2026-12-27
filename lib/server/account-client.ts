@@ -7,6 +7,7 @@ import { fetchFromProvider } from './oidc.ts'
 import { currentClientKey } from './provider.ts'
 import { chosenLocale, localePath } from './remember.ts'
 import { seal, unseal } from './sealing.ts'
+import { logError } from './log.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -115,7 +116,7 @@ const pageAt = (site: Site, request: Request, path: string): string =>
 
 /** The page that says signing in went wrong. */
 const failed = (site: Site, request: Request, error: unknown, code = 'server_error'): string => {
-  console.error('[id] signing in to the account failed', error)
+  logError('[id] signing in to the account failed', error)
   return pageAt(site, request, `/error?${new URLSearchParams({ error: code })}`)
 }
 

@@ -1,0 +1,139 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { is } from 'drizzle-orm'
+import { getTableConfig, PgTable } from 'drizzle-orm/pg-core'
+import ts from 'typescript'
+import { describe, expect, it } from 'vitest'
+import * as schema from '@fairgarden/id/lib/server/schema'
+import { ROOT } from './helpers/database'
+
+/**
+ * An account passes to whoever proves its address, and a request that read
+ * whose something was just before must not go by that just after. So whatever
+ * reads something that leads to an account remembers whose the account was
+ * (lib/server/passing.ts). This finds what does not, by its source.
+ */
+const REMEMBER = ['sameHolder', 'passedOnHere', 'stillHeld', 'isStillTheirs', 'stands', 'withAddresses', 'findAccount', 'readPasskeys', 'readGrants']
+
+/** What reads such a thing, and need not remember: why. */
+const NEED_NOT: Record<string, string> = {
+  'accounts.ts addPasskey': 'returns the passkey it was given, for an account `standing` holds',
+  'accounts.ts renamePasskey': 'returns a passkey of the account it was given',
+  'adapter.ts passOn': 'is what passes an account on',
+  'adapter.ts UnderGrant.revokeByGrantId': 'holds a grant, to delete what is under it',
+  'adapter.ts sweepExpired': 'deletes what it reads',
+  'organization.ts isOpenedUnproven': 'says whether an address was proven, and not whose',
+  'organization.ts standingOf': 'says whether there is any account; who opened the site is only compared',
+  'passkeys.ts anyPasskeyHere': 'says whether there is any passkey',
+  'passkeys.ts passkeyStands': 'says whether a passkey is still there',
+  'sign-in.ts finishEmailVerification': 'compares the account with the one it was given, and changes it by `verifyEmail`',
+  'sign-in.ts verificationSent': 'counts, for the account it was given',
+  'verifications.ts resealVerifications': 'seals what it reads again, and tells nobody',
+  'verifications.ts verifiedOf': 'is only of the account it was given, by `withAddresses`',
+}
+
+const tables = Object.entries(schema).flatMap(([name, value]): [string, PgTable][] => (is(value, PgTable) ? [[name, value]] : []))
+/** By the names they have in schema.ts: the accounts, what refers to them, and what refers to that. */
+const leading = new Set(['accounts'])
+for (let before = 0; before < leading.size; ) {
+  before = leading.size
+  for (const [name, table] of tables) {
+    const to = getTableConfig(table).foreignKeys.map((key) => tables.find(([, other]) => other === key.reference().foreignTable)?.[0])
+    if (to.some((other) => other && leading.has(other))) leading.add(name)
+  }
+}
+
+const READS = new Set(['from', 'leftJoin', 'innerJoin', 'rightJoin', 'fullJoin'])
+const CHANGES = new Set(['insert', 'update', 'delete'])
+
+/** Every function of a file that reads something leading to an account, and whether it remembers. */
+const readersOf = (file: string, text: string): { name: string; remembers: boolean }[] => {
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
+  /** What this file calls a table, by any name it gave it. */
+  const names = new Map<string, string>()
+  const found = new Map<string, boolean>()
+  const called = (node: ts.CallExpression) => (ts.isPropertyAccessExpression(node.expression) ? node.expression.name.text : undefined)
+  /** One that is not schema.ts's own name for a table could be any of them. */
+  const leads = (argument: ts.Expression | undefined): boolean =>
+    argument !== undefined && (!ts.isIdentifier(argument) || !names.has(argument.text) || leading.has(names.get(argument.text)!))
+  /** `database.select().from(…)`, and not `Array.from(…)`. */
+  const reads = (node: ts.CallExpression): boolean =>
+    READS.has(called(node) ?? '') && ts.isPropertyAccessExpression(node.expression) && ts.isCallExpression(node.expression.expression)
+  /** The table a chain ending in `returning` changes. */
+  const changed = (node: ts.Expression): boolean => {
+    for (let at: ts.Node = node; ; ) {
+      if (ts.isCallExpression(at)) {
+        if (CHANGES.has(called(at) ?? '')) return leads(at.arguments[0])
+        at = at.expression
+      } else if (ts.isPropertyAccessExpression(at)) at = at.expression
+      else return false
+    }
+  }
+  const remembers = (node: ts.Node): boolean =>
+    (ts.isCallExpression(node) && REMEMBER.includes(ts.isIdentifier(node.expression) ? node.expression.text : (called(node) ?? ''))) ||
+    (ts.forEachChild(node, (child) => remembers(child) || undefined) ?? false)
+
+  const visit = (node: ts.Node, unit: { name: string; node: ts.Node } | undefined): void => {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier) && /\/schema(\.ts)?$/.test(node.moduleSpecifier.text)) {
+      const bindings = node.importClause?.namedBindings
+      if (bindings && ts.isNamedImports(bindings)) for (const one of bindings.elements) names.set(one.name.text, (one.propertyName ?? one.name).text)
+    }
+    const inside =
+      unit && !ts.isClassDeclaration(unit.node)
+        ? unit
+        : ts.isMethodDeclaration(node) || ((ts.isVariableDeclaration(node) || ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) && !unit)
+          ? { name: [unit?.name, node.name?.getText(source)].filter(Boolean).join('.'), node }
+          : unit
+    if (ts.isCallExpression(node)) {
+      const all = called(node) === 'returning' && (node.arguments.length === 0 || /accountId/i.test(node.arguments[0].getText(source)))
+      if ((reads(node) && leads(node.arguments[0])) || (all && changed(node.expression))) {
+        found.set(inside?.name ?? 'as it loads', inside !== undefined && remembers(inside.node))
+      }
+    }
+    ts.forEachChild(node, (child) => visit(child, inside))
+  }
+  visit(source, undefined)
+  return [...found].map(([name, does]) => ({ name: `${path.basename(file)} ${name}`, remembers: does }))
+}
+
+const sources = (['lib', 'app'] as const)
+  .flatMap((folder) => fs.readdirSync(path.join(ROOT, folder), { recursive: true, encoding: 'utf8' }).map((file) => path.join(ROOT, folder, file)))
+  .filter((file) => /(?<!\.d)\.tsx?$/.test(file) && !file.endsWith('/passing.ts'))
+const readers = sources.flatMap((file) => readersOf(file, fs.readFileSync(file, 'utf8')))
+
+describe('whatever reads something that leads to an account', () => {
+  it('remembers whose the account was, or is listed here with why it need not', () => {
+    expect(readers.filter(({ name, remembers }) => !remembers && !(name in NEED_NOT)).map(({ name }) => name)).toEqual([])
+  })
+
+  it('is listed only while it is there, and does not', () => {
+    const forgets = new Set(readers.filter(({ remembers }) => !remembers).map(({ name }) => name))
+    expect(Object.keys(NEED_NOT).filter((name) => !forgets.has(name))).toEqual([])
+  })
+
+  it('is found: by any name a file has for a table, joined, changed, or in a method', () => {
+    expect([...leading].sort()).toEqual([
+      'accessTokens', 'accounts', 'addresses', 'authorizationCodes', 'emailVerifications', 'grantScopes', 'grants',
+      'interactions', 'passkeys', 'refreshTokens', 'sessionClients', 'sessions', 'verifications',
+    ])
+    const text = `
+      import { accounts, passkeys as keys, tenants } from './schema.ts'
+      export const plain = async (database) => database.select().from(keys).where(x)
+      export const joined = async (database) => database.select().from(tenants).leftJoin(accounts, x)
+      const changing = async (database) => { const [row] = await database.update(keys).set(x).where(y).returning(); return row }
+      const naming = (database) => database.delete(keys).returning({ whose: keys.accountId })
+      class Kept { async load() { return db().select().from(accounts) } async save() { await stillHeld(tx); return tx.select().from(accounts) } }
+      const unknown = (database, table) => database.select().from(table)
+      const other = (database) => Array.from(database.select().from(tenants))
+      const onlyId = (database) => database.delete(keys).returning({ id: keys.id })`
+    expect(readersOf('made-up.ts', text)).toEqual([
+      { name: 'made-up.ts plain', remembers: false },
+      { name: 'made-up.ts joined', remembers: false },
+      { name: 'made-up.ts changing', remembers: false },
+      { name: 'made-up.ts naming', remembers: false },
+      { name: 'made-up.ts Kept.load', remembers: false },
+      { name: 'made-up.ts Kept.save', remembers: true },
+      { name: 'made-up.ts unknown', remembers: false },
+    ])
+  })
+})

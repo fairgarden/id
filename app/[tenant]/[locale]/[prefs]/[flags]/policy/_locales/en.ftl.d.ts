@@ -29,10 +29,10 @@ export interface Messages {
    */
   KeptEmail: Message<Record<never, never>>
   /**
-   * Of someone's name, language, gender and pronouns.
+   * Of someone's names, language, gender and pronouns.
    *
    * ```ftl
-   * kept-profile = Your name, your language, and how to address you. You can leave out your gender and pronouns.
+   * kept-profile = Your legal name, your preferred name if you gave one, your language, and how to address you. You can leave out your gender and pronouns.
    * ```
    */
   KeptProfile: Message<Record<never, never>>
@@ -44,6 +44,18 @@ export interface Messages {
    * ```
    */
   KeptIfGiven: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * checked = What has been verified
+   * ```
+   */
+  Checked: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * kept-checks = If somebody checked your legal name or an address: how, who did, and when. Never a number or a copy from a document.
+   * ```
+   */
+  KeptChecks: Message<Record<never, never>>
   /**
    * ```ftl
    * kept-passkeys = What checks them, what each is called, and when it was last used. Your fingerprint or face never leaves your device.

@@ -37,12 +37,12 @@ test.describe('which language to go on in', () => {
     // The passkey step: the second button is not now.
     await expect(page.getByRole('textbox')).toHaveCount(0)
     await page.getByRole('main').getByRole('button').nth(1).click()
-    await page.getByRole('textbox').fill('Ada Jardinera')
+    await page.locator('input[name=legalName]').fill('Ada Jardinera')
     await page.getByRole('radio').nth(1).click()
     await page.locator('button[type=submit]').click()
     await expect(page.getByRole('checkbox').first()).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('lang', 'es')
-    await page.getByRole('main').getByRole('button').first().click()
+    await page.getByRole('button', { name: 'Permitir' }).click()
 
     expect(await mockClaims(page)).toMatchObject({ name: 'Ada Jardinera', locale: 'es', gender: 'female' })
     expect((await context.cookies()).find(({ name }) => name === 'gender')?.value).toBe('female')
@@ -106,7 +106,7 @@ test.describe('which language to go on in', () => {
     await page.locator('li[lang="ht"]').getByRole('button').click()
     await expect(page.locator('html')).toHaveAttribute('lang', 'ht')
     await expect(page.getByRole('checkbox').first()).toBeVisible()
-    await page.getByRole('main').getByRole('button').first().click()
+    await page.getByRole('button', { name: 'Bay pèmisyon' }).click()
     expect(await mockClaims(page)).toMatchObject({ locale: 'ht' })
   })
 
@@ -162,7 +162,7 @@ test.describe('a new person', () => {
     await startSignIn(page)
     await giveEmail(page, uniqueEmail('address-me'))
     await skipPasskey(page)
-    await page.getByLabel('Your Name').fill('Ze Gardener')
+    await page.getByLabel('Legal Name').fill('Ze Gardener')
     const options = page.getByRole('radio')
     await expect(options).toHaveCount(4)
     for (const option of await options.all()) await expect(option).not.toBeChecked()

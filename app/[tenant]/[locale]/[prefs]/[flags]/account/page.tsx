@@ -40,6 +40,7 @@ export default function DetailsPage() {
           {/* Not while `load` is proving it with the link they opened: what the session says is about to be wrong. */}
           {account && !(changes.account?.status ?? account).emailVerified && !keptToken() ? (
             <VerifySection
+              account={account.name}
               address={(changes.account?.status ?? account).email}
               onChanged={(changed) => {
                 update({ account: changed })
@@ -47,7 +48,7 @@ export default function DetailsPage() {
               }}
             />
           ) : null}
-          <ProfileSkeleton />
+          <ProfileSkeleton known={account ?? undefined} />
         </>
       )}
     >
@@ -55,6 +56,7 @@ export default function DetailsPage() {
         <>
           {account.status.emailVerified ? null : (
             <VerifySection
+              account={account.metadata.name}
               address={account.status.email}
               onChanged={(changed) => {
                 update({ account: changed })

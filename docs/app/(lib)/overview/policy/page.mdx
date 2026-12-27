@@ -66,9 +66,14 @@ to a service until they have.
 
 | Fact | |
 | --- | --- |
-| `which-detail` | What it asks for: `email`, `profile`, `phone`, `address`, `residence`, `membership`, or another scope's own name |
+| `which-detail` | What it asks for: `email`, `profile`, `legal-name`, `phone`, `address`, `residence`, `membership`, or another scope's own name |
 | `person-agreed` | `true` |
 | `service-is-ours` | Whether the organization runs the service |
+
+`email_shown` and `phone_shown` ask about `email` and `phone`: what a service may
+not have, it may not show. `legal_name` asks about `legal-name` and about
+`profile`, and needs a yes to both. Documents from before there was a word for it
+may allow whatever they do not name, and to those the name is part of the profile.
 
 What it says no to is withheld, with its reasons. Where the documents say nothing
 of it, it is up to the person alone.

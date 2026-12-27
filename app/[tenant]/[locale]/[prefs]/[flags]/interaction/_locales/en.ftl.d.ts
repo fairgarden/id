@@ -295,28 +295,10 @@ export interface Messages {
   ProfileTitle: Message<Record<never, never>>
   /**
    * ```ftl
-   * profile-lede = How should we address you?
+   * profile-lede = Add a few details to set up your account.
    * ```
    */
   ProfileLede: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * your-name = Your Name
-   * ```
-   */
-  YourName: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * your-name-note = Services you choose to share your name with will see it.
-   * ```
-   */
-  YourNameNote: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * your-name-missing = Enter the name you go by.
-   * ```
-   */
-  YourNameMissing: Message<Record<never, never>>
   /**
    * ```ftl
    * profile-note = You can change these in your account. They are only shared when you say so.
@@ -455,6 +437,14 @@ export interface Messages {
    */
   ScopeRequired: Message<Record<never, never>>
   /**
+   * Of their legal name, where somebody has checked it.
+   *
+   * ```ftl
+   * scope-verified = Verified
+   * ```
+   */
+  ScopeVerified: Message<Record<never, never>>
+  /**
    * ```ftl
    * scope-sensitive = Sensitive
    * ```
@@ -493,6 +483,122 @@ export interface Messages {
    * ```
    */
   ScopeUnexplained: Message<Record<never, never>>
+  /**
+   * Under their profile, where the name in it is their legal one, over a field for another.
+   *
+   * ```ftl
+   * legal-name-shown = This is your legal name. You can share a preferred name instead.
+   * ```
+   */
+  LegalNameShown: Message<Record<never, never>>
+  /**
+   * Under that field, after what a preferred name is.
+   *
+   * ```ftl
+   * preferred-name-everywhere = It is kept in your account. Every service you share your profile with sees it the next time you sign in there.
+   * ```
+   */
+  PreferredNameEverywhere: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * preferred-name-missing = Enter the name you prefer.
+   * ```
+   */
+  PreferredNameMissing: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * use-name = Use This Name
+   * ```
+   */
+  UseName: Message<Record<never, never>>
+  /**
+   * In place of all that, where they have a preferred name.
+   *
+   * ```ftl
+   * legal-name-kept = Your legal name is not shared.
+   * ```
+   */
+  LegalNameKept: Message<Record<never, never>>
+  /**
+   * The same, where the service asks for their legal name as well, on the same page.
+   *
+   * ```ftl
+   * legal-name-choice = Your legal name is shared only if you select it.
+   * ```
+   */
+  LegalNameChoice: Message<Record<never, never>>
+  /**
+   * The same, where the service always gets their legal name. Said before they have a preferred name, and after.
+   * Variables:
+   *   $client (String)
+   *
+   * ```ftl
+   * legal-name-needed = { $client } needs your legal name and will get it. Other people see your preferred name, once you have one.
+   * ```
+   */
+  LegalNameNeeded: Message<{
+    client: string
+  }>
+  /**
+   * The same, where they let the service have their legal name before, and it is not asking now.
+   * Variables:
+   *   $client (String)
+   *
+   * ```ftl
+   * legal-name-allowed = You already allowed { $client } to get your legal name.
+   * ```
+   */
+  LegalNameAllowed: Message<{
+    client: string
+  }>
+  /**
+   * Variables:
+   *   $client (String)
+   *
+   * ```ftl
+   * show-title = What others in { $client } can see
+   * ```
+   */
+  ShowTitle: Message<{
+    client: string
+  }>
+  /**
+   * Variables:
+   *   $client (String)
+   *
+   * ```ftl
+   * show-lede = Other people who use { $client } will see what you select. You can change this later from { $client }.
+   * ```
+   */
+  ShowLede: Message<{
+    client: string
+  }>
+  /**
+   * ```ftl
+   * save-choices = Save Choices
+   * ```
+   */
+  SaveChoices: Message<Record<never, never>>
+  /**
+   * Under a field for a phone number, where they have none yet, after how to write it.
+   *
+   * ```ftl
+   * phone-number-kept = It is kept in your account.
+   * ```
+   */
+  PhoneNumberKept: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * add-number = Add This Number
+   * ```
+   */
+  AddNumber: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * phone-number-wrong = Enter a phone number with its country code, like +1 555 010 0000.
+   * ```
+   */
+  PhoneNumberWrong: Message<Record<never, never>>
   /**
    * Variables:
    *   $issuer (String)

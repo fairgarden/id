@@ -10,6 +10,8 @@ import { openConnection, type Connection } from './db.ts'
 // eslint-disable-next-line no-relative-import-paths/no-relative-import-paths
 import { parseName } from '../names.ts'
 import { countUnreadableKeys, describeKeys, generateSigningKey, replaceKeys, resealKeys } from './keys.ts'
+import { withoutValues } from './log.ts'
+import { resealVerifications } from './verifications.ts'
 import { declaredMigrations, migrate, readMigrations, rollback, status } from '@fairgarden/distribution/migrations'
 import { getConfig, type JsonWebKeyWithKid } from './config.ts'
 import { listClients, removeClient, saveClient } from './clients.ts'
@@ -226,7 +228,9 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   async 'keys reseal'() {
     await withConnection(async ({ database }) => {
       let done = 0
-      for (let batch = await resealKeys(database); batch > 0; batch = await resealKeys(database)) done += batch
+      for (const reseal of [resealKeys, resealVerifications]) {
+        for (let batch = await reseal(database); batch > 0; batch = await reseal(database)) done += batch
+      }
       console.log(done ? `Sealed ${done} again.` : 'Nothing is sealed with the secret before.')
       const unreadable = await countUnreadableKeys(database)
       if (unreadable) console.log(`${unreadable} are sealed with a secret that is not set here, and cannot be read.`)
@@ -430,7 +434,9 @@ const main = async () => {
 }
 
 main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error)
-  if (error instanceof Error && error.cause) console.error(error.cause)
+  // One about a query comes with what it was given, and a build's log keeps this.
+  const shown = error instanceof Error && 'query' in error ? withoutValues(error) : error
+  console.error(shown instanceof Error ? shown.message : shown)
+  if (shown instanceof Error && shown.cause) console.error(shown.cause)
   process.exit(1)
 })

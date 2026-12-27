@@ -13,18 +13,22 @@ import styles from './policy.module.css'
 
 export type Privacy = NonNullable<Policy['spec']['privacy']>
 
-/** What is kept about somebody, each with what it is for. It is the same on every site: see `accounts`, `passkeys`, `sessions` and `policyDecisions` in lib/server/schema.ts. */
+/** What is kept about somebody, each with what it is for. It is the same on every site: see `accounts`, `verifications`, `passkeys`, `sessions` and `policyDecisions` in lib/server/schema.ts. */
 const KEPT: ReadonlyArray<[what: ReactNode, why: ReactNode]> = [
   [<Locale.ScopeEmail key="what" />, <LocalePolicy.KeptEmail key="why" />],
   [<Locale.ScopeProfile key="what" />, <LocalePolicy.KeptProfile key="why" />],
   [<Locale.ScopePhone key="what" />, <LocalePolicy.KeptIfGiven key="why" />],
   [<Locale.ScopeAddress key="what" />, <LocalePolicy.KeptIfGiven key="why" />],
   [<Locale.ScopeResidentialAddress key="what" />, <LocalePolicy.KeptIfGiven key="why" />],
+  [<LocalePolicy.Checked key="what" />, <LocalePolicy.KeptChecks key="why" />],
   [<Locale.Passkeys key="what" />, <LocalePolicy.KeptPasskeys key="why" />],
   [<LocalePolicy.SignIns key="what" />, <LocalePolicy.KeptSignIns key="why" />],
   [<Locale.Decisions key="what" />, <LocalePolicy.KeptDecisions key="why" />],
   [<LocalePolicy.Cookies key="what" />, <LocalePolicy.KeptCookies key="why" />],
 ]
+
+/** How long things are kept where nobody says otherwise: see lib/server/lifetimes.ts. Only for the room each takes until it is known. */
+const USUAL = { signedInDays: 14, sharedDays: 365, decisionsDays: 400 }
 
 /** So many days, as the page's language says it. */
 const useDays = () => {
@@ -40,7 +44,9 @@ const useDays = () => {
  */
 export function PrivacySections({ privacy }: { privacy: Privacy | undefined }) {
   const days = useDays()
-  const loading = <Skeleton width="12ch" />
+  const { signedInDays, sharedDays, decisionsDays } = privacy ?? USUAL
+  // The words themselves, covered: on a phone they may take a line of their own.
+  const known = (words: ReactNode) => (privacy ? words : <Skeleton>{words}</Skeleton>)
   return (
     <>
       <Section title={<LocalePolicy.Kept />}>
@@ -70,9 +76,9 @@ export function PrivacySections({ privacy }: { privacy: Privacy | undefined }) {
           <SpecListItem label={<Locale.YourDetails />}>
             <LocalePolicy.HowLongAccount />
           </SpecListItem>
-          <SpecListItem label={<LocalePolicy.SignIns />}>{privacy ? days(privacy.signedInDays) : loading}</SpecListItem>
-          <SpecListItem label={<Locale.WhatYouShare />}>{privacy ? <LocalePolicy.HowLongShared time={days(privacy.sharedDays)} /> : loading}</SpecListItem>
-          <SpecListItem label={<Locale.Decisions />}>{privacy ? days(privacy.decisionsDays) : loading}</SpecListItem>
+          <SpecListItem label={<LocalePolicy.SignIns />}>{known(days(signedInDays))}</SpecListItem>
+          <SpecListItem label={<Locale.WhatYouShare />}>{known(<LocalePolicy.HowLongShared time={days(sharedDays)} />)}</SpecListItem>
+          <SpecListItem label={<Locale.Decisions />}>{known(days(decisionsDays))}</SpecListItem>
         </SpecList>
       </Section>
 

@@ -1,9 +1,11 @@
 import { GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import { AccountPatch, AccountSpec } from '@fairgarden/id/lib/api/schemas'
 import type * as api from '@fairgarden/id/lib/api/schemas'
+import { displayNameOf, nameFrom, sameLetters } from '@fairgarden/id/lib/display-name'
 import { genderOf } from '@fairgarden/id/lib/gender'
 import { languageOf, type LanguageTag } from '@fairgarden/id/lib/languages'
 import { nameIn } from '@fairgarden/id/lib/names'
+import { faultIn, NAME_LENGTH, type NameFault } from '@fairgarden/id/lib/preferred-name'
 import {
   updateProfile,
   type Account,
@@ -13,7 +15,7 @@ import {
 } from './accounts.ts'
 import { mergePatch, parse } from './api-http.ts'
 import type { Executor } from './db.ts'
-import { ApiError } from './errors.ts'
+import { ApiError, invalid } from './errors.ts'
 import { worksHere } from './passkeys.ts'
 import { isPreview, type Site } from './site.ts'
 
@@ -49,6 +51,13 @@ const toStoredAddress = (address: api.Address | null): StoredAddress | null => {
   return Object.keys(stored).length > 0 ? stored : null
 }
 
+/** Whether somebody checked each detail, as it reads now: no more is said of it, even to whose it is. */
+export const toApiVerified = ({ verified }: Account) => ({
+  legalNameVerified: verified.legal_name,
+  mailingAddressVerified: verified.mailing_address,
+  residentialAddressVerified: verified.residential_address,
+})
+
 export const toApiAccount = (account: Account): api.Account => ({
   apiVersion: GROUP_VERSION,
   kind: 'Account',
@@ -58,7 +67,8 @@ export const toApiAccount = (account: Account): api.Account => ({
     resourceVersion: String(account.updatedAt.getTime()),
   },
   spec: {
-    displayName: account.name,
+    legalName: nameFrom(account.legalName),
+    preferredName: nameFrom(account.preferredName),
     gender: genderOf(account.gender) ?? null,
     pronouns: account.pronouns,
     locale: languageOf(account.locale)?.locale ?? null,
@@ -66,11 +76,17 @@ export const toApiAccount = (account: Account): api.Account => ({
     mailingAddress: toApiAddress(account.address),
     residentialAddress: toApiAddress(account.residentialAddress),
   },
-  status: { email: account.email, emailVerified: account.emailVerified },
+  status: {
+    displayName: displayNameOf(account),
+    ...toApiVerified(account),
+    email: account.email,
+    emailVerified: account.emailVerified,
+  },
 })
 
 export const toProfileUpdate = (spec: api.AccountSpec): ProfileUpdate => ({
-  name: spec.displayName,
+  legalName: spec.legalName,
+  preferredName: spec.preferredName,
   gender: spec.gender,
   // Anyone else's go with their gender, so none are left behind when it changes.
   pronouns: spec.gender === 'other' ? spec.pronouns : null,
@@ -102,9 +118,35 @@ export const toApiPasskey = (site: Site, passkey: Passkey): api.Passkey => ({
   },
 })
 
+/** What is said of a preferred name that cannot be one: the pages say the same in their own language. */
+const FAULTS: Record<NameFault, string> = {
+  TooLong: `Use ${NAME_LENGTH} characters or fewer.`,
+  Initials: 'Write at least one name in full, like “Maya O.”',
+  Dotted: 'Do people call you by these letters? If they do, write them without dots, like “TJ”. If they don’t, write at least one name in full, like “Maya O.”',
+  Letters: 'Write a name in letters, without emoji, symbols, @, _ or /.',
+  Legal: 'That is your legal name. Enter another name, or leave this empty.',
+}
+
+/** Refuse what an account has none of, rather than take it and keep nothing: a page from before this release may send it. */
+const refuseUnknown = (spec: Record<string, unknown>) => {
+  const causes = Object.keys(spec)
+    .filter((key) => !(key in AccountSpec.shape))
+    .map((key) => ({
+      field: `spec.${key}`,
+      reason: 'FieldValueInvalid',
+      message:
+        key === 'displayName'
+          ? 'There is no spec.displayName any more. Send spec.legalName and spec.preferredName: status.displayName is made of them.'
+          : `An account has no spec.${key}.`,
+    }))
+  if (causes.length > 0) throw new ApiError(422, 'Invalid', causes[0].message, { causes })
+}
+
 /**
  * Apply a merge patch to an account's spec, refusing it if `resourceVersion`
- * says the caller saw an older account.
+ * says the caller saw an older account. Only a preferred name that changes is
+ * looked at: one that is there already stays, whatever is made of such a name
+ * now.
  */
 export const patchAccount = async (
   database: Executor,
@@ -116,7 +158,12 @@ export const patchAccount = async (
   if (version && version !== String(account.updatedAt.getTime())) {
     throw new ApiError(409, 'Conflict', 'Your account changed since you loaded it. Reload and try again.')
   }
+  refuseUnknown(patch.spec ?? {})
   const merged = mergePatch(toApiAccount(account).spec, patch.spec ?? {}) as Record<string, unknown>
+  // One with nothing in it to see is none, however it was sent.
+  for (const key of ['legalName', 'preferredName']) {
+    if (typeof merged[key] === 'string') merged[key] = nameFrom(merged[key])
+  }
   // `formatted` is derived, whatever was sent.
   for (const key of ['mailingAddress', 'residentialAddress']) {
     const address = merged[key] as Record<string, unknown> | undefined
@@ -125,7 +172,8 @@ export const patchAccount = async (
   const spec = parse(
     AccountSpec,
     {
-      displayName: null,
+      legalName: null,
+      preferredName: null,
       gender: null,
       pronouns: null,
       locale: null,
@@ -136,6 +184,15 @@ export const patchAccount = async (
     },
     'spec'
   )
+  if (nameFrom(account.legalName) && !spec.legalName) throw invalid('spec.legalName', 'Enter your legal name.')
+  const { legalName, preferredName } = spec
+  if (preferredName && preferredName !== nameFrom(account.preferredName)) {
+    const fault = faultIn(preferredName, legalName)
+    if (fault) throw invalid('spec.preferredName', FAULTS[fault])
+  } else if (preferredName && legalName && sameLetters(legalName, preferredName)) {
+    // It is their legal name that changed, to the very one they went by: there is one name now.
+    spec.preferredName = null
+  }
   return updateProfile(database, account.tenant, account.id, toProfileUpdate(spec))
 }
 

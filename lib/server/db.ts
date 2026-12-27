@@ -5,6 +5,7 @@ import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres'
 import pg from 'pg'
 import { getConfig } from './config.ts'
 import { declaredMigrations, migrate, type Migrations } from '@fairgarden/distribution/migrations'
+import { logError } from './log.ts'
 import * as schema from './schema.ts'
 
 /**
@@ -119,7 +120,7 @@ export const openConnection = async ({
     // Waiting longer than this for a connection is a bug, not load.
     connectionTimeoutMillis: 15_000,
   })
-  pool.on('error', (error) => console.error('[id] idle database client failed', error))
+  pool.on('error', (error) => logError('[id] idle database client failed', error))
   explainMissing(pool)
 
   if (embedded && autoMigrate) {

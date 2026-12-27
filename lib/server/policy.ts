@@ -16,6 +16,7 @@ import { getConfig } from './config.ts'
 import { db } from './db.ts'
 import { ApiError } from './errors.ts'
 import { LIFETIME_DAYS } from './lifetimes.ts'
+import { logError, withoutValuesFrom } from './log.ts'
 import { policies, receivingAt } from './policy-deliveries.ts'
 import { grants, policyDecisions, policyRevisions } from './schema.ts'
 import type { Site } from './site.ts'
@@ -119,9 +120,22 @@ export interface Release {
   reasons: Record<string, string>
 }
 
-/** What each scope is of somebody, as a policy names it. Another service's is by its own name: `membership`. */
-const DETAILS: Readonly<Record<string, string>> = { residential_address: 'residence' }
-const detailOf = (scope: string) => DETAILS[scope] ?? scope.replaceAll('_', '-')
+/**
+ * What each scope is of somebody, as a policy names it, where that is not the
+ * scope's own name: `membership`. A service is given it only where the
+ * documents allow every one of them.
+ */
+const DETAILS: Readonly<Record<string, readonly string[]>> = {
+  residential_address: ['residence'],
+  // What a service may not have, it may not show.
+  email_shown: ['email'],
+  phone_shown: ['phone'],
+  // Documents from when there was one name know it as part of the profile, and
+  // do not know this word: those that name what they keep back say yes to it as
+  // to any other. So one that keeps the profile from a service keeps this too.
+  legal_name: ['profile', 'legal-name'],
+}
+const detailsOf = (scope: string): readonly string[] => DETAILS[scope] ?? [scope.replaceAll('_', '-')]
 
 /** What tells a service nothing of somebody but that it is them: signing in, and staying so. */
 const NO_DETAIL = ['openid', 'offline_access']
@@ -149,13 +163,27 @@ const builtIn: PolicyOptions<IdDecisions>['builtIn'] = {
   },
   release: async ({ tenant, client, scopes }, ask) => {
     const released: Release = { scopes: [], reasons: {} }
+    // Each asked once, whichever scopes it is part of: every answer is on record.
+    const answers = new Map<string, IdDecisions['sharing']['result']>()
+    const about = async (detail: string) => {
+      const known = answers.get(detail)
+      if (known) return known
+      // As if they agree to it: nothing goes anywhere until they have.
+      const answer = await ask('sharing', { tenant, facts: { 'which-detail': detail, 'person-agreed': true, 'service-is-ours': client.ours } })
+      answers.set(detail, answer)
+      return answer
+    }
     for (const scope of scopes) {
-      const { allow, reasons = {}, missing = [] } = NO_DETAIL.includes(scope)
-        ? { allow: true }
-        : // As if they agree to it: nothing goes anywhere until they have.
-          await ask('sharing', { tenant, facts: { 'which-detail': detailOf(scope), 'person-agreed': true, 'service-is-ours': client.ours } })
-      if (allow === true) released.scopes.push(scope)
-      else released.reasons[scope] = Object.values(reasons).join(' ') || (missing.length > 0 ? UNSETTLED : UNSAID)
+      const refused: IdDecisions['sharing']['result'][] = []
+      for (const detail of NO_DETAIL.includes(scope) ? [] : detailsOf(scope)) {
+        const answer = await about(detail)
+        if (answer.allow !== true) refused.push(answer)
+      }
+      if (refused.length === 0) released.scopes.push(scope)
+      else {
+        const reasons = new Set(refused.flatMap(({ reasons = {} }) => Object.values(reasons)))
+        released.reasons[scope] = [...reasons].join(' ') || (refused.some(({ missing = [] }) => missing.length > 0) ? UNSETTLED : UNSAID)
+      }
     }
     return released
   },
@@ -185,8 +213,8 @@ const policyFrom = (source: PolicySource | undefined): Policy<IdDecisions> => {
     standards: STANDARDS,
     source,
     builtIn,
-    loggers: [decisionLog, ...(policyLog.stdout ? [jsonLinesLogger()] : [])],
-    onRevision: revisions.record,
+    loggers: [withoutValuesFrom(decisionLog), ...(policyLog.stdout ? [jsonLinesLogger()] : [])],
+    onRevision: withoutValuesFrom(revisions.record),
     labels: { service: 'id' },
   })
 }
@@ -211,7 +239,7 @@ const deciding = async <T>(decision: Promise<T>): Promise<T> => {
     return await decision
   } catch (error) {
     if (!(error instanceof PolicyUnavailableError)) throw error
-    console.error('[id] policy could not be evaluated', error.cause)
+    logError('[id] policy could not be evaluated', error.cause)
     throw new ApiError(503, 'ServiceUnavailable', 'Authorization is unavailable. Try again shortly.')
   }
 }
@@ -226,7 +254,7 @@ export const decideRelease = async (site: Site, input: Omit<ReleaseInput, 'tenan
   const released = await deciding(policy.decide('release', { tenant: site.tenant, ...input }))
   if (Date.now() - (swept.get(site.tenant) ?? 0) >= DAY_MS) {
     swept.set(site.tenant, Date.now())
-    sweep(site).catch((error: unknown) => console.error('[id] sweeping old decisions failed', error))
+    sweep(site).catch((error: unknown) => logError('[id] sweeping old decisions failed', error))
   }
   return released
 }
@@ -399,7 +427,7 @@ const hasDecidedBy = async (tenant: string, revision: string): Promise<boolean> 
 const whyNotRead = (error: unknown): Pick<PolicyState, 'refused' | 'unavailable'> => {
   // Refusing it is the organization's key speaking, which anyone may hear.
   if (error instanceof BundleRejectedError) return { refused: error.message }
-  console.error('[id] the policy could not be read', error)
+  logError('[id] the policy could not be read', error)
   return { unavailable: true }
 }
 

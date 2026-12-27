@@ -4,6 +4,7 @@ import type { DecisionLogRow } from '@fairgarden/policy/drizzle'
 import { API_GROUP, API_VERSION, GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import * as api from '@fairgarden/id/lib/api/schemas'
 import type { Logo } from '@fairgarden/id/lib/brand'
+import { displayNameOf } from '@fairgarden/id/lib/display-name'
 import { accountSignInUrl, pageUrl } from '@fairgarden/id/lib/pages'
 import { listGrants as grantsOf, revokeGrant } from './adapter.ts'
 import {
@@ -20,6 +21,7 @@ import {
   success,
   toApiAccount,
   toApiPasskey,
+  toApiVerified,
   toIssuer,
 } from './api-resources.ts'
 import { toApiLogo } from './api-brand.ts'
@@ -35,6 +37,7 @@ import { chosenLocale, rememberAccount } from './remember.ts'
 import { mockMessages, policyDecisions } from './schema.ts'
 import { scopeInfo as scopeOf } from './scopes.ts'
 import { finishEmailVerification, startEmailVerification } from './sign-in.ts'
+import { standing } from './standing.ts'
 import { emailFor, type Site } from './site.ts'
 
 /**
@@ -158,7 +161,8 @@ export const readSession = defineRoute({
               name: account.id,
               email: account.email,
               emailVerified: account.emailVerified,
-              displayName: account.name,
+              displayName: displayNameOf(account),
+              ...toApiVerified(account),
               passkeys: passkeys.filter((passkey) => worksHere(site, passkey)).length,
               passkeysElsewhere: passkeys.filter((passkey) => !worksHere(site, passkey)).length,
             }
@@ -206,11 +210,11 @@ export const patchAccount = defineRoute({
     409: { description: 'Changed since it was read', schema: api.Status },
   },
   async handle(context, body) {
-    const { account } = await authorized(context, 'patch', 'accounts', {
+    const { account, sessionUid } = await authorized(context, 'patch', 'accounts', {
       name: context.params.name,
       owner: (me) => accountName(context.params.name, me),
     })
-    const updated = await applyAccountPatch(await db(), account, body)
+    const updated = await standing(await db(), account, { type: 'Session', uid: sessionUid }, (tx) => applyAccountPatch(tx, account, body))
     // Naming a language here is choosing it, so this browser goes by it too.
     const chosen = body.spec && 'locale' in body.spec ? updated.locale : undefined
     return {

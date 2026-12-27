@@ -1,7 +1,8 @@
+import { displayNameOf, nameFrom } from '@fairgarden/id/lib/display-name'
 import { pronounsOf } from '@fairgarden/id/lib/gender'
 import { languageOf } from '@fairgarden/id/lib/languages'
 import type { Account } from './accounts.ts'
-import { isLocalHost, type Service } from './config.ts'
+import { isLocalHost, SHOWN_SCOPES, suppliedBy, type Service } from './config.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -44,11 +45,29 @@ const OWN: Array<Omit<ScopeInfo, 'source'>> = [
     required: false,
   },
   {
+    // Not `email` again: a service needs an address to write to from everybody, and that is no leave to show it.
+    name: 'email_shown',
+    title: 'Email address others can see',
+    description: 'Other people who use the service will see it.',
+    claims: ['email_shown'],
+    sensitive: true,
+    required: false,
+  },
+  {
     name: 'profile',
     title: 'Profile',
     description: 'Your name, and how to address you: your language, gender and pronouns.',
-    claims: ['name', 'locale', 'gender', 'pronouns', 'updated_at'],
+    claims: ['name', 'nickname', 'locale', 'gender', 'pronouns', 'updated_at'],
     sensitive: false,
+    required: false,
+  },
+  {
+    // The one way it is told to anybody by somebody who prefers another.
+    name: 'legal_name',
+    title: 'Legal name',
+    description: 'Your name as it is on your official documents.',
+    claims: ['legal_name', 'legal_name_verified'],
+    sensitive: true,
     required: false,
   },
   {
@@ -60,10 +79,18 @@ const OWN: Array<Omit<ScopeInfo, 'source'>> = [
     required: false,
   },
   {
+    name: 'phone_shown',
+    title: 'Phone number others can see',
+    description: 'Other people who use the service will see it.',
+    claims: ['phone_number_shown'],
+    sensitive: true,
+    required: false,
+  },
+  {
     name: 'address',
     title: 'Mailing address',
     description: 'Where you receive post.',
-    claims: ['address'],
+    claims: ['address', 'address_verified'],
     sensitive: true,
     required: false,
   },
@@ -71,7 +98,7 @@ const OWN: Array<Omit<ScopeInfo, 'source'>> = [
     name: 'residential_address',
     title: 'Residential address',
     description: 'Where you live.',
-    claims: ['residential_address'],
+    claims: ['residential_address', 'residential_address_verified'],
     sensitive: true,
     required: false,
   },
@@ -85,6 +112,24 @@ const OWN: Array<Omit<ScopeInfo, 'source'>> = [
   },
 ]
 
+/**
+ * What lets a service show something of somebody to the other people who use
+ * it. They are asked for these when they set out to show it, in a request that
+ * asks for nothing else but who they are, and by no other: a service can list
+ * them at every sign-in, to be told what still holds, and nobody is asked on
+ * their way in. Not asked is not refused.
+ */
+const SHOWN: readonly string[] = SHOWN_SCOPES
+
+export const isShowing = (scopes: readonly string[]): boolean =>
+  scopes.some((scope) => SHOWN.includes(scope)) && scopes.every((scope) => scope === 'openid' || SHOWN.includes(scope))
+
+/** Which of the scopes of a request somebody may be asked about in it. */
+export const askedIn = (scopes: readonly string[]): string[] => scopes.filter((scope) => isShowing(scopes) || !SHOWN.includes(scope))
+
+/** What a person is taken to share unless they say otherwise. Everything else, another service's included, is only ever their own yes. */
+export const NOT_SENSITIVE: readonly string[] = OWN.filter(({ sensitive }) => !sensitive).map(({ name }) => name)
+
 const titleCase = (value: string): string =>
   value
     .split(/[_.-]+/)
@@ -94,7 +139,7 @@ const titleCase = (value: string): string =>
 /** Every scope, this service's own and those the site's `services` supply. */
 export const scopeCatalog = (services: Service[]): ScopeInfo[] => {
   const delegated = services.flatMap((service) =>
-    Object.entries(service.claims).map(
+    Object.entries(suppliedBy(service)).map(
       ([name, claims]): ScopeInfo => ({
         name,
         title: titleCase(name),
@@ -159,12 +204,16 @@ export const claimsByScope = (services: Service[]): Record<string, string[]> =>
 export const previewOwnScope = (scope: string, account: Account): string[] | undefined => {
   switch (scope) {
     case 'email':
+    case 'email_shown':
       return account.emailVerified ? [account.email] : []
+    case 'legal_name':
+      return [nameFrom(account.legalName)].filter((line) => line != null)
     case 'profile':
-      return [account.name, languageOf(account.locale)?.name, account.gender, pronounsOf(account)].filter(
+      return [displayNameOf(account), languageOf(account.locale)?.name, account.gender, pronounsOf(account)].filter(
         (line) => line != null
       )
     case 'phone':
+    case 'phone_shown':
       return account.phoneNumber ? [account.phoneNumber] : []
     case 'address':
       return account.address?.formatted ? account.address.formatted.split('\n') : []

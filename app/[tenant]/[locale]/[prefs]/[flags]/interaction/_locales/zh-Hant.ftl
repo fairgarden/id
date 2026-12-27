@@ -55,10 +55,7 @@ mock-mailbox-link = 在模擬信箱中查看
 ## A new account's name and gender
 
 profile-title = 歡迎
-profile-lede = 我們該怎麼稱呼您？
-your-name = 您的姓名
-your-name-note = 只有您選擇分享姓名的服務才能看到。
-your-name-missing = 請輸入您平常使用的姓名。
+profile-lede = 請填寫幾項資料，以設定您的帳戶。
 profile-note = 您可以在帳戶中變更這些資料。只有您同意時，我們才會分享。
 
 ## A passkey, offered to a new account, and after signing in by email
@@ -82,10 +79,28 @@ signed-in-as = 目前登入的帳戶：{ $email }
 scope-empty = 尚未新增。
 scope-unverified = 您開啟我們寄到 { $email } 的連結後，才會分享。
 scope-required = 一律分享
+scope-verified = 已驗證
 scope-sensitive = 敏感資料
 scope-source = 來自 { $source }
 scope-unavailable = 不能提供給 { $client }
 scope-unexplained = 該組織的政策不允許。
+legal-name-shown = 這是您的法定姓名。您可以改為分享首選名字。
+preferred-name-everywhere = 它會保存在您的帳戶中。您分享個人檔案的每項服務，都會在您下次登入該服務時看到它。
+preferred-name-missing = 請輸入您的首選名字。
+use-name = 使用這個名字
+legal-name-kept = 不會分享您的法定姓名。
+legal-name-choice = 只有您選擇了，才會分享您的法定姓名。
+legal-name-needed = { $client } 需要您的法定姓名，並且會收到它。如果您有首選名字，其他人看到的是首選名字。
+legal-name-allowed = 您已允許 { $client } 取得您的法定姓名。
+
+## Asked by itself: what the service may show the other people who use it
+
+show-title = 其他人在 { $client } 可以看到什麼
+show-lede = 使用 { $client } 的其他人會看到您選擇的資料。您以後可以從 { $client } 變更。
+save-choices = 儲存選擇
+phone-number-kept = 它會保存在您的帳戶中。
+add-number = 新增這個號碼
+phone-number-wrong = 請輸入含國碼的電話號碼，例如 +1 555 010 0000。
 
 ## A site nobody has set up yet
 

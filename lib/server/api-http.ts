@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type * as z from 'zod'
 import { ApiError } from './errors.ts'
+import { logError } from './log.ts'
 import { passkeysFor, type Site } from './site.ts'
 
 /**
@@ -22,6 +23,24 @@ export const readBody = async (request: Request, accepted = JSON_TYPES): Promise
     return JSON.parse(text || 'null')
   } catch {
     throw new ApiError(400, 'BadRequest', 'The request body is not valid JSON.')
+  }
+}
+
+const CONTROL = /\p{Cc}/u
+/** The one thing written here on more lines than one. */
+const LINES = 'streetAddress'
+
+/** Refuse a character that no text has in it, wherever it was sent: a zero byte, say, which the database takes nowhere. */
+export const refuseControls = (value: unknown, at: string[] = []): void => {
+  if (typeof value === 'string') {
+    if (!CONTROL.test(at.at(-1) === LINES ? value.replace(/[\t\n\r]/g, ' ') : value)) return
+    const message = 'Type this again: there is a hidden character in it.'
+    throw new ApiError(422, 'Invalid', message, { causes: [{ field: at.join('.'), reason: 'FieldValueInvalid', message }] })
+  }
+  if (value === null || typeof value !== 'object') return
+  for (const [key, inner] of Object.entries(value)) {
+    refuseControls(key, at)
+    refuseControls(inner, [...at, key])
   }
 }
 
@@ -66,6 +85,8 @@ export const prefersHtml = (request: Request): boolean => {
   return accept.includes('text/html') && !accept.startsWith('application/json')
 }
 
+export const expired = () => new ApiError(410, 'Gone', 'This sign-in has expired. Go back to where you were signing in and start again.')
+
 const NO_STORE = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
 
 export const json = (
@@ -95,11 +116,13 @@ export const redirect = (location: string) =>
   new Response(null, { status: 303, headers: { Location: location, 'Cache-Control': 'no-store' } })
 
 export const errorResponse = (error: unknown): Response => {
+  // oidc-provider's, of a sign-in that is over: it ended, or the account passed on while this was under way.
+  if (error instanceof Error && error.name === 'SessionNotFound') return errorResponse(expired())
   if (error instanceof ApiError) {
     const retry = error.details?.retryAfterSeconds
     return json(error.code, error.toStatus(), retry ? { 'Retry-After': String(retry) } : {})
   }
-  console.error('[id] request failed', error)
+  logError('[id] request failed', error)
   return json(500, new ApiError(500, 'InternalError', 'Something went wrong.').toStatus())
 }
 

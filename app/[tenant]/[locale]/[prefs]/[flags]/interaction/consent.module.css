@@ -32,3 +32,20 @@
   flex-wrap: wrap;
   gap: calc(var(--fgd-space-stack) / 2);
 }
+
+/* Or there is room under the words for what is not there. */
+.tags:empty {
+  display: none;
+}
+
+/* What belongs to the box over it: under its words, past its 20 px and the gap, which are as wide in large text. */
+.under {
+  padding-inline-start: calc(var(--size-px-4) + var(--size-px-2-5));
+}
+
+/* What is said of it, over the field for it. */
+.kept {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-5);
+}

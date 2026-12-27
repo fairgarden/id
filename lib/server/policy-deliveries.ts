@@ -2,6 +2,7 @@ import { deliveredPolicies as delivered, receivePolicy } from '@fairgarden/polic
 import { drizzleDeliveries } from '@fairgarden/policy/drizzle'
 import { env, mountedApps, PROCEDURE_PACKAGE, publicUrl, trimSlash } from './config.ts'
 import { db } from './db.ts'
+import { withoutValuesFromEach } from './log.ts'
 import { deliveredPolicies } from './schema.ts'
 import { appUrl, type Site } from './site.ts'
 
@@ -33,7 +34,7 @@ export const procedureUrl = (site: Site): string | undefined => {
 
 export const receivingAt = (site: Site) => ({ tenant: site.tenant, audience: site.issuer, issuer: procedureUrl(site) })
 
-const store = drizzleDeliveries(db, deliveredPolicies)
+const store = withoutValuesFromEach(drizzleDeliveries(db, deliveredPolicies))
 
 export const policies = delivered({ store })
 

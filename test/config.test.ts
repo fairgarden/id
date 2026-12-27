@@ -117,6 +117,12 @@ describe('the services a site enrols from its deployment', () => {
     expect(parseServices({ FG_ID_SERVICE_X_URL: 'https://x.test' })[0].requires).toEqual([])
   })
 
+  it('lets no service require what may be shown to others, which nobody is asked as they sign in', () => {
+    const requiring = (scopes: string) => parseServices({ FG_ID_SERVICE_BANK_URL: 'https://bank.test', FG_ID_SERVICE_BANK_REQUIRES: scopes })
+    for (const scope of ['email_shown', 'phone_shown']) expect(() => requiring(`email ${scope}`)).toThrow(new RegExp(`FG_ID_SERVICE_BANK_REQUIRES has ${scope}`))
+    expect(requiring('legal_name')[0].requires).toEqual(['legal_name'])
+  })
+
   it('puts the tenant after the mount on a preview, for an app with a tenant segment only', () => {
     const [withTenant] = parseServices(mountedServiceDefaults(preview, apps))
     expect(withTenant.redirectUris).toEqual(['http://localhost:3000/members/acme.org/auth/callback'])

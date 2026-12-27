@@ -59,10 +59,7 @@ mock-mailbox-link = Le lire dans la boîte mail de test
 ## A new account's name and gender
 
 profile-title = Bienvenue
-profile-lede = Comment souhaitez-vous qu’on vous appelle ?
-your-name = Votre nom
-your-name-note = Les services avec lesquels vous choisissez de partager votre nom le verront.
-your-name-missing = Entrez le nom que vous utilisez.
+profile-lede = Ajoutez quelques informations pour configurer votre compte.
 profile-note = Vous pouvez modifier ces informations dans votre compte. Elles ne sont partagées que si vous êtes d’accord.
 
 ## A passkey, offered to a new account, and after signing in by email
@@ -90,10 +87,28 @@ signed-in-as = { $gender ->
 scope-empty = Rien n’a encore été ajouté.
 scope-unverified = Pas de partage tant que vous n’avez pas ouvert le lien envoyé à { $email }.
 scope-required = Partage obligatoire
+scope-verified = Vérifié
 scope-sensitive = Donnée sensible
 scope-source = Source : { $source }
 scope-unavailable = Non disponible pour { $client }
 scope-unexplained = La politique de l’organisation ne le permet pas.
+legal-name-shown = C’est votre nom légal. Vous pouvez partager un nom préféré à la place.
+preferred-name-everywhere = Il est conservé dans votre compte. Chaque service avec lequel vous partagez votre profil le verra à votre prochaine connexion à ce service.
+preferred-name-missing = Entrez le nom que vous préférez.
+use-name = Utiliser ce nom
+legal-name-kept = Votre nom légal n’est pas partagé.
+legal-name-choice = Votre nom légal n’est partagé que si vous le sélectionnez.
+legal-name-needed = { $client } a besoin de votre nom légal et le recevra. Les autres voient votre nom préféré, dès que vous en avez un.
+legal-name-allowed = Vous avez déjà autorisé { $client } à recevoir votre nom légal.
+
+## Asked by itself: what the service may show the other people who use it
+
+show-title = Ce que les autres peuvent voir dans { $client }
+show-lede = Les autres personnes qui utilisent { $client } verront ce que vous sélectionnez. Vous pourrez changer cela plus tard depuis { $client }.
+save-choices = Enregistrer mes choix
+phone-number-kept = Il est conservé dans votre compte.
+add-number = Ajouter ce numéro
+phone-number-wrong = Entrez un numéro de téléphone avec l’indicatif du pays, par exemple +1 555 010 0000.
 
 ## A site nobody has set up yet
 

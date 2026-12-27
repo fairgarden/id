@@ -1,12 +1,14 @@
 ## Their details
 
-name = Non w
+legal-name-verified = Yo verifye non legal ou. Si ou chanje l, y ap gen pou yo verifye l ankò.
+shown-preferred = Lòt moun ap wè “{ $name }”, yo p ap wè non legal ou.
+shown-legal = Lòt moun ap wè non legal ou.
+shown-when = Yon sèvis wè yon chanjman pwochen fwa ou konekte ladan l.
 language-note = Se nan lang sa a n ap ekri w. Sèvis ou pataje pwofil ou avèk yo ka sèvi avè l tou pou yo salye w.
-phone-number = Nimewo telefòn
-phone-number-note = Mete kòd peyi a, tankou +1 555 010 0000.
 mailing-address = Adrès postal
 residential-address = Adrès kay
 same-as-mailing = Menm ak adrès postal mwen
+address-verified = Yo verifye adrès sa a. Si ou chanje l, y ap gen pou yo verifye l ankò.
 street-address = Nimewo ak non lari a
 locality = Vil oswa bouk
 region = Eta oswa rejyon
@@ -48,7 +50,7 @@ remove-access = Retire aksè
 remove-access-title = Retire aksè { $client }?
 remove-access-note = Sèvis la p ap jwenn anyen ankò nan kont ou. Pwochen fwa w konekte sou li, l ap oblije mande w ankò.
 keep-access = Kenbe aksè a
-services-note = Pou w pataje yon enfòmasyon ou te refize pataje, retire aksè sèvis la epi konekte sou li ankò, oswa pataje l lè sèvis la mande w li ankò.
+services-note = Pou w pataje yon enfòmasyon ou te refize pataje, retire aksè sèvis la epi konekte sou li ankò, oswa pataje l lè sèvis la mande w li ankò. Sa yon sèvis montre lòt moun, se nan sèvis la ou chwazi l.
 
 ## What policy decided
 

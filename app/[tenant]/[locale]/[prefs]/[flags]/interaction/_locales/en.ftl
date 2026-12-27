@@ -78,10 +78,7 @@ mock-mailbox-link = Read it in the mock mailbox
 ## A new account's name and gender
 
 profile-title = Welcome
-profile-lede = How should we address you?
-your-name = Your Name
-your-name-note = Services you choose to share your name with will see it.
-your-name-missing = Enter the name you go by.
+profile-lede = Add a few details to set up your account.
 profile-note = You can change these in your account. They are only shared when you say so.
 
 ## A passkey, offered to a new account, and after signing in by email
@@ -119,6 +116,8 @@ scope-empty = Nothing added yet.
 #   $email (String)
 scope-unverified = Not shared until you open the link we sent to { $email }.
 scope-required = Always Shared
+# Of their legal name, where somebody has checked it.
+scope-verified = Verified
 scope-sensitive = Sensitive
 # Variables:
 #   $source (String) - The service that keeps it.
@@ -128,6 +127,38 @@ scope-source = From { $source }
 scope-unavailable = Not Available to { $client }
 # Over that, where the policy gives no reason of its own.
 scope-unexplained = The organization’s policy doesn't allow it.
+# Under their profile, where the name in it is their legal one, over a field for another.
+legal-name-shown = This is your legal name. You can share a preferred name instead.
+# Under that field, after what a preferred name is.
+preferred-name-everywhere = It is kept in your account. Every service you share your profile with sees it the next time you sign in there.
+preferred-name-missing = Enter the name you prefer.
+use-name = Use This Name
+# In place of all that, where they have a preferred name.
+legal-name-kept = Your legal name is not shared.
+# The same, where the service asks for their legal name as well, on the same page.
+legal-name-choice = Your legal name is shared only if you select it.
+# The same, where the service always gets their legal name. Said before they have a preferred name, and after.
+# Variables:
+#   $client (String)
+legal-name-needed = { $client } needs your legal name and will get it. Other people see your preferred name, once you have one.
+# The same, where they let the service have their legal name before, and it is not asking now.
+# Variables:
+#   $client (String)
+legal-name-allowed = You already allowed { $client } to get your legal name.
+
+## Asked by itself: what the service may show the other people who use it
+
+# Variables:
+#   $client (String)
+show-title = What others in { $client } can see
+# Variables:
+#   $client (String)
+show-lede = Other people who use { $client } will see what you select. You can change this later from { $client }.
+save-choices = Save Choices
+# Under a field for a phone number, where they have none yet, after how to write it.
+phone-number-kept = It is kept in your account.
+add-number = Add This Number
+phone-number-wrong = Enter a phone number with its country code, like +1 555 010 0000.
 
 ## A site nobody has set up yet
 

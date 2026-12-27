@@ -5,29 +5,46 @@ import type { DateValue, LocaleMessages, Message, NumberValue } from '@fairgarde
 /** The messages of en.ftl as components, each taking its variables as props. */
 export interface Messages {
   /**
+   * Under their legal name, where somebody has checked it, before they change it.
+   *
    * ```ftl
-   * name = Name
+   * legal-name-verified = Your legal name has been verified. If you change it, it has to be verified again.
    * ```
    */
-  Name: Message<Record<never, never>>
+  LegalNameVerified: Message<Record<never, never>>
+  /**
+   * Under the two names, as they type them: what saving them comes to.
+   * Variables:
+   *   $name (String) - The name they prefer.
+   *
+   * ```ftl
+   * shown-preferred = Other people will see “{ $name }”, and not your legal name.
+   * ```
+   */
+  ShownPreferred: Message<{
+    /**
+     * The name they prefer.
+     */
+    name: string
+  }>
+  /**
+   * ```ftl
+   * shown-legal = Other people will see your legal name.
+   * ```
+   */
+  ShownLegal: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * shown-when = A service sees a change the next time you sign in to it.
+   * ```
+   */
+  ShownWhen: Message<Record<never, never>>
   /**
    * ```ftl
    * language-note = What we write to you in, and what services you share your profile with can greet you in.
    * ```
    */
   LanguageNote: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * phone-number = Phone Number
-   * ```
-   */
-  PhoneNumber: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * phone-number-note = With the country code, like +1 555 010 0000.
-   * ```
-   */
-  PhoneNumberNote: Message<Record<never, never>>
   /**
    * ```ftl
    * mailing-address = Mailing Address
@@ -46,6 +63,14 @@ export interface Messages {
    * ```
    */
   SameAsMailing: Message<Record<never, never>>
+  /**
+   * Over either of those, where somebody has checked it, before they change it.
+   *
+   * ```ftl
+   * address-verified = This address has been verified. If you change it, it has to be verified again.
+   * ```
+   */
+  AddressVerified: Message<Record<never, never>>
   /**
    * ```ftl
    * street-address = Street Address
@@ -292,7 +317,7 @@ export interface Messages {
   KeepAccess: Message<Record<never, never>>
   /**
    * ```ftl
-   * services-note = To share something you declined, remove the service’s access and sign in to it again, or share it when the service asks again.
+   * services-note = To share something you declined, remove the service’s access and sign in to it again, or share it when the service asks again. What a service shows other people, you choose from the service.
    * ```
    */
   ServicesNote: Message<Record<never, never>>

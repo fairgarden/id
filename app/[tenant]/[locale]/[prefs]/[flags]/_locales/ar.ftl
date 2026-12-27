@@ -71,6 +71,26 @@ error-invalid = هناك معلومة غير صحيحة. يرجى مراجعته
 error-refused = لم ينجح ذلك. يرجى المحاولة مرة أخرى، أو تجربة طريقة أخرى.
 error-conflict = تغيّر شيء ما منذ فتح هذه الصفحة. يرجى إعادة تحميلها ثم المحاولة مرة أخرى.
 
+## Someone’s two names, asked as they set up and kept in their account
+
+legal-name = الاسم القانوني
+legal-name-note = اسمك كما هو مكتوب في الوثائق الرسمية. قد تحتاج إليه خدمة تتعامل مع المال. بعد إضافة اسم مفضّل، يبقى اسمك القانوني خاصًا إلا إذا اخترت مشاركته.
+legal-name-missing = يرجى إدخال اسمك القانوني.
+preferred-name = الاسم المفضّل
+preferred-name-note = الاسم الذي يناديك به الناس، ويظهر بدلًا من اسمك القانوني. لا بأس بلقب إذا كان الناس يستخدمونه. يرجى كتابة اسم واحد كامل على الأقل: نقترح اسمك الأول وحده أو كنيتك، مثل «ليلى» أو «أم سامي».
+name-too-long = يرجى استخدام 200 حرف على الأكثر.
+preferred-name-initials = يرجى كتابة اسم واحد كامل على الأقل، مثل «ليلى».
+preferred-name-dotted = هل يناديك الناس بهذه الأحرف؟ إذا كان كذلك، يرجى كتابتها دون نقاط بينها، مثل «TJ». وإلا، يرجى كتابة اسم واحد كامل على الأقل، مثل «ليلى».
+preferred-name-letters = يرجى كتابة الاسم بالحروف، دون رموز تعبيرية أو رموز أخرى أو @ أو _ أو /.
+preferred-name-legal = هذا اسمك القانوني. يرجى إدخال اسم آخر أو ترك الحقل فارغًا.
+preferred-name-ask = هل يناديك الناس «{ $name }»؟
+preferred-name-ask-note = إذا كان كذلك، يرجى اختيار «{ $action }» مرة أخرى. وإلا، يرجى إدخال الاسم الذي يستخدمونه، وفيه اسم واحد كامل على الأقل.
+
+## Their phone number, in their account and where they choose to show it
+
+phone-number = رقم الهاتف
+phone-number-note = مع رمز البلد، مثل { "+1 555 010 0000" }.
+
 ## How to address someone, asked as they set up and kept in their account
 
 language = اللغة
@@ -95,10 +115,16 @@ scope-openid = معرّف حسابك
     .description = يساعد الخدمة على التعرّف عليك عند عودتك.
 scope-email = عنوان البريد الإلكتروني
     .description = عنوان بريدك الإلكتروني، بعد تأكيده.
+scope-email-shown = عنوان بريد إلكتروني يراه الآخرون
+    .description = سيراه الأشخاص الآخرون الذين يستخدمون خدمة { $client }.
 scope-profile = الملف الشخصي
     .description = اسمك، وكيفية مخاطبتك: لغتك وجنسك وضمائرك.
+scope-legal-name = الاسم القانوني
+    .description = اسمك كما هو مكتوب في وثائقك الرسمية.
 scope-phone = رقم الهاتف
     .description = رقم هاتفك.
+scope-phone-shown = رقم هاتف يراه الآخرون
+    .description = سيراه الأشخاص الآخرون الذين يستخدمون خدمة { $client }.
 scope-address = العنوان البريدي
     .description = العنوان الذي يصلك عليه البريد.
 scope-residential-address = عنوان السكن

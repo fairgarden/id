@@ -2,13 +2,20 @@
 
 ## Their details
 
-name = Name
+# Under their legal name, where somebody has checked it, before they change it.
+legal-name-verified = Your legal name has been verified. If you change it, it has to be verified again.
+# Under the two names, as they type them: what saving them comes to.
+# Variables:
+#   $name (String) - The name they prefer.
+shown-preferred = Other people will see “{ $name }”, and not your legal name.
+shown-legal = Other people will see your legal name.
+shown-when = A service sees a change the next time you sign in to it.
 language-note = What we write to you in, and what services you share your profile with can greet you in.
-phone-number = Phone Number
-phone-number-note = With the country code, like +1 555 010 0000.
 mailing-address = Mailing Address
 residential-address = Residential Address
 same-as-mailing = Same as My Mailing Address
+# Over either of those, where somebody has checked it, before they change it.
+address-verified = This address has been verified. If you change it, it has to be verified again.
 street-address = Street Address
 locality = City or Town
 region = State or Region
@@ -64,7 +71,7 @@ remove-access = Remove Access
 remove-access-title = Remove access for { $client }?
 remove-access-note = It gets nothing more from your account. When you next sign in to it, it has to ask again.
 keep-access = Keep Access
-services-note = To share something you declined, remove the service’s access and sign in to it again, or share it when the service asks again.
+services-note = To share something you declined, remove the service’s access and sign in to it again, or share it when the service asks again. What a service shows other people, you choose from the service.
 
 ## What policy decided
 

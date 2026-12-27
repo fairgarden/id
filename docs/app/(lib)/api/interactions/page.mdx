@@ -35,6 +35,11 @@ fetched as JSON it is the `Interaction`.
 - `ConsentRequired` — `status.consent.scopes` lists each scope asked for, with
   its title, whether it is sensitive or required, which service supplies it,
   whether policy allows it and why not, and a preview of what would be shared.
+  `status.consent.legalName` is what becomes of their legal name: the service does not get it
+  (`Private`), asks for it here (`Asked`), always gets it (`Required`), or was allowed it
+  before (`Allowed`).
+  With `status.consent.showing`, they are not signing in: they set out to have the
+  service [show others something](/overview/consent#having-it-and-showing-it).
 - `Completed`, `Aborted` — follow `status.returnTo`.
 
 ## Saying who it is

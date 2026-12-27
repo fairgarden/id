@@ -1,12 +1,14 @@
 ## Their details
 
-name = 이름
+legal-name-verified = 법적 이름이 확인되었습니다. 이름을 바꾸시면 다시 확인을 받으셔야 합니다.
+shown-preferred = 다른 사람에게는 법적 이름 대신 “{ $name }”(으)로 보입니다.
+shown-legal = 다른 사람에게 법적 이름이 보입니다.
+shown-when = 변경하신 내용은 다음에 그 서비스에 로그인하실 때 반영됩니다.
 language-note = 저희가 연락드릴 때 이 언어를 사용합니다. 프로필을 공유하시는 서비스에서도 이 언어로 안내해 드릴 수 있습니다.
-phone-number = 전화번호
-phone-number-note = +1 555 010 0000처럼 국가 번호를 함께 입력해 주세요.
 mailing-address = 우편 주소
 residential-address = 거주지 주소
 same-as-mailing = 우편 주소와 같음
+address-verified = 이 주소는 확인되었습니다. 주소를 바꾸시면 다시 확인을 받으셔야 합니다.
 street-address = 도로명 주소
 locality = 시 또는 타운
 region = 주 또는 지역
@@ -47,7 +49,7 @@ remove-access = 연결 끊기
 remove-access-title = { $client } 연결을 끊을까요?
 remove-access-note = 이 서비스는 더 이상 계정에서 정보를 받지 못합니다. 다음에 로그인하실 때 다시 동의를 받아야 합니다.
 keep-access = 연결 유지
-services-note = 공유하지 않기로 하신 정보를 공유하시려면 서비스의 연결을 끊고 다시 로그인하시거나, 서비스에서 다시 요청할 때 공유하시면 됩니다.
+services-note = 공유하지 않기로 하신 정보를 공유하시려면 서비스의 연결을 끊고 다시 로그인하시거나, 서비스에서 다시 요청할 때 공유하시면 됩니다. 서비스에서 다른 사람에게 보이는 정보는 해당 서비스에서 선택하실 수 있습니다.
 
 ## What policy decided
 

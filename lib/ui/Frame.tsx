@@ -5,7 +5,7 @@ import { useSelectedLayoutSegments } from 'next/navigation'
 import { ToastProvider } from '@fairgarden/design/feedback/toast'
 import { NavigationBar } from '@fairgarden/design/navigation/navigation-bar'
 import { SidebarNav, type SidebarNavItem } from '@fairgarden/design/navigation/sidebar-nav'
-import { DocsLayout, DocsLayoutDrawer } from '@fairgarden/design/page/docs-layout'
+import { AppLayout, AppLayoutDrawer } from '@fairgarden/design/page/app-layout'
 import type { Brand } from '@fairgarden/id/lib/brand'
 import { SessionProvider } from '@fairgarden/id/lib/client/session'
 import { Link } from '@fairgarden/id/lib/link'
@@ -14,7 +14,6 @@ import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { AccountMenu } from './AccountMenu'
 import { BrandMark } from './BrandMark'
-import styles from './frame.module.css'
 
 /** The sidebar: someone's account, and what becomes of it. */
 const useNavigation = (): SidebarNavItem[] => [
@@ -70,7 +69,8 @@ export function Frame({ brand, children }: { brand: Brand; children: ReactNode }
           danger: <Locale.StatusError />,
         }}
       >
-        <DocsLayout
+        <AppLayout
+          width={listed ? 'text' : 'step'}
           skipLabel={<Locale.SkipToContent />}
           header={
             <NavigationBar
@@ -80,27 +80,13 @@ export function Frame({ brand, children }: { brand: Brand; children: ReactNode }
               logoLabel={home}
               renderLink={renderLink}
               search={listed ? <AccountMenu /> : undefined}
-              drawer={
-                listed ? (
-                  <DocsLayoutDrawer label={menu} closeLabel={<Locale.Close />} />
-                ) : undefined
-              }
+              drawer={listed ? <AppLayoutDrawer label={menu} closeLabel={<Locale.Close />} /> : undefined}
             />
           }
-          sidebar={
-            listed ? (
-              <SidebarNav
-                className={styles.sidebar}
-                label={account}
-                items={navigation}
-                currentPath={page}
-                renderLink={renderLink}
-              />
-            ) : undefined
-          }
+          sidebar={listed ? <SidebarNav label={account} items={navigation} currentPath={page} renderLink={renderLink} /> : undefined}
         >
-          <div className={listed ? styles.page : styles.step}>{children}</div>
-        </DocsLayout>
+          {children}
+        </AppLayout>
       </ToastProvider>
     </SessionProvider>
   )

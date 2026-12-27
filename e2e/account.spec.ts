@@ -35,7 +35,7 @@ test.describe('the account', () => {
     await expect(page.getByText('No passkeys yet.', { exact: false })).toBeVisible()
     await expect(sidebar(page).getByRole('link', { name: 'Passkeys' })).toHaveAttribute('aria-current', 'page')
     await sidebar(page).getByRole('link', { name: 'Your details' }).click()
-    await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Account Holder')
+    await expect(page.getByLabel('Legal Name')).toHaveValue('Account Holder')
     await sidebar(page).getByRole('link', { name: 'Your services' }).click()
     await expect(page.getByText('You have not signed in to any services yet.')).toBeVisible()
   })

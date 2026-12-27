@@ -55,10 +55,7 @@ mock-mailbox-link = পরীক্ষামূলক মেইলবক্স�
 ## A new account's name and gender
 
 profile-title = স্বাগতম
-profile-lede = আমরা আপনাকে কীভাবে সম্বোধন করব?
-your-name = আপনার নাম
-your-name-note = আপনি যেসব সেবার সঙ্গে নাম শেয়ার করবেন, সেগুলো এটি দেখতে পাবে।
-your-name-missing = আপনাকে সবাই যে নামে ডাকে, সেটি লিখুন।
+profile-lede = আপনার অ্যাকাউন্ট সেট আপ করতে কয়েকটি তথ্য দিন।
 profile-note = এগুলো আপনি আপনার অ্যাকাউন্টে বদলাতে পারবেন। আপনি অনুমতি দিলে তবেই এগুলো শেয়ার করা হয়।
 
 ## A passkey, offered to a new account, and after signing in by email
@@ -82,10 +79,28 @@ signed-in-as = আপনি { $email } হিসেবে সাইন ইন �
 scope-empty = এখনো কিছু যোগ করা হয়নি।
 scope-unverified = { $email } ঠিকানায় পাঠানো লিংকটি আপনি না খোলা পর্যন্ত এটি শেয়ার করা হবে না।
 scope-required = সব সময় শেয়ার করা হয়
+scope-verified = যাচাই করা
 scope-sensitive = সংবেদনশীল
 scope-source = { $source } থেকে
 scope-unavailable = { $client } এটি পাবে না
 scope-unexplained = সংগঠনের নীতি এর অনুমতি দেয় না।
+legal-name-shown = এটি আপনার আইনি নাম। এর বদলে আপনি পছন্দের একটি নাম শেয়ার করতে পারেন।
+preferred-name-everywhere = এটি আপনার অ্যাকাউন্টে রাখা হয়। যেসব সেবার সঙ্গে আপনি প্রোফাইল শেয়ার করেন, পরের বার সাইন ইন করলে সেগুলো এটি দেখতে পাবে।
+preferred-name-missing = আপনার পছন্দের নাম লিখুন।
+use-name = এই নাম ব্যবহার করুন
+legal-name-kept = আপনার আইনি নাম শেয়ার করা হয় না।
+legal-name-choice = আপনি বেছে নিলে তবেই আপনার আইনি নাম শেয়ার করা হবে।
+legal-name-needed = { $client }-এর আপনার আইনি নাম দরকার, এবং সেটি পাবে। পছন্দের নাম যোগ করলে অন্যরা সেটিই দেখেন।
+legal-name-allowed = আপনি আগেই { $client }-কে আপনার আইনি নাম পাওয়ার অনুমতি দিয়েছেন।
+
+## Asked by itself: what the service may show the other people who use it
+
+show-title = { $client }-এ অন্যরা যা দেখতে পাবেন
+show-lede = { $client } ব্যবহার করেন এমন অন্যরা আপনার বেছে নেওয়া তথ্য দেখতে পাবেন। পরে { $client } থেকে এটি বদলাতে পারবেন।
+save-choices = পছন্দ সেভ করুন
+phone-number-kept = এটি আপনার অ্যাকাউন্টে রাখা হয়।
+add-number = এই নম্বর যোগ করুন
+phone-number-wrong = দেশের কোডসহ ফোন নম্বর লিখুন, যেমন +1 555 010 0000।
 
 ## A site nobody has set up yet
 

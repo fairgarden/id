@@ -9,10 +9,12 @@ privacy-lede = What your account keeps about you, who gets it, how long it is ke
 
 kept = What is kept about you
 kept-email = To sign you in, and to write to you about your account.
-# Of someone's name, language, gender and pronouns.
-kept-profile = Your name, your language, and how to address you. You can leave out your gender and pronouns.
+# Of someone's names, language, gender and pronouns.
+kept-profile = Your legal name, your preferred name if you gave one, your language, and how to address you. You can leave out your gender and pronouns.
 # Of a phone number, or an address.
 kept-if-given = Only if you give it.
+checked = What has been verified
+kept-checks = If somebody checked your legal name or an address: how, who did, and when. Never a number or a copy from a document.
 kept-passkeys = What checks them, what each is called, and when it was last used. Your fingerprint or face never leaves your device.
 # Beside it is what is kept of them, or for how long.
 sign-ins = Where you are signed in

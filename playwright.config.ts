@@ -58,6 +58,9 @@ export default defineConfig({
         // No use to anybody who does not say what they are to the club.
         FG_ID_SERVICE_GATE_URL: MOCK,
         FG_ID_SERVICE_GATE_REQUIRES: 'club',
+        // Nor to anybody who keeps their legal name from it, as one that handles money is.
+        FG_ID_SERVICE_BANK_URL: MOCK,
+        FG_ID_SERVICE_BANK_REQUIRES: 'legal_name',
         // An organization's documents, as a deployment goes by them.
         E2E_POLICY: 'examples/privacy',
       },

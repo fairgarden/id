@@ -99,6 +99,42 @@ error-invalid = Something there is not right. Check it, and try again.
 error-refused = That did not work. Try again, or try another way.
 error-conflict = Something changed since this page opened. Reload it, and try again.
 
+## Someone’s two names, asked as they set up and kept in their account
+
+# Their name on official documents: use the ordinary words a respectful form has
+# for it in your language. Neither name is to sound less real than the other.
+legal-name = Legal Name
+legal-name-note = Your name as it is on official documents. A service that handles money may need it. Once you add a preferred name, it stays private unless you choose to share it.
+legal-name-missing = Enter your legal name.
+# What they would rather be called.
+preferred-name = Preferred Name
+# How people shorten a name where your language is spoken, with one that is usual
+# there: a first name and the first letter of a last name, only where names are
+# written that way. Otherwise say what the short form is.
+preferred-name-note = The name people call you, shown in place of your legal name. A nickname is fine if people use it. Write at least one name in full: we suggest your first name and last initial, like “Maya O.”
+# What is wrong with a name, under its field.
+name-too-long = Use 200 characters or fewer.
+# Of a preferred name that is only initials, such as “M. O.”
+preferred-name-initials = Write at least one name in full, like “Maya O.”
+# Of two or three capitals with dots, such as “T.J.”, which may be what people say.
+preferred-name-dotted = Do people call you by these letters? If they do, write them without dots, like “TJ”. If they don’t, write at least one name in full, like “Maya O.”
+# Of one with no letters, or with something no name has.
+preferred-name-letters = Write a name in letters, without emoji, symbols, @, _ or /.
+preferred-name-legal = That is your legal name. Enter another name, or leave this empty.
+# Asked of one that may be initials, such as “MO”, which some people are called: it is a question, and
+# suspects nobody of anything.
+# Variables:
+#   $name (String) - What they typed.
+preferred-name-ask = Do people call you “{ $name }”?
+# Variables:
+#   $action (String) - What the button they pressed says.
+preferred-name-ask-note = If they do, choose “{ $action }” again. If they don’t, enter the name they use, with at least one name in full.
+
+## Their phone number, in their account and where they choose to show it
+
+phone-number = Phone Number
+phone-number-note = With the country code, like +1 555 010 0000.
+
 ## How to address someone, asked as they set up and kept in their account
 
 language = Language
@@ -126,10 +162,20 @@ scope-openid = Your account ID
     .description = Lets it recognise you when you come back.
 scope-email = Email address
     .description = Your email address, once you have verified it.
+# Variables:
+#   $client (String) - The service that asked.
+scope-email-shown = Email address others can see
+    .description = Other people who use { $client } will see it.
 scope-profile = Profile
     .description = Your name, and how to address you: your language, gender and pronouns.
+scope-legal-name = Legal name
+    .description = Your name as it is on your official documents.
 scope-phone = Phone number
     .description = Your phone number.
+# Variables:
+#   $client (String) - The service that asked.
+scope-phone-shown = Phone number others can see
+    .description = Other people who use { $client } will see it.
 scope-address = Mailing address
     .description = Where you receive post.
 scope-residential-address = Residential address

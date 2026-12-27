@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import Provider, { type ClientMetadata, type Configuration, type KoaContextWithOIDC } from 'oidc-provider'
+import Provider, { errors, interactionPolicy, type ClientMetadata, type Configuration, type KoaContextWithOIDC } from 'oidc-provider'
 import { resourcePath } from '@fairgarden/id/lib/api/group'
 import { accountCallbackUrl, pageUrl } from '@fairgarden/id/lib/pages'
 import { accountClaims, findAccount } from './accounts.ts'
@@ -10,11 +10,14 @@ import { ACCOUNT_CLIENT_ID, algorithmOf, SIGNING_ALGORITHMS, type JsonWebKeyWith
 import { db } from './db.ts'
 import { loadKeys, type KeySet } from './keys.ts'
 import { LIFETIME_DAYS, seconds } from './lifetimes.ts'
+import { logError } from './log.ts'
 import { organizerClaim } from './organization.ts'
+import { isStillTheirs } from './passing.ts'
 import { chosenLocale, forgetGender, localePath } from './remember.ts'
 import { retentionLast, stillReleased } from './policy.ts'
-import { claimsByScope, isOursById, requiredBy } from './scopes.ts'
+import { askedIn, claimsByScope, isOursById, requiredBy } from './scopes.ts'
 import type { Site } from './site.ts'
+import { resealVerifications } from './verifications.ts'
 
 /**
  * The OpenID Providers: one per issuer, so one per tenant — and a second for
@@ -72,6 +75,8 @@ const current = async (site: Site): Promise<State> => {
       try {
         const database = await db()
         const keys = await loadKeys(database, site)
+        // As the keys are, with the secret before this one on its way out.
+        await resealVerifications(database).catch((error: unknown) => logError('[id] sealing what was verified again failed', error))
         const services = await servicesFor(site, database)
         const version = `${keys.version}/${versionOf(site, services)}`
         const state: State =
@@ -187,6 +192,26 @@ export const askAgainFor = (grant: Pick<InstanceType<Provider['Grant']>, 'getRej
   if (still.length > 0) grant.rejectOIDCScope(still.join(' '))
 }
 
+/** When somebody is asked what to share: oidc-provider's own rules, but for what a request does not ask about there and then. See `askedIn`. */
+const whenToAsk = () => {
+  const policy = interactionPolicy.base()
+  const { checks } = policy.get('consent')!
+  const unanswered = ({ oidc }: KoaContextWithOIDC): string[] => {
+    const answered = oidc.entities.Grant?.getOIDCScopeEncountered().split(' ') ?? []
+    return askedIn([...oidc.requestParamOIDCScopes]).filter((scope) => !answered.includes(scope))
+  }
+  checks.remove('op_scopes_missing')
+  checks.add(
+    new interactionPolicy.Check(
+      'op_scopes_missing',
+      'requested scopes not granted',
+      (ctx) => unanswered(ctx).length > 0,
+      (ctx) => ({ missingOIDCScope: unanswered(ctx) })
+    )
+  )
+  return policy
+}
+
 const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
   const claims = claimsByScope(services)
   const { tenant } = site
@@ -249,6 +274,7 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
       },
     },
     interactions: {
+      policy: whenToAsk(),
       // The interaction's resource in the REST API, so its cookie — scoped to
       // this path — reaches every request made for it. Opened in a browser, it
       // redirects to the page.
@@ -257,13 +283,18 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
     async renderError(ctx, out) {
       ctx.redirect(page(ctx, site, '/error', { error: out.error, description: out.error_description }))
     },
-    async findAccount(ctx: KoaContextWithOIDC, sub: string) {
+    async findAccount(ctx: KoaContextWithOIDC, sub: string, token?: object) {
       const database = await db()
       const account = await findAccount(database, tenant, sub)
-      if (!account) return undefined
+      if (!account) {
+        // Whoever is signed in is in it no more. Given a token, oidc-provider
+        // says so itself; given a session, it would go on with nobody.
+        if (!token) throw new errors.LoginRequired('signed out while signing in')
+        return undefined
+      }
       return {
         accountId: account.id,
-        async claims(_use, scope) {
+        async claims(use, scope) {
           const client = ctx.oidc.client
           const agreed = scope.split(' ').filter(Boolean)
           // What the documents let this service have now, whatever they did when it was agreed to.
@@ -286,6 +317,10 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
                 signingJwk: keys.jwks.keys[0],
               })
             : { claims: {} }
+          // Another service may have taken its time, and nothing takes this back once it is told.
+          if (!(await isStillTheirs(await db(), tenant, account.id))) {
+            throw use === 'userinfo' ? new errors.InvalidToken('signed out') : new errors.InvalidGrant('signed out')
+          }
           // Ours last, so a service can never overwrite them.
           const all = { ...delegated, ...accountClaims(account), ...(await organizerClaim(database, tenant, services, { client: client?.clientId, sub: account.id })) }
           return Object.fromEntries(Object.entries(all).filter(([claim]) => !kept.includes(claim))) as typeof all
@@ -337,6 +372,6 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
     // Told of both answers to "Sign out?"; staying signed in changes nothing.
     if (ctx.oidc.params?.logout) ctx.append('Set-Cookie', forgetGender(site))
   })
-  provider.on('server_error', (_ctx, error) => console.error(`[id] oidc-provider error (${tenant})`, error))
+  provider.on('server_error', (_ctx, error) => logError(`[id] oidc-provider error (${tenant})`, error))
   return provider
 }

@@ -55,10 +55,7 @@ mock-mailbox-link = 테스트용 메일함에서 보기
 ## A new account's name and gender
 
 profile-title = 환영합니다
-profile-lede = 어떻게 불러 드리면 될까요?
-your-name = 이름
-your-name-note = 이름을 공유하기로 선택하신 서비스에서만 볼 수 있습니다.
-your-name-missing = 평소에 쓰시는 이름을 입력해 주세요.
+profile-lede = 계정을 설정하려면 몇 가지 정보를 입력해 주세요.
 profile-note = 계정에서 언제든지 바꾸실 수 있습니다. 동의하실 때에만 공유됩니다.
 
 ## A passkey, offered to a new account, and after signing in by email
@@ -82,10 +79,28 @@ signed-in-as = 로그인한 계정: { $email }
 scope-empty = 아직 추가된 정보가 없습니다.
 scope-unverified = { $email } 주소로 보내 드린 링크를 여셔야 공유됩니다.
 scope-required = 항상 공유
+scope-verified = 확인됨
 scope-sensitive = 민감한 정보
 scope-source = { $source }에서 제공
 scope-unavailable = { $client }에 제공할 수 없음
 scope-unexplained = 단체의 정책에서 허용하지 않습니다.
+legal-name-shown = 이 이름은 법적 이름입니다. 대신 선호하는 이름을 공유하실 수 있습니다.
+preferred-name-everywhere = 계정에 저장됩니다. 프로필을 공유하시는 모든 서비스에서는 다음에 로그인하실 때부터 이 이름이 보입니다.
+preferred-name-missing = 선호하는 이름을 입력해 주세요.
+use-name = 이 이름 사용
+legal-name-kept = 법적 이름은 공유되지 않습니다.
+legal-name-choice = 법적 이름은 선택하실 때에만 공유됩니다.
+legal-name-needed = { $client }에는 법적 이름이 필요하며, 이 이름이 전달됩니다. 선호하는 이름이 있으면 다른 사람에게는 그 이름이 보입니다.
+legal-name-allowed = { $client }에서 법적 이름을 받을 수 있도록 이미 허용하셨습니다.
+
+## Asked by itself: what the service may show the other people who use it
+
+show-title = { $client }에서 다른 사람에게 보이는 정보
+show-lede = { $client }의 다른 이용자들이 선택하신 정보를 볼 수 있습니다. 나중에 { $client }에서 바꾸실 수 있습니다.
+save-choices = 선택 저장
+phone-number-kept = 계정에 저장됩니다.
+add-number = 이 번호 추가
+phone-number-wrong = +1 555 010 0000처럼 국가 번호를 포함한 전화번호를 입력해 주세요.
 
 ## A site nobody has set up yet
 

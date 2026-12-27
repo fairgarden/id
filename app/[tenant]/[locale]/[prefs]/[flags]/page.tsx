@@ -92,11 +92,14 @@ function ServicesSkeleton() {
 
 /** What an account is still missing, before anything else. */
 function Notices({
+  name,
   email,
   verified,
   passkeys,
   update,
 }: {
+  /** The account's. */
+  name: string
   email: string
   verified: boolean
   passkeys: number
@@ -107,6 +110,7 @@ function Notices({
     <>
       {verified ? null : (
         <VerifySection
+          account={name}
           address={email}
           onChanged={(account) => {
             update({ account })
@@ -145,6 +149,7 @@ export default function Home() {
         <>
           {account ? (
             <Notices
+              name={account.name}
               email={changes.account?.status.email ?? account.email}
               verified={changes.account?.status.emailVerified ?? account.emailVerified}
               passkeys={changes.passkeys ? working(changes.passkeys) : account.passkeys}
@@ -158,6 +163,7 @@ export default function Home() {
       {({ account, passkeys, grants }, update) => (
         <>
           <Notices
+            name={account.metadata.name}
             email={account.status.email}
             verified={account.status.emailVerified}
             passkeys={working(passkeys)}

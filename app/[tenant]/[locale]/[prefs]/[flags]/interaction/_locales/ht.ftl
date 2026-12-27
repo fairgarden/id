@@ -55,10 +55,7 @@ mock-mailbox-link = Li l nan bwat imèl tès la
 ## A new account's name and gender
 
 profile-title = Byenveni
-profile-lede = Ki jan ou vle nou rele w?
-your-name = Non w
-your-name-note = Sèvis ou chwazi pataje non w avèk yo ap wè l.
-your-name-missing = Antre non moun konn rele w.
+profile-lede = Ajoute kèk enfòmasyon pou w mete kont ou an plas.
 profile-note = Ou ka chanje enfòmasyon sa yo nan kont ou. N ap pataje yo sèlman lè w dakò.
 
 ## A passkey, offered to a new account, and after signing in by email
@@ -82,10 +79,28 @@ signed-in-as = Ou konekte kòm { $email }.
 scope-empty = Ou poko ajoute anyen.
 scope-unverified = Nou p ap pataje l toutotan ou poko louvri lyen nou te voye nan { $email }.
 scope-required = Toujou pataje
+scope-verified = Verifye
 scope-sensitive = Enfòmasyon sansib
 scope-source = Soti nan { $source }
 scope-unavailable = Pa disponib pou { $client }
 scope-unexplained = Règ òganizasyon an pa pèmèt sa.
+legal-name-shown = Sa a se non legal ou. Ou ka pataje yon non ou prefere nan plas li.
+preferred-name-everywhere = N ap kenbe l nan kont ou. Chak sèvis ou pataje pwofil ou avèk li ap wè l pwochen fwa ou konekte ladan l.
+preferred-name-missing = Antre non ou prefere a.
+use-name = Sèvi ak non sa a
+legal-name-kept = Nou pa pataje non legal ou.
+legal-name-choice = N ap pataje non legal ou sèlman si ou chwazi l.
+legal-name-needed = { $client } bezwen non legal ou epi l ap resevwa l. Lòt moun wè non ou prefere a, lè ou gen youn.
+legal-name-allowed = Ou deja bay { $client } pèmisyon pou l resevwa non legal ou.
+
+## Asked by itself: what the service may show the other people who use it
+
+show-title = Sa lòt moun ka wè nan { $client }
+show-lede = Lòt moun ki sèvi ak { $client } ap wè sa ou chwazi. Ou ka chanje sa pita nan { $client }.
+save-choices = Anrejistre chwa yo
+phone-number-kept = N ap kenbe l nan kont ou.
+add-number = Ajoute nimewo sa a
+phone-number-wrong = Antre yon nimewo telefòn ak kòd peyi a, tankou +1 555 010 0000.
 
 ## A site nobody has set up yet
 

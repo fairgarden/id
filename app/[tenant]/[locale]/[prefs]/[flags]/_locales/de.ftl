@@ -71,6 +71,26 @@ error-invalid = Da stimmt etwas nicht. Prüfen Sie Ihre Eingabe und versuchen Si
 error-refused = Das hat nicht geklappt. Versuchen Sie es noch einmal oder auf einem anderen Weg.
 error-conflict = Etwas hat sich geändert, seit Sie diese Seite geöffnet haben. Laden Sie die Seite neu und versuchen Sie es noch einmal.
 
+## Someone’s two names, asked as they set up and kept in their account
+
+legal-name = Amtlicher Name
+legal-name-note = Ihr Name, wie er in amtlichen Dokumenten steht. Ein Dienst, bei dem es um Geld geht, kann ihn brauchen. Sobald Sie einen bevorzugten Namen angeben, bleibt der amtliche privat, außer Sie entscheiden sich, ihn zu teilen.
+legal-name-missing = Geben Sie Ihren amtlichen Namen ein.
+preferred-name = Bevorzugter Name
+preferred-name-note = Der Name, mit dem man Sie anspricht. Andere sehen ihn anstelle Ihres amtlichen Namens. Ein Spitzname ist in Ordnung, wenn man Sie so nennt. Schreiben Sie mindestens einen Namen aus: Wir empfehlen Ihren Vornamen und den ersten Buchstaben Ihres Nachnamens, zum Beispiel „Anna K.“
+name-too-long = Verwenden Sie höchstens 200 Zeichen.
+preferred-name-initials = Schreiben Sie mindestens einen Namen aus, zum Beispiel „Anna K.“
+preferred-name-dotted = Nennt man Sie mit diesen Buchstaben? Wenn ja, schreiben Sie sie ohne Punkte, zum Beispiel „TJ“. Wenn nicht, schreiben Sie mindestens einen Namen aus, zum Beispiel „Anna K.“
+preferred-name-letters = Schreiben Sie einen Namen in Buchstaben, ohne Emojis, Symbole, @, _ oder /.
+preferred-name-legal = Das ist Ihr amtlicher Name. Geben Sie einen anderen Namen ein oder lassen Sie das Feld leer.
+preferred-name-ask = Nennt man Sie „{ $name }“?
+preferred-name-ask-note = Wenn ja, wählen Sie noch einmal „{ $action }“. Wenn nicht, geben Sie den Namen ein, den man verwendet, mit mindestens einem ausgeschriebenen Namen.
+
+## Their phone number, in their account and where they choose to show it
+
+phone-number = Telefonnummer
+phone-number-note = Mit der Ländervorwahl, zum Beispiel +1 555 010 0000.
+
 ## How to address someone, asked as they set up and kept in their account
 
 language = Sprache
@@ -95,10 +115,16 @@ scope-openid = Ihre Konto-ID
     .description = Damit erkennt der Dienst Sie wieder, wenn Sie zurückkommen.
 scope-email = E-Mail-Adresse
     .description = Ihre E-Mail-Adresse, sobald Sie sie bestätigt haben.
+scope-email-shown = E-Mail-Adresse, die andere sehen können
+    .description = Andere Personen, die { $client } nutzen, sehen sie.
 scope-profile = Profil
     .description = Ihr Name und wie man Sie anspricht: Ihre Sprache, Ihr Geschlecht und Ihre Pronomen.
+scope-legal-name = Amtlicher Name
+    .description = Ihr Name, wie er in Ihren amtlichen Dokumenten steht.
 scope-phone = Telefonnummer
     .description = Ihre Telefonnummer.
+scope-phone-shown = Telefonnummer, die andere sehen können
+    .description = Andere Personen, die { $client } nutzen, sehen sie.
 scope-address = Postanschrift
     .description = Wo Sie Ihre Post bekommen.
 scope-residential-address = Wohnanschrift

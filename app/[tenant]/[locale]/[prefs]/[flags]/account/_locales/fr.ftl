@@ -1,12 +1,14 @@
 ## Their details
 
-name = Nom
+legal-name-verified = Votre nom légal a été vérifié. Si vous le changez, il devra être vérifié de nouveau.
+shown-preferred = Les autres verront « { $name } », et non votre nom légal.
+shown-legal = Les autres verront votre nom légal.
+shown-when = Un service voit un changement à votre prochaine connexion à ce service.
 language-note = La langue dans laquelle nous vous écrivons. Les services avec lesquels vous partagez votre profil peuvent aussi l’utiliser pour vous accueillir.
-phone-number = Numéro de téléphone
-phone-number-note = Avec l’indicatif du pays, par exemple +1 555 010 0000.
 mailing-address = Adresse postale
 residential-address = Adresse du domicile
 same-as-mailing = Identique à mon adresse postale
+address-verified = Cette adresse a été vérifiée. Si vous la changez, elle devra être vérifiée de nouveau.
 street-address = Numéro et rue
 locality = Ville ou village
 region = État ou région
@@ -49,7 +51,7 @@ remove-access = Retirer l’accès
 remove-access-title = Retirer l’accès de { $client } ?
 remove-access-note = Ce service ne recevra plus rien de votre compte. À votre prochaine connexion, il devra vous le redemander.
 keep-access = Garder l’accès
-services-note = Pour partager une information que vous avez refusée, retirez l’accès du service, puis connectez-vous à nouveau. Vous pouvez aussi attendre que le service vous la redemande.
+services-note = Pour partager une information que vous avez refusée, retirez l’accès du service, puis connectez-vous à nouveau. Vous pouvez aussi attendre que le service vous la redemande. Ce qu’un service montre aux autres se choisit depuis ce service.
 
 ## What policy decided
 

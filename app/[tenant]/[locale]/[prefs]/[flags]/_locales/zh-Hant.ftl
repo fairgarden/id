@@ -71,6 +71,26 @@ error-invalid = 填寫的內容有誤。請檢查後再試一次。
 error-refused = 操作沒有成功。請再試一次，或換一種方式。
 error-conflict = 這個頁面開啟後，有些內容已經變更。請重新整理頁面，然後再試一次。
 
+## Someone’s two names, asked as they set up and kept in their account
+
+legal-name = 法定姓名
+legal-name-note = 您在正式證件上的姓名。涉及款項的服務可能需要它。新增首選名字後，除非您選擇分享，否則法定姓名不會公開。
+legal-name-missing = 請輸入您的法定姓名。
+preferred-name = 首選名字
+preferred-name-note = 大家平時稱呼您的名字，會代替您的法定姓名顯示。如果大家都這樣叫您，暱稱也可以。請至少完整寫出一個名字。建議只寫名字、不寫姓，例如「美玲」；或者用姓加稱呼，例如「陳先生」。
+name-too-long = 請使用 200 個以內的字元。
+preferred-name-initials = 請至少完整寫出一個名字，例如「美玲」。
+preferred-name-dotted = 大家用這幾個字母稱呼您嗎？如果是，請不要加點，例如「TJ」。如果不是，請至少完整寫出一個名字，例如「美玲」。
+preferred-name-letters = 請用文字書寫名字，不要使用表情符號、特殊符號、@、_ 或 /。
+preferred-name-legal = 這是您的法定姓名。請輸入其他名字，或留空。
+preferred-name-ask = 大家叫您「{ $name }」嗎？
+preferred-name-ask-note = 如果是，請再次選擇「{ $action }」。如果不是，請輸入大家使用的名字，並至少完整寫出一個名字。
+
+## Their phone number, in their account and where they choose to show it
+
+phone-number = 電話號碼
+phone-number-note = 請加上國碼，例如 +1 555 010 0000。
+
 ## How to address someone, asked as they set up and kept in their account
 
 language = 語言
@@ -95,10 +115,16 @@ scope-openid = 您的帳戶編號
     .description = 讓該服務在您再次使用時認得您。
 scope-email = 電子郵件地址
     .description = 您的電子郵件地址，驗證後才會分享。
+scope-email-shown = 其他人可以看到的電子郵件地址
+    .description = 使用 { $client } 的其他人會看到。
 scope-profile = 個人檔案
     .description = 您的姓名，以及如何稱呼您：您的語言、性別和代名詞。
+scope-legal-name = 法定姓名
+    .description = 您正式證件上的姓名。
 scope-phone = 電話號碼
     .description = 您的電話號碼。
+scope-phone-shown = 其他人可以看到的電話號碼
+    .description = 使用 { $client } 的其他人會看到。
 scope-address = 郵寄地址
     .description = 您收取信件和包裹的地址。
 scope-residential-address = 居住地址

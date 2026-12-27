@@ -62,10 +62,10 @@ describe('claims from another service', () => {
     server.close()
   })
 
-  const ask = async (scopes: string[], purpose: 'Release' | 'Preview' = 'Release') =>
+  const ask = async (scopes: string[], purpose: 'Release' | 'Preview' = 'Release', services = parseServices({ ...process.env })) =>
     (await load()).fetchDelegatedClaims({
       site: siteFor('one.test', { single: true, base: 'http://localhost:3010' }),
-      services: parseServices({ ...process.env }),
+      services,
       subject: 'account-1',
       client: { id: 'events', name: 'Events' },
       scopes: new Set(scopes),
@@ -93,6 +93,13 @@ describe('claims from another service', () => {
     })
     expect(token.payload).toMatchObject({ iss: 'http://localhost:3010', sub: 'account-1', jti: review.request!.uid })
     expect(token.protectedHeader.kid).toBe(signingJwk.kid)
+  })
+
+  it('asks a service enrolled before a name was this one’s own for what is still its', async () => {
+    received.length = 0
+    const services = parseServices({ ...process.env }).map((club) => ({ ...club, claims: { club: ['club', 'nickname', 'legal_name'], legal_name: ['anything'] } }))
+    expect(await ask(['openid', 'club', 'legal_name'], 'Release', services)).toMatchObject({ claims: { club: { level: 'gold' } } })
+    expect(received.map(({ review }) => review.request)).toMatchObject([{ scopes: ['club'], claims: ['club'] }])
   })
 
   it('leaves the claims out, rather than failing, when the service does not answer properly', async () => {

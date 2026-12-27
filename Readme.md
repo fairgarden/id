@@ -151,7 +151,7 @@ There are no public clients.
 
 The first time a service asks for something, the person sees each scope with
 what it would share, and chooses. `openid` is always shared; `email` and
-`profile` start ticked; `phone`, `address`, `residential_address` and anything
+`profile` start ticked; `legal_name`, `phone`, `address`, `residential_address` and anything
 from another service start unticked, so sharing them is always a choice, but for
 what a service is enrolled as being no use without (`_REQUIRES`). What
 they refuse is remembered, and the page at `/account/sharing` lists every
@@ -162,11 +162,21 @@ tokens at once.
 | --- | --- |
 | `openid` | `sub`, `amr` |
 | `email` | `email`, `email_verified`; the address is `null` until it is verified |
-| `profile` | `name`, `locale`, `gender`, `pronouns`, `updated_at` |
+| `email_shown` | `email_shown`: the verified address, for the service to show the other people who use it |
+| `profile` | `name`, `nickname`, `locale`, `gender`, `pronouns`, `updated_at` |
+| `legal_name` | `legal_name`, `legal_name_verified` |
 | `phone` | `phone_number`, `phone_number_verified` |
-| `address` | `address` (mailing) |
-| `residential_address` | `residential_address` |
+| `phone_shown` | `phone_number_shown`: the number, for the service to show the other people who use it |
+| `address` | `address` (mailing), `address_verified` |
+| `residential_address` | `residential_address`, `residential_address_verified` |
 | `offline_access` | a refresh token |
+
+`name` is the name they prefer (`nickname`), or their legal one where they gave no
+other. With a preferred name, the legal one leaves this service by `legal_name` alone.
+
+`email_shown` and `phone_shown` are asked about only by themselves: `prompt=consent`
+with `openid` and one or both, when somebody sets out to show them. Any other
+request can list them, and is told what still holds.
 
 ## Claims from other services
 

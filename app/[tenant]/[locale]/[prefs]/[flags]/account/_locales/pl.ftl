@@ -1,12 +1,14 @@
 ## Their details
 
-name = Imię
+legal-name-verified = Twoje imię i nazwisko z dokumentów są zweryfikowane. Jeśli je zmienisz, trzeba będzie zweryfikować je ponownie.
+shown-preferred = Inne osoby zobaczą „{ $name }”, a nie Twoje imię i nazwisko z dokumentów.
+shown-legal = Inne osoby zobaczą Twoje imię i nazwisko z dokumentów.
+shown-when = Usługa zobaczy zmianę przy Twoim następnym logowaniu do niej.
 language-note = W tym języku do Ciebie piszemy. Mogą go też używać usługi, którym udostępniasz swój profil.
-phone-number = Numer telefonu
-phone-number-note = Z numerem kierunkowym kraju, na przykład +1 555 010 0000.
 mailing-address = Adres do korespondencji
 residential-address = Adres zamieszkania
 same-as-mailing = Taki sam jak adres do korespondencji
+address-verified = Ten adres jest zweryfikowany. Jeśli go zmienisz, trzeba będzie zweryfikować go ponownie.
 street-address = Ulica, numer domu i mieszkania
 locality = Miejscowość
 region = Stan lub region
@@ -50,7 +52,7 @@ remove-access = Cofnij dostęp
 remove-access-title = Cofnąć dostęp usłudze { $client }?
 remove-access-note = Usługa nie dostanie już nic z Twojego konta. Przy następnym logowaniu będzie musiała zapytać ponownie.
 keep-access = Zachowaj dostęp
-services-note = Chcesz jednak coś udostępnić? Cofnij usłudze dostęp i zaloguj się do niej ponownie albo udostępnij to, gdy usługa znów o to poprosi.
+services-note = Chcesz jednak coś udostępnić? Cofnij usłudze dostęp i zaloguj się do niej ponownie albo udostępnij to, gdy usługa znów o to poprosi. To, co usługa pokazuje innym, wybiera się w tej usłudze.
 
 ## What policy decided
 

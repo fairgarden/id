@@ -55,10 +55,7 @@ mock-mailbox-link = La legga nella casella di prova
 ## A new account's name and gender
 
 profile-title = Le diamo il benvenuto
-profile-lede = Come dobbiamo rivolgerci a lei?
-your-name = Il suo nome
-your-name-note = Lo vedranno i servizi con cui sceglie di condividerlo.
-your-name-missing = Scriva il nome che usa.
+profile-lede = Aggiunga qualche dato per configurare il suo account.
 profile-note = Può cambiare questi dati nel suo account. Li condividiamo solo con il suo consenso.
 
 ## A passkey, offered to a new account, and after signing in by email
@@ -82,10 +79,28 @@ signed-in-as = Accesso effettuato come { $email }.
 scope-empty = Non c’è ancora nulla.
 scope-unverified = Non verrà condiviso finché non apre il link inviato a { $email }.
 scope-required = Sempre condiviso
+scope-verified = Verificato
 scope-sensitive = Dato sensibile
 scope-source = Da { $source }
 scope-unavailable = Non disponibile per { $client }
 scope-unexplained = Le regole dell’organizzazione non lo permettono.
+legal-name-shown = Questo è il suo nome anagrafico. Può condividere invece il nome che preferisce.
+preferred-name-everywhere = Resta nel suo account. Ogni servizio con cui condivide il profilo lo vedrà al suo prossimo accesso a quel servizio.
+preferred-name-missing = Scriva il nome che preferisce.
+use-name = Usa questo nome
+legal-name-kept = Il suo nome anagrafico non viene condiviso.
+legal-name-choice = Il suo nome anagrafico viene condiviso solo se lo seleziona.
+legal-name-needed = { $client } ha bisogno del suo nome anagrafico e lo riceverà. Le altre persone vedono il nome che preferisce, quando ne ha uno.
+legal-name-allowed = Ha già autorizzato { $client } a ricevere il suo nome anagrafico.
+
+## Asked by itself: what the service may show the other people who use it
+
+show-title = Che cosa possono vedere gli altri in { $client }
+show-lede = Le altre persone che usano { $client } vedranno ciò che seleziona. Potrà cambiarlo in seguito, da { $client }.
+save-choices = Salva le scelte
+phone-number-kept = Resta nel suo account.
+add-number = Aggiungi questo numero
+phone-number-wrong = Scriva un numero di telefono con il prefisso internazionale, per esempio +1 555 010 0000.
 
 ## A site nobody has set up yet
 

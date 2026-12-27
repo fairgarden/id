@@ -69,12 +69,28 @@ who made it, back without the passkey they started with; but it may have been
 somebody else, with an address that was never theirs. So when someone proves it
 by signing in with a code, and is not in the account already:
 
-- **What is in it stays**: its ID, name, language, gender, phone number,
-  addresses, and what it lets each service have. A guest may have given
+- **What is in it stays**: its ID, names, language, gender, phone number and
+  addresses. A guest may have given
   something, and the address it is accounted for under must not be lost.
+- **What was said of it goes**: every yes and no about something
+  [sensitive](/overview/consent), to every service, as if nobody had been asked, and which of
+  its details were verified. Those were about whoever had it until now.
 - **Every way back in goes**: its passkeys, sessions and tokens, sign-ins left
   half done, and verification links still in the mail. They are told their
   passkeys were removed, and asked to add another.
+
+A request of theirs may be under way as it changes hands, and can be held open for as long
+as they like. Nothing it read of the account before is saved after: no session, sign-in,
+code, token, answer or detail. The account keeps when it last changed hands
+(`passed_on_at`), each request goes by what that was when it first read anything of
+the account, and each grant has another ID from then on, so nothing issued under the old
+one fits. The same way, a session signed out of in one tab is not put back by a
+request another tab had under way.
+
+As a last check, a session, code or token issued more than a minute before the account
+changed hands, by the clocks, is refused. That minute is for clocks that differ. With the
+database's clock more than a minute ahead of the app's, a new owner is asked to sign in
+again until whatever it is ahead by beyond that minute has passed.
 
 The cost is that someone who mistypes their address leaves what they wrote to
 whoever reads that mailbox. A service keeps a session of its own, and forgets
@@ -153,9 +169,14 @@ emails an hour, and a sign-in one every 30 seconds.
 Email sign-ins report `amr: ["otp"]`. Making an account reports none, as there
 was nothing to prove.
 
-## Name, language and gender
+## Names, language and gender
 
-Everyone is asked their name, and their gender once: `male`, `female`, `other`,
+Everyone is asked their legal name, and may add one they prefer, which is then what
+other people and services see: their legal name [stays
+private](/overview/consent#two-names). It is a name people call them, with at least one
+of its words in full. We suggest a first name and a last initial, and never make one up.
+
+They are asked their gender once: `male`, `female`, `other`,
 or that they prefer not to share it. None is chosen for them, and the page says
 why it is asked: many languages agree with it, so an app can only address
 someone correctly in them by knowing.
@@ -177,7 +198,7 @@ Without a `gender`, the pronouns are only what English uses for someone who has
 not said: something to write with, not to show as theirs. Another language's own
 would be a claim of its own, `pronouns#fr`, as OpenID Connect tags them.
 
-All of it, with the language they prefer, is in the `profile` scope. Signing out
+All of it, with the language they prefer and the name they are shown by, is in the `profile` scope. Signing out
 forgets the gender in that browser.
 
 Every app on the site reads the language and gender from two cookies, so a

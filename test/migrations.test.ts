@@ -55,6 +55,32 @@ describe('the migrations', () => {
     await migrate(pool, migrations.directory, migrations)
   })
 
+  it('make the one name there was the legal one, and leave the release before the one everybody is shown by, there and back', async () => {
+    const migrations = declaredMigrations(ROOT)!
+    const { pool } = database
+    await migrate(pool, migrations.directory, migrations)
+    await rollback(pool, migrations.directory, migrations, { to: '0010_setting_up' })
+    const add = (id: string, name: string | null) => pool.query(`insert into id_accounts (tenant, id, email, name) values ('names.test', $1, $1 || '@example.com', $2)`, [id, name])
+    const names = async () => (await pool.query(`select * from id_accounts where tenant = 'names.test' order by id`)).rows.map(({ id, name, legal_name, preferred_name }) => [id, name, legal_name, preferred_name])
+    await add('ann', 'Ann Gardener')
+    await add('new', null)
+    await migrate(pool, migrations.directory, migrations)
+    // The release before is still running, and knows of the one name.
+    await add('ben', 'Ben Gardener')
+    expect(await names()).toEqual([['ann', 'Ann Gardener', 'Ann Gardener', null], ['ben', 'Ben Gardener', null, null], ['new', null, null, null]])
+
+    // As this release saves it.
+    await pool.query(`update id_accounts set preferred_name = 'Ann G.', name = 'Ann G.' where id = 'ann'`)
+    await pool.query(`insert into id_verifications (tenant, account_id, detail, method, verified_by, digest, sealed_with) values ('names.test', 'ann', 'legal_name', 'letter', 'ben', 'd', 's')`)
+    for (const [detail, method] of [['email', 'letter'], ['mailing_address', 'passport']]) {
+      await expect(pool.query(`insert into id_verifications (tenant, account_id, detail, method, verified_by, digest, sealed_with) values ('names.test', 'ann', $1, $2, 'ben', 'd', 's')`, [detail, method])).rejects.toThrow(/id_verifications/)
+    }
+    await rollback(pool, migrations.directory, migrations, { to: '0010_setting_up' })
+    expect(await names()).toEqual([['ann', 'Ann G.', undefined, undefined], ['ben', 'Ben Gardener', undefined, undefined], ['new', null, undefined, undefined]])
+    await migrate(pool, migrations.directory, migrations)
+    await pool.query(`delete from id_accounts where tenant = 'names.test'`)
+  })
+
   it('turn what was JSON into rows, and back', async () => {
     const migrations = declaredMigrations(ROOT)!
     const { pool } = database

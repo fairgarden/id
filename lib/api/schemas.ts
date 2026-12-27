@@ -1,6 +1,7 @@
 import * as z from 'zod'
 import { GENDERS, PRONOUN_SET } from '@fairgarden/id/lib/gender'
 import { LANGUAGE_TAGS } from '@fairgarden/id/lib/languages'
+import { NAME_LENGTH } from '@fairgarden/id/lib/preferred-name'
 import { GROUP_VERSION } from './group.ts'
 
 /**
@@ -162,11 +163,23 @@ const pronouns = z
     'To write about them in English: subject, object, possessive and reflexive, as `they / them / their / themself`. Kept only with the gender `other`. Services are told a set for everyone: the usual ones for `male` and `female`, and `they` for anyone who has not said'
   )
 
+const personName = z.string().trim().min(1).max(NAME_LENGTH, `Use ${NAME_LENGTH} characters or fewer.`).nullable()
+const legalName = personName.describe('Their name as it is on official documents. With a `preferredName`, no service is told it but by the `legal_name` scope')
+const preferredName = personName.describe('What they would rather be called, where they gave one')
+const displayName = z.string().nullable().describe('What they are shown by: `preferredName`, or else `legalName`')
+const checked = (what: string) => z.boolean().describe(`Whether somebody checked \`${what}\`, as it reads now. Nothing sent here says so`)
+const verified = {
+  legalNameVerified: checked('legalName'),
+  mailingAddressVerified: checked('mailingAddress'),
+  residentialAddressVerified: checked('residentialAddress'),
+}
+
 export const AccountSpec = define(
   'AccountSpec',
   'What a person tells this service about themselves.',
   z.object({
-    displayName: text(200).nullable(),
+    legalName,
+    preferredName,
     gender,
     pronouns,
     locale: Locale.nullable().describe('The language they prefer, which a browser may still show another than'),
@@ -188,7 +201,7 @@ export const Account = define(
     kind: z.literal('Account'),
     metadata: ObjectMeta,
     spec: AccountSpec,
-    status: z.object({ email: z.string(), emailVerified: z.boolean() }),
+    status: z.object({ displayName, ...verified, email: z.string(), emailVerified: z.boolean() }),
   })
 )
 
@@ -357,7 +370,8 @@ export const Session = define(
           name: z.string(),
           email: z.string(),
           emailVerified: z.boolean(),
-          displayName: z.string().nullable(),
+          displayName,
+          ...verified,
           passkeys: z.number().int().describe('How many they have that work on this domain, so a page can tell what is missing before it asks for more'),
           passkeysElsewhere: z.number().int().describe('How many more they have, for other domains'),
         })
@@ -437,7 +451,11 @@ export const Interaction = define(
           name: z.string(),
           email: z.string(),
           emailVerified: z.boolean(),
-          displayName: z.string().nullable(),
+          legalName,
+          preferredName,
+          displayName,
+          ...verified,
+          phoneNumber: z.string().nullable(),
           gender,
           pronouns,
           locale: Locale.nullable(),
@@ -463,7 +481,17 @@ export const Interaction = define(
             .describe('Where to read the email, when email is mocked for local development'),
         })
         .nullable(),
-      consent: z.object({ scopes: z.array(ScopeRequest) }).nullable(),
+      consent: z
+        .object({
+          showing: z
+            .boolean()
+            .describe('Whether all it asks is what the service may show the other people who use it: they set out to show it, and are not signing in'),
+          legalName: z
+            .enum(['Private', 'Asked', 'Required', 'Allowed'])
+            .describe('What becomes of their legal name: the service does not get it, asks for it here, always gets it, or was allowed it before and is not asking'),
+          scopes: z.array(ScopeRequest),
+        })
+        .nullable(),
       returnTo: z.string().nullable().describe('Where to send the browser next'),
     }),
   })

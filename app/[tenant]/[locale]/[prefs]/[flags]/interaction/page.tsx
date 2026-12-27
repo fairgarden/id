@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Alert } from '@fairgarden/design/feedback/alert'
-import type { Interaction } from '@fairgarden/id/lib/api/schemas'
+import type { Account, Interaction } from '@fairgarden/id/lib/api/schemas'
 import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { pickedIn } from '@fairgarden/id/lib/client/language'
 import { usePasskeySupport } from '@fairgarden/id/lib/client/passkeys'
@@ -98,7 +98,7 @@ function InteractionFlow() {
   const leaving =
     phase === 'Completed' ||
     phase === 'Aborted' ||
-    (phase === 'Authenticated' && Boolean(account?.displayName) && passkeySettled)
+    (phase === 'Authenticated' && Boolean(account?.legalName) && passkeySettled)
 
   useEffect(() => {
     if (leaving && interaction?.status.returnTo) window.location.assign(interaction.status.returnTo)
@@ -114,6 +114,13 @@ function InteractionFlow() {
     setInteraction(next)
   }
   const reload = async () => update(await call<Interaction>(path()))
+  /** Their account says something else now: the rest of the sign-in, and what they have chosen in it, is as it was. */
+  const changed = ({ spec: { legalName, preferredName, phoneNumber }, status }: Account) =>
+    setInteraction((current) => {
+      if (!current?.status.account) return current
+      const account = { ...current.status.account, legalName, preferredName, phoneNumber, ...status }
+      return { ...current, status: { ...current.status, account } }
+    })
 
   /**
    * Signing in takes the language picked on the way to it. Someone in their
@@ -220,7 +227,7 @@ function InteractionFlow() {
       }
       return <ProfileStep interaction={interaction} path={path} onSaved={reload} />
     case 'ConsentRequired':
-      return <ConsentStep interaction={interaction} path={path} onDecided={update} />
+      return <ConsentStep interaction={interaction} path={path} onDecided={update} onChanged={changed} />
     default:
       return <Page title={<LocaleInteraction.SigningIn />} />
   }

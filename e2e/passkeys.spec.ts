@@ -109,7 +109,7 @@ test.describe('passkeys', () => {
 
     // The phone's account, and its passkey, are as they were.
     await phone.goto('/account')
-    await expect(phone.getByLabel('Name', { exact: true })).toHaveValue('On My Phone')
+    await expect(phone.getByLabel('Legal Name')).toHaveValue('On My Phone')
     await first.close()
   })
 
@@ -283,7 +283,7 @@ test.describe('passkeys', () => {
     await page.reload()
     await expect(page.getByText('we removed the passkeys added before', { exact: false })).toBeVisible()
     await page.getByRole('button', { name: 'Not Now' }).click()
-    await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Two Devices')
+    await expect(page.getByLabel('Legal Name')).toHaveValue('Two Devices')
     await expect(page.getByText('Verify your email address.')).toHaveCount(0)
     await page.goto(`${MOCK}/login`)
     // Straight back to the service: what it was allowed is still allowed.

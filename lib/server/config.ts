@@ -25,11 +25,17 @@ export const OWN_SCOPES = [
   'openid',
   'email',
   'profile',
+  'legal_name',
+  'email_shown',
   'phone',
+  'phone_shown',
   'address',
   'residential_address',
   'offline_access',
 ] as const
+
+/** Those that let a service show something to the other people who use it, which somebody is only asked about when they set out to: see `askedIn` in scopes.ts. */
+export const SHOWN_SCOPES = ['email_shown', 'phone_shown'] as const
 
 /** What a scope can be called. */
 const SCOPE_NAME = /^[a-z0-9_.-]+$/i
@@ -41,12 +47,19 @@ export const OWN_CLAIMS = [
   'organizer',
   'email',
   'email_verified',
+  'email_shown',
   'name',
+  'nickname',
+  'legal_name',
+  'legal_name_verified',
   'updated_at',
   'phone_number',
   'phone_number_verified',
+  'phone_number_shown',
   'address',
+  'address_verified',
   'residential_address',
+  'residential_address_verified',
 ] as const
 
 export interface Service {
@@ -243,7 +256,7 @@ export const originAt = (host: string, scheme: string): string => {
   return isLocalHost(known.hostname) ? `https://${hostname}` : `${known.protocol}//${hostname}${known.port ? `:${known.port}` : ''}`
 }
 
-/** `membership:membership,roles profile:nickname` -> { membership: [...], profile: [...] } */
+/** `membership:membership,roles tickets:seat` -> { membership: [...], tickets: [...] } */
 const parseClaims = (service: string, value: string | undefined): Record<string, string[]> => {
   const claims: Record<string, string[]> = {}
   for (const group of (value ?? '').split(/[\s;]+/).filter(Boolean)) {
@@ -340,6 +353,11 @@ export const parseServices = (
       if (!SCOPE_NAME.test(scope)) {
         throw new ConfigError(`FG_ID_SERVICE_${name}_REQUIRES has an invalid scope in ${JSON.stringify(scope)}`)
       }
+      if ((SHOWN_SCOPES as readonly string[]).includes(scope)) {
+        throw new ConfigError(
+          `FG_ID_SERVICE_${name}_REQUIRES has ${scope}, which nobody is asked about as they sign in: whether others see it is up to them. Leave it out`
+        )
+      }
     }
 
     const jwksUri = get('JWKS_URI') ?? (url ? `${url}/auth/jwks` : undefined)
@@ -400,6 +418,20 @@ export const checkClaims = (service: string, claims: Record<string, string[]>): 
       }
     }
   }
+}
+
+/**
+ * The scopes a service supplies, and the claims in each. One enrolled before a
+ * name was this service's own may still say that it supplies it: what is ours
+ * is asked of nobody else, and goes out by our scopes alone.
+ */
+export const suppliedBy = ({ claims }: Pick<Service, 'claims'>): Record<string, string[]> => {
+  const not = (ours: readonly string[]) => (name: string) => !ours.includes(name)
+  return Object.fromEntries(
+    Object.entries(claims)
+      .filter(([scope]) => not(OWN_SCOPES)(scope))
+      .map(([scope, names]) => [scope, names.filter(not(OWN_CLAIMS))])
+  )
 }
 
 /** What an app mounted beside this one declares, to be signed in to it. */

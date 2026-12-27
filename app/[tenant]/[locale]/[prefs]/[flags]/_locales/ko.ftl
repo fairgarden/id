@@ -71,6 +71,26 @@ error-invalid = 입력하신 내용이 올바르지 않습니다. 확인하고 �
 error-refused = 처리하지 못했습니다. 다시 시도하시거나 다른 방법을 이용해 주세요.
 error-conflict = 이 페이지를 여신 뒤에 바뀐 내용이 있습니다. 페이지를 새로 고친 다음 다시 시도해 주세요.
 
+## Someone’s two names, asked as they set up and kept in their account
+
+legal-name = 법적 이름
+legal-name-note = 공식 서류에 적힌 이름입니다. 돈을 다루는 서비스에서 필요할 수 있습니다. 선호하는 이름을 추가하시면, 직접 공유하기로 선택하시지 않는 한 법적 이름은 공개되지 않습니다.
+legal-name-missing = 법적 이름을 입력해 주세요.
+preferred-name = 선호하는 이름
+preferred-name-note = 다른 사람들이 부르는 이름으로, 법적 이름 대신 표시됩니다. 사람들이 실제로 쓰는 별명도 괜찮습니다. 이름을 하나 이상 온전히 적어 주세요. “지민”처럼 성을 뺀 이름만 쓰시는 것을 권해 드립니다.
+name-too-long = 200자 이하로 입력해 주세요.
+preferred-name-initials = “지민”처럼 이름을 하나 이상 온전히 적어 주세요.
+preferred-name-dotted = 사람들이 이 글자로 부르나요? 그렇다면 “TJ”처럼 점 없이 적어 주세요. 아니라면 “지민”처럼 이름을 하나 이상 온전히 적어 주세요.
+preferred-name-letters = 이모지, 기호, @, _, / 없이 글자로 이름을 적어 주세요.
+preferred-name-legal = 이 이름은 법적 이름입니다. 다른 이름을 입력하시거나 비워 두세요.
+preferred-name-ask = 사람들이 “{ $name }”(이)라고 부르나요?
+preferred-name-ask-note = 그렇다면 “{ $action }”을(를) 다시 선택하세요. 아니라면 사람들이 쓰는 이름을 하나 이상 온전히 적어 주세요.
+
+## Their phone number, in their account and where they choose to show it
+
+phone-number = 전화번호
+phone-number-note = +1 555 010 0000처럼 국가 번호를 함께 입력해 주세요.
+
 ## How to address someone, asked as they set up and kept in their account
 
 language = 언어
@@ -95,10 +115,16 @@ scope-openid = 내 계정 번호
     .description = 다시 방문하실 때 서비스에서 알아볼 수 있습니다.
 scope-email = 이메일 주소
     .description = 이메일 주소입니다. 인증하신 후에만 공유됩니다.
+scope-email-shown = 다른 사람에게 보이는 이메일 주소
+    .description = { $client }의 다른 이용자들이 볼 수 있습니다.
 scope-profile = 프로필
     .description = 이름과 호칭 방법: 언어, 성별, 대명사.
+scope-legal-name = 법적 이름
+    .description = 공식 서류에 적힌 이름입니다.
 scope-phone = 전화번호
     .description = 전화번호입니다.
+scope-phone-shown = 다른 사람에게 보이는 전화번호
+    .description = { $client }의 다른 이용자들이 볼 수 있습니다.
 scope-address = 우편 주소
     .description = 우편물을 받으시는 곳입니다.
 scope-residential-address = 거주지 주소

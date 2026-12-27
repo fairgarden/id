@@ -2,6 +2,7 @@ import type Provider from 'oidc-provider'
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server'
 import { GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import * as api from '@fairgarden/id/lib/api/schemas'
+import { displayNameOf } from '@fairgarden/id/lib/display-name'
 import type { LanguageTag } from '@fairgarden/id/lib/languages'
 import { nameIn } from '@fairgarden/id/lib/names'
 import {
@@ -14,15 +15,16 @@ import {
   updateProfile,
   type Account,
 } from './accounts.ts'
-import { adapterFor } from './adapter.ts'
-import { prefersHtml } from './api-http.ts'
-import { patchAccount, toApiAccount, toApiPasskey, toIssuer } from './api-resources.ts'
+import { saveGrantWithin, saveInteractionWithin } from './adapter.ts'
+import { expired, prefersHtml } from './api-http.ts'
+import { patchAccount, toApiAccount, toApiPasskey, toApiVerified, toIssuer } from './api-resources.ts'
 import { defineRoute, type Route, type RouteContext } from './api-route.ts'
 import { fetchDelegatedClaims } from './claims.ts'
 import type { Service } from './config.ts'
 import { clientNameIn } from './clients.ts'
 import { db, type Database } from './db.ts'
 import { ApiError, invalid } from './errors.ts'
+import { logError, withoutValues } from './log.ts'
 import { admitAccount, keyAskedAt, standingOf } from './organization.ts'
 import {
   anyPasskeyHere,
@@ -33,11 +35,13 @@ import {
   verifyAuthentication,
   verifyRegistration,
 } from './passkeys.ts'
+import { stillHeld } from './passing.ts'
 import { decideRelease, isUnexplained, retentionAt } from './policy.ts'
 import { currentSigningKey } from './provider.ts'
 import { chosenLocale, localePath, rememberAccount } from './remember.ts'
-import { isAlwaysShared, isOursById, previewOwnScope, scopeInfo } from './scopes.ts'
+import { askedIn, isAlwaysShared, isOursById, isShowing, previewOwnScope, scopeInfo } from './scopes.ts'
 import { emailFor, type Site } from './site.ts'
+import { standing } from './standing.ts'
 import {
   pendingEmailChallenge,
   startEmailChallenge,
@@ -71,12 +75,8 @@ const load = async ({ oidc, params, provider }: RouteContext): Promise<OidcInter
         'Open this in the browser where you started signing in.'
       )
     }
-    console.warn('[id] interaction not found:', description || (error as Error).message)
-    throw new ApiError(
-      410,
-      'Gone',
-      'This sign-in has expired. Go back to where you were signing in and start again.'
-    )
+    console.warn('[id] interaction not found:', description || withoutValues(error).message)
+    throw expired()
   }
   if (interaction.uid !== params.name) {
     throw new ApiError(404, 'NotFound', 'There is no such sign-in in this browser.', {
@@ -124,18 +124,6 @@ const describe = (value: unknown): string[] => {
   return [String(value)]
 }
 
-/**
- * The scopes to ask about: those not answered yet — or, when the service asks
- * for consent again (`prompt=consent`), everything it asked for, so the person
- * can share what they declined before, or stop sharing something.
- */
-const scopesToAsk = (interaction: OidcInteraction): string[] => {
-  const missing = (interaction.prompt.details as { missingOIDCScope?: string[] }).missingOIDCScope ?? []
-  if (!interaction.prompt.reasons.includes('consent_prompt')) return missing
-  const requested = String(interaction.params.scope ?? '').split(' ').filter(Boolean)
-  return [...new Set([...requested, ...missing])]
-}
-
 /** What the person answered last time, scope by scope. */
 const previousAnswers = async (provider: Provider, interaction: OidcInteraction) => {
   const grant = interaction.grantId ? await provider.Grant.find(interaction.grantId) : undefined
@@ -145,13 +133,40 @@ const previousAnswers = async (provider: Provider, interaction: OidcInteraction)
   return answers
 }
 
-const consentScopes = async (
+const requestedScopes = (interaction: OidcInteraction): string[] => String(interaction.params.scope ?? '').split(' ').filter(Boolean)
+
+/**
+ * The scopes to ask about: those not answered yet — or, when the service asks
+ * for consent again (`prompt=consent`), everything it asked for, so the person
+ * can share what they declined before, or stop sharing something. What it may
+ * show others is only ever asked about by itself: see `askedIn`. Such a
+ * request says no more of who they are, where the service was told.
+ */
+const scopesToAsk = async (provider: Provider, interaction: OidcInteraction): Promise<string[]> => {
+  const missing = (interaction.prompt.details as { missingOIDCScope?: string[] }).missingOIDCScope ?? []
+  if (!interaction.prompt.reasons.includes('consent_prompt')) return missing
+  const requested = requestedScopes(interaction)
+  const asked = [...new Set([...askedIn(requested), ...missing])]
+  if (!isShowing(requested)) return asked
+  const known = (await previousAnswers(provider, interaction)).get('openid') === 'granted'
+  return asked.filter((scope) => scope !== 'openid' || !known)
+}
+
+/** What becomes of their legal name with this service, for a page that offers another to go by. */
+const legalNameIn = (scopes: api.ScopeRequest[], previously: ReadonlyMap<string, 'granted' | 'refused'>): NonNullable<api.Interaction['status']['consent']>['legalName'] => {
+  const asked = scopes.find(({ name }) => name === 'legal_name')
+  // Not asked this time, whether or not this request lists it: what they said before is what holds.
+  if (!asked) return previously.get('legal_name') === 'granted' ? 'Allowed' : 'Private'
+  return !asked.available ? 'Private' : asked.required ? 'Required' : 'Asked'
+}
+
+const consentOf = async (
   { provider, site, services, locale }: RouteContext,
   interaction: OidcInteraction,
   account: Account,
   client: { id: string; name: string }
-): Promise<api.ScopeRequest[]> => {
-  const missing = scopesToAsk(interaction)
+): Promise<NonNullable<api.Interaction['status']['consent']>> => {
+  const missing = await scopesToAsk(provider, interaction)
   const previously = await previousAnswers(provider, interaction)
   const release = await decideRelease(site, {
     user: { name: account.id },
@@ -175,7 +190,7 @@ const consentScopes = async (
       })
     : { claims: {}, reasons: {} }
 
-  return missing.map((name) => {
+  const scopes = missing.map((name): api.ScopeRequest => {
     const info = scopeInfo(services, name)
     // What another service would share, and what its own policy keeps back.
     const withheld = info.source
@@ -201,6 +216,7 @@ const consentScopes = async (
       previously: previously.get(name) ?? null,
     }
   })
+  return { showing: isShowing(requestedScopes(interaction)), legalName: legalNameIn(scopes, previously), scopes }
 }
 
 /** How they signed in, from what `signIn` recorded; null for an account just made, and before signing in. */
@@ -240,7 +256,7 @@ const toInteraction = async (
       // Named for the person; what is decided and recorded below goes by the one name.
       client: { ...client, name: clientNameIn(context, client.id) },
       loginHint: typeof interaction.params.login_hint === 'string' ? interaction.params.login_hint : null,
-      scopes: String(interaction.params.scope ?? '').split(' ').filter(Boolean),
+      scopes: requestedScopes(interaction),
     },
     status: {
       phase,
@@ -251,7 +267,11 @@ const toInteraction = async (
             name: account.id,
             email: account.email,
             emailVerified: account.emailVerified,
-            displayName: account.name,
+            legalName: toApiAccount(account).spec.legalName,
+            preferredName: toApiAccount(account).spec.preferredName,
+            displayName: displayNameOf(account),
+            ...toApiVerified(account),
+            phoneNumber: account.phoneNumber,
             gender: toApiAccount(account).spec.gender,
             pronouns: account.pronouns,
             locale: toApiAccount(account).spec.locale,
@@ -269,7 +289,7 @@ const toInteraction = async (
         : null,
       consent:
         phase === 'ConsentRequired' && account
-          ? { scopes: await consentScopes(context, interaction, account, client) }
+          ? await consentOf(context, interaction, account, client)
           : null,
       returnTo: ['Authenticated', 'Completed', 'Aborted'].includes(phase)
         ? interaction.returnTo
@@ -331,7 +351,7 @@ const signedIn = async (context: RouteContext, account: Account, chosen?: Langua
   const locale = chosen ?? (account.locale ? undefined : localeOf(context))
   const current =
     locale && locale !== account.locale
-      ? await updateProfile(await db(), site.tenant, account.id, { locale })
+      ? await standing(await db(), account, { type: 'Interaction', id: context.params.name }, (tx) => updateProfile(tx, site.tenant, account.id, { locale }))
       : account
   return {
     status: 200,
@@ -533,20 +553,24 @@ export const createInteractionLogin = defineRoute({
     const { spec } = body
 
     if (spec.method === 'Passkey') {
+      const { tenant } = context.site
       const { passkey, userVerified } = await verifyAuthentication(
         database,
         context.site,
         `interaction:${interaction.uid}:authenticate`,
         spec.credential as unknown as AuthenticationResponseJSON
       )
-      const account = await findAccount(database, context.site.tenant, passkey.accountId)
-      if (!account) throw new ApiError(410, 'Gone', 'That account no longer exists.')
-      await signIn(context, account.id, { amr: userVerified ? ['pop', 'mfa'] : ['pop'] })
-      // Taken away while this was checking it, by whoever the account's
-      // address turned out to belong to: then it opened nothing.
-      if (!(await passkeyStands(database, context.site.tenant, passkey.id))) {
-        await adapterFor(context.site.tenant)('Interaction').destroy(interaction.uid)
-        throw new ApiError(410, 'Gone', 'That passkey was removed. Start signing in again.', {
+      // It may have been taken away while this was checking it, by whoever the
+      // account's address turned out to belong to: then it opens nothing. So
+      // both are held until the sign-in is kept, and it is not kept before.
+      const account = await database.transaction(async (tx) => {
+        if (!(await stillHeld(tx, tenant, passkey.accountId)) || !(await passkeyStands(tx, tenant, passkey.id))) return undefined
+        interaction.result = { login: { accountId: passkey.accountId, amr: userVerified ? ['pop', 'mfa'] : ['pop'], remember: true } }
+        await saveInteractionWithin(tx, tenant, interaction)
+        return findAccount(tx, tenant, passkey.accountId)
+      })
+      if (!account) {
+        throw new ApiError(410, 'Gone', 'That passkey was removed. Sign in with email instead.', {
           // Which of the things that can be gone it is: the page has the browser forget it.
           kind: 'Passkey',
           name: passkey.id,
@@ -597,12 +621,14 @@ export const patchInteractionAccount = defineRoute({
   async handle(context, body) {
     const { site, request } = context
     const database = await db()
-    const account = await patchAccount(database, await authenticatedAccount(context, await load(context)), body)
+    const interaction = await load(context)
+    const before = await authenticatedAccount(context, interaction)
+    const account = await standing(database, before, { type: 'Interaction', id: interaction.uid }, (tx) => patchAccount(tx, before, body))
     // Done setting up: ask them to prove their address, when they get to it.
     // They can ask for it again from their account, so it stops nobody here.
     if (!account.emailVerified && isSetUp(account) && !(await verificationSent(database, site.tenant, account.id))) {
       await startEmailVerification(database, site, account.id, { locale: localeOf(context) }).catch((error: unknown) =>
-        console.error('[id] could not send the verification email', error)
+        logError('[id] could not send the verification email', error)
       )
     }
     return { status: 200, body: toApiAccount(account), cookies: rememberAccount(site, request, account) }
@@ -655,7 +681,7 @@ export const createInteractionConsent = defineRoute({
     const accountId = interaction.session!.accountId!
     const client = await clientOf(provider, interaction)
 
-    const missing = scopesToAsk(interaction)
+    const missing = await scopesToAsk(provider, interaction)
     const available = new Set(
       (
         await decideRelease(site, {
@@ -687,17 +713,16 @@ export const createInteractionConsent = defineRoute({
     if (rejected.length) grant.rejectOIDCScope(rejected.join(' '))
     // For as long as what they share is kept here: see `ttl` in provider.ts.
     await retentionAt(site)
-    const grantId = await grant.save()
-
-    await provider.interactionResult(
-      oidc.req,
-      oidc.res,
-      { consent: { grantId } },
-      { mergeWithLastSubmission: true }
+    // Their yes, and nobody else's: none is kept once the account is somebody's who never gave it.
+    const grantId = await standing(await db(), { tenant: site.tenant, id: accountId }, { type: 'Interaction', id: interaction.uid }, (tx) =>
+      saveGrantWithin(tx, site.tenant, grant)
     )
+
+    // It may pass on just after, and then this ends it: what was sensitive in that is forgotten by now.
+    await provider.interactionResult(oidc.req, oidc.res, { consent: { grantId } }, { mergeWithLastSubmission: true })
     return {
       status: 200,
-      body: await toInteraction(context, await provider.interactionDetails(oidc.req, oidc.res)),
+      body: await toInteraction(context, await load(context)),
     }
   },
 })

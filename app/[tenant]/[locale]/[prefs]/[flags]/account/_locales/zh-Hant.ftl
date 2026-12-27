@@ -1,12 +1,14 @@
 ## Their details
 
-name = 姓名
+legal-name-verified = 您的法定姓名已經過驗證。如果變更，需要重新驗證。
+shown-preferred = 其他人會看到「{ $name }」，而不是您的法定姓名。
+shown-legal = 其他人會看到您的法定姓名。
+shown-when = 每項服務會在您下次登入該服務時看到變更。
 language-note = 我們會用這種語言寫信給您。您選擇分享個人檔案的服務，也可以用這種語言與您溝通。
-phone-number = 電話號碼
-phone-number-note = 請加上國碼，例如 +1 555 010 0000。
 mailing-address = 郵寄地址
 residential-address = 居住地址
 same-as-mailing = 與我的郵寄地址相同
+address-verified = 此地址已經過驗證。如果變更，需要重新驗證。
 street-address = 街道地址
 locality = 城市或鄉鎮
 region = 州或省
@@ -47,7 +49,7 @@ remove-access = 取消授權
 remove-access-title = 要取消對{ $client }的授權嗎？
 remove-access-note = 該服務將不再從您的帳戶取得任何資料。您下次登入該服務時，它需要重新徵得您的同意。
 keep-access = 保留授權
-services-note = 如果您想分享之前拒絕分享的資料，請取消對該服務的授權，然後重新登入該服務；也可以等該服務再次詢問時分享。
+services-note = 如果您想分享之前拒絕分享的資料，請取消對該服務的授權，然後重新登入該服務；也可以等該服務再次詢問時分享。服務向其他人顯示哪些資料，請在該服務中選擇。
 
 ## What policy decided
 

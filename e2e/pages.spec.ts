@@ -90,6 +90,34 @@ test.describe('on a phone', () => {
   })
 })
 
+test.describe('every page', () => {
+  test('has one margin, the same at both sides, and nothing past it, beside the sidebar and in a step alone', async ({ page }) => {
+    await inEnglish(page)
+    for (const [width, margin] of [[390, 24], [768, 32], [1100, 40], [1500, 40]]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const [path, step] of [['/policy', false], ['/signed-out', true]] as const) {
+        await page.goto(path)
+        await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
+        const { window, main, words, over } = await page.evaluate(() => {
+          const root = document.documentElement
+          const sides = (element: Element) => (({ left, right }) => ({ left, right }))(element.getBoundingClientRect())
+          // Not the window: the scrollbar has room of its own there.
+          return { window: sides(document.body).right, main: sides(document.querySelector('main')!), words: sides(document.querySelector('main h1')!.closest('header')!), over: root.scrollWidth - root.clientWidth }
+        })
+        expect(over, `${path} at ${width} px runs past the window`).toBeLessThanOrEqual(0)
+        // From 1360 px on the columns stay as wide, in the middle.
+        const end = Math.round(window - main.right)
+        if (width < 1360) expect(end, `${path} at ${width} px`).toBe(margin)
+        if (width < 1024 || step) expect(Math.round(main.left), `${path} at ${width} px`).toBe(end)
+        if (step) {
+          expect(Math.abs(words.left - (window - words.right)), `${path} at ${width} px is in the middle`).toBeLessThanOrEqual(1)
+          await expect(page.getByRole('button', { name: 'Menu' })).toHaveCount(0)
+        }
+      }
+    }
+  })
+})
+
 test.describe('while a page loads', () => {
   /** Keep back what a page asks for once it knows who is signed in, or that as well, until told to let go. */
   const holdBack = async (page: Page, everything = false) => {
@@ -335,7 +363,7 @@ test.describe('while a page loads', () => {
     await expectSignInPage(page)
     await giveEmail(page, email)
     await skipPasskey(page)
-    await page.getByLabel('Your Name').fill('Test Person')
+    await page.getByLabel('Legal Name').fill('Test Person')
     await page.getByRole('radio', { name: 'Other', exact: true }).click()
     await page.getByRole('combobox', { name: 'Pronouns' }).fill('ze / zir / zir / zirself')
     // Its list of suggestions is over the rest of the page until it is closed.

@@ -28,7 +28,7 @@ describe('pronouns', () => {
   })
 
   it('are refused by the API unless they are a set, and so is any fourth gender', () => {
-    const spec = { displayName: 'A', gender: 'other', pronouns: null, locale: null, phoneNumber: null, mailingAddress: null, residentialAddress: null }
+    const spec = { legalName: 'A', preferredName: null, gender: 'other', pronouns: null, locale: null, phoneNumber: null, mailingAddress: null, residentialAddress: null }
     expect(AccountSpec.safeParse(spec).success).toBe(true)
     expect(AccountSpec.safeParse({ ...spec, pronouns: 'they / them / their / themself' }).success).toBe(true)
     expect(AccountSpec.safeParse({ ...spec, pronouns: 'they/them' }).success).toBe(false)

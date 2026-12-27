@@ -71,6 +71,26 @@ error-invalid = یہاں کچھ ٹھیک نہیں ہے۔ اسے چیک کریں�
 error-refused = یہ نہیں ہو سکا۔ دوبارہ کوشش کریں، یا کوئی اور طریقہ آزمائیں۔
 error-conflict = یہ صفحہ کھلنے کے بعد کچھ بدل گیا ہے۔ صفحہ دوبارہ لوڈ کریں، اور پھر کوشش کریں۔
 
+## Someone’s two names, asked as they set up and kept in their account
+
+legal-name = قانونی نام
+legal-name-note = آپ کا نام، جیسا سرکاری کاغذات میں ہے۔ پیسوں کا کام کرنے والی کسی سروس کو اس کی ضرورت ہو سکتی ہے۔ پسندیدہ نام شامل کرنے کے بعد قانونی نام نجی رہتا ہے، جب تک آپ خود اسے شیئر کرنا نہ چاہیں۔
+legal-name-missing = اپنا قانونی نام لکھیں۔
+preferred-name = پسندیدہ نام
+preferred-name-note = وہ نام جس سے لوگ آپ کو بلاتے ہیں۔ یہ آپ کے قانونی نام کی جگہ دکھایا جاتا ہے۔ عرفی نام بھی ٹھیک ہے اگر لوگ اسے استعمال کرتے ہوں۔ کم از کم ایک نام پورا لکھیں۔ ہمارا مشورہ ہے کہ اپنے نام کا صرف پہلا حصہ لکھیں، جیسے ”عائشہ“ یا ”بلال“۔
+name-too-long = زیادہ سے زیادہ 200 حروف استعمال کریں۔
+preferred-name-initials = کم از کم ایک نام پورا لکھیں، جیسے ”عائشہ“۔
+preferred-name-dotted = کیا لوگ آپ کو ان حروف سے بلاتے ہیں؟ اگر ہاں، تو انہیں درمیان کے نقطوں کے بغیر لکھیں، جیسے ”TJ“۔ اگر نہیں، تو کم از کم ایک نام پورا لکھیں، جیسے ”عائشہ“۔
+preferred-name-letters = نام حروف میں لکھیں، ایموجی، علامتوں، @، _ یا / کے بغیر۔
+preferred-name-legal = یہ آپ کا قانونی نام ہے۔ کوئی اور نام لکھیں، یا یہ خانہ خالی چھوڑ دیں۔
+preferred-name-ask = کیا لوگ آپ کو ”{ $name }“ کہتے ہیں؟
+preferred-name-ask-note = اگر ہاں، تو دوبارہ ”{ $action }“ منتخب کریں۔ اگر نہیں، تو وہ نام لکھیں جو لوگ استعمال کرتے ہیں، جس میں کم از کم ایک نام پورا ہو۔
+
+## Their phone number, in their account and where they choose to show it
+
+phone-number = فون نمبر
+phone-number-note = ملک کے کوڈ کے ساتھ، جیسے { "+1 555 010 0000" }۔
+
 ## How to address someone, asked as they set up and kept in their account
 
 language = زبان
@@ -95,10 +115,16 @@ scope-openid = آپ کی اکاؤنٹ آئی ڈی
     .description = اس سے سروس آپ کے واپس آنے پر آپ کو پہچان لیتی ہے۔
 scope-email = ای میل ایڈریس
     .description = آپ کا ای میل ایڈریس، جب آپ اس کی تصدیق کر لیں۔
+scope-email-shown = ای میل ایڈریس جو دوسرے دیکھ سکیں
+    .description = { $client } استعمال کرنے والے دوسرے لوگ اسے دیکھ سکیں گے۔
 scope-profile = پروفائل
     .description = آپ کا نام، اور آپ کو مخاطب کرنے کا طریقہ: آپ کی زبان، جنس اور ضمائر۔
+scope-legal-name = قانونی نام
+    .description = آپ کا نام، جیسا سرکاری کاغذات میں ہے۔
 scope-phone = فون نمبر
     .description = آپ کا فون نمبر۔
+scope-phone-shown = فون نمبر جو دوسرے دیکھ سکیں
+    .description = { $client } استعمال کرنے والے دوسرے لوگ اسے دیکھ سکیں گے۔
 scope-address = ڈاک کا پتہ
     .description = جہاں آپ کی ڈاک آتی ہے۔
 scope-residential-address = رہائشی پتہ

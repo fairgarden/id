@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { importJWK, SignJWT, type CryptoKey, type KeyObject } from 'jose'
 import { GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import type { ClaimsReview } from '@fairgarden/id/lib/api/schemas'
-import type { JsonWebKeyWithKid, Service } from './config.ts'
+import { suppliedBy, type JsonWebKeyWithKid, type Service } from './config.ts'
+import { withoutValues } from './log.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -55,7 +56,7 @@ const review = async (
   scopes: string[],
   { site, subject, client, purpose, signingJwk }: ClaimsRequest
 ): Promise<DelegatedClaims> => {
-  const claims = [...new Set(scopes.flatMap((scope) => service.claims[scope] ?? []))]
+  const claims = [...new Set(scopes.flatMap((scope) => suppliedBy(service)[scope] ?? []))]
   const uid = randomUUID()
   const body: ClaimsReview = {
     apiVersion: GROUP_VERSION,
@@ -102,7 +103,7 @@ const review = async (
   } catch (error) {
     // A service being down should not stop people signing in elsewhere; the
     // claims are left out instead.
-    console.warn(`[id] claims from ${service.name} unavailable:`, (error as Error).message)
+    console.warn(`[id] claims from ${service.name} unavailable:`, withoutValues(error).message)
     return NONE
   }
 }
@@ -111,7 +112,7 @@ const review = async (
 export const fetchDelegatedClaims = async (request: ClaimsRequest): Promise<DelegatedClaims> => {
   const answers = await Promise.all(
     request.services.map((service) => {
-      const scopes = Object.keys(service.claims).filter((scope) => request.scopes.has(scope))
+      const scopes = Object.keys(suppliedBy(service)).filter((scope) => request.scopes.has(scope))
       return scopes.length > 0 && service.claimsEndpoint
         ? review(service, scopes, request)
         : Promise.resolve(NONE)

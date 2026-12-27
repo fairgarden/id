@@ -1,7 +1,86 @@
 import { describe, expect, it } from 'vitest'
 import { parseServices } from '@fairgarden/id/lib/server/config'
+import { accountClaims, type Account } from '@fairgarden/id/lib/server/accounts'
 import { askAgainFor } from '@fairgarden/id/lib/server/provider'
-import { isAlwaysShared } from '@fairgarden/id/lib/server/scopes'
+import { askedIn, claimsByScope, isAlwaysShared, isShowing, previewOwnScope, scopeCatalog } from '@fairgarden/id/lib/server/scopes'
+
+const MAYA = {
+  id: 'maya',
+  email: 'maya@example.com',
+  emailVerified: true,
+  legalName: 'Maya Ortiz',
+  preferredName: 'Maya O.',
+  gender: 'female',
+  pronouns: null,
+  locale: 'es',
+  phoneNumber: '+1 555 010 0000',
+  address: null,
+  residentialAddress: null,
+  updatedAt: new Date(0),
+  verified: { legal_name: false, mailing_address: false, residential_address: false },
+} as unknown as Account
+
+/** What a service is told that is let have these scopes, as oidc-provider keeps to them. */
+const told = (scopes: string[], account = MAYA, services = parseServices({})) => {
+  const released = scopes.flatMap((scope) => claimsByScope(services)[scope] ?? [])
+  return Object.fromEntries(Object.entries(accountClaims(account)).filter(([claim]) => released.includes(claim)))
+}
+
+describe('what each scope releases', () => {
+  const profile = { gender: 'female', pronouns: 'she / her / her / herself', locale: 'es', updated_at: 0 }
+
+  it('is the name they are shown by, and that one again as the one they prefer, where they gave one', () => {
+    expect(told(['profile'])).toEqual({ ...profile, name: 'Maya O.', nickname: 'Maya O.' })
+    expect(told(['profile'], { ...MAYA, preferredName: null })).toEqual({ ...profile, name: 'Maya Ortiz' })
+    expect(told(['profile'], { ...MAYA, preferredName: '\u200b' })).toEqual({ ...profile, name: 'Maya Ortiz' })
+    expect(told(['legal_name'])).toEqual({ legal_name: 'Maya Ortiz', legal_name_verified: false })
+    expect(told(['profile', 'legal_name'])).toEqual({ ...profile, name: 'Maya O.', nickname: 'Maya O.', legal_name: 'Maya Ortiz', legal_name_verified: false })
+  })
+
+  it('never has their legal name in it but by the scope that is for that, nor does what they are shown first', () => {
+    const others = scopeCatalog([]).map(({ name }) => name).filter((name) => name !== 'legal_name')
+    expect(JSON.stringify(told(others))).not.toContain('Ortiz')
+    expect(JSON.stringify(others.map((scope) => previewOwnScope(scope, MAYA)))).not.toContain('Ortiz')
+    expect(previewOwnScope('legal_name', MAYA)).toEqual(['Maya Ortiz'])
+    // Even by a service enrolled, before it was ours, as the one that supplies it.
+    const enrolled = { ...parseServices({ FG_ID_SERVICE_CLUB_URL: 'https://club.test', FG_ID_SERVICE_CLUB_CLAIMS: 'club' })[0], claims: { club: ['club', 'legal_name', 'nickname'], legal_name: ['anything'] } }
+    expect(claimsByScope([enrolled])).toMatchObject({ club: ['club'], legal_name: ['legal_name', 'legal_name_verified'] })
+  })
+
+  it('says apart what a service has to write to somebody with, and what it may show', () => {
+    expect(told(['email'])).toEqual({ email: 'maya@example.com', email_verified: true })
+    expect(told(['email_shown'])).toEqual({ email_shown: 'maya@example.com' })
+    expect(told(['phone'])).toEqual({ phone_number: '+1 555 010 0000', phone_number_verified: false })
+    expect(told(['phone_shown'])).toEqual({ phone_number_shown: '+1 555 010 0000' })
+    expect(told(['openid', 'email', 'phone'])).not.toHaveProperty('email_shown')
+    // Nobody is shown an address that may be somebody else's.
+    expect(told(['email_shown'], { ...MAYA, emailVerified: false })).toEqual({})
+    expect(told(['phone_shown'], { ...MAYA, phoneNumber: null })).toEqual({})
+  })
+
+  it('is never ticked for them, of those that say more', () => {
+    const sensitive = scopeCatalog([]).filter((scope) => scope.sensitive).map(({ name }) => name)
+    expect(sensitive).toEqual(expect.arrayContaining(['legal_name', 'email_shown', 'phone_shown']))
+  })
+
+  it('is this service’s own to answer', () => {
+    for (const claims of ['legal_name', 'email_shown:shown', 'phone_shown:shown', 'club:legal_name', 'club:legal_name_verified', 'club:address_verified', 'club:nickname', 'club:email_shown', 'club:phone_number_shown']) {
+      expect(() => parseServices({ FG_ID_SERVICE_CLUB_URL: 'https://club.test', FG_ID_SERVICE_CLUB_CLAIMS: claims }), claims).toThrow(/this service/)
+    }
+  })
+})
+
+describe('what a service may show others', () => {
+  it('is asked about in a request for nothing else, and in no other', () => {
+    for (const scopes of [['openid', 'email_shown', 'phone_shown'], ['phone_shown', 'openid'], ['email_shown']]) {
+      expect(isShowing(scopes)).toBe(true)
+      expect(askedIn(scopes)).toEqual(scopes)
+    }
+    expect(askedIn(['openid', 'email', 'profile', 'email_shown', 'phone_shown', 'membership'])).toEqual(['openid', 'email', 'profile', 'membership'])
+    expect(askedIn(['openid', 'offline_access', 'phone_shown'])).toEqual(['openid', 'offline_access'])
+    expect(isShowing(['openid'])).toBe(false)
+  })
+})
 
 describe('what a service is no use without', () => {
   const services = parseServices({

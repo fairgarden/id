@@ -355,6 +355,125 @@ export interface Messages {
    */
   ErrorConflict: Message<Record<never, never>>
   /**
+   * Their name on official documents: use the ordinary words a respectful form has
+   * for it in your language. Neither name is to sound less real than the other.
+   *
+   * ```ftl
+   * legal-name = Legal Name
+   * ```
+   */
+  LegalName: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * legal-name-note = Your name as it is on official documents. A service that handles money may need it. Once you add a preferred name, it stays private unless you choose to share it.
+   * ```
+   */
+  LegalNameNote: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * legal-name-missing = Enter your legal name.
+   * ```
+   */
+  LegalNameMissing: Message<Record<never, never>>
+  /**
+   * What they would rather be called.
+   *
+   * ```ftl
+   * preferred-name = Preferred Name
+   * ```
+   */
+  PreferredName: Message<Record<never, never>>
+  /**
+   * How people shorten a name where your language is spoken, with one that is usual
+   * there: a first name and the first letter of a last name, only where names are
+   * written that way. Otherwise say what the short form is.
+   *
+   * ```ftl
+   * preferred-name-note = The name people call you, shown in place of your legal name. A nickname is fine if people use it. Write at least one name in full: we suggest your first name and last initial, like “Maya O.”
+   * ```
+   */
+  PreferredNameNote: Message<Record<never, never>>
+  /**
+   * What is wrong with a name, under its field.
+   *
+   * ```ftl
+   * name-too-long = Use 200 characters or fewer.
+   * ```
+   */
+  NameTooLong: Message<Record<never, never>>
+  /**
+   * Of a preferred name that is only initials, such as “M. O.”
+   *
+   * ```ftl
+   * preferred-name-initials = Write at least one name in full, like “Maya O.”
+   * ```
+   */
+  PreferredNameInitials: Message<Record<never, never>>
+  /**
+   * Of two or three capitals with dots, such as “T.J.”, which may be what people say.
+   *
+   * ```ftl
+   * preferred-name-dotted = Do people call you by these letters? If they do, write them without dots, like “TJ”. If they don’t, write at least one name in full, like “Maya O.”
+   * ```
+   */
+  PreferredNameDotted: Message<Record<never, never>>
+  /**
+   * Of one with no letters, or with something no name has.
+   *
+   * ```ftl
+   * preferred-name-letters = Write a name in letters, without emoji, symbols, @, _ or /.
+   * ```
+   */
+  PreferredNameLetters: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * preferred-name-legal = That is your legal name. Enter another name, or leave this empty.
+   * ```
+   */
+  PreferredNameLegal: Message<Record<never, never>>
+  /**
+   * Asked of one that may be initials, such as “MO”, which some people are called: it is a question, and
+   * suspects nobody of anything.
+   * Variables:
+   *   $name (String) - What they typed.
+   *
+   * ```ftl
+   * preferred-name-ask = Do people call you “{ $name }”?
+   * ```
+   */
+  PreferredNameAsk: Message<{
+    /**
+     * What they typed.
+     */
+    name: string
+  }>
+  /**
+   * Variables:
+   *   $action (String) - What the button they pressed says.
+   *
+   * ```ftl
+   * preferred-name-ask-note = If they do, choose “{ $action }” again. If they don’t, enter the name they use, with at least one name in full.
+   * ```
+   */
+  PreferredNameAskNote: Message<{
+    /**
+     * What the button they pressed says.
+     */
+    action: string
+  }>
+  /**
+   * ```ftl
+   * phone-number = Phone Number
+   * ```
+   */
+  PhoneNumber: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * phone-number-note = With the country code, like +1 555 010 0000.
+   * ```
+   */
+  PhoneNumberNote: Message<Record<never, never>>
+  /**
    * ```ftl
    * language = Language
    * ```
@@ -480,6 +599,32 @@ export interface Messages {
     Description: Message<Record<never, never>>
   }
   /**
+   * Variables:
+   *   $client (String) - The service that asked.
+   *
+   * ```ftl
+   * scope-email-shown = Email address others can see
+   *     .description = Other people who use { $client } will see it.
+   * ```
+   */
+  ScopeEmailShown: Message<Record<never, never>> & {
+    /**
+     * Variables:
+     *   $client (String) - The service that asked.
+     *
+     * ```ftl
+     * scope-email-shown = Email address others can see
+     *     .description = Other people who use { $client } will see it.
+     * ```
+     */
+    Description: Message<{
+      /**
+       * The service that asked.
+       */
+      client: string
+    }>
+  }
+  /**
    * ```ftl
    * scope-profile = Profile
    *     .description = Your name, and how to address you: your language, gender and pronouns.
@@ -490,6 +635,21 @@ export interface Messages {
      * ```ftl
      * scope-profile = Profile
      *     .description = Your name, and how to address you: your language, gender and pronouns.
+     * ```
+     */
+    Description: Message<Record<never, never>>
+  }
+  /**
+   * ```ftl
+   * scope-legal-name = Legal name
+   *     .description = Your name as it is on your official documents.
+   * ```
+   */
+  ScopeLegalName: Message<Record<never, never>> & {
+    /**
+     * ```ftl
+     * scope-legal-name = Legal name
+     *     .description = Your name as it is on your official documents.
      * ```
      */
     Description: Message<Record<never, never>>
@@ -508,6 +668,32 @@ export interface Messages {
      * ```
      */
     Description: Message<Record<never, never>>
+  }
+  /**
+   * Variables:
+   *   $client (String) - The service that asked.
+   *
+   * ```ftl
+   * scope-phone-shown = Phone number others can see
+   *     .description = Other people who use { $client } will see it.
+   * ```
+   */
+  ScopePhoneShown: Message<Record<never, never>> & {
+    /**
+     * Variables:
+     *   $client (String) - The service that asked.
+     *
+     * ```ftl
+     * scope-phone-shown = Phone number others can see
+     *     .description = Other people who use { $client } will see it.
+     * ```
+     */
+    Description: Message<{
+      /**
+       * The service that asked.
+       */
+      client: string
+    }>
   }
   /**
    * ```ftl

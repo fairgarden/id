@@ -71,6 +71,26 @@ error-invalid = Hay algo que no está bien. Revíselo e inténtelo de nuevo.
 error-refused = Eso no funcionó. Inténtelo de nuevo o pruebe de otra manera.
 error-conflict = Algo cambió desde que se abrió esta página. Vuelva a cargarla e inténtelo de nuevo.
 
+## Someone’s two names, asked as they set up and kept in their account
+
+legal-name = Nombre legal
+legal-name-note = Su nombre como aparece en los documentos oficiales. Un servicio que maneja dinero puede necesitarlo. Cuando agregue un nombre preferido, el legal queda en privado, a menos que usted decida compartirlo.
+legal-name-missing = Escriba su nombre legal.
+preferred-name = Nombre preferido
+preferred-name-note = El nombre por el que le conocen, que se muestra en lugar de su nombre legal. Un apodo está bien si la gente lo usa. Escriba al menos un nombre entero: le sugerimos su nombre y la inicial de su primer apellido, como «María G.»
+name-too-long = Use 200 caracteres como máximo.
+preferred-name-initials = Escriba al menos un nombre entero, como «María G.»
+preferred-name-dotted = ¿La gente le llama por estas letras? Si es así, escríbalas sin puntos, como «TJ». Si no, escriba al menos un nombre entero, como «María G.»
+preferred-name-letters = Escriba un nombre con letras, sin emojis, símbolos, @, _ ni /.
+preferred-name-legal = Ese es su nombre legal. Escriba otro nombre o deje esto en blanco.
+preferred-name-ask = ¿La gente le llama «{ $name }»?
+preferred-name-ask-note = Si es así, elija «{ $action }» otra vez. Si no, escriba el nombre que usa la gente, con al menos un nombre entero.
+
+## Their phone number, in their account and where they choose to show it
+
+phone-number = Número de teléfono
+phone-number-note = Con el código del país, por ejemplo +1 555 010 0000.
+
 ## How to address someone, asked as they set up and kept in their account
 
 language = Idioma
@@ -95,10 +115,16 @@ scope-openid = Identificador de su cuenta
     .description = Así el servicio sabe que es usted cuando vuelve.
 scope-email = Correo electrónico
     .description = Su dirección de correo electrónico, después de que la confirme.
+scope-email-shown = Correo electrónico visible para otras personas
+    .description = Lo verán otras personas que usan { $client }.
 scope-profile = Perfil
     .description = Su nombre y cómo dirigirse a usted: su idioma, su género y sus pronombres.
+scope-legal-name = Nombre legal
+    .description = Su nombre como aparece en sus documentos oficiales.
 scope-phone = Número de teléfono
     .description = Su número de teléfono.
+scope-phone-shown = Número de teléfono visible para otras personas
+    .description = Lo verán otras personas que usan { $client }.
 scope-address = Dirección postal
     .description = Donde recibe su correspondencia.
 scope-residential-address = Dirección residencial

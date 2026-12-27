@@ -139,7 +139,17 @@ export const accounts = pgTable(
     id: text('id').notNull(),
     email: text('email').notNull(),
     emailVerified: boolean('email_verified').notNull().default(false),
-    name: text('name'),
+    /**
+     * What they are shown by, made of the two names under it and written with
+     * them, for the release before this one: it knows this name alone, and
+     * tells it to every service. Read only to tell that it changed it: see
+     * `namesIn` in accounts.ts.
+     */
+    shownName: text('name'),
+    /** For what is about that name alone. What anybody else sees is `displayNameOf`, in lib/display-name.ts. */
+    legalName: text('legal_name'),
+    /** What they would rather be called, where they gave one. */
+    preferredName: text('preferred_name'),
     /** Null when they prefer not to share it: see lib/gender.ts. */
     gender: text('gender').$type<Gender>(),
     /** To write about them in English; only with `other`, as the rest have their own. */
@@ -147,6 +157,11 @@ export const accounts = pgTable(
     /** The language they prefer, one of lib/languages.ts. */
     locale: text('locale'),
     phoneNumber: text('phone_number'),
+    /**
+     * When it passed to whoever proved its address, from somebody who had not:
+     * null for one that never did. What anybody had of it before is over.
+     */
+    passedOnAt: at('passed_on_at'),
     /** @deprecated In `addresses`. */
     oldAddress: jsonb('address').$type<StoredAddress>(),
     /** @deprecated In `addresses`. */
@@ -192,6 +207,46 @@ export const addresses = pgTable(
       'id_addresses_something',
       sql`num_nonnulls(${table.streetAddress}, ${table.locality}, ${table.region}, ${table.postalCode}, ${table.country}) > 0`
     ),
+  ]
+)
+
+/** What of somebody's a person can check. An email address has its own way: `emailVerified`. */
+export const VERIFIED_DETAILS = ['legal_name', 'mailing_address', 'residential_address'] as const
+export type VerifiedDetail = (typeof VERIFIED_DETAILS)[number]
+/** What it was checked against. */
+export const VERIFICATION_METHODS = ['letter', 'identity_document', 'voided_check', 'payment', 'other'] as const
+export type VerificationMethod = (typeof VERIFICATION_METHODS)[number]
+
+/**
+ * Each of somebody's details that a person checked, last: how, and nothing of
+ * what they were shown, not a number, a picture or a note. Whether it is
+ * verified now is worked out from the digest: see verifications.ts.
+ */
+export const verifications = pgTable(
+  'id_verifications',
+  {
+    tenant: tenant(),
+    accountId: text('account_id').notNull(),
+    detail: text('detail').$type<VerifiedDetail>().notNull(),
+    method: text('method').$type<VerificationMethod>().notNull(),
+    /** The account of whoever checked it, which may be gone by now. */
+    verifiedBy: text('verified_by').notNull(),
+    verifiedAt: at('verified_at').notNull().defaultNow(),
+    /** Of the detail as it was checked: a compact JWE, which `FG_ID_SECRET` opens. */
+    digest: text('digest').notNull(),
+    /** Which `FG_ID_SECRET` that is, as `secretId` names them. */
+    sealedWith: text('sealed_with').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.accountId, table.detail] }),
+    foreignKey({
+      name: 'id_verifications_account_fk',
+      columns: [table.tenant, table.accountId],
+      foreignColumns: [accounts.tenant, accounts.id],
+    }).onDelete('cascade'),
+    index('id_verifications_sealed_with').on(table.sealedWith),
+    check('id_verifications_detail', oneOf(table.detail, VERIFIED_DETAILS)),
+    check('id_verifications_method', oneOf(table.method, VERIFICATION_METHODS)),
   ]
 )
 

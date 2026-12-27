@@ -2,6 +2,17 @@
 
 ## 0.1.0-alpha.6
 
+- **Breaking:** An account has a legal name, asked for as it is made, and a preferred name, which is what everybody else sees. `profile` gives a service the preferred one as `name` and `nickname`, or else the legal one as `name`. A legal name goes to a service only with the new scope `legal_name`, which is never selected for somebody. Whoever has an account keeps the name they gave as their legal one, until they change it. Migration `0011_preferred_name` adds the columns ([#33](https://github.com/fairgarden/id/pull/33))
+- The page that asks what to share offers to add a preferred name there and then. A preferred name is one that people use: only initials, a handle or an emoji is refused, and "MO" is asked about ([#33](https://github.com/fairgarden/id/pull/33))
+- Two new scopes, `email_shown` and `phone_shown`, are for what a service may show to the other people who use it. They are asked for in a request of their own that somebody starts from the service, with `prompt=consent` and nothing else, and never on the way to signing in ([#33](https://github.com/fairgarden/id/pull/33))
+- Which of a legal name, a mailing and a residential address were checked by a person is kept, with how and by whom and never what was seen. A service that is given one of them is told whether it was, and nothing more. Nothing writes to it yet ([#33](https://github.com/fairgarden/id/pull/33))
+- **Breaking:** In the API, an account has `spec.legalName` and `spec.preferredName` in place of `spec.displayName`, and what it is shown by is `status.displayName`. An unknown field is refused ([#33](https://github.com/fairgarden/id/pull/33))
+- **Breaking:** `email_shown`, `phone_shown` and `legal_name` are this service's own, as are their claims: a service that supplies one by that name does not start ([#33](https://github.com/fairgarden/id/pull/33))
+- Fixed: where an account was made with somebody else's address, whoever then proved that it was theirs got the account with what the person before had agreed to share, and a request of theirs held open at that moment could leave them signed in. Now nothing from before is left but the account's own details, and what is sensitive is asked anew ([#33](https://github.com/fairgarden/id/pull/33))
+- Fixed: requests about one person at the same moment could block each other in Postgres, and one of them failed ([#33](https://github.com/fairgarden/id/pull/33))
+- Fixed: a name, an address or a phone number could reach the log when a query failed. No error is logged with values now ([#33](https://github.com/fairgarden/id/pull/33))
+- Takes design 0.1.0-alpha.10, and its App Layout in place of the documentation layout: the same margin at both sides ([#33](https://github.com/fairgarden/id/pull/33))
+
 ## 0.1.0-alpha.5
 
 - **Breaking:** What another service is given from an account, and how long things are kept, are decided by the organization's own documents: whichever policy there answers `accounts.fairgarden.org/policies/sharing` and `…/retention`. What procedure adopts decides as soon as it is delivered. The rules in `policies/`, and the `withheld` and `deny` an organization added to them, are gone, and the service does not start with `FG_ID_POLICY_PACKAGE` set. Without a policy on it, sharing is up to each person, as it was. Needs `@fairgarden/policy` 0.1.0-alpha.6 ([#31](https://github.com/fairgarden/id/pull/31))

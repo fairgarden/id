@@ -11,14 +11,18 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@fairgarden/des
 import { Fieldset, FieldsetLegend } from '@fairgarden/design/forms/fieldset'
 import { Form, FormActions, FormRow } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
-import type { Account, Address } from '@fairgarden/id/lib/api/schemas'
+import type { Account, Address, Session } from '@fairgarden/id/lib/api/schemas'
 import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { plainDigits } from '@fairgarden/id/lib/client/digits'
+import { aboutLegalNameToo, useNameCheck } from '@fairgarden/id/lib/client/preferred-name'
+import { displayNameOf, nameFrom, showsLegalName } from '@fairgarden/id/lib/display-name'
 import { DEFAULT_LANGUAGE, type LanguageTag } from '@fairgarden/id/lib/languages'
 import { useIndicators, useLocale, useSetLocale } from '@fairgarden/id/lib/link'
 import { GenderField, useGender } from '@fairgarden/id/lib/ui/GenderField'
 import { LanguageSelect } from '@fairgarden/id/lib/ui/LanguageSelect'
 import { Loading } from '@fairgarden/id/lib/ui/Loading'
+import { NameQuestion } from '@fairgarden/id/lib/ui/NameQuestion'
+import { Note } from '@fairgarden/id/lib/ui/Page'
 import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleAccount } from './_locales'
@@ -49,6 +53,13 @@ const addressFrom = (values: Record<string, unknown>, prefix: string): Address |
   }
   return Object.keys(address).length > 0 ? address : null
 }
+
+/** Over an address somebody checked, before they change it. */
+const Checked = () => (
+  <Note>
+    <LocaleAccount.AddressVerified />
+  </Note>
+)
 
 /** Every part, so a merge patch clears the parts left empty. */
 const addressPatch = (address: Address | null) =>
@@ -118,7 +129,7 @@ function AddressFields({ prefix, address }: { prefix: string; address: Address |
 }
 
 /**
- * Name, gender, language, phone number and addresses. Only a service the person agreed to
+ * Names, gender, language, phone number and addresses. Only a service the person agreed to
  * share them with ever sees them.
  */
 export function ProfileSection({
@@ -131,11 +142,19 @@ export function ProfileSection({
   const call = useApi()
   const messageOf = useMessageOf()
   const checkThis = useText(LocaleAccount.CheckThis)
+  const nameMissing = useText(Locale.LegalNameMissing)
+  const action = useText(LocaleAccount.SaveDetails)
+  const check = useNameCheck()
   const page = useLocale()
   const setPageLocale = useSetLocale()
   const router = useRouter()
   const { spec } = account
   const waiting = use(Waiting)
+  const [legalName, setLegalName] = useState(spec.legalName ?? '')
+  const [preferredName, setPreferredName] = useState(spec.preferredName ?? '')
+  const names = { legalName, preferredName }
+  /** The preferred name that was refused, until it is another. */
+  const [refused, setRefused] = useState<string>()
   const [locale, setLocale] = useState<LanguageTag>(spec.locale ?? page)
   const gender = useGender(spec, { answered: !waiting })
   const [sameAsMailing, setSameAsMailing] = useState(
@@ -147,14 +166,25 @@ export function ProfileSection({
   const toasts = useToastManager()
 
   const submit = async (values: Record<string, unknown>) => {
-    setBusy(true)
     setError(undefined)
     setErrors({})
-    if (Object.keys(gender.errors).length > 0) {
-      setErrors(gender.errors)
-      setBusy(false)
-      return
+    const legal = nameFrom(legalName)
+    const kept = spec.preferredName
+    // It can be another, and not none, once there is one.
+    const legalWrong = legal || !spec.legalName ? check.legalFault(legal) : nameMissing
+    const preferredWrong = check.faultOf(preferredName, { legalName: legal, kept })
+    setRefused(preferredWrong ? preferredName : undefined)
+    const wrong = {
+      ...(legalWrong ? { legalName: legalWrong } : {}),
+      ...(preferredWrong ? { preferredName: preferredWrong } : {}),
+      ...gender.errors,
     }
+    if (Object.keys(wrong).length > 0) {
+      check.forget()
+      return setErrors(wrong)
+    }
+    if (check.asksOf(preferredName, { kept, action })) return
+    setBusy(true)
     const mailingAddress = addressFrom(values, 'mailing')
     const residentialAddress = sameAsMailing ? mailingAddress : addressFrom(values, 'residential')
     try {
@@ -165,7 +195,8 @@ export function ProfileSection({
           // Refused if the account changed in another tab since this loaded.
           metadata: { resourceVersion: account.metadata.resourceVersion },
           spec: {
-            displayName: String(values.displayName ?? '').trim() || null,
+            legalName: legal,
+            preferredName: nameFrom(preferredName),
             ...gender.answer,
             locale,
             phoneNumber: plainDigits(String(values.phoneNumber ?? '')).trim() || null,
@@ -174,6 +205,8 @@ export function ProfileSection({
           },
         },
       })
+      setLegalName(updated.spec.legalName ?? '')
+      setPreferredName(updated.spec.preferredName ?? '')
       onSaved(updated)
       // At the foot of the window, as the button is: the top of the form may be a screen away.
       toasts.add({ id: 'saved', status: 'success', title: <LocaleAccount.Saved /> })
@@ -183,9 +216,11 @@ export function ProfileSection({
       else router.refresh()
     } catch (failure) {
       if (failure instanceof ApiFailure && failure.status.details?.causes?.length) {
+        const { causes } = failure.status.details
+        if (causes.some(({ field }) => field === 'spec.preferredName')) setRefused(preferredName)
         setErrors(
           Object.fromEntries(
-            failure.status.details.causes.map((cause) => [
+            causes.map((cause) => [
               formField(cause.field ?? ''),
               (page === DEFAULT_LANGUAGE ? cause.message : undefined) ?? checkThis,
             ])
@@ -205,12 +240,57 @@ export function ProfileSection({
           {error}
         </Alert>
       ) : null}
-      <Field name="displayName">
+      <Field name="legalName">
         <FieldLabel>
-          <LocaleAccount.Name />
+          <Locale.LegalName />
         </FieldLabel>
         <Answer>
-          <Input defaultValue={spec.displayName ?? ''} autoComplete="name" />
+          <Input
+            value={legalName}
+            onValueChange={(name) => {
+              setLegalName(name)
+              setErrors(aboutLegalNameToo)
+            }}
+            autoComplete="name"
+          />
+        </Answer>
+        <FieldDescription>
+          <Locale.LegalNameNote />
+        </FieldDescription>
+        {account.status.legalNameVerified ? (
+          <FieldDescription>
+            <LocaleAccount.LegalNameVerified />
+          </FieldDescription>
+        ) : null}
+        <FieldError />
+      </Field>
+      <Field name="preferredName">
+        <FieldLabel marker={<Locale.Optional />}>
+          <Locale.PreferredName />
+        </FieldLabel>
+        <Answer>
+          <Input
+            value={preferredName}
+            onValueChange={(name) => {
+              setPreferredName(name)
+              check.forget()
+            }}
+            autoComplete="nickname"
+          />
+        </Answer>
+        <FieldDescription>
+          <Locale.PreferredNameNote />
+        </FieldDescription>
+        {/* As it would be with what is typed: not with one that is refused, or in question. */}
+        <Answer>
+          <FieldDescription>
+            {check.asked || refused === preferredName ? null : showsLegalName(names) ? (
+              <LocaleAccount.ShownLegal />
+            ) : (
+              <LocaleAccount.ShownPreferred name={displayNameOf(names) ?? ''} />
+            )}{' '}
+            <LocaleAccount.ShownWhen />
+          </FieldDescription>
         </Answer>
         <FieldError />
       </Field>
@@ -227,13 +307,13 @@ export function ProfileSection({
       />
       <Field name="phoneNumber">
         <FieldLabel marker={<Locale.Optional />}>
-          <LocaleAccount.PhoneNumber />
+          <Locale.PhoneNumber />
         </FieldLabel>
         <Answer>
           <Input type="tel" dir="ltr" defaultValue={spec.phoneNumber ?? ''} autoComplete="tel" />
         </Answer>
         <FieldDescription>
-          <LocaleAccount.PhoneNumberNote />
+          <Locale.PhoneNumberNote />
         </FieldDescription>
         <FieldError />
       </Field>
@@ -241,12 +321,14 @@ export function ProfileSection({
         <FieldsetLegend>
           <LocaleAccount.MailingAddress />
         </FieldsetLegend>
+        {account.status.mailingAddressVerified ? <Checked /> : null}
         <AddressFields prefix="mailing" address={spec.mailingAddress} />
       </Fieldset>
       <Fieldset>
         <FieldsetLegend>
           <LocaleAccount.ResidentialAddress />
         </FieldsetLegend>
+        {account.status.residentialAddressVerified ? <Checked /> : null}
         <Answer narrow>
           <Checkbox checked={sameAsMailing} onCheckedChange={(checked) => setSameAsMailing(checked === true)}>
             <LocaleAccount.SameAsMailing />
@@ -255,6 +337,7 @@ export function ProfileSection({
         {/* The answer to that says how much more there is, so nothing is drawn after it until it is known. */}
         {sameAsMailing || waiting ? null : <AddressFields prefix="residential" address={spec.residentialAddress} />}
       </Fieldset>
+      <NameQuestion asked={check.asked} />
       {waiting ? null : (
         <FormActions>
           <Button type="submit" variant="solid" disabled={busy} aria-busy={busy || undefined}>
@@ -266,8 +349,8 @@ export function ProfileSection({
   )
 }
 
-/** The form itself, with nobody's answers in it. */
-export function ProfileSkeleton() {
+/** The form itself, with nobody's answers in it. What the session has told already, it says. */
+export function ProfileSkeleton({ known }: { known: NonNullable<Session['status']['account']> | undefined }) {
   // This browser was told, for messages to agree with, and it says how long the form is: `other` asks for pronouns too.
   const gender = useIndicators().prefs.gender ?? null
   return (
@@ -279,7 +362,8 @@ export function ProfileSkeleton() {
             kind: 'Account',
             metadata: { name: 'me' },
             spec: {
-              displayName: null,
+              legalName: null,
+              preferredName: null,
               gender,
               pronouns: null,
               locale: null,
@@ -287,7 +371,14 @@ export function ProfileSkeleton() {
               mailingAddress: null,
               residentialAddress: null,
             },
-            status: { email: '', emailVerified: true },
+            status: {
+              displayName: null,
+              legalNameVerified: known?.legalNameVerified ?? false,
+              mailingAddressVerified: known?.mailingAddressVerified ?? false,
+              residentialAddressVerified: known?.residentialAddressVerified ?? false,
+              email: '',
+              emailVerified: true,
+            },
           }}
           onSaved={() => undefined}
         />

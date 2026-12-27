@@ -55,10 +55,7 @@ mock-mailbox-link = Leerlo en el buzón de prueba
 ## A new account's name and gender
 
 profile-title = Le damos la bienvenida
-profile-lede = ¿Cómo quiere que le llamemos?
-your-name = Su nombre
-your-name-note = Lo verán los servicios con los que usted decida compartirlo.
-your-name-missing = Escriba el nombre que usa.
+profile-lede = Agregue algunos datos para configurar su cuenta.
 profile-note = Puede cambiar estos datos en su cuenta. Solo se comparten cuando usted lo autoriza.
 
 ## A passkey, offered to a new account, and after signing in by email
@@ -82,10 +79,28 @@ signed-in-as = Sesión iniciada como { $email }.
 scope-empty = Todavía no ha agregado nada.
 scope-unverified = No se compartirá hasta que abra el enlace que enviamos a { $email }.
 scope-required = Siempre se comparte
+scope-verified = Verificado
 scope-sensitive = Dato sensible
 scope-source = Viene de { $source }
 scope-unavailable = No disponible para { $client }
 scope-unexplained = La política de la organización no lo permite.
+legal-name-shown = Este es su nombre legal. En su lugar, puede compartir un nombre preferido.
+preferred-name-everywhere = Se guarda en su cuenta. Cada servicio con el que comparte su perfil lo verá la próxima vez que inicie sesión en él.
+preferred-name-missing = Escriba el nombre que prefiere.
+use-name = Usar este nombre
+legal-name-kept = Su nombre legal no se comparte.
+legal-name-choice = Su nombre legal solo se comparte si usted lo selecciona.
+legal-name-needed = { $client } necesita su nombre legal y lo recibirá. Las demás personas ven su nombre preferido, cuando tenga uno.
+legal-name-allowed = Usted ya autorizó a { $client } a recibir su nombre legal.
+
+## Asked by itself: what the service may show the other people who use it
+
+show-title = Qué pueden ver otras personas en { $client }
+show-lede = Las demás personas que usan { $client } verán lo que usted seleccione. Puede cambiarlo más adelante desde { $client }.
+save-choices = Guardar selección
+phone-number-kept = Se guarda en su cuenta.
+add-number = Agregar este número
+phone-number-wrong = Escriba un número de teléfono con el código del país, por ejemplo +1 555 010 0000.
 
 ## A site nobody has set up yet
 

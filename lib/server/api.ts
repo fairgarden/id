@@ -15,14 +15,17 @@ import {
   parse,
   readBody,
   redirect,
+  refuseControls,
 } from './api-http.ts'
 import { interactionRoutes } from './api-interactions.ts'
 import { invitationRoutes } from './api-invitations.ts'
 import { operatorRoutes } from './api-operator.ts'
 import { policyRoutes } from './api-policy.ts'
 import type { Route } from './api-route.ts'
+import { asOneRequest } from './passing.ts'
 import { policies, receivingAt } from './policy-deliveries.ts'
 import { ApiError } from './errors.ts'
+import { logError } from './log.ts'
 import { siteProvider } from './provider.ts'
 import { requireSite, TenantNotFound, type Site } from './site.ts'
 
@@ -71,55 +74,59 @@ const siteOf = async (request: Request, params: Record<string, string | string[]
  */
 const lookIntoPolicy = (site: Site) => {
   try {
-    after(() => policies.look(receivingAt(site)).catch((error: unknown) => console.error('[id] whether the policy is the one in force could not be looked into', error)))
+    after(() => policies.look(receivingAt(site)).catch((error: unknown) => logError('[id] whether the policy is the one in force could not be looked into', error)))
   } catch {
     // Nothing to come after.
+  }
+}
+
+const answerTo = async (route: Route, request: Request, params: Params): Promise<Response> => {
+  try {
+    const { tenant, ...rest } = (await params) ?? {}
+    const site = await siteOf(request, { tenant })
+    // Cookies authenticate every change, so none may come from another site.
+    if (route.method !== 'GET') assertSameOrigin(request, site)
+    const resolved = Object.fromEntries(
+      Object.entries(rest).map(([key, value]) => [
+        key,
+        Array.isArray(value) ? value.join('/') : (value ?? ''),
+      ])
+    )
+    refuseControls({ path: resolved, query: Object.fromEntries(new URL(request.url).searchParams) })
+    const sent = route.body ? await readBody(request, route.contentTypes ?? ['application/json']) : undefined
+    refuseControls(sent)
+    const body = route.body ? parse(route.body, sent) : undefined
+    const { provider, services } = await siteProvider(site)
+    lookIntoPolicy(site)
+    const result = await route.handle(
+      {
+        request,
+        params: resolved,
+        locale: negotiateLocale(
+          request.headers.get('accept-language'),
+          LANGUAGE_TAGS,
+          DEFAULT_LANGUAGE
+        ) as LanguageTag,
+        site,
+        services,
+        provider,
+        oidc: forOidcProvider(request),
+      },
+      body
+    )
+    if ('redirect' in result) return redirect(result.redirect)
+    if ('file' in result) return attachment(result.file, result.contentType, result.filename)
+    return json(result.status, result.body, {}, result.cookies)
+  } catch (error) {
+    return errorResponse(error)
   }
 }
 
 /** A Next route handler for one operation. */
 export const serve =
   (route: Route) =>
-  async (request: Request, { params }: { params: Params }): Promise<Response> => {
-    try {
-      const { tenant, ...rest } = (await params) ?? {}
-      const site = await siteOf(request, { tenant })
-      // Cookies authenticate every change, so none may come from another site.
-      if (route.method !== 'GET') assertSameOrigin(request, site)
-      const resolved = Object.fromEntries(
-        Object.entries(rest).map(([key, value]) => [
-          key,
-          Array.isArray(value) ? value.join('/') : (value ?? ''),
-        ])
-      )
-      const body = route.body
-        ? parse(route.body, await readBody(request, route.contentTypes ?? ['application/json']))
-        : undefined
-      const { provider, services } = await siteProvider(site)
-      lookIntoPolicy(site)
-      const result = await route.handle(
-        {
-          request,
-          params: resolved,
-          locale: negotiateLocale(
-            request.headers.get('accept-language'),
-            LANGUAGE_TAGS,
-            DEFAULT_LANGUAGE
-          ) as LanguageTag,
-          site,
-          services,
-          provider,
-          oidc: forOidcProvider(request),
-        },
-        body
-      )
-      if ('redirect' in result) return redirect(result.redirect)
-      if ('file' in result) return attachment(result.file, result.contentType, result.filename)
-      return json(result.status, result.body, {}, result.cookies)
-    } catch (error) {
-      return errorResponse(error)
-    }
-  }
+  (request: Request, { params }: { params: Params }): Promise<Response> =>
+    asOneRequest(() => answerTo(route, request, params))
 
 /** The kind each resource and subresource is about, for discovery. */
 const KINDS: Record<string, string> = {

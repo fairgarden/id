@@ -25,7 +25,7 @@ service does. It comes back to the first page; add `?page=` to come back to
 another of the account's, such as `?page=/account/passkeys`.
 
 Signed in, `account` has the `name`, `email`, `emailVerified` and
-`displayName` of whoever it is, how many `passkeys` they have for this
+`displayName` of whoever it is, which of their details were verified, how many `passkeys` they have for this
 domain, and how many more for others, `passkeysElsewhere`: enough for a
 page to keep room for the rest before it asks for it.
 
@@ -39,7 +39,8 @@ anyone else's.
   "kind": "Account",
   "metadata": { "name": "d4618cea-…", "resourceVersion": "1790268749134" },
   "spec": {
-    "displayName": "Ada Gardener",
+    "legalName": "Ada Gardener",
+    "preferredName": "Ada G.",
     "gender": "other",
     "pronouns": "ze / zir / zir / zirself",
     "locale": "es",
@@ -47,15 +48,26 @@ anyone else's.
     "mailingAddress": { "streetAddress": "1 Garden Way", "locality": "Leafton", "country": "NZ", "formatted": "1 Garden Way\nLeafton\nNZ" },
     "residentialAddress": null
   },
-  "status": { "email": "ada@example.com", "emailVerified": true }
+  "status": {
+    "displayName": "Ada G.",
+    "legalNameVerified": false, "mailingAddressVerified": true, "residentialAddressVerified": false,
+    "email": "ada@example.com", "emailVerified": true
+  }
 }
 ```
+
+`status.displayName` is what they are shown by: `preferredName`, or `legalName`
+where there is none. `null` takes a preferred name away, and so does one with nothing in it to
+see; a legal name can only become another. What a preferred name cannot be is [refused](/overview/consent#two-names),
+and so is anything in `spec` that an account has none of. The three beside it are whether somebody
+[checked that detail](/overview/consent#what-was-verified) as it reads now, and nothing
+sent here says so.
 
 `gender` is `male`, `female`, `other`, or `null` when they prefer not to share
 it. `pronouns` are four forms in English, with ` / ` between them, and kept only
 with `other`. `locale` is the language they prefer. Changing their gender or
 language sets the cookies [every app goes
-by](/overview/signing-in#name-language-and-gender).
+by](/overview/signing-in#names-language-and-gender).
 
 The email address is `status`: it is proven, not set. `formatted` is derived
 and ignored when sent.

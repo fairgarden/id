@@ -55,10 +55,7 @@ mock-mailbox-link = Przeczytaj wiadomość w testowej skrzynce
 ## A new account's name and gender
 
 profile-title = Witamy
-profile-lede = Jak mamy się do Ciebie zwracać?
-your-name = Twoje imię
-your-name-note = Zobaczą je usługi, którym zechcesz je udostępnić.
-your-name-missing = Podaj imię, którego używasz.
+profile-lede = Podaj kilka informacji, aby skonfigurować swoje konto.
 profile-note = Możesz to zmienić na swoim koncie. Udostępniamy te dane tylko za Twoją zgodą.
 
 ## A passkey, offered to a new account, and after signing in by email
@@ -82,10 +79,28 @@ signed-in-as = Zalogowano jako { $email }.
 scope-empty = Nic tu jeszcze nie dodano.
 scope-unverified = Nie udostępnimy adresu, dopóki nie otworzysz linku, który wysłaliśmy na { $email }.
 scope-required = Zawsze udostępniane
+scope-verified = Zweryfikowane
 scope-sensitive = Dane wrażliwe
 scope-source = Z usługi { $source }
 scope-unavailable = Niedostępne dla usługi { $client }
 scope-unexplained = Zasady organizacji na to nie pozwalają.
+legal-name-shown = To Twoje imię i nazwisko z dokumentów. Zamiast nich możesz udostępnić preferowane imię.
+preferred-name-everywhere = Zapiszemy je na Twoim koncie. Każda usługa, której udostępniasz swój profil, zobaczy je przy Twoim następnym logowaniu do niej.
+preferred-name-missing = Podaj imię, które wolisz.
+use-name = Użyj tego imienia
+legal-name-kept = Twoje imię i nazwisko z dokumentów nie są udostępniane.
+legal-name-choice = Twoje imię i nazwisko z dokumentów udostępnimy tylko wtedy, gdy je zaznaczysz.
+legal-name-needed = Usługa { $client } potrzebuje Twojego imienia i nazwiska z dokumentów i je otrzyma. Inni widzą preferowane imię, gdy je podasz.
+legal-name-allowed = Usługa { $client } ma już Twoją zgodę na otrzymanie imienia i nazwiska z dokumentów.
+
+## Asked by itself: what the service may show the other people who use it
+
+show-title = Co inni mogą zobaczyć w usłudze { $client }
+show-lede = Inne osoby, które korzystają z usługi { $client }, zobaczą to, co zaznaczysz. Możesz to później zmienić w usłudze { $client }.
+save-choices = Zapisz wybór
+phone-number-kept = Zapiszemy go na Twoim koncie.
+add-number = Dodaj ten numer
+phone-number-wrong = Podaj numer telefonu z numerem kierunkowym kraju, na przykład +1 555 010 0000.
 
 ## A site nobody has set up yet
 

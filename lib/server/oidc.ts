@@ -1,5 +1,7 @@
 import { IncomingMessage, ServerResponse } from 'node:http'
 import { Socket } from 'node:net'
+import { withoutValues } from './log.ts'
+import { asOneRequest } from './passing.ts'
 import { getProvider } from './provider.ts'
 import { requireSite, TenantNotFound, type Site } from './site.ts'
 
@@ -31,7 +33,10 @@ export const handleOidc = async (
     return
   }
   const search = req.url?.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''
-  await provide(site, req, res, `/${path.join('/')}${search}`)
+  // Next logs what comes out of here.
+  await provide(site, req, res, `/${path.join('/')}${search}`).catch((error: unknown) => {
+    throw withoutValues(error)
+  })
 }
 
 /** Have a site's provider answer; `url` is the endpoint, below where they all are. */
@@ -45,7 +50,7 @@ const provide = async (
   req.url = url
   // Where the endpoints are, so discovery advertises them under the site's path.
   req.baseUrl = `${site.basePath}/oidc`
-  await provider.callback()(req, res)
+  await asOneRequest(async () => provider.callback()(req, res))
 }
 
 /**

@@ -71,6 +71,26 @@ error-invalid = Gen yon bagay ki pa bon. Tcheke l, epi eseye ankò.
 error-refused = Sa pa mache. Eseye ankò, oswa eseye yon lòt jan.
 error-conflict = Gen yon bagay ki chanje depi paj sa a te louvri. Rechaje paj la, epi eseye ankò.
 
+## Someone’s two names, asked as they set up and kept in their account
+
+legal-name = Non legal
+legal-name-note = Non w jan li ye sou papye ofisyèl yo. Yon sèvis ki okipe zafè lajan ka bezwen l. Lè ou mete yon non ou prefere, non legal la rete prive, sof si ou chwazi pataje l.
+legal-name-missing = Antre non legal ou.
+preferred-name = Non ou prefere
+preferred-name-note = Non moun rele w, ki parèt nan plas non legal ou. Yon ti non bon si moun sèvi avè l. Ekri omwen yon non an antye: nou konseye w prenon w ak premye lèt siyati w, tankou “Mirlande J.”
+name-too-long = Pa depase 200 karaktè.
+preferred-name-initials = Ekri omwen yon non an antye, tankou “Mirlande J.”
+preferred-name-dotted = Èske moun rele w ak lèt sa yo? Si se sa, ekri yo san pwen, tankou “TJ”. Si se pa sa, ekri omwen yon non an antye, tankou “Mirlande J.”
+preferred-name-letters = Ekri non an ak lèt, san emoji, senbòl, @, _ oswa /.
+preferred-name-legal = Sa a se non legal ou. Antre yon lòt non, oswa kite sa vid.
+preferred-name-ask = Èske moun rele w “{ $name }”?
+preferred-name-ask-note = Si se sa, chwazi “{ $action }” ankò. Si se pa sa, antre non yo rele w la, ak omwen yon non an antye.
+
+## Their phone number, in their account and where they choose to show it
+
+phone-number = Nimewo telefòn
+phone-number-note = Mete kòd peyi a, tankou +1 555 010 0000.
+
 ## How to address someone, asked as they set up and kept in their account
 
 language = Lang
@@ -95,10 +115,16 @@ scope-openid = Idantifikasyon kont ou
     .description = Se konsa sèvis la ap rekonèt ou lè w tounen.
 scope-email = Adrès imèl
     .description = Adrès imèl ou, lè w fin konfime l.
+scope-email-shown = Adrès imèl lòt moun ka wè
+    .description = Lòt moun ki sèvi ak { $client } ap wè l.
 scope-profile = Pwofil
     .description = Non ou, ak kijan pou yo pale avè w: lang ou, sèks ou ak pwonon ou.
+scope-legal-name = Non legal
+    .description = Non w jan li ye sou papye ofisyèl ou.
 scope-phone = Nimewo telefòn
     .description = Nimewo telefòn ou.
+scope-phone-shown = Nimewo telefòn lòt moun ka wè
+    .description = Lòt moun ki sèvi ak { $client } ap wè l.
 scope-address = Adrès postal
     .description = Kote ou resevwa lèt ou yo.
 scope-residential-address = Adrès kay
