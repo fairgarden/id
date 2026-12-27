@@ -12,8 +12,6 @@ returning = جارٍ إعادتك إلى { $client }…
 link-failed = لم يعمل هذا الرابط.
 other-browser = المتابعة في متصفحك الآخر
 other-browser-lede = بدأ تسجيل الدخول هذا في متصفح آخر. يرجى العودة إلى ذلك المتصفح، ثم فتح الرابط الموجود في الرسالة أو كتابة الرمز الموجود فيها.
-ended = لم يعد تسجيل الدخول هذا متاحًا
-ended-lede = انتهت مهلته، أو تم إكماله من قبل. يرجى العودة إلى الصفحة التي بدأت منها والبدء من جديد.
 
 ## Which language to go on in
 
@@ -52,13 +50,19 @@ mock-mailbox-title = تطوير محلي.
 mock-mailbox-note = لا يتم إرسال البريد الإلكتروني من هنا.
 mock-mailbox-link = قراءة الرسالة في صندوق البريد التجريبي
 
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = لمن تسجيل الدخول هذا؟
+whose-lede-typed = العنوان الذي تم إدخاله هو { $typed }، لكن تسجيل الدخول هذا خاص بالعنوان { $email }.
+whose-lede = تسجيل الدخول هذا خاص بالعنوان { $email }.
+whose-note = إذا لم يكن هذا عنوانك، أو كان فيه خطأ، يرجى البدء من جديد.
+go-on-as = المتابعة باسم { $email }
+start-again = البدء من جديد
+
 ## A new account's name and gender
 
 profile-title = مرحبًا بك
-profile-lede = كيف نخاطبك؟
-your-name = اسمك
-your-name-note = ستراه الخدمات التي اخترت مشاركة اسمك معها.
-your-name-missing = يرجى إدخال الاسم الذي يناديك به الناس.
+profile-lede = يرجى إضافة بعض البيانات لإعداد حسابك.
 profile-note = يمكنك تغيير هذه المعلومات في حسابك. ولا تتم مشاركتها إلا بموافقتك.
 
 ## A passkey, offered to a new account, and after signing in by email
@@ -79,13 +83,33 @@ allow = السماح
 consent-policy = القواعد هي التي تحدد ما يمكن أن تحصل عليه خدمة { $client }.
 read-the-policy = قراءة القواعد
 signed-in-as = تم تسجيل الدخول باسم { $email }.
+scope-name-stays = حتى إذا أوقفت مشاركة ذلك، سيبقى اسمك على ما قمت به هناك.
 scope-empty = لم تتم إضافة شيء بعد.
 scope-unverified = لن تتم المشاركة قبل فتح الرابط الذي أرسلناه إلى { $email }.
 scope-required = مشاركة دائمة
+scope-verified = تم التحقق منه
 scope-sensitive = معلومات حساسة
 scope-source = من { $source }
 scope-unavailable = غير متاح لخدمة { $client }
 scope-unexplained = سياسة المؤسسة لا تسمح بذلك.
+legal-name-shown = هذا اسمك القانوني. يمكنك مشاركة اسمك المفضّل بدلًا منه.
+legal-name-locked = هذا اسمك القانوني، وهو مقفل. لاستخدام اسم آخر، يمكنك طلب تغيير من حسابك.
+preferred-name-everywhere = سيُحفظ في حسابك. وستراه كل خدمة تمت مشاركة ملفك الشخصي معها بعد وقت قصير، أو عند تسجيل دخولك إليها في المرة القادمة.
+preferred-name-missing = يرجى إدخال اسمك المفضّل.
+use-name = استخدام هذا الاسم
+legal-name-kept = لا تتم مشاركة اسمك القانوني.
+legal-name-choice = لا تتم مشاركة اسمك القانوني إلا إذا اخترت ذلك.
+legal-name-needed = تحتاج خدمة { $client } إلى اسمك القانوني وستحصل عليه. أما الآخرون فيرون اسمك المفضّل متى أضفته.
+legal-name-allowed = لدى خدمة { $client } إذن منك بالحصول على اسمك القانوني.
+
+## Asked by itself: what the service may show the other people who use it
+
+show-title = ما يمكن للآخرين رؤيته في خدمة { $client }
+show-lede = سيرى الأشخاص الآخرون الذين يستخدمون خدمة { $client } ما يتم اختياره هنا. ويمكنك تغيير ذلك لاحقًا من خدمة { $client }.
+save-choices = حفظ الاختيارات
+phone-number-kept = سيُحفظ في حسابك.
+add-number = إضافة هذا الرقم
+phone-number-wrong = يرجى إدخال رقم هاتف مع رمز البلد، مثل { "+1 555 010 0000" }.
 
 ## A site nobody has set up yet
 

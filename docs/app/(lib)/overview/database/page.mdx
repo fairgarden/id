@@ -58,6 +58,39 @@ rollback promotes an older deployment without building, so every migration
 has to work with the release before it as well: add a column before the code
 that needs it, and drop one a release after the code stops using it.
 
+### Names, and going back
+
+`id_accounts` has three: `legal_name`, `preferred_name`, and `name`, which is made of
+those two and written with them: what somebody is shown by. The release before knew
+`name` alone and tells it to every service, so going back to it, with the migration
+or without, never tells a service the legal name of somebody who prefers another.
+
+Where `name` is not what the other two come to, the release before wrote it last:
+between the migration and this release taking over, or for as long as a rollback
+lasted. It is then what somebody changed their name to, so it is taken, in the place of
+the one they changed: as the preferred name where there is one, else as the legal name. The
+next save puts all three right. An empty `name` changes nothing.
+
+Undoing `0011_preferred_name` leaves everybody the name they were shown by. Lost for
+good are the legal name of whoever preferred another, which details were verified, and when an
+account changed hands. After it is
+applied again, the name that is left counts as the legal one, so somebody who
+preferred another has to put theirs right.
+
+Undoing `0012_checking_details` forgets what was asked, locked and done, and that
+anybody's preferred name was checked. Nobody's details change.
+
+Undoing `0013_usernames` forgets [who had which username](/overview/usernames#while-it-is-deployed), and that they were taken.
+
+Undoing `0014_name_tags` forgets which name tags were made, and how each tray was set up. What
+was locked for a tag stays locked.
+
+Undoing `0015_signals` forgets what services have [yet to be told](/overview/signals). Each hears of it at the next
+sign-in there, and of a sign-in that is over not at all.
+
+Undoing `0016_tag_colors` forgets what color each name tag has, and for which role. Until it is
+applied again, all are white.
+
 Where the migrations are, the journal table they are recorded in
 (`id_migrations`) and the lock they run under are declared in `package.json`,
 under `fairgarden.migrations`. That is what lets a monolith migrate this app

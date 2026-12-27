@@ -9,10 +9,16 @@ privacy-lede = What your account keeps about you, who gets it, how long it is ke
 
 kept = What is kept about you
 kept-email = To sign you in, and to write to you about your account.
-# Of someone's name, language, gender and pronouns.
-kept-profile = Your name, your language, and how to address you. You can leave out your gender and pronouns.
+# Of someone's names, language, gender and pronouns.
+kept-profile = Your legal name, your preferred name if you gave one, your language, and how to address you. You can leave out your gender and pronouns.
+# Of what services have for them in the address of their page, such as “maya-o”.
+kept-username = Your username, and the ones you had before, so that they never lead to anybody else. You get one when you ask to join, so that is kept too. Once your account is gone, what is left is a mark that nobody can read, which only says that they are taken.
 # Of a phone number, or an address.
 kept-if-given = Only if you give it.
+checked = What has been verified
+kept-checks = What you asked to have checked, which whoever checks details here sees, one at a time. And what they did about it: how, who and when. Never a number or a copy from a document.
+# Of the tags with their name that were made for them. Somebody has a position, “Treasurer”, or is on a committee.
+kept-name-tags = What each of yours says, who made it, and when. If it has a color for your position or committee, it says that, too. Whoever makes name tags here can see this.
 kept-passkeys = What checks them, what each is called, and when it was last used. Your fingerprint or face never leaves your device.
 # Beside it is what is kept of them, or for how long.
 sign-ins = Where you are signed in
@@ -24,7 +30,7 @@ kept-cookies = A few, in your browser: to keep you signed in, and to remember yo
 ## Who gets it
 
 shared = Who gets it
-shared-note = A service gets only what you agree to when you sign in to it. You are told what it asks for, what it cannot do without, and what the rules keep from it.
+shared-note = A service gets only what you agree to when you sign in to it. It is told when any of that changes, and when you sign out. You are told what it asks for, what it cannot do without, and what the rules keep from it.
 # Over a list of their names.
 services-here = These services sign you in with this account
 # Variables:
@@ -64,7 +70,7 @@ cited-procedures = { $place }, in the policies and procedures (for members)
 rules = The rules behind this
 rules-note = The rules as they run here: who can see and change what, and what each service may ask you for.
 policy-builtin-note = No organization has set a policy here, so the service’s own rules decide.
-policy-recorded = Every decision is recorded. Yours are in your account, with what each one decided.
+policy-recorded = Every decision on what is allowed is recorded. Yours are in your account, with what each one decided.
 
 ## When the rules are not the ones in force
 

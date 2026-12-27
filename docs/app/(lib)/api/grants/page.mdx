@@ -12,11 +12,13 @@ What the signed-in person has agreed to share, service by service.
   "kind": "Grant",
   "spec": { "clientId": "events", "scopes": ["openid", "email"], "rejectedScopes": ["phone"] },
   "status": {
-    "client": { "id": "events", "name": "Events", "uri": "https://events.example.com" },
+    "client": { "id": "events", "name": "Events", "uri": "https://events.example.com", "ours": false },
     "shared": [{ "name": "openid", "title": "Your account ID" }, { "name": "email", "title": "Email address" }]
   }
 }
 ```
 
-Deleting a grant revokes every token issued under it at once, and the service
-has to ask again next time.
+Deleting a grant takes away all access of that service, so any other grant to it goes too. It revokes every
+token at once, and the service has to ask again next time. It [is told](/overview/signals) that what it knew is not shared any more.
+`ours` is whether the organization runs it, on its own domain. Such a service keeps the name of a person with
+what they did there.

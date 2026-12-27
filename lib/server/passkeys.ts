@@ -9,6 +9,7 @@ import {
   type RegistrationResponseJSON,
 } from '@simplewebauthn/server'
 import { and, eq, gt, isNull, or, sql } from 'drizzle-orm'
+import { displayNameOf } from '@fairgarden/id/lib/display-name'
 import {
   addPasskey,
   findPasskey,
@@ -19,8 +20,9 @@ import {
 } from './accounts.ts'
 import type { Executor, Transaction } from './db.ts'
 import { ApiError } from './errors.ts'
-import { accounts, challenges, interactions, passkeys, sessions, TRANSPORTS, type Transport } from './schema.ts'
+import { challenges, passkeys, TRANSPORTS, type Transport } from './schema.ts'
 import { isPreview, passkeysFor, type Site } from './site.ts'
+import { standing, type SignedInBy } from './standing.ts'
 
 /**
  * Passkeys, through @simplewebauthn — the WebAuthn ceremony and nothing else.
@@ -55,48 +57,11 @@ const takeChallenge = async (database: Executor, tenant: string, key: string): P
   return row.challenge
 }
 
-/** What a person signed in with: the row oidc-provider keeps, which is gone once they are put out of the account. */
-export type SignedInBy = { type: 'Session'; uid: string } | { type: 'Interaction'; id: string }
-
 /**
- * Do something for an account only while whoever asks is still in it.
- *
- * Someone else proving the account's address puts everyone out (`proveEmail`)
- * with the account held. A request that looked just before would otherwise
- * still go through just after, and a passkey added then would be a way back
- * in. Waits for that to commit, then looks again.
+ * Whether a passkey is still there, once anything taking it away is done, and
+ * hold it there until the transaction ends. For as someone signs in with it.
  */
-const standing = <T>(
-  database: Executor,
-  account: Pick<Account, 'tenant' | 'id'>,
-  by: SignedInBy,
-  act: (tx: Transaction) => Promise<T>
-): Promise<T> =>
-  database.transaction(async (tx) => {
-    await tx
-      .select({ id: accounts.id })
-      .from(accounts)
-      .where(and(eq(accounts.tenant, account.tenant), eq(accounts.id, account.id)))
-      .for('key share')
-    const [row] =
-      by.type === 'Session'
-        ? await tx
-            .select({ id: sessions.id })
-            .from(sessions)
-            .where(and(eq(sessions.tenant, account.tenant), eq(sessions.uid, by.uid)))
-        : await tx
-            .select({ id: interactions.id })
-            .from(interactions)
-            .where(and(eq(interactions.tenant, account.tenant), eq(interactions.id, by.id)))
-    if (!row) throw new ApiError(410, 'Gone', 'You were signed out. Sign in again.')
-    return act(tx)
-  })
-
-/**
- * Whether a passkey is still there, once anything taking it away is done.
- * For after signing in with one, which takes longer than removing it does.
- */
-export const passkeyStands = async (database: Executor, tenant: string, id: string): Promise<boolean> => {
+export const passkeyStands = async (database: Transaction, tenant: string, id: string): Promise<boolean> => {
   const rows = await database
     .select({ id: passkeys.id })
     .from(passkeys)
@@ -214,7 +179,7 @@ export const registrationOptions = async (
     rpName,
     userID: new TextEncoder().encode(account.id),
     userName: account.email,
-    userDisplayName: account.name ?? account.email,
+    userDisplayName: displayNameOf(account) ?? account.email,
     attestationType: 'none',
     excludeCredentials: existing.map((passkey) => ({
       id: passkey.id,

@@ -12,8 +12,6 @@ returning = N ap voye w tounen sou { $client }…
 link-failed = Lyen sa a pa mache.
 other-browser = Kontinye nan lòt navigatè a
 other-browser-lede = Ou te kòmanse konekte nan yon lòt navigatè. Se la pou w louvri lyen ki nan imèl la, oswa pou w tape kòd ki nan imèl la.
-ended = Koneksyon sa a pa bon ankò
-ended-lede = Li ekspire, oswa li te gentan fini. Tounen kote w t ap konekte a, epi rekòmanse.
 
 ## Which language to go on in
 
@@ -52,13 +50,19 @@ mock-mailbox-title = Devlopman lokal.
 mock-mailbox-note = Nou pa voye imèl depi isit la.
 mock-mailbox-link = Li l nan bwat imèl tès la
 
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = Kiyès k ap konekte?
+whose-lede-typed = Ou te tape { $typed }, men koneksyon sa a se pou { $email }.
+whose-lede = Koneksyon sa a se pou { $email }.
+whose-note = Si se pa adrès ou, oswa si gen yon erè ladan l, rekòmanse.
+go-on-as = Kontinye kòm { $email }
+start-again = Rekòmanse
+
 ## A new account's name and gender
 
 profile-title = Byenveni
-profile-lede = Ki jan ou vle nou rele w?
-your-name = Non w
-your-name-note = Sèvis ou chwazi pataje non w avèk yo ap wè l.
-your-name-missing = Antre non moun konn rele w.
+profile-lede = Ajoute kèk enfòmasyon pou w mete kont ou an plas.
 profile-note = Ou ka chanje enfòmasyon sa yo nan kont ou. N ap pataje yo sèlman lè w dakò.
 
 ## A passkey, offered to a new account, and after signing in by email
@@ -79,13 +83,33 @@ allow = Bay pèmisyon
 consent-policy = Se règleman an ki di ki enfòmasyon nou ka ofri { $client }.
 read-the-policy = Li règleman an
 signed-in-as = Ou konekte kòm { $email }.
+scope-name-stays = Menm si ou sispann pataje sa, non w ap rete sou sa ou te fè ladan l.
 scope-empty = Ou poko ajoute anyen.
 scope-unverified = Nou p ap pataje l toutotan ou poko louvri lyen nou te voye nan { $email }.
 scope-required = Toujou pataje
+scope-verified = Verifye
 scope-sensitive = Enfòmasyon sansib
 scope-source = Soti nan { $source }
 scope-unavailable = Pa disponib pou { $client }
 scope-unexplained = Règ òganizasyon an pa pèmèt sa.
+legal-name-shown = Sa a se non legal ou. Ou ka pataje yon non ou prefere nan plas li.
+legal-name-locked = Sa a se non legal ou, epi li bloke. Pou sèvi ak yon lòt, mande yon chanjman apati kont ou.
+preferred-name-everywhere = N ap kenbe l nan kont ou. Chak sèvis ou pataje pwofil ou avèk li ap wè l yon ti tan apre, oswa pwochen fwa ou konekte ladan l.
+preferred-name-missing = Antre non ou prefere a.
+use-name = Sèvi ak non sa a
+legal-name-kept = Nou pa pataje non legal ou.
+legal-name-choice = N ap pataje non legal ou sèlman si ou chwazi l.
+legal-name-needed = { $client } bezwen non legal ou epi l ap resevwa l. Lòt moun wè non ou prefere a, lè ou gen youn.
+legal-name-allowed = Ou deja bay { $client } pèmisyon pou l resevwa non legal ou.
+
+## Asked by itself: what the service may show the other people who use it
+
+show-title = Sa lòt moun ka wè nan { $client }
+show-lede = Lòt moun ki sèvi ak { $client } ap wè sa ou chwazi. Ou ka chanje sa pita nan { $client }.
+save-choices = Anrejistre chwa yo
+phone-number-kept = N ap kenbe l nan kont ou.
+add-number = Ajoute nimewo sa a
+phone-number-wrong = Antre yon nimewo telefòn ak kòd peyi a, tankou +1 555 010 0000.
 
 ## A site nobody has set up yet
 

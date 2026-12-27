@@ -2,8 +2,13 @@ policy-none = Règleman sa a pa egziste.
 privacy-lede = Sa kont ou kenbe sou ou, ki moun ki jwenn li, konbyen tan yo kenbe l, ak sa ou ka fè.
 kept = Sa yo kenbe sou ou
 kept-email = Pou konekte w, ak pou ekri w sou kont ou.
-kept-profile = Non w, lang ou, ak jan pou yo pale avè w. Ou ka pa bay sèks ou ak pwonon ou.
+kept-profile = Non legal ou, non ou prefere a si ou te bay youn, lang ou, ak jan pou yo pale avè w. Ou ka pa bay sèks ou ak pwonon ou.
+# Of what services have for them in the address of their page, such as “maya-o”.
+kept-username = Non itilizatè ou, ak sa ou te gen anvan yo, pou yo pa janm mennen bay yon lòt moun. Ou jwenn li lè ou mande pou w antre, kidonk nou kenbe sa tou. Lè kont ou pa la ankò, sa ki rete se yon mak pèsonn pa ka li, ki sèlman di yo deja pran.
 kept-if-given = Sèlman si ou bay li.
+checked = Sa yo verifye
+kept-checks = Sa ou mande pou yo tcheke: moun ki tcheke enfòmasyon isit la wè yo youn alafwa. Ak sa yo fè: kijan, ki moun, ak kilè. Pa janm yon nimewo oswa yon kopi yon dokiman.
+kept-name-tags = Sa ki ekri sou chak badj ou, ki moun ki fè l, ak kilè. Si l gen koulè pou pòs ou oswa komite ou, sa ekri sou li tou. Moun ki fè badj isit la ka wè sa.
 kept-passkeys = Sa ki sèvi pou verifye yo, non chak, ak dènye fwa yo te sèvi. Anprent dwèt ou oswa figi w pa janm kite aparèy ou.
 sign-ins = Kote ou konekte
 kept-sign-ins = Chak navigatè kote ou konekte, ak sèvis ou te ale ladan yo apre sa.
@@ -11,7 +16,7 @@ kept-decisions = Chak fwa yon règ te pèmèt oswa refize yon bagay sou kont ou,
 cookies = Cookies
 kept-cookies = Kèk grenn nan navigatè w: pou kenbe w konekte, ak pou sonje lang ou ak jan paj yo parèt. Okenn ladan yo pa swiv ou sou lòt sit.
 shared = Ki moun ki jwenn li
-shared-note = Yon sèvis jwenn sèlman sa ou dakò lè w ap konekte ladan l. Yo di w sa li mande, sa li pa ka travay san li, ak sa règ yo pa kite l jwenn.
+shared-note = Yon sèvis jwenn sèlman sa ou dakò lè w ap konekte ladan l. Yo fè sèvis la konnen lè nenpòt nan sa chanje, ak lè w dekonekte. Yo di w sa li mande, sa li pa ka travay san li, ak sa règ yo pa kite l jwenn.
 services-here = Ou konekte nan sèvis sa yo ak kont sa a
 service-keeps = { $service } kenbe enfòmasyon sou ou tou. Yon lòt sèvis jwenn yo sèlman lè ou dakò.
 shared-hosts = Konpayi ki ebèje sit sa a epi ki voye imèl li yo manyen li tou.
@@ -29,7 +34,7 @@ cited-procedures = { $place }, nan politik ak pwosedi yo (pou manm yo)
 rules = Règ ki dèyè sa
 rules-note = Règ ki deside ki moun ki ka wè ak chanje chak bagay isit la, ak sa chak sèvis ka mande w.
 policy-builtin-note = Pa gen òganizasyon ki mete yon règleman isit la, kidonk se pwòp règ sèvis la ki deside.
-policy-recorded = Nou anrejistre chak desizyon. Desizyon ki konsène w yo nan kont ou, ansanm ak rezilta yo.
+policy-recorded = Nou anrejistre chak desizyon sou sa ki otorize. Desizyon ki konsène w yo nan kont ou, ansanm ak rezilta yo.
 
 ## When the rules are not the ones in force
 

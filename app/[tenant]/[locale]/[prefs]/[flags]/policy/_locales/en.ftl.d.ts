@@ -29,13 +29,21 @@ export interface Messages {
    */
   KeptEmail: Message<Record<never, never>>
   /**
-   * Of someone's name, language, gender and pronouns.
+   * Of someone's names, language, gender and pronouns.
    *
    * ```ftl
-   * kept-profile = Your name, your language, and how to address you. You can leave out your gender and pronouns.
+   * kept-profile = Your legal name, your preferred name if you gave one, your language, and how to address you. You can leave out your gender and pronouns.
    * ```
    */
   KeptProfile: Message<Record<never, never>>
+  /**
+   * Of what services have for them in the address of their page, such as “maya-o”.
+   *
+   * ```ftl
+   * kept-username = Your username, and the ones you had before, so that they never lead to anybody else. You get one when you ask to join, so that is kept too. Once your account is gone, what is left is a mark that nobody can read, which only says that they are taken.
+   * ```
+   */
+  KeptUsername: Message<Record<never, never>>
   /**
    * Of a phone number, or an address.
    *
@@ -44,6 +52,26 @@ export interface Messages {
    * ```
    */
   KeptIfGiven: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * checked = What has been verified
+   * ```
+   */
+  Checked: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * kept-checks = What you asked to have checked, which whoever checks details here sees, one at a time. And what they did about it: how, who and when. Never a number or a copy from a document.
+   * ```
+   */
+  KeptChecks: Message<Record<never, never>>
+  /**
+   * Of the tags with their name that were made for them. Somebody has a position, “Treasurer”, or is on a committee.
+   *
+   * ```ftl
+   * kept-name-tags = What each of yours says, who made it, and when. If it has a color for your position or committee, it says that, too. Whoever makes name tags here can see this.
+   * ```
+   */
+  KeptNameTags: Message<Record<never, never>>
   /**
    * ```ftl
    * kept-passkeys = What checks them, what each is called, and when it was last used. Your fingerprint or face never leaves your device.
@@ -90,7 +118,7 @@ export interface Messages {
   Shared: Message<Record<never, never>>
   /**
    * ```ftl
-   * shared-note = A service gets only what you agree to when you sign in to it. You are told what it asks for, what it cannot do without, and what the rules keep from it.
+   * shared-note = A service gets only what you agree to when you sign in to it. It is told when any of that changes, and when you sign out. You are told what it asks for, what it cannot do without, and what the rules keep from it.
    * ```
    */
   SharedNote: Message<Record<never, never>>
@@ -243,7 +271,7 @@ export interface Messages {
   PolicyBuiltinNote: Message<Record<never, never>>
   /**
    * ```ftl
-   * policy-recorded = Every decision is recorded. Yours are in your account, with what each one decided.
+   * policy-recorded = Every decision on what is allowed is recorded. Yours are in your account, with what each one decided.
    * ```
    */
   PolicyRecorded: Message<Record<never, never>>

@@ -64,6 +64,14 @@ export interface Messages {
    * ```
    */
   VerifyFailedNote: Message<Record<never, never>>
+  /**
+   * When no answer came, over a button to try again.
+   *
+   * ```ftl
+   * verify-unsettled-title = We could not finish verifying your address
+   * ```
+   */
+  VerifyUnsettledTitle: Message<Record<never, never>>
 }
 
 declare const messages: LocaleMessages<Messages>

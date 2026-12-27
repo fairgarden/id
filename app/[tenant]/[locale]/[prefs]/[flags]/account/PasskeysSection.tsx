@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, type ReactElement, type ReactNode } from 'react'
-import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import {
   EmptyState,
@@ -16,15 +15,17 @@ import { Field, FieldLabel } from '@fairgarden/design/forms/field'
 import { Form } from '@fairgarden/design/forms/form'
 import { Input } from '@fairgarden/design/forms/input'
 import { Skeleton } from '@fairgarden/design/feedback/skeleton'
-import type { Passkey } from '@fairgarden/id/lib/api/schemas'
-import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
+import type { Passkey, PasskeyList } from '@fairgarden/id/lib/api/schemas'
+import { LESS_PATIENCE, unlessGone, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { useAddPasskey } from '@fairgarden/id/lib/client/add-passkey'
 import { usePasskeySupport } from '@fairgarden/id/lib/client/passkeys'
 import { useSession } from '@fairgarden/id/lib/client/session'
 import { localTime } from '@fairgarden/id/lib/client/time'
+import { Failure } from '@fairgarden/id/lib/ui/Failure'
 import { Loading } from '@fairgarden/id/lib/ui/Loading'
 import { Note, Section, Stack } from '@fairgarden/id/lib/ui/Page'
 import { RemoveDialog } from '@fairgarden/id/lib/ui/RemoveDialog'
+import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleAccount } from './_locales'
 import styles from './account.module.css'
@@ -75,7 +76,7 @@ function PasskeyRow({ passkey, onChanged }: { passkey: Passkey; onChanged: () =>
     })
 
   const remove = () =>
-    act(() => call(`passkeys/${encodeURIComponent(passkey.metadata.name)}`, { method: 'DELETE' }))
+    act(() => call(`passkeys/${encodeURIComponent(passkey.metadata.name)}`, { method: 'DELETE' }).catch(unlessGone))
 
   return (
     <IndexRow>
@@ -137,11 +138,7 @@ function PasskeyRow({ passkey, onChanged }: { passkey: Passkey; onChanged: () =>
           </div>
         </>
       )}
-      {error ? (
-        <Alert status="danger" statusLabel={<Locale.StatusError />}>
-          {error}
-        </Alert>
-      ) : null}
+      {error ? <Failure>{error}</Failure> : null}
     </IndexRow>
   )
 }
@@ -220,23 +217,19 @@ export function PasskeysSkeleton({ count, elsewhere }: { count: number; elsewher
   if (count + elsewhere === 0) return null
   return (
     <Loading>
-      {count > 0 ? <Rows>{skeletonRows(count, <h2 />)}</Rows> : null}
-      {elsewhere > 0 ? (
+      {count > 0 ? (
         <>
-          {count > 0 ? (
-            <>
-              {/* To add another, which what is under it has to keep clear of. */}
-              <Stack row>
-                <Button variant="outline">
-                  <Skeleton width="10ch" />
-                </Button>
-              </Stack>
-              <PreviewNote />
-            </>
-          ) : null}
-          <Elsewhere>{skeletonRows(elsewhere, <h3 />, { domain: true })}</Elsewhere>
+          <Rows>{skeletonRows(count, <h2 />)}</Rows>
+          {/* To add another, which what is under it has to keep clear of. */}
+          <Stack row>
+            <Button variant="outline">
+              <Skeleton width="10ch" />
+            </Button>
+          </Stack>
+          <PreviewNote />
         </>
       ) : null}
+      {elsewhere > 0 ? <Elsewhere>{skeletonRows(elsewhere, <h3 />, { domain: true })}</Elsewhere> : null}
     </Loading>
   )
 }
@@ -249,16 +242,28 @@ export function PasskeysSection({
   onChanged: () => Promise<void>
 }) {
   const supported = usePasskeySupport()
-  const { add, busy, error } = useAddPasskey({ challenge: 'passkeychallenges', passkeys: 'passkeys' }, onChanged)
+  const call = useApi()
+  const already = useText(LocaleAccount.PasskeyAlready)
+  /** Whether there are more than are shown. */
+  const isThere = async () => (await call<PasskeyList>('passkeys', { patience: LESS_PATIENCE })).items.length > passkeys.length
+  const { add, busy, error } = useAddPasskey(
+    { challenge: 'passkeychallenges', passkeys: 'passkeys' },
+    {
+      onAdded: onChanged,
+      isThere,
+      // Added a moment ago, where that was not heard of, or long before.
+      onAlready: async () => {
+        const isNew = await isThere()
+        await onChanged()
+        return isNew ? undefined : already
+      },
+    }
+  )
 
   const here = passkeys.filter(({ status }) => status.worksHere)
   const elsewhere = passkeys.filter(({ status }) => !status.worksHere)
   const none = here.length === 0
-  const failed = error ? (
-    <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.AddFailed />}>
-      {error}
-    </Alert>
-  ) : null
+  const failed = error ? <Failure title={<Locale.AddFailed />}>{error}</Failure> : null
   const another = supported ? (
     // The page's next step while there is none, and one of several things to do here after that.
     <Button variant={none ? 'solid' : 'outline'} onClick={add} disabled={busy} aria-busy={busy || undefined}>

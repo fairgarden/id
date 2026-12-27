@@ -8,3 +8,4 @@ verify-other-title = 這個連結屬於另一個帳戶
 verify-other-lede = 您現在登入的是其他帳戶。請先登出，再重新開啟連結，並登入收到這個連結的帳戶。
 verify-failed-title = 我們無法驗證您的地址
 verify-failed-note = 您可以在帳戶中重新傳送連結。
+verify-unsettled-title = 我們未能完成對您地址的驗證

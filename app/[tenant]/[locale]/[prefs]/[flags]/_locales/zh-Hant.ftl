@@ -7,13 +7,16 @@ status-information = 提示
 load-failed = 無法載入。
 save-failed = 無法儲存。
 saving = 正在儲存……
+sending = 正在傳送……
 loading = 正在載入……
 optional = （選填）
 cancel = 取消
 go-to-account = 前往您的帳戶
 something-went-wrong = 發生問題
 error-unreachable = 無法連接伺服器。請檢查您的網路連線，然後再試一次。
+error-unanswered = 沒有收到答覆，因此不知道是否已送達。請檢查您的網路連線，然後再試一次。
 error-unknown = 發生問題。請再試一次。
+try-again = 再試一次
 
 ## The bar over every page, and the sidebar beside an account's
 
@@ -32,6 +35,7 @@ notifications = 通知
 status-success = 完成
 
 your-account = 您的帳戶
+home = 首頁
 your-services = 您的服務
 your-details = 您的個人資料
 passkeys = 通行密鑰
@@ -70,6 +74,28 @@ error-expired = 已過期，或已經使用過。請重新開始。
 error-invalid = 填寫的內容有誤。請檢查後再試一次。
 error-refused = 操作沒有成功。請再試一次，或換一種方式。
 error-conflict = 這個頁面開啟後，有些內容已經變更。請重新整理頁面，然後再試一次。
+error-signed-out = 您已登出。請在另一個分頁中重新登入，然後回到這裡再試一次。
+sign-in-elsewhere = 開啟另一個分頁登入
+
+## Someone’s two names, asked as they set up and kept in their account
+
+legal-name = 法定姓名
+legal-name-note = 您在正式證件上的姓名。涉及款項的服務可能需要它。新增首選名字後，除非您選擇分享，否則法定姓名不會公開。
+legal-name-missing = 請輸入您的法定姓名。
+preferred-name = 首選名字
+preferred-name-note = 大家平時稱呼您的名字，會代替您的法定姓名顯示。如果大家都這樣叫您，暱稱也可以。請至少完整寫出一個名字。建議只寫名字、不寫姓，例如「美玲」；或者用姓加稱呼，例如「陳先生」。
+name-too-long = 請使用 200 個以內的字元。
+preferred-name-initials = 請至少完整寫出一個名字，例如「美玲」。
+preferred-name-dotted = 大家用這幾個字母稱呼您嗎？如果是，請不要加點，例如「TJ」。如果不是，請至少完整寫出一個名字，例如「美玲」。
+preferred-name-letters = 請用文字書寫名字，不要使用表情符號、特殊符號、@、_ 或 /。
+preferred-name-legal = 這是您的法定姓名。請輸入其他名字，或留空。
+preferred-name-ask = 大家叫您「{ $name }」嗎？
+preferred-name-ask-note = 如果是，請再次選擇「{ $action }」。如果不是，請輸入大家使用的名字，並至少完整寫出一個名字。
+
+## Their phone number, in their account and where they choose to show it
+
+phone-number = 電話號碼
+phone-number-note = 請加上國碼，例如 +1 555 010 0000。
 
 ## How to address someone, asked as they set up and kept in their account
 
@@ -95,16 +121,66 @@ scope-openid = 您的帳戶編號
     .description = 讓該服務在您再次使用時認得您。
 scope-email = 電子郵件地址
     .description = 您的電子郵件地址，驗證後才會分享。
+scope-email-shown = 其他人可以看到的電子郵件地址
+    .description = 使用 { $client } 的其他人會看到。
 scope-profile = 個人檔案
     .description = 您的姓名，以及如何稱呼您：您的語言、性別和代名詞。
+    .with-username = 您的姓名、使用者名稱，以及如何稱呼您：您的語言、性別和代名詞。
+scope-legal-name = 法定姓名
+    .description = 您正式證件上的姓名。
 scope-phone = 電話號碼
     .description = 您的電話號碼。
+scope-phone-shown = 其他人可以看到的電話號碼
+    .description = 使用 { $client } 的其他人會看到。
 scope-address = 郵寄地址
     .description = 您收取信件和包裹的地址。
 scope-residential-address = 居住地址
     .description = 您居住的地方。
 scope-offline-access = 保持連接
     .description = 您沒有使用該服務時，它仍然可以查看您的資料，直到您取消授權。
+
+## Details that somebody checked, and the pages for checking them
+
+verified = 已驗證
+not-verified = 未驗證
+# Of a username that somebody asked for, as somebody else has the one of their name.
+username-given = 已給出使用者名稱。
+# A button beside their email address, which opens what is left to do.
+verify-address = 驗證地址
+# What a detail reads, beside what it would: “Now”, “Change to”.
+reads-now = 現在
+reads-then = 改為
+reads-nothing = 暫無
+# In place of what a detail would read, where they ask for it to be gone.
+taken-away = 無：將被移除。
+# A group in the sidebar, for people who check other people's details, and its
+# two pages: what waits for them, and putting something right with nobody
+# having asked. Name no office or committee: an organization has its own.
+checking-details = 核對資料
+checks = 待核對的資料
+checks-person = 更正他人的資料
+checks-locked = 已鎖定的資料
+name-tags = 名牌
+checks-waiting = { $count ->
+   *[other] { $count } 項等待中
+}
+# A page of somebody's own account: what those people did to their details.
+checks-done = 對您資料的核對
+checks-unproven = 驗證您自己的電子郵件地址後，您就可以在這裡核對他人的資料。
+
+# Variables:
+#   $since (Date) - When it was locked.
+locked-since = 自 { DATETIME($since, dateStyle: "medium") } 起鎖定
+done-by = { $name }，{ DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+done-by-gone = 已不在這裡擁有帳戶的人，{ DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+
+## The parts of an address
+
+street-address = 街道地址
+locality = 城市或鄉鎮
+region = 州或省
+postal-code = 郵遞區號
+country = 國家/地區
 
 ## Passkeys, from the account page and from signing in
 
@@ -120,6 +196,11 @@ sign-in-title = 登入您的帳戶
 sign-in-lede = 查看您與每項服務分享了哪些資料，並管理您的通行密鑰和個人資料。
 sign-in-note = 您可以使用通行密鑰登入，也可以使用寄到您電子郵件信箱的驗證碼登入。第一次使用嗎？我們會為您建立帳戶。
 
+## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
+
+sign-in-ended = 這次登入已結束
+sign-in-ended-lede = 這次登入已過期，或已經完成。請回到您要登入的地方，重新開始。
+
 ## An error the provider could not hand back to the service
 
 error-lede = 帶您來到這裡的服務提出了一項我們無法完成的要求。
@@ -134,5 +215,8 @@ sign-out-asked-lede = { $client } 要求讓您登出。您將在這部裝置上�
 stay-signed-in = 保持登入
 signed-out-title = 您已登出
 signed-out-lede = 您已在這部裝置上登出。
+signed-out-everywhere-lede = 您已在所有裝置上登出。系統會通知每項服務將您登出。
 signed-out-of-lede = 您已在這部裝置上登出 { $client } 和這個帳戶。
 sign-in-again = 重新登入
+sign-out-everywhere = 在所有地方登出
+lost-device = 如果裝置遺失或遭竊，請在這裡一併移除它的通行密鑰。它仍可用於登入。

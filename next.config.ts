@@ -91,6 +91,11 @@ const nextConfig: NextConfig = {
           source: `/${tenant}/:locale/:prefs/:flags/interaction/:uid`,
           destination: '/:tenant/:locale/:prefs/:flags/interaction',
         },
+        // So has each request to check a detail: by its name, which nothing else there is called.
+        {
+          source: `/${tenant}/:locale/:prefs/:flags/checks/:name([0-9a-f]{8}-[0-9a-f-]{27})`,
+          destination: '/:tenant/:locale/:prefs/:flags/checks/request',
+        },
       ],
       fallback: [],
     }

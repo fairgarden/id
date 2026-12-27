@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { and, eq, gt, lt, sql } from 'drizzle-orm'
 import {
   BundleRejectedError,
@@ -12,12 +13,14 @@ import {
   type PolicySource,
 } from '@fairgarden/policy'
 import { drizzleRevisions, toRow } from '@fairgarden/policy/drizzle'
+import { colorCalled, type Colored } from '@fairgarden/id/lib/tag/colors'
 import { getConfig } from './config.ts'
 import { db } from './db.ts'
 import { ApiError } from './errors.ts'
 import { LIFETIME_DAYS } from './lifetimes.ts'
+import { logError, withoutValuesFrom } from './log.ts'
 import { policies, receivingAt } from './policy-deliveries.ts'
-import { grants, policyDecisions, policyRevisions } from './schema.ts'
+import { grants, policyDecisions, policyRevisions, type VerifiedDetail } from './schema.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -25,7 +28,9 @@ import type { Site } from './site.ts'
  * `@fairgarden/policy`. Two kinds of rule make them.
  *
  * Who may see and change an account is this service's own rule, below, and
- * nobody's policy changes it: only whoever it belongs to.
+ * nobody's policy changes it: only whoever it belongs to. One detail of it, a
+ * name or an address, is checked by whoever the organization's documents let,
+ * and put right and locked: `mayDo` asks them. See checks.ts.
  *
  * What another service is given from an account is the organization's to say,
  * in its documents: the policy there that answers the standard
@@ -34,7 +39,7 @@ import type { Site } from './site.ts'
  * or else as this service was deployed with them. Where they say nothing of
  * it, it is up to the person alone.
  *
- * Every decision is recorded in `id_policy_decisions` for audits, labelled
+ * Every decision on what is allowed is recorded in `id_policy_decisions` for audits, labelled
  * with the revision that made it, and every revision in
  * `id_policy_revisions`, so the two can be read side by side. If a decision
  * cannot be made, the answer is no.
@@ -90,20 +95,47 @@ interface Asked<Facts> {
   facts: Facts
 }
 
+/** What a policy about somebody's details calls each of them. */
+export const CHECKED = { legal_name: 'legal-name', preferred_name: 'preferred-name', mailing_address: 'address', residential_address: 'residence' } as const satisfies Record<VerifiedDetail, string>
+
+/**
+ * May whoever is signed in do something to a detail of somebody else's? `user`
+ * is who asks, for their log. Whose detail it is, and what it reads, the
+ * documents are not told, and it is not kept with the decision.
+ */
+interface AskedOfDetail<Facts = unknown> extends Asked<{ roles: string[]; 'which-detail': string } & Facts> {
+  user: { name: string }
+  /** `Show` for which pages to offer, `Read` as a detail is opened, `Act` each time something is done to one. */
+  purpose: 'Show' | 'Read' | 'Act'
+}
+type Permission = { allow?: boolean; reasons?: Record<string, string>; missing?: string[] }
+
 type IdDecisions = {
   authz: { input: AuthorizationInput; result: { allow: boolean; reason?: string } }
   release: { input: ReleaseInput; result: Release }
   /** May this one detail go to this service, if they agree to it? */
   sharing: {
     input: Asked<{ 'which-detail': string; 'person-agreed': boolean; 'service-is-ours': boolean }>
-    result: { allow?: boolean; reasons?: Record<string, string>; missing?: string[] }
+    result: Permission
   }
+  /** May somebody with these roles say that this detail of somebody else's was checked? */
+  verifying: { input: AskedOfDetail; result: Permission }
+  /** May they put it right, where the person asked about it, and where nobody did? */
+  correcting: { input: AskedOfDetail<{ 'person-asked': boolean }>; result: Permission }
+  /** May they lock it, so that changing it has to be asked for? */
+  locking: { input: AskedOfDetail; result: Permission }
+  /** What color is the name tag of somebody with these roles, and for which of them? It is about nobody in particular, as far as this knows. */
+  'name-tag': { input: Asked<{ roles: string[] }>; result: { terms?: Record<string, unknown> } }
   /** How long what somebody did here is kept. */
   retention: { input: Asked<Record<never, never>>; result: { terms?: Record<string, unknown> } }
 }
 
 const STANDARDS = {
   sharing: 'accounts.fairgarden.org/policies/sharing',
+  verifying: 'accounts.fairgarden.org/policies/verifying',
+  correcting: 'accounts.fairgarden.org/policies/correcting',
+  locking: 'accounts.fairgarden.org/policies/locking',
+  'name-tag': 'accounts.fairgarden.org/policies/name-tag',
   retention: 'accounts.fairgarden.org/policies/retention',
 } as const
 
@@ -119,9 +151,25 @@ export interface Release {
   reasons: Record<string, string>
 }
 
-/** What each scope is of somebody, as a policy names it. Another service's is by its own name: `membership`. */
-const DETAILS: Readonly<Record<string, string>> = { residential_address: 'residence' }
-const detailOf = (scope: string) => DETAILS[scope] ?? scope.replaceAll('_', '-')
+/**
+ * What each scope is of somebody, as a policy names it, where that is not the
+ * scope's own name: `membership`. A service is given it only where the
+ * documents allow every one of them.
+ */
+const DETAILS: Readonly<Record<string, readonly string[]>> = {
+  residential_address: ['residence'],
+  // What a service may not have, it may not show.
+  email_shown: ['email'],
+  phone_shown: ['phone'],
+  // Documents from when there was one name know it as part of the profile. Where
+  // they name what a service may have and leave the rest unsaid, they answer
+  // that something is missing about this word, which is a no: nobody is given
+  // it, a service of the organization's own neither, until they say. Where they
+  // name only what they keep back, they say yes to it as to any other, so one
+  // that keeps the profile from a service keeps this too.
+  legal_name: ['profile', 'legal-name'],
+}
+const detailsOf = (scope: string): readonly string[] => DETAILS[scope] ?? [scope.replaceAll('_', '-')]
 
 /** What tells a service nothing of somebody but that it is them: signing in, and staying so. */
 const NO_DETAIL = ['openid', 'offline_access']
@@ -132,6 +180,9 @@ const UNSETTLED = 'The organization’s policy asks something of it that this si
 
 /** Whether a reason is only that there is none: for the record, and for a page to say in the language it is in. */
 export const isUnexplained = (reason: string | undefined): boolean => reason === UNSAID || reason === UNSETTLED
+
+/** Whether somebody's roles say that they are an officer, however it is written. */
+const isOfficer = ({ facts: { roles } }: AskedOfDetail): boolean => roles.some((role) => /^(?:the\s+)?officers?$/i.test(role.trim()))
 
 /**
  * This service's own rules. Anyone may ask who they are and read the mock
@@ -149,18 +200,36 @@ const builtIn: PolicyOptions<IdDecisions>['builtIn'] = {
   },
   release: async ({ tenant, client, scopes }, ask) => {
     const released: Release = { scopes: [], reasons: {} }
+    // Each asked once, whichever scopes it is part of: every answer is on record.
+    const answers = new Map<string, IdDecisions['sharing']['result']>()
+    const about = async (detail: string) => {
+      const known = answers.get(detail)
+      if (known) return known
+      // As if they agree to it: nothing goes anywhere until they have.
+      const answer = await ask('sharing', { tenant, facts: { 'which-detail': detail, 'person-agreed': true, 'service-is-ours': client.ours } })
+      answers.set(detail, answer)
+      return answer
+    }
     for (const scope of scopes) {
-      const { allow, reasons = {}, missing = [] } = NO_DETAIL.includes(scope)
-        ? { allow: true }
-        : // As if they agree to it: nothing goes anywhere until they have.
-          await ask('sharing', { tenant, facts: { 'which-detail': detailOf(scope), 'person-agreed': true, 'service-is-ours': client.ours } })
-      if (allow === true) released.scopes.push(scope)
-      else released.reasons[scope] = Object.values(reasons).join(' ') || (missing.length > 0 ? UNSETTLED : UNSAID)
+      const refused: IdDecisions['sharing']['result'][] = []
+      for (const detail of NO_DETAIL.includes(scope) ? [] : detailsOf(scope)) {
+        const answer = await about(detail)
+        if (answer.allow !== true) refused.push(answer)
+      }
+      if (refused.length === 0) released.scopes.push(scope)
+      else {
+        const reasons = new Set(refused.flatMap(({ reasons = {} }) => Object.values(reasons)))
+        released.reasons[scope] = [...reasons].join(' ') || (refused.some(({ missing = [] }) => missing.length > 0) ? UNSETTLED : UNSAID)
+      }
     }
     return released
   },
   // Where the documents say nothing.
   sharing: () => ({ allow: true }),
+  verifying: (input) => ({ allow: isOfficer(input) }),
+  correcting: (input) => ({ allow: isOfficer(input) && input.facts['person-asked'] }),
+  locking: () => ({ allow: false }),
+  'name-tag': () => ({ terms: {} }),
   retention: () => ({ terms: {} }),
 }
 
@@ -169,14 +238,50 @@ const revisions = drizzleRevisions(db, policyRevisions)
 /**
  * The decision log, with the tenant each decision was made for, which every
  * input here names, so a person's decisions are read back from their own
- * site's alone. How long things are kept is read, and decided about nobody.
+ * site's alone. How long things are kept is read, and decided about nobody; and
+ * which pages to offer somebody opens none of them, and is asked on every one.
  */
 const decisionLog: DecisionLogger = async (entry) => {
-  if (entry.path.endsWith('/retention/decision') && entry.error === undefined) return
-  const tenant = (entry.input as { tenant?: unknown } | undefined)?.tenant
+  const { tenant, purpose } = (entry.input ?? {}) as { tenant?: unknown; purpose?: unknown }
+  if ((entry.path.endsWith('/retention/decision') || purpose === 'Show') && entry.error === undefined) return
   if (typeof tenant !== 'string') throw new Error(`The ${entry.path} decision names no tenant`)
   await (await db()).insert(policyDecisions).values({ ...toRow(entry), tenant })
 }
+
+/**
+ * The color of a name tag lets nobody do anything, and is asked with the roles
+ * of somebody else, which are kept nowhere here: that is in no log.
+ */
+const butColors =
+  (log: DecisionLogger): DecisionLogger =>
+  (entry) =>
+    entry.path.endsWith('/name-tag/decision') ? undefined : log(entry)
+
+/** What was decided and is not on record yet, by what puts it there. */
+const unsettled = new AsyncLocalStorage<(() => unknown)[]>()
+
+/**
+ * Decide what is for something that may still not come about, which is then
+ * tried again: with `keep`, once it has, what was decided goes on record. One
+ * that could not be made is there at once.
+ */
+export const decidedFor = async <T>(decide: () => Promise<T>): Promise<{ result: T; keep: () => Promise<void> }> => {
+  const waiting: (() => unknown)[] = []
+  const result = await unsettled.run(waiting, decide)
+  return {
+    result,
+    keep: async () => {
+      for (const one of await Promise.allSettled(waiting.map(async (log) => log()))) if (one.status === 'rejected') logError('[id] a decision could not be put on record', one.reason)
+    },
+  }
+}
+const onceSettled =
+  (logger: DecisionLogger): DecisionLogger =>
+  (entry) => {
+    const waiting = unsettled.getStore()
+    if (!waiting || entry.error !== undefined) return logger(entry)
+    waiting.push(() => logger(entry))
+  }
 
 const policyFrom = (source: PolicySource | undefined): Policy<IdDecisions> => {
   const { policyLog } = getConfig()
@@ -185,8 +290,10 @@ const policyFrom = (source: PolicySource | undefined): Policy<IdDecisions> => {
     standards: STANDARDS,
     source,
     builtIn,
-    loggers: [decisionLog, ...(policyLog.stdout ? [jsonLinesLogger()] : [])],
-    onRevision: revisions.record,
+    loggers: [withoutValuesFrom(decisionLog), ...(policyLog.stdout ? [jsonLinesLogger()] : [])]
+      .map(onceSettled)
+      .map(butColors),
+    onRevision: withoutValuesFrom(revisions.record),
     labels: { service: 'id' },
   })
 }
@@ -211,7 +318,7 @@ const deciding = async <T>(decision: Promise<T>): Promise<T> => {
     return await decision
   } catch (error) {
     if (!(error instanceof PolicyUnavailableError)) throw error
-    console.error('[id] policy could not be evaluated', error.cause)
+    logError('[id] policy could not be evaluated', error.cause)
     throw new ApiError(503, 'ServiceUnavailable', 'Authorization is unavailable. Try again shortly.')
   }
 }
@@ -226,9 +333,49 @@ export const decideRelease = async (site: Site, input: Omit<ReleaseInput, 'tenan
   const released = await deciding(policy.decide('release', { tenant: site.tenant, ...input }))
   if (Date.now() - (swept.get(site.tenant) ?? 0) >= DAY_MS) {
     swept.set(site.tenant, Date.now())
-    sweep(site).catch((error: unknown) => console.error('[id] sweeping old decisions failed', error))
+    sweep(site).catch((error: unknown) => logError('[id] sweeping old decisions failed', error))
   }
   return released
+}
+
+/** What may be done to somebody else's detail, by whoever is signed in. */
+export interface DetailQuestion {
+  user: string
+  roles: string[]
+  detail: VerifiedDetail
+  purpose: AskedOfDetail['purpose']
+  /** Whether whose detail it is asked for this. */
+  personAsked?: boolean
+}
+
+/** Asked of the organization's documents again each time, as who they leave it to can be another by then. */
+export const mayDo = async (site: Site, act: 'verifying' | 'correcting' | 'locking', { user, roles, detail, purpose, personAsked = false }: DetailQuestion): Promise<boolean> => {
+  const asked = { tenant: site.tenant, user: { name: user }, purpose }
+  const facts = { roles, 'which-detail': CHECKED[detail] }
+  const policy = await policyAt(site)
+  const { allow } = await deciding(
+    act === 'correcting' ? policy.decide('correcting', { ...asked, facts: { ...facts, 'person-asked': personAsked } }) : policy.decide(act, { ...asked, facts })
+  )
+  return allow === true
+}
+
+/**
+ * The color of the name tag of somebody with these roles, by the
+ * organization's documents as they are now: white where they say nothing, or
+ * something that isn't known here. White is for no role. Undefined where the documents could
+ * not be asked, for nobody to be given a tag in the wrong color.
+ */
+export const tagColorFor = async (site: Site, roles: string[]): Promise<Colored | undefined> => {
+  try {
+    const { terms = {} } = await (await policyAt(site)).decide('name-tag', { tenant: site.tenant, facts: { roles } })
+    const color = colorCalled(terms.color)
+    const role = typeof terms.role === 'string' ? terms.role.replace(/\s+/g, ' ').trim() : ''
+    return { color, role: color === 'White' ? null : role || null }
+  } catch (error) {
+    if (!(error instanceof PolicyUnavailableError)) throw error
+    logError('[id] the color of a name tag could not be decided', error.cause)
+    return undefined
+  }
 }
 
 /**
@@ -311,7 +458,7 @@ export const OWN: Disclosure['packages'][number] = {
       name: 'authz',
       path: 'fairgarden/id/authz',
       title: 'Who may see and change an account',
-      description: 'Only you can see or change your account, your passkeys and the services you share with.',
+      description: 'Only you can see or change your account, your passkeys and the services you share with. Somebody who may check details here sees one that you ask about, and changes one only where the organization’s own policy lets them.',
       related: [],
     },
     {
@@ -399,7 +546,7 @@ const hasDecidedBy = async (tenant: string, revision: string): Promise<boolean> 
 const whyNotRead = (error: unknown): Pick<PolicyState, 'refused' | 'unavailable'> => {
   // Refusing it is the organization's key speaking, which anyone may hear.
   if (error instanceof BundleRejectedError) return { refused: error.message }
-  console.error('[id] the policy could not be read', error)
+  logError('[id] the policy could not be read', error)
   return { unavailable: true }
 }
 

@@ -8,3 +8,4 @@ verify-other-title = Lyen sa a se pou yon lòt kont
 verify-other-lede = Ou konekte sou yon kont ki diferan. Dekonekte, louvri lyen an ankò, epi konekte sou kont nou te voye l pou li a.
 verify-failed-title = Nou pa rive konfime adrès ou
 verify-failed-note = Ou ka voye yon nouvo lyen apati kont ou.
+verify-unsettled-title = Nou pa rive fin konfime adrès ou

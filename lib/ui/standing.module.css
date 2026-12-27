@@ -1,0 +1,129 @@
+/* How a detail stands and what can be done about it. As tall whichever that is, and before it is known, so that nothing under it moves. */
+.standing {
+  display: flex;
+  align-items: center;
+  gap: var(--size-px-5);
+  min-block-size: 2.75rem;
+}
+
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* Each can be pressed beyond its words, as high as a finger needs: on lines of their own, that is not over the one before. */
+  gap: calc(var(--fgd-size-hit) - 1.125rem) var(--size-px-5);
+}
+
+.said {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-px-1) var(--size-px-3);
+}
+
+.muted {
+  color: var(--role-muted);
+}
+
+/* What more there is to say, in the room the row has left. */
+.note {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.unsaid {
+  visibility: hidden;
+}
+
+/* An address, and how it stands beside it. */
+.address {
+  overflow-wrap: anywhere;
+}
+
+/* On a phone what can be done is under how it stands, with its room kept where there is nothing to do. */
+@media (width < 40rem) {
+  .standing {
+    display: grid;
+    grid-template-rows: minmax(1.75rem, auto) minmax(2.25rem, auto);
+    justify-content: start;
+    gap: var(--size-px-1);
+    margin-block-start: var(--size-px-1);
+  }
+
+  /* A long one takes two lines here, so there is always room for two: over a short one, where it is not seen. */
+  .address {
+    min-block-size: 2lh;
+    align-content: end;
+  }
+}
+
+/* On a phone that is under them, as wide as there is room for, and what can be done is beside how it stands. */
+@media (width < 40rem) {
+  .noted {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--size-px-5);
+  }
+
+  .noted > .action {
+    min-block-size: 2.25rem;
+  }
+
+  .note {
+    flex: 1 0 100%;
+  }
+}
+
+/* With large text on a small phone, three. */
+@media (width < 12rem) {
+  .address {
+    min-block-size: 3lh;
+  }
+
+  /* Nor is a third of the screen kept there for what few are ever told. */
+  .unsaid {
+    display: none;
+  }
+}
+
+/* A long name or line that a field cuts, whole, under it: by its length, in a window as narrow as that takes. */
+.whole {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (width >= 20rem) {
+  .whole:not(.middling, .long) {
+    display: none;
+  }
+}
+
+@media (width >= 40rem) {
+  .middling {
+    display: none;
+  }
+}
+
+/* A button under a row's words, as wide as what it says. */
+.under {
+  margin-block-start: var(--size-px-2);
+}
+
+/* When something was, in a list whose dates keep to one line: with large text on a phone this one is longer than that. */
+.when {
+  white-space: normal;
+}
+
+/* What a detail reads, and what it would. */
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: var(--size-px-5);
+}
+
+.lines {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

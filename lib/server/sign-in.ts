@@ -5,6 +5,7 @@ import { changeUnverifiedEmail, verifyEmail, type Account } from './accounts.ts'
 import type { Database } from './db.ts'
 import { sendEmail, signInEmail, verificationEmail } from './email.ts'
 import { ApiError } from './errors.ts'
+import { sameHolder } from './passing.ts'
 import { localePath } from './remember.ts'
 import { accounts, emailCodes, emailVerifications } from './schema.ts'
 import { siteIn, type Site } from './site.ts'
@@ -101,9 +102,9 @@ export const pendingEmailChallenge = async (
   database: Database,
   tenant: string,
   interactionUid: string
-): Promise<{ email: string; expiresAt: Date } | undefined> => {
+): Promise<{ email: string; expiresAt: Date; resendAfter: Date } | undefined> => {
   const [row] = await database
-    .select({ email: emailCodes.email, expiresAt: emailCodes.expiresAt })
+    .select({ email: emailCodes.email, expiresAt: emailCodes.expiresAt, createdAt: emailCodes.createdAt })
     .from(emailCodes)
     .where(
       and(
@@ -115,7 +116,7 @@ export const pendingEmailChallenge = async (
     )
     .orderBy(desc(emailCodes.createdAt))
     .limit(1)
-  return row
+  return row && { email: row.email, expiresAt: row.expiresAt, resendAfter: new Date(row.createdAt.getTime() + RESEND_SECONDS * 1000) }
 }
 
 const expired = () =>
@@ -255,7 +256,7 @@ export const startEmailVerification = async (
         .from(accounts)
         .where(and(eq(accounts.tenant, tenant), eq(accounts.id, accountId)))
         .for('update')
-      if (!account) throw new ApiError(410, 'Gone', 'That account no longer exists.')
+      if (!account || !sameHolder(tenant, accountId, account.passedOnAt)) throw new ApiError(410, 'Gone', 'That account no longer exists.')
       if (account.emailVerified) throw new ApiError(409, 'Conflict', 'Your email address is verified already.')
       const address = email ?? account.email
 

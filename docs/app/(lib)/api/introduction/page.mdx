@@ -35,7 +35,8 @@ collection is a `<Kind>List` of `items`. Every error is a `Status`:
 { "apiVersion": "v1", "kind": "Status", "metadata": {}, "status": "Failure", "reason": "Conflict", "code": 409, "message": "…" }
 ```
 
-with `details.causes` naming each invalid field, and `details.retryAfterSeconds`
+with `details.causes` naming each invalid field — text with a hidden character in it, such as a
+zero byte, is one — and `details.retryAfterSeconds`
 (and a `Retry-After` header) when told to wait.
 
 Updates are JSON merge patches (RFC 7386, `application/merge-patch+json`):
@@ -63,6 +64,7 @@ another site's page is refused.
 - [Policy decisions](/api/policydecisions) — what policy decided about them
 - [Policies](/api/policies) — the policy in force, or one that was; anyone may read it
 - [Invitations](/api/invitations) — inviting somebody to have an account, for the service that keeps the membership
+- [Usernames](/api/usernames) — hearing who started to join, from the same service
 - [Key rotations](/api/keyrotations) — replacing its keys, for whoever runs the deployment
 - [Claims reviews](/api/claimsreviews) — what the id service asks other services
 

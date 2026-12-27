@@ -1,6 +1,9 @@
 import pg from 'pg'
 import { expect, type APIRequestContext, type Browser, type CDPSession, type Page } from '@playwright/test'
 import type { MockMessageList } from '@fairgarden/id/lib/api/schemas'
+import type { StoredAddress, VerifiedDetail } from '@fairgarden/id/lib/server/schema'
+import { seal, secretId } from '@fairgarden/id/lib/server/sealing'
+import { digestOf } from '@fairgarden/id/lib/server/verifications'
 
 /** The mock service the tests sign in to; see mock-service.ts. */
 export const MOCK = 'http://localhost:3111'
@@ -68,7 +71,8 @@ export const giveEmail = async (page: Page, email: string) => {
 export const giveCode = async (page: Page, request: APIRequestContext, email: string) => {
   await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible()
   const { code } = await emailFor(request, email)
-  await page.getByLabel('Code').fill(code)
+  // The field, and not a toast that has the word in it.
+  await page.getByRole('textbox', { name: 'Code' }).fill(code)
   await page.getByRole('button', { name: 'Continue' }).click()
 }
 
@@ -78,10 +82,11 @@ export const skipPasskey = async (page: Page) => {
   await page.getByRole('button', { name: 'Not Now' }).click()
 }
 
-/** A new account's name, and how to address them. */
-export const introduce = async (page: Page, name: string, gender = 'I prefer not to share') => {
+/** A new account's legal name, how to address them, and a name they prefer, if they do. */
+export const introduce = async (page: Page, name: string, gender = 'I prefer not to share', preferredName?: string) => {
   await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible()
-  await page.getByLabel('Your Name').fill(name)
+  await page.getByLabel('Legal Name').fill(name)
+  if (preferredName) await page.getByLabel('Preferred Name').fill(preferredName)
   await page.getByRole('radio', { name: gender, exact: true }).click()
   await page.getByRole('button', { name: 'Continue' }).click()
 }
@@ -89,13 +94,13 @@ export const introduce = async (page: Page, name: string, gender = 'I prefer not
 /** Sign up through the mock service, as far as the consent screen. The address is not proven. */
 export const signUp = async (
   page: Page,
-  { email, name = 'Test Person', gender, scope }: { email: string; name?: string; gender?: string; scope?: string }
+  { email, name = 'Test Person', preferredName, gender, scope }: { email: string; name?: string; preferredName?: string; gender?: string; scope?: string }
 ) => {
   await startSignIn(page, scope)
   await expectSignInPage(page)
   await giveEmail(page, email)
   await skipPasskey(page)
-  await introduce(page, name, gender)
+  await introduce(page, name, gender, preferredName)
   await expect(page.getByRole('heading', { name: 'Share with Mock Service?' })).toBeVisible()
 }
 
@@ -119,6 +124,28 @@ export const existingPerson = async (
   await mockClaims(page)
   await verifyEmail(page, request, email)
   await context.close()
+}
+
+/** On one of the account's pages, with an address they have not proven: open what is left to do about it, beside it. */
+export const openAddress = (page: Page) => page.getByRole('button', { name: 'Verify Address' }).click()
+
+/** The account signed in on a page. */
+const accountOn = async (page: Page): Promise<string> => {
+  const { status } = (await (await page.request.get('/api/v1alpha1/sessions/current')).json()) as { status: { account: { name: string } } }
+  return status.account.name
+}
+
+/** Have the service that keeps the membership make somebody a member with roles, by the account signed in on a page: in good standing, unless it is another. */
+export const giveRoles = async (page: Page, roles: string[], status?: string) => {
+  const answer = await page.request.post(`${MOCK}/roles`, { data: { subject: await accountOn(page), roles, status } })
+  expect(answer.ok()).toBe(true)
+}
+
+/** Have that service say that they started to join, which is when there is a username for them. */
+export const startJoining = async (page: Page) => {
+  const answer = await page.request.post(`${MOCK}/join`, { data: { subject: await accountOn(page) } })
+  expect(answer.status()).toBe(200)
+  return (await answer.json()) as { status: { username?: string } }
 }
 
 /** A consent screen checkbox, by the scope's title. */
@@ -145,6 +172,17 @@ export const unknownPasskeys = async (page: Page): Promise<string[]> => {
   return told
 }
 
+/** What the database has, by a query. */
+export const ask = async (query: string): Promise<Record<string, unknown>[]> => {
+  const client = new pg.Client('postgres://postgres:postgres@127.0.0.1:54410/postgres?sslmode=disable')
+  await client.connect()
+  try {
+    return (await client.query(query)).rows
+  } finally {
+    await client.end()
+  }
+}
+
 /** Change one row, as nothing in the service itself would. */
 const changeDatabase = async (query: string) => {
   const client = new pg.Client('postgres://postgres:postgres@127.0.0.1:54410/postgres?sslmode=disable')
@@ -168,6 +206,26 @@ export const expireChallenge = (interaction: string) =>
 export const refusedBefore = (email: string, service: string, scope: string) =>
   changeDatabase(
     `update id_grant_scopes set granted = false where scope = '${scope}' and grant_id = (select g.id from id_grants g join id_accounts a on a.id = g.account_id where a.email = '${email}' and g.client_id = '${service}')`
+  )
+
+/** Have somebody go by a name from before there were rules for one. */
+export const calledBefore = (email: string, name: string) =>
+  changeDatabase(`update id_accounts set preferred_name = '${name}', name = '${name}' where email = '${email}'`)
+
+/** Have one of somebody's details be checked, with nobody there to check it. `id` is the account's. */
+export const checked = async (id: string, detail: VerifiedDetail, value: string | StoredAddress) => {
+  // What the server here seals with: see `sealingSecrets`.
+  const current = 'local development only'
+  const digest = await seal({ current, retired: [], upcoming: [] }, 'verification', 'localhost', digestOf({ tenant: 'localhost', id }, detail, value)!)
+  await changeDatabase(
+    `insert into id_verifications (tenant, account_id, detail, method, verified_by, digest, sealed_with) values ('localhost', '${id}', '${detail}', 'letter', 'somebody', '${digest}', '${secretId(current)}')`
+  )
+}
+
+/** Have one of somebody's details be locked, whatever the organization's documents say of locking that one. */
+export const lockedBy = (email: string, detail: VerifiedDetail) =>
+  changeDatabase(
+    `insert into id_detail_locks (tenant, id, account_id, detail, locked_by) select tenant, gen_random_uuid(), id, '${detail}', 'somebody' from id_accounts where email = '${email}'`
   )
 
 /** Have someone's passkey be of another domain, as it is in a copy of that domain's database. */

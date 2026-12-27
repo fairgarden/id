@@ -12,8 +12,6 @@ returning = Wracamy do usługi { $client }…
 link-failed = Ten link nie zadziałał.
 other-browser = Dokończ w drugiej przeglądarce
 other-browser-lede = To logowanie zaczęło się w innej przeglądarce. Otwórz w niej link z e-maila albo wpisz tam kod z e-maila.
-ended = To logowanie nie jest już aktywne
-ended-lede = Czas na logowanie minął albo zostało ono już dokończone. Wróć do miejsca, z którego się logujesz, i zacznij od nowa.
 
 ## Which language to go on in
 
@@ -52,13 +50,19 @@ mock-mailbox-title = Środowisko lokalne.
 mock-mailbox-note = E-maile nie są stąd wysyłane.
 mock-mailbox-link = Przeczytaj wiadomość w testowej skrzynce
 
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = Kto się loguje?
+whose-lede-typed = Wpisany adres to { $typed }, ale to logowanie jest dla { $email }.
+whose-lede = To logowanie jest dla { $email }.
+whose-note = Jeśli to nie Twój adres albo jest w nim błąd, zacznij od nowa.
+go-on-as = Dalej jako { $email }
+start-again = Zacznij od nowa
+
 ## A new account's name and gender
 
 profile-title = Witamy
-profile-lede = Jak mamy się do Ciebie zwracać?
-your-name = Twoje imię
-your-name-note = Zobaczą je usługi, którym zechcesz je udostępnić.
-your-name-missing = Podaj imię, którego używasz.
+profile-lede = Podaj kilka informacji, aby skonfigurować swoje konto.
 profile-note = Możesz to zmienić na swoim koncie. Udostępniamy te dane tylko za Twoją zgodą.
 
 ## A passkey, offered to a new account, and after signing in by email
@@ -79,13 +83,33 @@ allow = Zezwól
 consent-policy = To, co można udostępnić usłudze { $client }, określają zasady.
 read-the-policy = Przeczytaj zasady
 signed-in-as = Zalogowano jako { $email }.
+scope-name-stays = Nawet jeśli przestaniesz to udostępniać, przy Twoich działaniach w usłudze pozostanie Twoje imię i nazwisko.
 scope-empty = Nic tu jeszcze nie dodano.
 scope-unverified = Nie udostępnimy adresu, dopóki nie otworzysz linku, który wysłaliśmy na { $email }.
 scope-required = Zawsze udostępniane
+scope-verified = Zweryfikowane
 scope-sensitive = Dane wrażliwe
 scope-source = Z usługi { $source }
 scope-unavailable = Niedostępne dla usługi { $client }
 scope-unexplained = Zasady organizacji na to nie pozwalają.
+legal-name-shown = To Twoje imię i nazwisko z dokumentów. Zamiast nich możesz udostępnić preferowane imię.
+legal-name-locked = To Twoje imię i nazwisko z dokumentów, i są zablokowane. Aby używać innego imienia, poproś o zmianę na swoim koncie.
+preferred-name-everywhere = Zapiszemy je na Twoim koncie. Każda usługa, której udostępniasz swój profil, zobaczy je wkrótce potem albo przy Twoim następnym logowaniu do niej.
+preferred-name-missing = Podaj imię, które wolisz.
+use-name = Użyj tego imienia
+legal-name-kept = Twoje imię i nazwisko z dokumentów nie są udostępniane.
+legal-name-choice = Twoje imię i nazwisko z dokumentów udostępnimy tylko wtedy, gdy je zaznaczysz.
+legal-name-needed = Usługa { $client } potrzebuje Twojego imienia i nazwiska z dokumentów i je otrzyma. Inni widzą preferowane imię, gdy je podasz.
+legal-name-allowed = Usługa { $client } ma już Twoją zgodę na otrzymanie imienia i nazwiska z dokumentów.
+
+## Asked by itself: what the service may show the other people who use it
+
+show-title = Co inni mogą zobaczyć w usłudze { $client }
+show-lede = Inne osoby, które korzystają z usługi { $client }, zobaczą to, co zaznaczysz. Możesz to później zmienić w usłudze { $client }.
+save-choices = Zapisz wybór
+phone-number-kept = Zapiszemy go na Twoim koncie.
+add-number = Dodaj ten numer
+phone-number-wrong = Podaj numer telefonu z numerem kierunkowym kraju, na przykład +1 555 010 0000.
 
 ## A site nobody has set up yet
 

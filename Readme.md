@@ -151,7 +151,7 @@ There are no public clients.
 
 The first time a service asks for something, the person sees each scope with
 what it would share, and chooses. `openid` is always shared; `email` and
-`profile` start ticked; `phone`, `address`, `residential_address` and anything
+`profile` start ticked; `legal_name`, `phone`, `address`, `residential_address` and anything
 from another service start unticked, so sharing them is always a choice, but for
 what a service is enrolled as being no use without (`_REQUIRES`). What
 they refuse is remembered, and the page at `/account/sharing` lists every
@@ -162,11 +162,25 @@ tokens at once.
 | --- | --- |
 | `openid` | `sub`, `amr` |
 | `email` | `email`, `email_verified`; the address is `null` until it is verified |
-| `profile` | `name`, `locale`, `gender`, `pronouns`, `updated_at` |
+| `email_shown` | `email_shown`: the verified address, for the service to show the other people who use it |
+| `profile` | `name`, `nickname`, `preferred_username`, `locale`, `gender`, `pronouns`, `updated_at` |
+| `legal_name` | `legal_name`, `legal_name_verified` |
 | `phone` | `phone_number`, `phone_number_verified` |
-| `address` | `address` (mailing) |
-| `residential_address` | `residential_address` |
+| `phone_shown` | `phone_number_shown`: the number, for the service to show the other people who use it |
+| `address` | `address` (mailing), `address_verified` |
+| `residential_address` | `residential_address`, `residential_address_verified` |
 | `offline_access` | a refresh token |
+
+`name` is the name they prefer (`nickname`), or their legal one where they gave no
+other. With a preferred name, the legal one leaves this service by `legal_name` alone.
+`preferred_username` is their username, for the address of their page and a name tag. They
+get one once the service that keeps the membership says that they started to join, and
+their address is verified. It is made of the name they prefer and follows it, is never
+anybody else's, and shows a legal name only once they say that it may.
+
+`email_shown` and `phone_shown` are asked about only by themselves: `prompt=consent`
+with `openid` and one or both, when somebody sets out to show them. Any other
+request can list them, and is told what still holds.
 
 ## Claims from other services
 
@@ -183,6 +197,15 @@ admission review. Nothing is copied here. The request carries a JWT signed
 with the current token key, typed `fg-claims-review+jwt` and addressed to the
 service, which checks it against this service's JWKS. The contract is in the
 OpenAPI document's `webhooks`; `apps/members` implements it.
+
+## What services are told
+
+When something a service was given changes, is taken back or is over, it is told soon after:
+a signed event (RFC 8417, with CAEP's `token-claims-change` and `session-revoked`) is sent to
+`<URL>/api/v1alpha1/securityevents`, with only what that service may know. It is written to
+`id_signals` in the transaction of the change, sent once the person has their answer, and
+tried again for three days. `@fairgarden/policy/signals` has what a service checks one with. See
+[What services are told](docs/app/(lib)/overview/signals/page.mdx).
 
 ## REST API
 
@@ -262,12 +285,17 @@ What another service is given is the organization's to say, in its documents:
 `release` asks the policy that answers
 `accounts.fairgarden.org/policies/sharing` about each thing a service asks for,
 and `accounts.fairgarden.org/policies/retention` says how long things are
-kept. Where the documents say nothing of it, it is up to each person.
+kept. Where the documents say nothing of it, it is up to each person. Three more,
+`verifying`, `correcting` and `locking`, say who may check somebody's name or address,
+put it right and lock it: an officer, once the person asked, and nobody, where they say
+nothing. Whoever may lock a preferred name can also lock the name on somebody's name tag,
+checked or not. `name-tag` says what color somebody's name tag has by what they do, and every
+tag is white where they say nothing.
 
 The documents are the distribution's `policies/`, kept with
 [procedure](https://github.com/fairgarden/procedure). id's build takes a copy
 (`fg-dist policy use --minify`) to run in process, and procedure tells it what
-is adopted after that. `examples/privacy` is what two such policies look like:
+is adopted after that. `examples/privacy` is what such policies look like:
 
 ```bash
 pnpm policy:test   # fg-policy test --dir examples/privacy
@@ -278,7 +306,7 @@ then the organization's own policies on it, in the words that were adopted. The
 rules behind them are folded away, and there to download and check with an
 `opa` of one's own. What is in a private repository is left out.
 
-Every decision is recorded in `id_policy_decisions`, in OPA's decision log
+Every decision on what is allowed is recorded in `id_policy_decisions`, in OPA's decision log
 format, labelled with the revision of the policy that made it, and kept 400
 days (`FG_ID_POLICY_LOG_RETENTION_DAYS`), or less where the documents say so; every revision is kept in
 `id_policy_revisions`, so a decision can be read beside its rules.

@@ -8,10 +8,13 @@ phone number — and chooses.
 | --- | --- | --- |
 | `openid` | `sub`, `amr` | always, and cannot be unticked |
 | `email` | `email`, `email_verified`; the address is `null` until it is verified | yes |
-| `profile` | `name`, `locale`, `gender`, `pronouns`, `updated_at` | yes |
+| `email_shown` | `email_shown`: the address, once it is verified, for the service to show others | [asked by itself](#having-it-and-showing-it), no |
+| `profile` | `name`, `nickname`, `preferred_username`, `locale`, `gender`, `pronouns`, `updated_at` | yes |
+| `legal_name` | `legal_name`, `legal_name_verified` | no — sensitive |
 | `phone` | `phone_number`, `phone_number_verified` | no — sensitive |
-| `address` | `address` (mailing) | no — sensitive |
-| `residential_address` | `residential_address` | no — sensitive |
+| `phone_shown` | `phone_number_shown`: the number, for the service to show others | [asked by itself](#having-it-and-showing-it), no |
+| `address` | `address` (mailing), `address_verified` | no — sensitive |
+| `residential_address` | `residential_address`, `residential_address_verified` | no — sensitive |
 | `offline_access` | a refresh token | yes |
 | a [service's own scope](/overview/claims) | whatever it supplies | no |
 | whatever the service [is no use without](/overview/services) | as above | always, and cannot be unticked |
@@ -21,6 +24,73 @@ to on the person's behalf. A service enrolled as being no use without one, as
 procedure is to nobody but a member, shows it as always shared, and they agree to
 that or cancel. Somebody who refused it before is asked once more. If [policy](/overview/policy) keeps a scope from a
 service, it is shown greyed out with the policy's reason.
+
+## Two names
+
+People give their legal name, and may give one they prefer. `name` is the name
+they are shown by: the preferred one, or the legal one where there is no other.
+`nickname` is the preferred one, and only there where they gave one. With a preferred
+name, the legal one leaves the service by `legal_name` alone, which no
+service gets unless they tick it.
+
+A preferred name is one people read, and call somebody by. A nickname is fine. The
+page and the API refuse one that is only initials ("M. O."), that has no letters, or
+that has `@`, `_`, `/`, a symbol or an emoji in it, and the legal name again, letter for
+letter. The same words in another order or other capitals are a name like any other. The
+page asks about one that may be initials ("MO") or has a digit in it, and takes it when the same
+button is pressed again; the API has nobody to ask, and takes it. A name that is there
+already is not looked at until it changes, and a legal name never is: some are a single
+letter. It can be changed, and not emptied.
+
+`preferred_username` is [their username](/overview/usernames), which is made of the preferred
+name, and only there while they have one. Nobody has before they start to join, so until then
+the consent screen doesn't speak of it.
+
+Somebody whose profile would share their legal name is told so on the consent
+screen, and can add a preferred name right there. It is kept in their account, for
+every service from then on, and each that has their name [is told](/overview/signals).
+
+## Having it, and showing it
+
+A service may need an address to write to from everybody, which is no leave to
+show it to anybody. `email_shown` and `phone_shown` are that leave: the other
+people who use the service will see it. A service that shows people to each other
+goes by those two claims, and has no number at all from somebody who did not
+say yes to showing it.
+
+Nobody is asked on their way in. A service lists both scopes at every sign-in,
+to be told what still holds, and:
+
+- where they were never answered, the person sees nothing of them, whatever else is
+  asked, `prompt=consent` or not. They are not given, and not taken for a no;
+- where they were, the answer goes on.
+
+When somebody sets out to show something, the service sends a request of its own:
+`prompt=consent`, with `openid`, one or both of the two, and nothing else. That
+always asks, about those alone, ticked as they answered last time. It adds to what
+they share and takes nothing else away: unticking one withdraws that one. They can
+add a phone number there, or have the link to verify their address sent again.
+Cancelling comes back as `access_denied`, with everything as it was. No service can be
+enrolled as requiring either.
+
+`scopes_supported` in the discovery document says whether an id service has
+these scopes.
+
+## What was verified
+
+A person can check somebody's legal name, mailing address or residential address, in
+[a way that fits it](/overview/checking). A service that is given
+one of those is told with it whether it is so: `legal_name_verified`,
+`address_verified`, `residential_address_verified`. It is never told how, by whom
+or when, and a service that asked for none of the three hears nothing of it.
+
+It is so for as long as the detail reads as it did then. A change ends it, and
+putting it back is enough. `id_verifications` keeps how it was checked, by which
+account and when, with a sealed digest of what was: never a number, a picture or
+a note from a document. Another way than the usual ones is kept in the words of whoever
+checked it, which the person reads. [Who may check one](/overview/checking), and lock
+it, is for the organization's documents. That a preferred name is what people call
+somebody can be checked too, and no service is told of that.
 
 ## What is remembered
 
@@ -33,7 +103,8 @@ person refused is remembered too, so they are not asked again every time.
 A service that sends `prompt=consent` is asking the person to think again —
 members does, when the organization's rules for joining need something they
 declined. Then every scope it asks for is shown, ticked as they answered last
-time, and they can share what they refused before, or stop sharing something.
+time, and they can share what they refused before, or stop sharing something. The service
+[is told](/overview/signals) what it may not know any more.
 
 ## Taking it back
 
@@ -41,10 +112,13 @@ time, and they can share what they refused before, or stop sharing something.
 Removing a service's access deletes the grant and every token issued under
 it — its access token stops working at once — and the next time the service
 sends them to sign in, they are asked afresh — which is also how to share
-something they refused before, with a service that does not ask again.
+something they refused before, with a service that does not ask again. The service
+[is told](/overview/signals) that their sessions there are over, and that it may know nothing of them any
+more. One of the organization's own keeps their name with what they did there, and the question
+before it is removed says so.
 
 ## Details kept here
 
-**Your details**, at `/account`, is where people keep their name, phone number and
+**Your details**, at `/account`, is where people keep their names, phone number and
 addresses. A phone number is never claimed to be verified. An address is
 released as the OIDC `address` claim, with `formatted` derived from its parts.

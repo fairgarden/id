@@ -8,3 +8,4 @@ verify-other-title = 다른 계정의 링크입니다
 verify-other-lede = 지금은 다른 계정으로 로그인되어 있습니다. 로그아웃하신 뒤 링크를 다시 열고, 링크를 받은 계정으로 로그인해 주세요.
 verify-failed-title = 이메일 주소를 인증하지 못했습니다
 verify-failed-note = 계정에서 새 링크를 보내실 수 있습니다.
+verify-unsettled-title = 이메일 주소 인증을 마치지 못했습니다

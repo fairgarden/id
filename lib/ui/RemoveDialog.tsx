@@ -23,9 +23,11 @@ export function RemoveDialog({
   children,
   title,
   note,
+  choice,
   remove,
   removing,
   keep,
+  variant = 'text',
   disabled,
   onRemove,
 }: {
@@ -34,9 +36,13 @@ export function RemoveDialog({
   title: ReactNode
   /** What becomes of it, in a sentence. */
   note: ReactNode
+  /** Something to decide with it. */
+  choice?: ReactNode
   remove: ReactNode
   removing: ReactNode
   keep: ReactNode
+  /** Small text beside other things to do, or outlined where it is what there is to do. */
+  variant?: 'text' | 'outline'
   disabled?: boolean
   onRemove: () => Promise<void>
 }) {
@@ -44,13 +50,14 @@ export function RemoveDialog({
   const [busy, setBusy] = useState(false)
   return (
     <AlertDialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
-      <AlertDialogTrigger variant="text" size="sm" destructive disabled={disabled}>
+      <AlertDialogTrigger variant={variant} size={variant === 'text' ? 'sm' : undefined} destructive disabled={disabled}>
         {children}
       </AlertDialogTrigger>
       <AlertDialogPopup status="danger" statusLabel={<Locale.StatusWarning />}>
         <AlertDialogBody>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{note}</AlertDialogDescription>
+          {choice}
         </AlertDialogBody>
         <AlertDialogActions>
           <Button

@@ -1,6 +1,9 @@
 import { IncomingMessage, ServerResponse } from 'node:http'
 import { Socket } from 'node:net'
+import { withoutValues } from './log.ts'
+import { asOneRequest } from './passing.ts'
 import { getProvider } from './provider.ts'
+import { tellAfter } from './signals-sending.ts'
 import { requireSite, TenantNotFound, type Site } from './site.ts'
 
 /**
@@ -19,7 +22,7 @@ export const handleOidc = async (
   path: string[],
   tenant: unknown
 ): Promise<void> => {
-  let site
+  let site: Site
   try {
     site = await requireSite(tenant, req.headers)
   } catch (error) {
@@ -31,7 +34,31 @@ export const handleOidc = async (
     return
   }
   const search = req.url?.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''
-  await provide(site, req, res, `/${path.join('/')}${search}`)
+  // Next logs what comes out of here.
+  await asOneRequest(async () => {
+    try {
+      await provide(site, req, res, `/${path.join('/')}${search}`)
+    } finally {
+      tellAfter(site, afterwards)
+    }
+  }).catch((error: unknown) => {
+    throw withoutValues(error)
+  })
+}
+
+interface Hosted {
+  get?: () => { waitUntil?: (promise: Promise<unknown>) => void } | undefined
+}
+
+/**
+ * Do something once the answer is given. Next has no `after` for a route like
+ * this one. A server goes on by itself, and a host that would stop here says
+ * how to ask it not to, in the place where `after` looks for that too.
+ */
+const afterwards = (task: () => Promise<unknown>): void => {
+  const host = (globalThis as Record<symbol, Hosted | undefined>)[Symbol.for('@next/request-context')]
+  const going = task()
+  host?.get?.()?.waitUntil?.(going)
 }
 
 /** Have a site's provider answer; `url` is the endpoint, below where they all are. */
@@ -45,7 +72,7 @@ const provide = async (
   req.url = url
   // Where the endpoints are, so discovery advertises them under the site's path.
   req.baseUrl = `${site.basePath}/oidc`
-  await provider.callback()(req, res)
+  await asOneRequest(async () => provider.callback()(req, res))
 }
 
 /**

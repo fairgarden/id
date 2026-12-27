@@ -1,0 +1,177 @@
+{
+ "unit": "pt, 72 to the inch, from the top left corner of the page to the top left corner of the card without bleed",
+ "trays": {
+  "canon-g": {
+   "paper": [
+    371.52,
+    720.72
+   ],
+   "cards": [
+    {
+     "left": 23.4,
+     "top": 302.05,
+     "lies": "upright, its top edge to the left"
+    },
+    {
+     "left": 197.6,
+     "top": 302.05,
+     "lies": "upright, its top edge to the left"
+    }
+   ]
+  },
+  "canon-j": {
+   "paper": [
+    371.52,
+    720.72
+   ],
+   "cards": [
+    {
+     "left": 23.4,
+     "top": 264.24,
+     "lies": "upright, its top edge to the left"
+    },
+    {
+     "left": 197.6,
+     "top": 264.24,
+     "lies": "upright, its top edge to the left"
+    }
+   ]
+  },
+  "canon-j-alternate": {
+   "paper": [
+    371.52,
+    720.72
+   ],
+   "cards": [
+    {
+     "left": 21.24,
+     "top": 220.32,
+     "lies": "upright, its top edge to the left"
+    },
+    {
+     "left": 195.44,
+     "top": 220.32,
+     "lies": "upright, its top edge to the left"
+    }
+   ]
+  },
+  "canon-k": {
+   "paper": [
+    427.68,
+    920.16
+   ],
+   "cards": [
+    {
+     "left": 108.11,
+     "top": 423.87,
+     "lies": "flat, its top edge up"
+    },
+    {
+     "left": 108.11,
+     "top": 589.74,
+     "lies": "flat, its top edge up"
+    }
+   ]
+  },
+  "canon-m-120": {
+   "paper": [
+    340.16,
+    340.16
+   ],
+   "cards": [
+    {
+     "left": 48.58,
+     "top": 13.83,
+     "lies": "flat, its top edge up"
+    },
+    {
+     "left": 48.58,
+     "top": 173.05,
+     "lies": "flat, its top edge up"
+    }
+   ]
+  },
+  "canon-m": {
+   "paper": [
+    419.04,
+    591.12
+   ],
+   "cards": [
+    {
+     "left": 88.08,
+     "top": 139.31,
+     "lies": "flat, its top edge up"
+    },
+    {
+     "left": 88.08,
+     "top": 298.53,
+     "lies": "flat, its top edge up"
+    }
+   ]
+  },
+  "canon-mp": {
+   "paper": [
+    340.16,
+    340.16
+   ],
+   "cards": [
+    {
+     "left": 49.58,
+     "top": 10.83,
+     "lies": "flat, its top edge up"
+    },
+    {
+     "left": 49.58,
+     "top": 181.05,
+     "lies": "flat, its top edge up"
+    }
+   ]
+  },
+  "epson-1430": {
+   "paper": [
+    595.28,
+    841.89
+   ],
+   "cards": [
+    {
+     "left": 15.96,
+     "top": 39.77,
+     "lies": "flat, its top edge up"
+    },
+    {
+     "left": 263.06,
+     "top": 39.77,
+     "lies": "flat, its top edge up"
+    },
+    {
+     "left": 15.96,
+     "top": 198.1,
+     "lies": "flat, its top edge up"
+    },
+    {
+     "left": 263.06,
+     "top": 198.1,
+     "lies": "flat, its top edge up"
+    }
+   ]
+  },
+  "epson-r200": {
+   "paper": [
+    595.28,
+    841.89
+   ],
+   "cards": [
+    {
+     "left": 91.1,
+     "top": 32.25,
+     "lies": "flat, its top edge up"
+    },
+    {
+     "left": 91.1,
+     "top": 202.75,
+     "lies": "flat, its top edge up"
+    }
+   ]
+  }
+ }
+}

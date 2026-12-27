@@ -39,3 +39,23 @@ invite-intro = اسمك في قائمة أعضاء { $name }. سجّل الدخ�
 invite-how = أول مرة هنا؟ يُنشأ حسابك عند تسجيل الدخول، وما من كلمة مرور عليك تذكرها.
 invite-link = قبول الدعوة
 invite-ignore = إذا لم تكن تتوقع هذه الرسالة، يمكنك تجاهلها.
+
+## Telling somebody what was done to one of their details
+
+# Variables:
+#   $name (String)
+#   $detail (String) - One of the four above.
+detail-subject = حسابك في { $name }: { $detail }
+# The detail follows, on a line of its own, and what was done to it under that.
+# Variables:
+#   $name (String)
+detail-intro = أجرى أحد المسؤولين عن مراجعة البيانات في { $name } إجراءً على أحد بياناتك:
+detail-turned-down = لم يتم التحقق. السبب موجود في حسابك.
+detail-refused = لم يُقبل التغيير الذي طلبته. السبب موجود في حسابك.
+username-found = تم إيجاد اسم مستخدم لك. يمكنك رؤيته في حسابك.
+username-turned-down = لا يوجد اسم مستخدم بعد. السبب موجود في حسابك.
+# A button.
+detail-link = عرض ما تم
+# Variables:
+#   $name (String)
+detail-surprised = إذا لم تتوقع ذلك، يرجى إبلاغ أحد في { $name }.

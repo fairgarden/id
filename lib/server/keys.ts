@@ -2,6 +2,7 @@ import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto'
 import { and, desc, eq, inArray, lt, notInArray, or, sql } from 'drizzle-orm'
 import { algorithmOf, ConfigError, getConfig, type JsonWebKeyWithKid } from './config.ts'
 import type { Database, Executor } from './db.ts'
+import { logError } from './log.ts'
 import { KEY_USES, oldKeys, sealedKeys as keys, type KeyUse } from './schema.ts'
 import { seal, secretId, unseal, type SealingSecrets } from './sealing.ts'
 
@@ -251,7 +252,7 @@ export const loadKeys = async (database: Database, owner: KeyOwner): Promise<Key
 
   // Before the next rotation of FG_ID_SECRET does away with what opens them.
   // Nobody is kept from signing in over it: these can still be read.
-  await resealKeys(database).catch((error: unknown) => console.error('[id] sealing keys again failed', error))
+  await resealKeys(database).catch((error: unknown) => logError('[id] sealing keys again failed', error))
 
   const kept = async (use: KeyUse) =>
     order(await rotate(database, tenant, use, settings.rotationDays), settings.rotationDays, now)

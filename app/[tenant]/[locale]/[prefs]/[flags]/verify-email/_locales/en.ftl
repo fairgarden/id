@@ -10,3 +10,5 @@ verify-other-title = This link is for another account
 verify-other-lede = You are signed in to a different one. Sign out, then open the link again and sign in to the account it was sent for.
 verify-failed-title = We could not verify your address
 verify-failed-note = You can send a new link from your account.
+# When no answer came, over a button to try again.
+verify-unsettled-title = We could not finish verifying your address

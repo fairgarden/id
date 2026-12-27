@@ -1,0 +1,163 @@
+# What services are told
+
+A service hears that something it was given has changed, or is over, soon after it happens. It
+does not wait for the person to sign in there again.
+
+Each event goes to one service, about one person, and has only what that service may know of
+them. It is a signed [security event](https://www.rfc-editor.org/rfc/rfc8417) as
+[CAEP](https://openid.net/specs/openid-caep-1_0-final.html) names them, sent to
+`/api/v1alpha1/securityevents` under the URL the service is [enrolled with](/overview/services).
+There is no stream to set up, and none is published: the services of a site know each other.
+
+| Event | What it says |
+| --- | --- |
+| `token-claims-change` | What these claims are now, as the ID token would have them. `null` is one that there is none of, or that is not shared with this service any more |
+| `session-revoked`, about a sign-in | The sign-in with this `sid` is over |
+| `session-revoked`, about a person | Every session they have there that began before this is over |
+
+A service that takes none of them stays signed in until its own session is over, and has
+what it was given until the person next signs in there.
+
+## An event as it is sent
+
+```http
+POST /api/v1alpha1/securityevents HTTP/1.1
+Host: events.example.org
+Content-Type: application/secevent+jwt
+Accept: application/json
+
+eyJhbGciOiJFUzI1NiIsImtpZCI6Ii…
+```
+
+The body is a JWT, signed with a key of the id service's `jwks_uri`. Its header is
+`{ "alg": "ES256", "kid": "…", "typ": "secevent+jwt" }`. This one says that a name is another, and
+that the phone number is not shared any more:
+
+```json
+{
+  "iss": "https://id.example.org",
+  "aud": "https://events.example.org",
+  "iat": 1798261200,
+  "jti": "0b0c6a52-…",
+  "sub_id": { "format": "iss_sub", "iss": "https://id.example.org", "sub": "d4618cea-…" },
+  "events": {
+    "https://schemas.openid.net/secevent/caep/event-type/token-claims-change": {
+      "event_timestamp": 1798261199.482,
+      "claims": { "name": "Ada G.", "nickname": "Ada G.", "phone_number": null, "phone_number_verified": null }
+    }
+  }
+}
+```
+
+That every session of theirs is over has the same `sub_id`, and nothing but when it is from:
+
+```json
+{
+  "sub_id": { "format": "iss_sub", "iss": "https://id.example.org", "sub": "d4618cea-…" },
+  "events": {
+    "https://schemas.openid.net/secevent/caep/event-type/session-revoked": { "event_timestamp": 1798261199.482 }
+  }
+}
+```
+
+That one sign-in is over names it in `sub_id`, by the `sid` of its ID token:
+
+```json
+{
+  "sub_id": {
+    "format": "complex",
+    "user": { "format": "iss_sub", "iss": "https://id.example.org", "sub": "d4618cea-…" },
+    "session": { "format": "opaque", "id": "Yk3f…" }
+  },
+  "events": {
+    "https://schemas.openid.net/secevent/caep/event-type/session-revoked": { "event_timestamp": 1798261199.482 }
+  }
+}
+```
+
+## Taking one
+
+`receiveEvent` of `@fairgarden/policy/signals` checks an event and says what to do. Its keys
+are the id service's `jwks_uri`, its audience is the service's own URL, and `sub` is who it is
+about, as in the ID token. The docs of [@fairgarden/policy](https://github.com/fairgarden/policy) have it
+under *Functions*, *Signals*, with everything that it refuses.
+
+Answer `202` once what it says is kept. After anything else, or nothing within ten seconds, it is sent
+again: after two seconds, after 30, and then after twice as long each time, up to an hour. Three
+days after the change it is given up. What a service missed by then is in the next ID token.
+
+An event can come twice, late, or after a newer one, so go by when it is from:
+
+- **Keep, with each claim, when it is from.** That is `event_timestamp` for an event, and
+  `iat` for an ID token. Whatever is older than what is there changes nothing. Both are from one
+  clock, the database's, and `iat` is from before anything in the token was read.
+- **Keep, with each session, the `sid` and the `iat` it began with.** Every ID token has a `sid`
+  without its being asked for. It is the same each time the service sends somebody here for as
+  long as they stay signed in, and no two services have the same one.
+- **Keep what is over, whether or not there is a session.** One may be about to begin, from a
+  token that was on its way. So keep the `sid`, or the moment for all of them, for as long as a session
+  can last there. Begin none whose `sid` is over, or whose `iat` is from before that moment. An
+  older event never moves the moment back.
+- **Hold the person's row while you do.** Compare and write in one transaction with it locked, for an event
+  and for a sign-in, or the one is not seen by the other.
+
+`iat` has whole seconds. A token from the same second as an event counts as older, so somebody
+who signs in again within a second of signing out everywhere may be asked once more.
+
+What a `null` means for what is there already is the service's to decide. The services of FairGarden forget
+the value, and keep the name of somebody with what they did there. The page where access is taken
+away says so, of the services on the organization's own domain alone.
+
+## What is told when
+
+| What happens | What each service is told |
+| --- | --- |
+| Somebody changes a detail, or a [locked one](/overview/checking) is changed for them | The claims that are different, where it may know them |
+| An address is verified, or a detail is checked or is not any more | The claim and its `_verified`, always together |
+| They stop sharing something | Its claims are `null` |
+| They remove its access, or what they agreed to runs out | Every claim is `null`, and their sessions are over |
+| It runs out after they agreed again | What they did not agree to again is `null`. Their sessions go on |
+| They sign out | Their sign-in is over, at each service they used in that browser |
+| They sign out everywhere | Their sessions are over |
+| Somebody else proves that the address is theirs, and [has the account](/overview/signing-in#whose-sign-in-it-is) | Their sessions are over. That comes before anything about whoever has it now |
+
+Several changes of the same claims are one event, with how things are as it is sent. A service that was
+down is told how it is, and not how it got there.
+
+## What is not told
+
+- **Why.** An event for somebody who took something back is the same as for somebody who has none of it.
+- **That there is anything else.** A change of what a service may not know sends it nothing. So
+  `updated_at` is never in an event, not as `null` either: it changes with everything.
+- **An address.** An event holds no objects, so `address` and `residential_address` are only ever told
+  as `null`. A new address is in the next ID token.
+- **What another service supplies.** `membership` is for the members service to tell. From here it is only
+  ever `null`, once it is not shared any more.
+- **A change of the documents.** What [policy](/overview/policy) withholds counts as not shared.
+  Where the documents change what a service may have, nothing is sent about everybody at once: each
+  service is told of a person with their next change, or when they next sign in.
+- **`organizer`**, which is for the [setting up](/overview/setting-up) of a site and is read at sign-in.
+
+## How it is sent
+
+What a service has to be told is written to `id_signals` in the transaction of the change, so there is
+never the one without the other. It has the names of the claims, and no values. They are read
+as it is sent, after the moment it is dated by, along with what the person shares and what policy
+allows. That is put to policy as a `Release`, and goes on record once the service took the event, however
+often it was tried. The person can read it with [`GET policydecisions`](/api/policydecisions). Their page,
+`/account/decisions`, has only what they were asked about.
+
+It is sent once whoever made the change has their answer. A service that is slow or down
+keeps nobody waiting, and no other service. That something is over goes before what changed. What was not taken by then is tried again when it is due and anybody uses the
+site: there is no schedule to set up. Logs name the service and what it answered, and never a person or a claim.
+
+A preview sends nothing. It may share its database with the site, which then sends what was
+done on the preview.
+
+## Signing out everywhere
+
+**Passkeys**, at `/account/passkeys`, has the button for it, and `/sign-out` a link to that. It is
+[`DELETE sessions`](/api/accounts#sessions). It ends every session of the account, by choice all but the one
+in this browser. Every code and token that the services have ends with them, and each service is told. What the
+person shares stays as it was, and so does every passkey: the page says to remove the one of a device that
+was lost.

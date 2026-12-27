@@ -183,8 +183,9 @@ describe('passkeys', () => {
 
   it('knows one that was taken away', async () => {
     const passkey = (await passkeysHere(await db(), SITE, account.id))[0]
-    expect(await passkeyStands(await db(), SITE.tenant, passkey.id)).toBe(true)
+    const stands = async () => (await db()).transaction((tx) => passkeyStands(tx, SITE.tenant, passkey.id))
+    expect(await stands()).toBe(true)
     await deletePasskey(await db(), SITE.tenant, account.id, passkey.id)
-    expect(await passkeyStands(await db(), SITE.tenant, passkey.id)).toBe(false)
+    expect(await stands()).toBe(false)
   })
 })

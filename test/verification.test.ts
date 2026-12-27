@@ -132,7 +132,7 @@ describe('emailing a new person', () => {
 
   it('takes the link as expired when the address changes as it is being proven', async () => {
     const { account, token } = await signedUp()
-    const racing = interleave(await db(), 'update', async () =>
+    const racing = interleave(await db(), 'transaction', async () =>
       changeUnverifiedEmail(await db(), SITE.tenant, account.id, 'victim@example.com')
     )
     await expect(finishEmailVerification(racing, SITE.tenant, account.id, token)).rejects.toMatchObject({ code: 410 })

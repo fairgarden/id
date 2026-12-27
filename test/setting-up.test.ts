@@ -122,6 +122,18 @@ describe('setting a site up', () => {
     await expect(join('cleo@example.com', KEY)).rejects.toMatchObject({ code: 403, details: { causes: [{ field: 'spec.email' }] } })
   })
 
+  it('opens again with its key where they started again, and what they opened it with is gone', async () => {
+    const mistyped = await join('ann@exmaple.com', KEY)
+    const database = await on.db()
+    await database.transaction((tx) => on.deleteUnused(tx, TENANT, mistyped.id))
+    expect(await database.select().from(on.accounts)).toEqual([])
+    // Not to anybody who comes, though there is nobody there.
+    await expect(join('ben@example.com')).rejects.toMatchObject({ code: 403 })
+    expect(await on.keyAskedAt(database, site(), await on.standingOf(database, TENANT))).toBe('Asked')
+    const ann = await join('ann@example.com', KEY)
+    expect(await on.standingOf(database, TENANT)).toEqual({ stage: 'Opening', openedBy: ann.id })
+  })
+
   it('is one person’s who opened it, where two come at once', async () => {
     const both = await Promise.allSettled([join('ann@example.com', KEY), join('ben@example.com', KEY)])
     const accounts = both.flatMap((one) => (one.status === 'fulfilled' ? [one.value.id] : []))
@@ -215,6 +227,9 @@ describe('setting a site up', () => {
       expect((await invite(once)).status).toBe(201)
       expect((await invite(once)).status).toBe(401)
       expect(await sent()).toHaveLength(1)
+      // Its clock may be a few seconds off.
+      expect((await invite(await token({ age: -3 }))).status).toBe(201)
+      expect((await invite(await token({ age: -30 }))).status).toBe(401)
     })
   })
 })

@@ -109,7 +109,7 @@ test.describe('passkeys', () => {
 
     // The phone's account, and its passkey, are as they were.
     await phone.goto('/account')
-    await expect(phone.getByLabel('Name', { exact: true })).toHaveValue('On My Phone')
+    await expect(phone.getByLabel('Legal Name')).toHaveValue('On My Phone')
     await first.close()
   })
 
@@ -198,15 +198,19 @@ test.describe('passkeys', () => {
     await page.getByRole('button', { name: 'Allow' }).click()
     const { sub } = await mockClaims(page)
     await page.goto('/')
-    await expect(page.getByText('Verify your email address.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Verify Address' })).toBeVisible()
     await expect(page.getByText('Add a passkey.')).toHaveCount(0)
     expect(challenges).toBe(0)
 
     // Someone testing them can still add one.
     await page.goto('/account/passkeys')
     await expect(page.getByText('A passkey you add here works only here.')).toBeVisible()
+    const lost = page.getByText('If a device was lost or stolen, remove its passkey here as well.')
+    await expect(lost).toHaveCount(0)
     await page.getByRole('button', { name: 'Add a Passkey' }).click()
     await expect(page.getByText('not used yet')).toBeVisible()
+    // From then on signing out everywhere is not all there is to do about a phone that is gone.
+    await expect(lost).toHaveCount(1)
     expect(await authenticator.credentials()).toHaveLength(1)
 
     // And then it is the way in: from autofill, or the button.
@@ -283,8 +287,8 @@ test.describe('passkeys', () => {
     await page.reload()
     await expect(page.getByText('we removed the passkeys added before', { exact: false })).toBeVisible()
     await page.getByRole('button', { name: 'Not Now' }).click()
-    await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Two Devices')
-    await expect(page.getByText('Verify your email address.')).toHaveCount(0)
+    await expect(page.getByLabel('Legal Name')).toHaveValue('Two Devices')
+    await expect(page.getByRole('button', { name: 'Verify Address' })).toHaveCount(0)
     await page.goto(`${MOCK}/login`)
     // Straight back to the service: what it was allowed is still allowed.
     await expect(page).toHaveURL(`${MOCK}/`)
@@ -325,13 +329,15 @@ test.describe('passkeys', () => {
       late = false
       await route.continue()
     })
-    const refused = page.waitForResponse((response) => /\/interactions\/[^/]+\/login$/.test(response.url()))
+    // Not the first answer whatever it is: autofill may give the passkey just as the button is pressed, which asks
+    // anew. That one is then refused for a challenge that was replaced, and nobody hears of it.
+    const refused = page.waitForResponse((response) => /\/interactions\/[^/]+\/login$/.test(response.url()) && response.status() === 410)
     await startSignIn(page)
     await expect(async () => {
       if (!late) return
       await page.getByRole('button', { name: 'Sign In With a Passkey' }).click({ timeout: 1_000 })
     }).toPass()
-    expect((await refused).status()).toBe(410)
+    await refused
 
     // The passkey is fine: the next try signs in, from autofill or the button.
     await expect(async () => {

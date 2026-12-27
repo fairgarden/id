@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import http from 'node:http'
 import { createRemoteJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose'
 import * as client from 'openid-client'
+import { receiveEvent, type ClaimValue } from '@fairgarden/policy/signals'
 
 /**
  * Stands in for the services that sign in with the id service, so its
@@ -10,15 +11,19 @@ import * as client from 'openid-client'
  * - "Mock Service" (`mock`), an ordinary client, as FAPI 2.0 has them: `/login`
  *   signs in, `/` shows the claims it was given, `/userinfo` asks for them
  *   again with its access token, and `/logout` signs out. It signs in with the
- *   key it publishes at /auth/jwks.
+ *   key it publishes at /auth/jwks. It is told what changes, as every service
+ *   is: `/` shows that as well, and nobody in a session that is over.
  * - "Gate" (`gate`), the same one again, `/login?as=gate`, enrolled as being no use
  *   without the `club` scope.
  * - "Club" (`club`), which supplies the `club` scope's claims, answering the
  *   ClaimsReviews the id service sends to /club/api/v1alpha1/claimsreviews and
  *   recording them at /club/reviews.
  *
- * It is also the service that keeps the membership on a site being set up:
- * `POST /invite` has the id service there invite somebody.
+ * It is also the service that keeps the membership. `POST /invite` has the id
+ * service of a site being set up invite somebody, and `POST /join` tells it
+ * that somebody started to join; and "Members" (`members`), at /members, says
+ * which roles somebody has, and since when they are a member, who is given
+ * both by `POST /roles`. Of somebody whose status is `silent` it says nothing.
  *
  * Run with `node e2e/mock-service.ts`; Playwright starts it.
  */
@@ -35,10 +40,14 @@ interface Session {
   DPoP: client.DPoPHandle
   claims: Record<string, unknown>
   userinfo: Record<string, unknown>
+  /** Its access token is kept, to see whether that is still good for anything. */
+  over?: boolean
 }
 const sessions = new Map<string, Session>()
 const flows = new Map<string, { as: string; verifier: string; nonce: string }>()
 const reviews: unknown[] = []
+/** What the service that keeps the membership has somebody be, by their account. */
+const memberships = new Map<string, { status: string; since: string; roles: string[] }>()
 
 // Another each time it starts, as one it lost would be.
 const KID = randomUUID()
@@ -89,14 +98,35 @@ const readBody = async (req: http.IncomingMessage) => {
   return body
 }
 
+/** Ask something of an id service as the one that keeps the membership does: signed for that alone, and about `sub`. */
+const askAsMembers = async (to: string, resource: string, typ: string, sub: string, spec: unknown) => {
+  const token = await new SignJWT()
+    .setProtectedHeader({ alg: 'ES256', kid: KID, typ })
+    .setIssuer('members')
+    .setAudience(to)
+    .setSubject(sub)
+    .setJti(randomUUID())
+    .setIssuedAt()
+    .setExpirationTime('60s')
+    .sign(privateKey)
+  return fetch(`${to}/api/v1alpha1/${resource}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ spec }),
+  })
+}
+
 const routes: Record<string, (req: http.IncomingMessage, res: http.ServerResponse, url: URL) => Promise<void>> = {
   'GET /health': async (_req, res) => json(res, 200, { ok: true }),
 
   'GET /auth/jwks': async (_req, res) =>
     json(res, 200, { keys: [{ ...(await exportJWK(publicKey)), kid: KID, alg: 'ES256', use: 'sig' }] }),
+  // The same key, as the service at /members publishes it.
+  'GET /members/auth/jwks': async (req, res, url) => routes['GET /auth/jwks'](req, res, url),
 
   'GET /': async (req, res, url) => {
-    const session = sessions.get(cookie(req) ?? '')
+    const known = sessions.get(cookie(req) ?? '')
+    const session = known?.over ? undefined : known
     const error = url.searchParams.get('error')
     page(
       res,
@@ -181,6 +211,28 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
     json(res, 200, { status: answer.status, body: await answer.json().catch(() => null) })
   },
 
+  'POST /api/v1alpha1/securityevents': async (req, res) => {
+    const request = new Request(`${BASE}${req.url}`, { method: 'POST', headers: { 'content-type': req.headers['content-type'] ?? '' }, body: await readBody(req) })
+    const of = (sub: string) => [...sessions.values()].filter(({ claims }) => claims.sub === sub)
+    const { status } = await receiveEvent(request, {
+      audience: BASE,
+      subjects: ID_URL,
+      id: {
+        jwks: `${ID_URL}/oidc/jwks`,
+        endSessions: async ({ sub, before }) => {
+          for (const session of of(sub)) session.over ||= Number(session.claims.iat) * 1000 < before.getTime()
+        },
+        endSignIn: async ({ sub, sid }) => {
+          for (const session of of(sub)) session.over ||= session.claims.sid === sid
+        },
+        changeClaims: async ({ sub, newerThan }) => {
+          for (const session of of(sub)) Object.assign(session.claims, newerThan(() => undefined) satisfies Partial<Record<string, ClaimValue>>)
+        },
+      },
+    })
+    res.writeHead(status).end()
+  },
+
   'GET /logout': async (req, res) => {
     const sid = cookie(req) ?? ''
     const session = sessions.get(sid)
@@ -220,22 +272,34 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
     })
   },
 
+  'POST /roles': async (req, res) => {
+    const { subject, status = 'active', since = '2019-03-04T12:00:00.000Z', roles } = JSON.parse(await readBody(req)) as { subject: string; status?: string; since?: string; roles: string[] }
+    memberships.set(subject, { status, since, roles })
+    json(res, 200, { ok: true })
+  },
+
+  'POST /members/api/v1alpha1/claimsreviews': async (req, res) => {
+    const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
+    const { request, apiVersion } = JSON.parse(await readBody(req)) as { request: { uid: string; subject: string }; apiVersion: string }
+    const payload = await jwtVerify(token ?? '', await idKeys(), { issuer: ID_URL, audience: 'members', typ: 'fg-claims-review+jwt' }).then(
+      ({ payload }) => payload,
+      () => undefined
+    )
+    if (payload?.sub !== request.subject || payload.jti !== request.uid) return json(res, 403, { kind: 'Status', code: 403 })
+    const membership = memberships.get(request.subject)
+    if (membership?.status === 'silent') return json(res, 500, { kind: 'Status', code: 500 })
+    json(res, 200, { apiVersion, kind: 'ClaimsReview', response: { uid: request.uid, claims: membership ? { membership } : {} } })
+  },
+
   'POST /invite': async (req, res) => {
     const { to, ...spec } = JSON.parse(await readBody(req)) as { to: string; email: string; locale?: string }
-    const token = await new SignJWT()
-      .setProtectedHeader({ alg: 'ES256', kid: KID, typ: 'fg-invitation+jwt' })
-      .setIssuer('members')
-      .setAudience(to)
-      .setSubject(spec.email)
-      .setJti(randomUUID())
-      .setIssuedAt()
-      .setExpirationTime('60s')
-      .sign(privateKey)
-    const answer = await fetch(`${to}/api/v1alpha1/invitations`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-      body: JSON.stringify({ spec: { ...spec, url: BASE } }),
-    })
+    const answer = await askAsMembers(to, 'invitations', 'fg-invitation+jwt', spec.email, { ...spec, url: BASE })
+    json(res, answer.status, await answer.json())
+  },
+
+  'POST /join': async (req, res) => {
+    const { subject } = JSON.parse(await readBody(req)) as { subject: string }
+    const answer = await askAsMembers(ID_URL, 'usernames', 'fg-username+jwt', subject, { subject })
     json(res, answer.status, await answer.json())
   },
 

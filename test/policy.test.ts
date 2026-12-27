@@ -112,7 +112,8 @@ describe('policy decisions', () => {
       server = http.createServer(async (req, res) => {
         let body = ''
         for await (const chunk of req) body += chunk
-        const { input } = JSON.parse(body)
+        // Asked how it is, now and then, as well: that has no body.
+        const { input } = JSON.parse(body || '{}')
         res.setHeader('content-type', 'application/json')
         // Keep phone numbers from everyone, and say why. Of anything else it is asked, nothing is said.
         const said = req.url === '/v1/data/org/fairgarden/accounts/policies/sharing/decision'
@@ -137,6 +138,31 @@ describe('policy decisions', () => {
         result: { reasons: { phone: 'Phone numbers stay here.' } },
         labels: { engine: 'server', revision: `server ${url}` },
       })
+    })
+
+    it('are that what a service may not have, it may not show either', async () => {
+      const policy = await load({ FG_POLICY_OPA_URL: url })
+      expect(await policy.decideRelease(AT, { user: { name: 'shown' }, client: EVENTS, scopes: ['email', 'email_shown', 'phone', 'phone_shown'], purpose: 'Preview' })).toEqual({
+        scopes: ['email', 'email_shown'],
+        reasons: { phone: 'Phone numbers stay here.', phone_shown: 'Phone numbers stay here.' },
+      })
+      // Alone, it asks the same.
+      expect((await policy.decideRelease(AT, { user: { name: 'shown' }, client: EVENTS, scopes: ['phone_shown'], purpose: 'Preview' })).scopes).toEqual([])
+    })
+
+    it('are on record once what they were made for has come about, or could not be made', async () => {
+      const policy = await load({ FG_POLICY_OPA_URL: url })
+      const asked = { user: { name: 'later' }, client: EVENTS, scopes: ['email', 'phone'], purpose: 'Release' as const }
+      const { result, keep } = await policy.decidedFor(() => policy.decideRelease(AT, asked))
+      expect(result.scopes).toEqual(['email'])
+      expect(await recorded('later')).toEqual([])
+      await keep()
+      expect(await recorded('later')).toMatchObject([{ path: 'fairgarden/id/release', input: { purpose: 'Release' }, result: { scopes: ['email'] } }])
+      server.close()
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      const cut = await load({ FG_POLICY_OPA_URL: url })
+      await expect(cut.decidedFor(() => cut.decideRelease(AT, asked))).rejects.toMatchObject({ code: 503 })
+      expect((await recorded('later')).map(({ error }) => Boolean(error)).sort()).toEqual([false, true])
     })
 
     it('are no when it cannot be asked, and the failure is recorded', async () => {
@@ -228,6 +254,10 @@ ${rules}
       const policy = await runs(build({ 'policies/.manifest': '{"metadata":{"organization":"Quiet Club"}}', 'policies/bylaws.rego': DOCUMENTS['policies/bylaws.rego'].replace('quorum', '# METADATA\n# entrypoint: true\nquorum') }))
       await keepsToItsOwnRules(policy)
       expect((await policy.decideRelease(AT, asking(EVENTS, 'q'))).scopes).toEqual(asking(EVENTS).scopes)
+      // Nor of who checks somebody's details: an officer does, puts right what they were asked about, and nobody locks any.
+      const may = (act: Parameters<typeof policy.mayDo>[1], roles: string[], personAsked = false) => policy.mayDo(AT, act, { user: 'q', roles, detail: 'legal_name', purpose: 'Act', personAsked })
+      expect([await may('verifying', ['The Officers']), await may('correcting', ['officer'], true), await may('correcting', ['officer']), await may('locking', ['officer'])]).toEqual([true, true, false, false])
+      expect([await may('verifying', ['Secretary']), await may('verifying', []), await may('correcting', ['Office'], true)]).toEqual([false, false, false])
       expect(await policy.retentionAt(AT)).toEqual({ sharedDays: 365, decisionsDays: 400 })
     })
 
@@ -255,6 +285,23 @@ ${rules}
       const shared = { ...AT, single: false }
       expect(await policy.pastPolicy(shared, disclosure!.revision)).toBeDefined()
       expect(await policy.pastPolicy({ ...shared, tenant: 'other.test' }, disclosure!.revision)).toBeUndefined()
+    })
+
+    it('are not taken to allow a legal name by documents from before there was a word for it, where they keep the profile it was in', async () => {
+      const names = { user: { name: 'n' }, client: EVENTS, scopes: ['profile', 'legal_name'], purpose: 'Preview' as const }
+      const under = (rule: string) => ({ ...DOCUMENTS, [SHARING]: sharing().replace('reasons["where-they-live"]', `${rule}\n\nreasons["where-they-live"]`) })
+      const NO_MORE = 'It is given an address to write to, and nothing more.'
+      // Those that name what they keep back allow any word they do not know: of the profile, they said.
+      const keepsProfile = await runs(build(under(`reasons["profile"] := "${NO_MORE}" if input.facts["which-detail"] == "profile"`)))
+      expect(await keepsProfile.decideRelease(AT, names)).toEqual({ scopes: [], reasons: { profile: NO_MORE, legal_name: NO_MORE } })
+      // Those that name what they give say no to it by themselves, as procedure writes them.
+      const givesTwo = await runs(build(under(`reasons["two"] := "${NO_MORE}" if not input.facts["which-detail"] in {"email", "profile"}`)))
+      expect(await givesTwo.decideRelease(AT, names)).toEqual({ scopes: ['profile'], reasons: { legal_name: NO_MORE } })
+      // Whatever somebody agrees to goes to a service, by these: the words of them, and no accident.
+      expect(await (await runs(build())).decideRelease(AT, names)).toEqual({ scopes: ['profile', 'legal_name'], reasons: {} })
+      // And those that know the word say it.
+      const knows = await runs(build(under('reasons["legal"] := "Only the treasurer’s service needs it." if input.facts["which-detail"] == "legal-name"')))
+      expect(await knows.decideRelease(AT, names)).toEqual({ scopes: ['profile'], reasons: { legal_name: 'Only the treasurer’s service needs it.' } })
     })
 
     it('are asked again each time something is given out, whatever was agreed to before; and with no answer, only who somebody is goes', async () => {

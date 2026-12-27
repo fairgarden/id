@@ -7,13 +7,16 @@ status-information = Information
 load-failed = Le chargement a échoué.
 save-failed = L’enregistrement a échoué.
 saving = Enregistrement…
+sending = Envoi…
 loading = Chargement…
 optional = (facultatif)
 cancel = Annuler
 go-to-account = Aller à votre compte
 something-went-wrong = Un problème est survenu
 error-unreachable = Impossible de joindre le serveur. Vérifiez votre connexion à internet et réessayez.
+error-unanswered = Aucune réponse n’est arrivée : on ne sait pas si l’envoi a abouti. Vérifiez votre connexion, puis réessayez.
 error-unknown = Un problème est survenu. Réessayez.
+try-again = Réessayer
 
 ## The bar over every page, and the sidebar beside an account's
 
@@ -32,6 +35,7 @@ notifications = Notifications
 status-success = Terminé
 
 your-account = Votre compte
+home = Accueil
 your-services = Vos services
 your-details = Vos informations
 passkeys = Clés d’accès
@@ -70,6 +74,28 @@ error-expired = Cela a expiré, ou a déjà été utilisé. Recommencez depuis l
 error-invalid = Quelque chose n’est pas correct. Vérifiez, puis réessayez.
 error-refused = Cela n’a pas marché. Réessayez, ou essayez autrement.
 error-conflict = Quelque chose a changé depuis l’ouverture de cette page. Rechargez-la, puis réessayez.
+error-signed-out = Votre session est fermée. Reconnectez-vous dans un autre onglet, puis revenez ici et réessayez.
+sign-in-elsewhere = Ouvrir un autre onglet pour se connecter
+
+## Someone’s two names, asked as they set up and kept in their account
+
+legal-name = Nom légal
+legal-name-note = Votre nom tel qu’il figure sur les documents officiels. Un service qui gère de l’argent peut en avoir besoin. Dès que vous ajoutez un nom préféré, votre nom légal reste privé, sauf si vous choisissez de le partager.
+legal-name-missing = Entrez votre nom légal.
+preferred-name = Nom préféré
+preferred-name-note = Le nom par lequel on vous appelle, affiché à la place de votre nom légal. Un surnom convient si les gens l’utilisent. Écrivez au moins un nom en entier : nous vous conseillons votre prénom et l’initiale de votre nom de famille, comme « Camille D. »
+name-too-long = Utilisez 200 caractères au maximum.
+preferred-name-initials = Écrivez au moins un nom en entier, comme « Camille D. »
+preferred-name-dotted = Est-ce qu’on vous appelle par ces lettres ? Si oui, écrivez-les sans points, comme « TJ ». Sinon, écrivez au moins un nom en entier, comme « Camille D. »
+preferred-name-letters = Écrivez un nom en lettres, sans emoji, symbole, @, _ ni /.
+preferred-name-legal = C’est votre nom légal. Entrez un autre nom, ou laissez ce champ vide.
+preferred-name-ask = Est-ce qu’on vous appelle « { $name } » ?
+preferred-name-ask-note = Si oui, choisissez de nouveau « { $action } ». Sinon, entrez le nom que les gens utilisent, avec au moins un nom en entier.
+
+## Their phone number, in their account and where they choose to show it
+
+phone-number = Numéro de téléphone
+phone-number-note = Avec l’indicatif du pays, par exemple +1 555 010 0000.
 
 ## How to address someone, asked as they set up and kept in their account
 
@@ -95,16 +121,67 @@ scope-openid = Identifiant de votre compte
     .description = Permet au service de vous reconnaître quand vous revenez.
 scope-email = Adresse e-mail
     .description = Votre adresse e-mail, une fois que vous l’avez confirmée.
+scope-email-shown = Adresse e-mail visible par d’autres personnes
+    .description = Les autres personnes qui utilisent { $client } la verront.
 scope-profile = Profil
     .description = Votre nom et la façon de s’adresser à vous : votre langue, votre genre et vos pronoms.
+    .with-username = Votre nom, votre nom d’utilisateur et la façon de s’adresser à vous : votre langue, votre genre et vos pronoms.
+scope-legal-name = Nom légal
+    .description = Votre nom tel qu’il figure sur vos documents officiels.
 scope-phone = Numéro de téléphone
     .description = Votre numéro de téléphone.
+scope-phone-shown = Numéro de téléphone visible par d’autres personnes
+    .description = Les autres personnes qui utilisent { $client } le verront.
 scope-address = Adresse postale
     .description = L’adresse où vous recevez votre courrier.
 scope-residential-address = Adresse du domicile
     .description = L’adresse où vous habitez.
 scope-offline-access = Garder la connexion
     .description = Le service garde l’accès même quand vous ne l’utilisez pas. Vous pouvez retirer cet accès à tout moment.
+
+## Details that somebody checked, and the pages for checking them
+
+verified = Vérifié
+not-verified = Non vérifié
+# Of a username that somebody asked for, as somebody else has the one of their name.
+username-given = Un nom d’utilisateur a été donné.
+# A button beside their email address, which opens what is left to do.
+verify-address = Vérifier l’adresse
+# What a detail reads, beside what it would: “Now”, “Change to”.
+reads-now = Maintenant
+reads-then = À changer en
+reads-nothing = Rien pour l’instant
+# In place of what a detail would read, where they ask for it to be gone.
+taken-away = Rien : l’information est retirée.
+# A group in the sidebar, for people who check other people's details, and its
+# two pages: what waits for them, and putting something right with nobody
+# having asked. Name no office or committee: an organization has its own.
+checking-details = Contrôle des informations
+checks = Informations à contrôler
+checks-person = Corriger une information
+checks-locked = Informations verrouillées
+name-tags = Badges
+checks-waiting = { $count ->
+    [one] { $count } en attente
+   *[other] { $count } en attente
+}
+# A page of somebody's own account: what those people did to their details.
+checks-done = Contrôles de vos informations
+checks-unproven = Vous pourrez contrôler ici les informations d’autres personnes une fois votre propre adresse e-mail vérifiée.
+
+# Variables:
+#   $since (Date) - When it was locked.
+locked-since = Verrouillé depuis le { DATETIME($since, dateStyle: "medium") }
+done-by = { $name }, { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+done-by-gone = Quelqu’un qui n’a plus de compte ici, { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+
+## The parts of an address
+
+street-address = Numéro et rue
+locality = Ville ou village
+region = État ou région
+postal-code = Code postal
+country = Pays
 
 ## Passkeys, from the account page and from signing in
 
@@ -119,6 +196,11 @@ sign-in-loading = Connexion
 sign-in-title = Connectez-vous à votre compte
 sign-in-lede = Voyez ce que vous partagez avec chaque service, et gérez vos clés d’accès et vos informations.
 sign-in-note = Utilisez une clé d’accès, ou un code envoyé à votre adresse e-mail. C’est votre première visite ? Nous vous créerons un compte.
+
+## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
+
+sign-in-ended = Cette demande de connexion n’est plus valable
+sign-in-ended-lede = Elle a expiré ou elle a déjà servi. Retournez là où vous vouliez vous connecter et recommencez.
 
 ## An error the provider could not hand back to the service
 
@@ -142,5 +224,8 @@ signed-out-title = { $gender ->
    *[other] Déconnexion réussie
 }
 signed-out-lede = Votre session est fermée sur cet appareil.
+signed-out-everywhere-lede = Votre session est fermée sur tous vos appareils. Il est demandé à chaque service de la fermer aussi.
 signed-out-of-lede = Sur cet appareil, votre session est fermée pour { $client } et pour ce compte.
 sign-in-again = Se reconnecter
+sign-out-everywhere = Se déconnecter partout
+lost-device = Si un appareil a été perdu ou volé, retirez aussi sa clé d’accès ici. Elle permet encore de se connecter.

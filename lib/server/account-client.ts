@@ -1,12 +1,13 @@
 import { importJWK } from 'jose'
 import * as client from 'openid-client'
-import { ACCOUNT_PAGES, accountCallbackUrl, type AccountPage } from '@fairgarden/id/lib/pages'
+import { accountCallbackUrl, returnPageOf, type ReturnPage } from '@fairgarden/id/lib/pages'
 import { ACCOUNT_CLIENT_ID } from './config.ts'
 import { sealingSecrets } from './keys.ts'
 import { fetchFromProvider } from './oidc.ts'
 import { currentClientKey } from './provider.ts'
 import { chosenLocale, localePath } from './remember.ts'
 import { seal, unseal } from './sealing.ts'
+import { logError } from './log.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -33,13 +34,12 @@ interface Flow {
   verifier: string
   state: string
   nonce: string
-  page: AccountPage
+  page: ReturnPage
   expires: number
 }
 
 /** One of the account's pages, or its first for anything else. */
-const pageOf = (asked: string | null): AccountPage =>
-  (ACCOUNT_PAGES as readonly (string | null)[]).includes(asked) ? (asked as AccountPage) : '/'
+const pageOf = (asked: string | null): ReturnPage => returnPageOf(asked) ?? '/'
 
 const discovered = new Map<string, Promise<client.ServerMetadata>>()
 
@@ -115,7 +115,7 @@ const pageAt = (site: Site, request: Request, path: string): string =>
 
 /** The page that says signing in went wrong. */
 const failed = (site: Site, request: Request, error: unknown, code = 'server_error'): string => {
-  console.error('[id] signing in to the account failed', error)
+  logError('[id] signing in to the account failed', error)
   return pageAt(site, request, `/error?${new URLSearchParams({ error: code })}`)
 }
 

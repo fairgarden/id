@@ -11,7 +11,9 @@ from the same record an audit reads.
 
 `?fieldSelector=` keeps some, Kubernetes style: `spec.decision=release`,
 `spec.input.purpose=Consent`, or both, comma separated. `?limit=` caps how
-many (default 50, at most 200). A decision that could not be made says so in
+many (default 50, at most 200). What was asked before they did something to [somebody
+else's detail](/overview/checking) is here too, as `verifying`, `correcting` and `locking`,
+with neither whose it was nor what it read. A decision that could not be made says so in
 `status.error`, without the details, which stay in the audit log.
 
 ```json

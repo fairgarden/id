@@ -42,6 +42,11 @@ export const useGender = (
     setChosen,
     typed,
     setTyped,
+    /** Of an account that is another by now. */
+    set: (now: { gender: Gender | null; pronouns: string | null }) => {
+      setChosen(now.gender ?? UNSHARED)
+      setTyped(now.pronouns ?? THEY)
+    },
     /** As the account keeps them. */
     answer: { gender, pronouns },
     /** For a form's errors: `gender` until they choose, and `pronouns` when they are not a set. */

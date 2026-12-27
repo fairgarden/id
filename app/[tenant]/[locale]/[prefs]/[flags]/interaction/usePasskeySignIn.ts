@@ -48,7 +48,8 @@ export const usePasskeySignIn = ({
   path: (sub?: string) => string
   /** The browser gave one, and it is being checked. */
   onTaken: () => void
-  onSignedIn: (interaction: Interaction) => void
+  /** With the address whose account was asked for, where one was. */
+  onSignedIn: (interaction: Interaction, email?: string) => void
   /** It is not registered here: the email field is the way in. */
   onUnknown: () => void
   /** One taken up from autofill was refused. */
@@ -61,10 +62,12 @@ export const usePasskeySignIn = ({
 
   const attempt = async ({
     autofill,
+    email,
     ready = () => true,
     taken,
   }: {
     autofill: boolean
+    email?: string
     /** Whether to go on, now there is a challenge. */
     ready?: (challenge: PasskeyChallenge) => boolean
     taken?: () => void
@@ -83,7 +86,7 @@ export const usePasskeySignIn = ({
         body: { spec: { method: 'Passkey', credential, locale: pickedIn(uid) } },
       })
       rememberPasskeyHere()
-      onSignedIn(signedIn)
+      onSignedIn(signedIn, email)
     } catch (failure) {
       if (isUnknown(failure)) {
         signalUnknownPasskey(challenge.status.options, credential.id)
@@ -136,9 +139,9 @@ export const usePasskeySignIn = ({
   }
 
   return {
-    signIn: () => {
+    signIn: (email?: string) => {
       withdraw()
-      return attempt({ autofill: false })
+      return attempt({ autofill: false, email })
     },
     offer,
     withdraw,

@@ -1,0 +1,134 @@
+# Checking details
+
+Somebody can ask to have their legal name, their preferred name, or their mailing or
+residential address checked. How is what fits the detail, or another way, which whoever
+checks it says in words:
+
+| Detail | How it is checked |
+| --- | --- |
+| Legal name | A driver's license or other identification, a voided check, or the name on a payment they sent |
+| Preferred name | People there call them by it, or they said so in person |
+| Mailing address | A letter reached them, and they told back a word in it |
+| Residential address | A driver's license or other identification with the address, or something official that came to them there |
+
+## Who may
+
+The organization's documents say, and id asks them for every act:
+
+| Standard | Asked | Where they say nothing |
+| --- | --- | --- |
+| `accounts.fairgarden.org/policies/verifying` | May they say that this detail was checked? | An officer |
+| `accounts.fairgarden.org/policies/correcting` | May they put it right for somebody? | An officer, once the person asked |
+| `accounts.fairgarden.org/policies/locking` | May they lock it? | Nobody |
+
+| Fact | |
+| --- | --- |
+| `roles` | What the service that keeps the membership has them be, asked with a [claims review](/api/claimsreviews) by id as itself |
+| `which-detail` | `legal-name`, `preferred-name`, `address` or `residence` |
+| `person-asked` | For `correcting` alone: whether whose detail it is asked |
+
+Where that service does not answer, or there is none, nobody may, and the page says
+that it can't be checked right now. Nobody acts on an account of their own, whatever
+the documents say. Somebody with two accounts can act from one on the other, which no
+program can tell: that is for the documents, and for whoever reads what was done.
+
+Whoever hasn't verified their own email address may do none of it, whatever their
+roles, and reads why in their account.
+
+## What they see
+
+In the list, the name somebody goes by and which detail. That is their legal name
+where they have no preferred one, which the person is told before they ask. On a
+request's own page, that one detail as it is now, and nothing else of them. Once it is
+decided, not that either, but what came of it, who decided it, and when. How many wait
+is in the sidebar.
+
+- **It is right.** It is verified for as long as it reads as it does.
+- **It is wrong, and this is right.** It is changed and verified in one step. Never a
+  preferred name, which is the person's own to choose; and nothing else of theirs
+  changes with it, whatever their names are by then. What is there already is no
+  correction, and the page says which answer to choose instead.
+- **It could not be checked**, and why. The person reads that in their account, and
+  what is there stays.
+
+Once a preferred name is right, there is a button to [make their name
+tag](/overview/name-tags).
+
+A request for [a username](/overview/usernames#when-it-is-taken) comes in the same list, to whoever may
+check a preferred name. There is nothing to check: they give one, or say why not.
+
+Whoever checks it another way than the usual ones says which, and the person reads
+that in their account, beside what was done. So the form says to leave out what a
+document says.
+
+What they looked at is compared with what is there as they answer. A detail that
+changed meanwhile is shown as it is now, for them to answer again; and one that
+somebody has answered, with who did and what they found. What they typed stays.
+
+Documents that allow `correcting` with `person-asked` no let somebody open one
+person's record, by typing the whole of their email address, for people who do not use a
+computer. The answer is the same whether there is no such account or they may not.
+
+## Locking
+
+A locked detail is not changed by whose it is, on any page or through the API. They
+ask for the change. What is there stays, and is what every service gets, until
+somebody accepts the other. An accepted change is verified and stays locked; a detail
+that is taken away is locked no more. A preferred name is the exception: their legal
+name is what they go by then, and the lock is on that.
+
+**Locked details**, at `/checks/locked`, lists each one with whose it is and since when,
+and not what it reads, for whoever may lock it or check it. From there they can unlock
+it, with a reason that the person reads, and nothing else. So documents that stop
+allowing locks leave nothing locked for good. Where somebody unlocked it before them,
+or it is no longer theirs to unlock, the page says that instead; and where it was
+unlocked and locked again, it says so and keeps their reason, for them to look and send
+it again.
+
+They can stop sharing it whenever they like. An account that passes to whoever
+[proves its address](/overview/signing-in) keeps its locks, and nothing of what was
+verified, asked or said.
+
+### A name on a name tag
+
+Whoever may lock a preferred name can lock the one that somebody has on their name tag,
+which is there for everybody to read, so that the tag stays right. Nobody has to have asked
+for a check, and it doesn't count as one: the name is as verified as it was.
+
+It is on the name they go by, and so on their [username](/overview/usernames). For somebody
+with no preferred name, that is their legal one. Then a preferred name is a change too, and
+they ask for it.
+
+They are not emailed. Their account says “Locked. It is on your name tag.”, or that they go
+by their legal name, with a button to ask for a change. Whoever lifts such a lock does it as
+they do any other, and gives a reason.
+
+Whoever [makes the name tags](/overview/name-tags#locking-the-names) here locks them all at
+once, after they are printed. A service that makes its own sends each name through
+[the API](/api/details#a-name-on-a-name-tag).
+
+## While it is deployed
+
+The release before `0012_checking_details` knows of none of this, so while both run, or
+after going back to it:
+
+- A locked name or address can be changed there.
+- Somebody whose legal name is locked, as it is on their name tag, can add a preferred name
+  there.
+- An account that passes there to whoever proves its address keeps what was asked and
+  said of the last person's details. Whoever has it now reads why something was turned
+  down, and a change that waited can be accepted as theirs. So once anybody has asked
+  for something, run the two side by side for no longer than it takes to deploy.
+
+## What is told, and kept
+
+The person is emailed each time, in their language: which detail and what was done,
+and never what it reads. Their account lists it, with who did it and why something was
+turned down or unlocked, for as long as the account is there. How it was checked is
+kept with the check, and shown to nobody but for the words for another way, which are
+listed there too. They go with it: once the detail is checked again, or the account
+passes to somebody else.
+
+`id_detail_requests` has what waits, and what a change would be only while it does.
+`id_detail_locks` has what is locked, and `id_detail_events` what was done. Services are
+told what they were: the detail, and [whether it is verified](/overview/consent#what-was-verified).

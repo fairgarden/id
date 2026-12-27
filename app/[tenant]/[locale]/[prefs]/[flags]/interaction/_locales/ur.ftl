@@ -16,8 +16,6 @@ returning = آپ کو واپس { $client } پر لے جایا جا رہا ہے�
 link-failed = اس لنک نے کام نہیں کیا۔
 other-browser = اپنے دوسرے براؤزر میں جاری رکھیں
 other-browser-lede = یہ سائن ان کسی اور براؤزر میں شروع کیا گیا تھا۔ ای میل والا لنک اسی براؤزر میں کھولیں، یا ای میل والا کوڈ وہاں لکھیں۔
-ended = یہ سائن ان ختم ہو چکا ہے
-ended-lede = اس کا وقت ختم ہو گیا، یا یہ پہلے ہی مکمل ہو چکا ہے۔ وہیں واپس جائیں جہاں سے آپ نے سائن ان شروع کیا تھا، اور نئے سرے سے شروع کریں۔
 
 ## Which language to go on in
 
@@ -56,13 +54,19 @@ mock-mailbox-title = مقامی ڈیویلپمنٹ۔
 mock-mailbox-note = یہاں سے ای میل نہیں بھیجی جاتی۔
 mock-mailbox-link = اسے آزمائشی میل باکس میں پڑھیں
 
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = یہ سائن ان کس کا ہے؟
+whose-lede-typed = آپ نے { $typed } لکھا، لیکن یہ سائن ان { $email } کے لیے ہے۔
+whose-lede = یہ سائن ان { $email } کے لیے ہے۔
+whose-note = اگر یہ ایڈریس آپ کا نہیں ہے، یا اس میں کوئی غلطی ہے، تو نئے سرے سے شروع کریں۔
+go-on-as = بطور { $email } جاری رکھیں
+start-again = نئے سرے سے شروع کریں
+
 ## A new account's name and gender
 
 profile-title = خوش آمدید
-profile-lede = ہم آپ کو کیسے مخاطب کریں؟
-your-name = آپ کا نام
-your-name-note = جن سروسز کے ساتھ آپ اپنا نام شیئر کریں، وہ اسے دیکھ سکیں گی۔
-your-name-missing = وہ نام لکھیں جس سے لوگ آپ کو بلاتے ہیں۔
+profile-lede = اپنا اکاؤنٹ ترتیب دینے کے لیے کچھ معلومات شامل کریں۔
 profile-note = یہ معلومات آپ کے اکاؤنٹ میں بدلی جا سکتی ہیں۔ یہ صرف آپ کی اجازت سے شیئر ہوتی ہیں۔
 
 ## A passkey, offered to a new account, and after signing in by email
@@ -83,13 +87,33 @@ allow = اجازت دیں
 consent-policy = { $client } کو کیا مل سکتا ہے، یہ پالیسی سے طے ہوتا ہے۔
 read-the-policy = پالیسی پڑھیں
 signed-in-as = آپ بطور { $email } سائن ان ہیں۔
+scope-name-stays = اسے شیئر کرنا بند کرنے کے بعد بھی، وہاں آپ نے جو کچھ کیا اس پر آپ کا نام رہے گا۔
 scope-empty = ابھی کچھ شامل نہیں کیا گیا۔
 scope-unverified = جب تک آپ { $email } پر بھیجا گیا لنک نہ کھولیں، یہ شیئر نہیں ہو گا۔
 scope-required = ہمیشہ شیئر ہوتا ہے
+scope-verified = تصدیق شدہ
 scope-sensitive = حساس معلومات
 scope-source = { $source } سے
 scope-unavailable = { $client } کے لیے دستیاب نہیں
 scope-unexplained = تنظیم کی پالیسی اس کی اجازت نہیں دیتی۔
+legal-name-shown = یہ آپ کا قانونی نام ہے۔ اس کی جگہ پسندیدہ نام شیئر کیا جا سکتا ہے۔
+legal-name-locked = یہ آپ کا قانونی نام ہے اور یہ مقفل ہے۔ کوئی اور نام استعمال کرنے کے لیے اپنے اکاؤنٹ سے تبدیلی کی درخواست کریں۔
+preferred-name-everywhere = یہ آپ کے اکاؤنٹ میں محفوظ رہے گا۔ جن سروسز کے ساتھ آپ اپنی پروفائل شیئر کریں، وہ اسے تھوڑی دیر بعد یا آپ کے اگلے سائن ان پر دیکھ لیں گی۔
+preferred-name-missing = اپنا پسندیدہ نام لکھیں۔
+use-name = یہ نام استعمال کریں
+legal-name-kept = آپ کا قانونی نام شیئر نہیں ہوتا۔
+legal-name-choice = آپ کا قانونی نام صرف تب شیئر ہوگا جب آپ اسے منتخب کریں۔
+legal-name-needed = { $client } کو آپ کے قانونی نام کی ضرورت ہے اور وہ اسے ملے گا۔ پسندیدہ نام شامل کرنے پر دوسرے لوگ وہی دیکھتے ہیں۔
+legal-name-allowed = { $client } کو آپ کا قانونی نام حاصل کرنے کی اجازت پہلے سے ہے۔
+
+## Asked by itself: what the service may show the other people who use it
+
+show-title = { $client } میں دوسرے لوگ کیا دیکھ سکتے ہیں
+show-lede = { $client } استعمال کرنے والے دوسرے لوگ وہ دیکھیں گے جو آپ منتخب کریں۔ یہ بعد میں { $client } سے بدلا جا سکتا ہے۔
+save-choices = انتخاب محفوظ کریں
+phone-number-kept = یہ آپ کے اکاؤنٹ میں محفوظ رہے گا۔
+add-number = یہ نمبر شامل کریں
+phone-number-wrong = ملک کے کوڈ کے ساتھ فون نمبر لکھیں، جیسے { "+1 555 010 0000" }۔
 
 ## A site nobody has set up yet
 

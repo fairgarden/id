@@ -149,6 +149,79 @@ export interface Messages {
    * ```
    */
   InviteIgnore: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $name (String)
+   *   $detail (String) - One of those that somebody else can check.
+   *
+   * ```ftl
+   * detail-subject = Your { $name } account: { $detail }
+   * ```
+   */
+  DetailSubject: Message<{
+    /**
+     * One of those that somebody else can check.
+     */
+    detail: string
+    name: string
+  }>
+  /**
+   * The detail follows, on a line of its own, and what was done to it under that.
+   * Variables:
+   *   $name (String)
+   *
+   * ```ftl
+   * detail-intro = Somebody who checks details at { $name } did something to one of yours:
+   * ```
+   */
+  DetailIntro: Message<{
+    name: string
+  }>
+  /**
+   * ```ftl
+   * detail-turned-down = Not verified. The reason is in your account.
+   * ```
+   */
+  DetailTurnedDown: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * detail-refused = The change you asked for was not accepted. The reason is in your account.
+   * ```
+   */
+  DetailRefused: Message<Record<never, never>>
+  /**
+   * Of a username they asked for, as somebody else has the one of their name.
+   *
+   * ```ftl
+   * username-found = A username was found for you. See it in your account.
+   * ```
+   */
+  UsernameFound: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * username-turned-down = No username yet. The reason is in your account.
+   * ```
+   */
+  UsernameTurnedDown: Message<Record<never, never>>
+  /**
+   * A button.
+   *
+   * ```ftl
+   * detail-link = See What Was Done
+   * ```
+   */
+  DetailLink: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $name (String)
+   *
+   * ```ftl
+   * detail-surprised = If you did not expect this, tell somebody at { $name }.
+   * ```
+   */
+  DetailSurprised: Message<{
+    name: string
+  }>
 }
 
 declare const messages: LocaleMessages<Messages>

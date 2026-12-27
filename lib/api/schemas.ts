@@ -1,6 +1,10 @@
 import * as z from 'zod'
 import { GENDERS, PRONOUN_SET } from '@fairgarden/id/lib/gender'
 import { LANGUAGE_TAGS } from '@fairgarden/id/lib/languages'
+import { NAME_LENGTH } from '@fairgarden/id/lib/preferred-name'
+import { TAG_COLORS } from '@fairgarden/id/lib/tag/colors'
+import { MOST_AT_A_TIME } from '@fairgarden/id/lib/tag/size'
+import { FURTHEST, MOST_CARDS, PAPER, QUARTERS } from '@fairgarden/id/lib/tag/trays'
 import { GROUP_VERSION } from './group.ts'
 
 /**
@@ -39,7 +43,11 @@ export const ObjectMeta = define(
 export const ListMeta = define(
   'ListMeta',
   'Describes a list.',
-  z.object({ resourceVersion: z.string().optional() })
+  z.object({
+    resourceVersion: z.string().optional(),
+    continue: z.string().optional().describe('There is more: send it back as `?continue=` for what comes after. Only in a list that is given in pages'),
+    remainingItemCount: z.int().optional().describe('How many that is'),
+  })
 )
 
 export const StatusReason = z.enum([
@@ -130,7 +138,7 @@ export const Brand = define(
   })
 )
 
-const text = (max: number) => z.string().trim().min(1).max(max)
+const text = (max: number, tooLong?: string) => z.string().trim().min(1).max(max, tooLong)
 
 export const Address = define(
   'Address',
@@ -162,11 +170,56 @@ const pronouns = z
     'To write about them in English: subject, object, possessive and reflexive, as `they / them / their / themself`. Kept only with the gender `other`. Services are told a set for everyone: the usual ones for `male` and `female`, and `they` for anyone who has not said'
   )
 
+const personName = z.string().trim().min(1).max(NAME_LENGTH, `Use ${NAME_LENGTH} characters or fewer.`).nullable()
+const legalName = personName.describe('Their name as it is on official documents. With a `preferredName`, no service is told it but by the `legal_name` scope')
+const preferredName = personName.describe('What they would rather be called, where they gave one')
+const displayName = z.string().nullable().describe('What they are shown by: `preferredName`, or else `legalName`')
+/** What somebody else can check, as the API names each. */
+export const DETAILS = ['LegalName', 'PreferredName', 'MailingAddress', 'ResidentialAddress'] as const
+export type DetailName = (typeof DETAILS)[number]
+const detail = z.enum(DETAILS)
+/** And what can be asked about: those, and a username where there is none by somebody's name. */
+export const ASKED = [...DETAILS, 'Username'] as const
+export type AskedName = (typeof ASKED)[number]
+const asked = z.enum(ASKED)
+const username = z
+  .string()
+  .nullable()
+  .describe('What an address has for them, as in `members.example.org/maya-o`. Made of the name they go by, and another whenever that is: nobody sets it. Null where they have none')
+/** Why somebody has no username. */
+export const USERNAME_HELD = ['NoName', 'Unproven', 'LegalName', 'Taken', 'NotMade', 'TooMany', 'TooManyTries', 'Unavailable'] as const
+const usernameHeld = z
+  .object({
+    reason: z
+      .enum(USERNAME_HELD)
+      .describe(
+        '`NoName`: they gave none yet. `Unproven`: their email address is not verified. `LegalName`: it would show their legal name, so they say whether it may. `Taken`: somebody has it or had it, or it is a page of a service; which of those is not said. `NotMade`: none can be made of the name they go by. `TooMany`: they had too many to be given another by changing their name. `TooManyTries`: they tried so many that were taken that nobody looks whether this one is until `retryAfterTimestamp`, and then it is by itself. `Unavailable`: it could not be found out just now'
+      ),
+    username: z.string().nullable().describe('The one they would have. With `Unproven` nobody looked whether it is taken, and it is null where it would show their legal name'),
+    retryAfterTimestamp: timestamp.optional().describe('Of `TooManyTries`'),
+  })
+  .nullable()
+  .describe('What stands in the way, where they have no username; everything else goes on without. A name they would rather go by settles it, or a `DetailRequest` of `Username`. Null as well as `username` for somebody who has not started to join: nobody has one before that')
+const onNameTag = z.boolean().describe('Whether it is locked as it is on their name tag. Otherwise somebody checked it, and it is locked to stay so')
+const locks = z
+  .array(z.object({ detail, since: timestamp, onNameTag }))
+  .describe(
+    'Which details are locked: a change to one is refused, and asked for with a `DetailRequest`. The lock on a preferred name is on the name they go by, so it holds for their legal name as well where they have no other. What is shared with whom is theirs to change all the same'
+  )
+const checked = (what: string) => z.boolean().describe(`Whether somebody checked \`${what}\`, as it reads now. Nothing sent here says so`)
+const verified = {
+  legalNameVerified: checked('legalName'),
+  preferredNameVerified: checked('preferredName'),
+  mailingAddressVerified: checked('mailingAddress'),
+  residentialAddressVerified: checked('residentialAddress'),
+}
+
 export const AccountSpec = define(
   'AccountSpec',
   'What a person tells this service about themselves.',
   z.object({
-    displayName: text(200).nullable(),
+    legalName,
+    preferredName,
     gender,
     pronouns,
     locale: Locale.nullable().describe('The language they prefer, which a browser may still show another than'),
@@ -182,14 +235,43 @@ export const AccountSpec = define(
 
 export const Account = define(
   'Account',
-  'A person. Only they can see or change it.',
+  'A person. Only they can see or change it, but for a detail that somebody who may is asked to check: see `DetailReview`.',
   z.object({
     apiVersion,
     kind: z.literal('Account'),
     metadata: ObjectMeta,
     spec: AccountSpec,
-    status: z.object({ email: z.string(), emailVerified: z.boolean() }),
+    status: z.object({
+      displayName,
+      ...verified,
+      locks,
+      username,
+      usernameHeld,
+      email: z.string(),
+      emailVerified: z.boolean(),
+    }),
   })
+)
+
+const request = <K extends string, S extends z.ZodType>(kind: K, spec: S) =>
+  z.object({
+    apiVersion: apiVersion.optional(),
+    kind: z.literal(kind).optional(),
+    metadata: z.object({ name: z.string().optional() }).optional(),
+    spec,
+  })
+
+export const AccountUsernameCreate = define(
+  'AccountUsernameCreate',
+  'Have the username that they were shown: by going by another name, or by saying that it may show their legal name.',
+  request(
+    'AccountUsername',
+    z.object({
+      username: z.string().min(1).describe('As they were shown it: where theirs would be another by now, nothing is changed'),
+      preferredName: preferredName.optional().describe('The name to go by for it, kept only if they get it. Null to go by their legal name; left out, what is there stays'),
+      showsLegalName: z.boolean().optional().describe('They know that it shows their legal name to anybody who sees the address. Needed where it does'),
+    })
+  )
 )
 
 export const AccountPatch = define(
@@ -261,14 +343,6 @@ const preferred = {
   locale: Locale.optional().describe('A language they chose in this sign-in, kept as the one they prefer'),
 }
 
-const request = <K extends string, S extends z.ZodType>(kind: K, spec: S) =>
-  z.object({
-    apiVersion: apiVersion.optional(),
-    kind: z.literal(kind).optional(),
-    metadata: z.object({ name: z.string().optional() }).optional(),
-    spec,
-  })
-
 export const PasskeyCreate = define(
   'PasskeyCreate',
   'Register a passkey, answering a PasskeyChallenge made for registering.',
@@ -312,6 +386,7 @@ export const ClientInfo = define(
     id: z.string(),
     name: z.string(),
     uri: z.string().nullable(),
+    ours: z.boolean().describe('Whether the organization runs it. Such a service keeps the name of a person with what they did there, whatever it is told later'),
     logo: BrandLogo.nullable().optional().describe('Its own, in a list of them; null for one that has none'),
   })
 )
@@ -357,7 +432,8 @@ export const Session = define(
           name: z.string(),
           email: z.string(),
           emailVerified: z.boolean(),
-          displayName: z.string().nullable(),
+          displayName,
+          ...verified,
           passkeys: z.number().int().describe('How many they have that work on this domain, so a page can tell what is missing before it asks for more'),
           passkeysElsewhere: z.number().int().describe('How many more they have, for other domains'),
         })
@@ -365,6 +441,7 @@ export const Session = define(
       issuer: Issuer,
       signInUrl: z.string(),
       signOutUrl: z.string().nullable(),
+      homeUrl: z.string().nullable().describe('The first page of the service that keeps the members, where the site has one and somebody is signed in: from there they find every other'),
     }),
   })
 )
@@ -401,6 +478,7 @@ export const InteractionPhase = z.enum([
   'ConsentRequired',
   'Completed',
   'Aborted',
+  'Restarted',
 ])
 
 export const Interaction = define(
@@ -418,7 +496,7 @@ export const Interaction = define(
       scopes: z.array(z.string()).describe('Every scope the service asked for'),
     }),
     status: z.object({
-      phase: InteractionPhase,
+      phase: InteractionPhase.describe('`Restarted`: who had signed in to it has not any more, and whoever follows `returnTo` is asked again, in another one'),
       passkeySignIn: z
         .boolean()
         .describe('Whether to offer signing in with a passkey: somebody has to sign in, and there are passkeys for this domain'),
@@ -437,7 +515,14 @@ export const Interaction = define(
           name: z.string(),
           email: z.string(),
           emailVerified: z.boolean(),
-          displayName: z.string().nullable(),
+          legalName,
+          preferredName,
+          displayName,
+          username,
+          usernameHeld,
+          ...verified,
+          locks,
+          phoneNumber: z.string().nullable(),
           gender,
           pronouns,
           locale: Locale.nullable(),
@@ -457,13 +542,24 @@ export const Interaction = define(
         .object({
           email: z.string(),
           expiresTimestamp: timestamp,
+          resendAfterTimestamp: timestamp.describe('When another can be sent'),
           mockMailbox: z
             .string()
             .nullable()
             .describe('Where to read the email, when email is mocked for local development'),
         })
         .nullable(),
-      consent: z.object({ scopes: z.array(ScopeRequest) }).nullable(),
+      consent: z
+        .object({
+          showing: z
+            .boolean()
+            .describe('Whether all it asks is what the service may show the other people who use it: they set out to show it, and are not signing in'),
+          legalName: z
+            .enum(['Private', 'Asked', 'Required', 'Allowed'])
+            .describe('What becomes of their legal name: the service does not get it, asks for it here, always gets it, or was allowed it before and is not asking'),
+          scopes: z.array(ScopeRequest),
+        })
+        .nullable(),
       returnTo: z.string().nullable().describe('Where to send the browser next'),
     }),
   })
@@ -573,6 +669,435 @@ export const MockMessageList = define(
   })
 )
 
+const detailValue = z.object({
+  name: personName.optional().describe('Of a `LegalName`, a `PreferredName` or a `Username`'),
+  address: Address.nullable().optional().describe('Of a `MailingAddress` or a `ResidentialAddress`'),
+})
+const how = {
+  method: z
+    .enum(['Letter', 'OfficialMail', 'IdentityDocument', 'VoidedCheck', 'Payment', 'InUse', 'InPerson', 'Other'])
+    .describe(
+      'How it was checked, which has to fit the detail. A `LegalName`: `IdentityDocument`, `VoidedCheck` or `Payment`. A `MailingAddress`: `Letter`, with a word in it that they told back. A `ResidentialAddress`: `IdentityDocument`, or `OfficialMail` that came to them there. A `PreferredName`: `InUse`, people here call them that, or `InPerson`, they said so. `Other` is of any of them'
+    ),
+  otherMethod: text(200, 'Use 200 characters or fewer.').optional().describe('Of `Other`, and needed there: which way, in words'),
+}
+const decision = z
+  .object({
+    outcome: z.enum(['Verified', 'Corrected', 'Accepted', 'TurnedDown', 'Refused', 'Given']).describe('`TurnedDown` is of a check that did not settle it, and `Refused` of a change that was not made'),
+    by: z.string().nullable().describe('The name whoever it was goes by; null for somebody who has no account here any more'),
+    timestamp,
+  })
+const locked = {
+  lockedTimestamp: timestamp.nullable(),
+  lockName: z.string().nullable().describe('The `DetailLock` it is locked with, for lifting it'),
+  lockVersion: z.string().nullable().describe('The `resourceVersion` of that'),
+}
+const lock = z.boolean().optional().describe('Lock it with that, or unlock it. Left out, it stays as it is')
+const person = z.string().nullable().describe('The name they go by; null for somebody who has given none')
+
+export const DetailRequest = define(
+  'DetailRequest',
+  'What a person asks of one of their own details: that somebody checks it as it is, or, of a locked one, that it is changed. Of a `Username`: that somebody gives them one.',
+  z.object({
+    apiVersion,
+    kind: z.literal('DetailRequest'),
+    metadata: ObjectMeta,
+    spec: z.object({
+      detail: asked,
+      change: detailValue.nullable().describe('What it would be, while that waits: `null` in it is to take the detail away. Null for one that asks for a check, and once it is decided'),
+    }),
+    status: z.object({
+      phase: z.enum(['Waiting', 'Verified', 'Corrected', 'Accepted', 'TurnedDown', 'Refused', 'Given']).describe('Why one was turned down or refused is in its `DetailEvent`'),
+      decidedTimestamp: timestamp.nullable(),
+    }),
+  })
+)
+
+export const DetailRequestList = define(
+  'DetailRequestList',
+  'What a person asked of each of their details, last.',
+  z.object({ apiVersion, kind: z.literal('DetailRequestList'), metadata: ListMeta, items: z.array(DetailRequest) })
+)
+
+export const DetailRequestCreate = define(
+  'DetailRequestCreate',
+  'Ask for a detail to be checked, or with `change`, for a locked one to be changed. What is there stays until somebody accepts it. Or ask for a `Username`, where the one of your name is taken.',
+  request('DetailRequest', z.object({ detail: asked, change: detailValue.optional() }))
+)
+
+export const DetailEvent = define(
+  'DetailEvent',
+  'Something that somebody else did to one of a person’s details. What the detail read is not in it.',
+  z.object({
+    apiVersion,
+    kind: z.literal('DetailEvent'),
+    metadata: ObjectMeta,
+    spec: z.object({
+      detail: asked,
+      act: z
+        .enum(['Verified', 'Corrected', 'Accepted', 'TurnedDown', 'Refused', 'Given', 'Locked', 'Unlocked'])
+        .describe('`Refused` is of a change they asked for: the detail stays as it was, verified or not. `Given` is of a username'),
+      by: person.describe('The name whoever did it goes by; null for somebody who has no account here any more'),
+      reason: z.string().nullable().describe('Why it was turned down, refused or unlocked, in their words'),
+      otherMethod: z.string().nullable().describe('Of a check by another way than the ones there are: which, in their words. For as long as that is the last time it was checked'),
+    }),
+  })
+)
+
+export const DetailEventList = define(
+  'DetailEventList',
+  'What others did to a person’s details, the last first.',
+  z.object({ apiVersion, kind: z.literal('DetailEventList'), metadata: ListMeta, items: z.array(DetailEvent) })
+)
+
+export const DetailAccess = define(
+  'DetailAccess',
+  'Which details of other people the signed-in person may do something about, by the organization’s documents and their roles in it. For which pages to offer: every act is asked about again. `current` is the only one.',
+  z.object({
+    apiVersion,
+    kind: z.literal('DetailAccess'),
+    metadata: ObjectMeta,
+    status: z.object({
+      known: z.boolean().describe('Whether that can be told now. It cannot where the service that keeps the roles does not answer, or there is none: then nobody may do any of it'),
+      verify: z.array(detail).describe('Which they may say were checked, once the person asked'),
+      correct: z.array(detail).describe('Which they may put right without being asked'),
+      unlock: z.array(detail).describe('Which they may lock, and those they may only unlock that are locked now: for whether there is a list to look at'),
+      waiting: z.int().describe('How many requests wait of those they may say were checked: whoever may check a `PreferredName` answers for a `Username` as well'),
+      unproven: z.boolean().describe('They may do nothing of it before their own email address is verified, and could then'),
+      nameTags: z.boolean().describe('Whether they may make name tags: they may say that a `PreferredName` was checked, and a service keeps the membership'),
+    }),
+  })
+)
+
+const nameTag = z
+  .object({ username: z.string(), person: z.string() })
+  .nullable()
+  .describe('What a name tag would be made of, for whoever may make them, where this person has a username. Null otherwise')
+
+const reviewOf = {
+  detail: asked,
+  person,
+  asks: z.enum(['Check', 'Change']).describe('`Change` is of a locked detail'),
+}
+
+export const DetailReview = define(
+  'DetailReview',
+  'A `DetailRequest` as whoever may check that detail is shown it: that one detail of that one person, as it is now.',
+  z.object({
+    apiVersion,
+    kind: z.literal('DetailReview'),
+    metadata: ObjectMeta,
+    spec: z.object({
+      ...reviewOf,
+      value: detailValue.nullable().describe('What it reads; null once the request is decided, which needs it no more. Of a `Username`, the one that their name makes and that is taken; null in it where their name makes none'),
+      change: detailValue.nullable().describe('What it would be, for one that asks for a change'),
+    }),
+    status: z.object({
+      phase: z.enum(['Waiting', 'Verified', 'Corrected', 'Accepted', 'TurnedDown', 'Refused', 'Given']),
+      decision: decision.extend({ reason: z.string().nullable().describe('Why it was turned down or refused, as they were told') }).nullable().describe('How it went; null while it waits'),
+      verified: z.boolean(),
+      ...locked,
+      nameTag: nameTag.describe('Once it is decided'),
+      may: z.object({ correct: z.boolean(), lock: z.boolean(), unlock: z.boolean() }).describe('What whoever is signed in may do besides, as far as this goes: it is asked again as they do'),
+    }),
+  })
+)
+
+export const DetailReviewList = define(
+  'DetailReviewList',
+  'What waits for the signed-in person, the oldest first: whose detail and which, and not what it reads.',
+  z.object({
+    apiVersion,
+    kind: z.literal('DetailReviewList'),
+    metadata: ListMeta,
+    items: z.array(z.object({ apiVersion, kind: z.literal('DetailReview'), metadata: ObjectMeta, spec: z.object(reviewOf) })),
+  })
+)
+
+const seen = z.object({ resourceVersion: z.string() }).describe('As it was read, so that what is decided is what was looked at')
+const reason = text(500, 'Use 500 characters or fewer.')
+
+export const DetailDecisionCreate = define(
+  'DetailDecisionCreate',
+  'Answer a DetailReview.',
+  z.object({
+    apiVersion: apiVersion.optional(),
+    kind: z.literal('DetailDecision').optional(),
+    metadata: seen,
+    spec: z.discriminatedUnion('outcome', [
+      z.object({ outcome: z.literal('Right'), ...how, lock }).describe('It is right as it is, or the change they ask for is'),
+      z.object({ outcome: z.literal('Wrong'), ...how, correction: detailValue, lock }).describe('It is wrong, and this is right: it is changed, and checked with that. Something else than what is there, and never of a preferred name'),
+      z
+        .object({ outcome: z.literal('Given'), username: z.string().min(1).describe('Letters of one script, and hyphens or spaces between words. No digits, and none that is taken') })
+        .describe('Of a `Username`: they get this one, for as long as they go by the name they have. Where it shows more of their legal name than that does, only once they say so'),
+      z.object({ outcome: z.literal('TurnedDown'), reason }).describe('It could not be checked, or the change is not made, and why, which they read. What is there stays'),
+    ]),
+  })
+)
+
+export const DetailLockCreate = define(
+  'DetailLockCreate',
+  'Lock a detail that is verified.',
+  z.object({ apiVersion: apiVersion.optional(), kind: z.literal('DetailLock').optional(), metadata: seen })
+)
+
+export const DetailLock = define(
+  'DetailLock',
+  'A locked detail, for whoever may unlock it: whose and which, and not what it reads.',
+  z.object({ apiVersion, kind: z.literal('DetailLock'), metadata: ObjectMeta, spec: z.object({ detail, person, onNameTag }) })
+)
+
+export const NameTagLockCreate = define(
+  'NameTagLockCreate',
+  'Lock the name that is on somebody’s name tag.',
+  z.object({
+    apiVersion: apiVersion.optional(),
+    kind: z.literal('DetailLock').optional(),
+    spec: z.object({
+      detail: z.literal('PreferredName').describe('The name they go by: with no preferred name, that is their legal one, and it is locked with this'),
+      username: z.string().min(1).describe('Whose it is'),
+      person: z.string().min(1).describe('The name on the tag. If they go by another now, nothing is locked'),
+    }),
+  })
+)
+
+export const DetailLockList = define(
+  'DetailLockList',
+  'Which details are locked, for whoever may unlock them, the longest first.',
+  z.object({ apiVersion, kind: z.literal('DetailLockList'), metadata: ListMeta, items: z.array(DetailLock) })
+)
+
+export const DetailLockDelete = define(
+  'DetailLockDelete',
+  'Unlock a detail, and say why to whose it is.',
+  z.object({ apiVersion: apiVersion.optional(), kind: z.literal('DetailLock').optional(), metadata: seen, spec: z.object({ reason }) })
+)
+
+export const DetailRecordCreate = define(
+  'DetailRecordCreate',
+  'Open one person’s record by the whole of their email address.',
+  request('DetailRecord', z.object({ email: z.string() }))
+)
+
+export const DetailRecord = define(
+  'DetailRecord',
+  'Those of one person’s details that the signed-in person may put right without being asked; or, once they did, the one they did.',
+  z.object({
+    apiVersion,
+    kind: z.literal('DetailRecord'),
+    metadata: z.object({}),
+    spec: z.object({ email: z.string() }),
+    status: z.object({
+      person,
+      nameTag,
+      details: z.array(
+        z.object({
+          detail,
+          value: detailValue,
+          resourceVersion: z.string(),
+          verified: z.boolean(),
+          decision: decision.nullable().describe('What was last found of it'),
+          ...locked,
+          may: z.object({ lock: z.boolean(), unlock: z.boolean() }),
+        })
+      ),
+    }),
+  })
+)
+
+export const DetailCorrectionCreate = define(
+  'DetailCorrectionCreate',
+  'Put one detail of a record right, which is to have checked it. Send what is there to say that it is right.',
+  z.object({
+    apiVersion: apiVersion.optional(),
+    kind: z.literal('DetailCorrection').optional(),
+    metadata: seen,
+    spec: z.object({ email: z.string(), detail, correction: detailValue, ...how, lock }),
+  })
+)
+
+/** What name tags are made for, as the API names each. */
+export const TAG_KINDS = ['Tray', 'Pictures', 'Fold', 'Sheets'] as const
+const tagSize = z.enum(['Card', 'Neck']).describe('`Card`: 85.725 by 53.975 mm, a plastic card. `Neck`: 86 by 120 mm, to wear around the neck')
+const tagged = {
+  username: z.string().min(1).describe('Whose it is'),
+  person: z.string().min(1).describe('The name on the tag'),
+}
+const colored = {
+  color: z.enum(TAG_COLORS).describe('What color all of the tag has, front and back, by what the organization’s documents say of their roles. `White` where they say nothing'),
+  role: z.string().nullable().describe('The position or committee that the color is for, in the words of those documents, which the tag has under the name. Null where it is for every member, or white'),
+}
+const madeFor = z
+  .discriminatedUnion('kind', [
+    z.object({ kind: z.literal('Tray'), tray: z.string().min(1).describe('A `NameTagTray`') }).describe('Plastic cards, in a tray that takes them into a printer'),
+    z.object({ kind: z.literal('Pictures') }).describe('A picture of each side, for a program or a template of their own'),
+    z.object({ kind: z.literal('Fold'), size: tagSize }).describe('Paper, with both sides beside each other, to cut out and fold'),
+    z.object({ kind: z.literal('Sheets'), size: tagSize }).describe('Paper, printed on both sides'),
+  ])
+  .describe('What they are for')
+
+export const NameTagSearchCreate = define(
+  'NameTagSearchCreate',
+  'Find whom a name tag can be made for.',
+  request('NameTagSearch', z.object({ name: z.string().max(200).optional().describe('Part of the name they go by, or of their username. Without it, those who have no tag, or one that is not as it would be now'), from: z.int().min(0).optional().describe('Where to go on: `next`, as the answer before had it') }))
+)
+
+export const NameTagSearch = define(
+  'NameTagSearch',
+  'Whom a name tag can be made for: members in good standing with a username, as the service that keeps the membership has it.',
+  z.object({
+    apiVersion,
+    kind: z.literal('NameTagSearch'),
+    status: z.object({
+      people: z.array(
+        z.object({
+          ...tagged,
+          person: z.string().describe('The name they go by, which goes on the tag'),
+          checked: z.boolean().describe('Whether somebody checked that name'),
+          locked: z.boolean().describe('Whether it is locked, so that it stays as it is on the tag'),
+          own: z.boolean().describe('It is whoever asks'),
+          ...colored,
+          last: z.object({ madeTimestamp: timestamp, outdated: z.boolean().describe('It has another name, address, color or role than one would have now') }).nullable().describe('The last tag made for them'),
+        })
+      ),
+      next: z.int().nullable().describe('Where to go on, where there may be others after these; null where there is nobody else. There can be some with nobody found yet, as only so many are looked at for one answer'),
+    }),
+  })
+)
+
+const batchOf = {
+  on: madeFor,
+  memberSince: z.boolean().describe('Whether the tags say since when each is a member'),
+}
+
+export const NameTagBatchCreate = define(
+  'NameTagBatchCreate',
+  'Make name tags.',
+  z.object({
+    apiVersion: apiVersion.optional(),
+    kind: z.literal('NameTagBatch').optional(),
+    metadata: z.object({ name: z.uuid() }).describe('A random name of your own: sent twice under it, they are made once'),
+    spec: z.object({
+      ...batchOf,
+      people: z.array(z.object(tagged)).min(1, 'Pick somebody.').max(MOST_AT_A_TIME, `Make ${MOST_AT_A_TIME} or fewer at a time.`),
+    }),
+  })
+)
+
+export const NameTagBatch = define(
+  'NameTagBatch',
+  'Name tags that were made at once: those that are still right, as they were made, and who the others are.',
+  z.object({
+    apiVersion,
+    kind: z.literal('NameTagBatch'),
+    metadata: ObjectMeta,
+    spec: z.object(batchOf),
+    status: z.object({
+      by: person.describe('The name whoever made them goes by; null for somebody who has no account here any more'),
+      tags: z.array(
+        z.object({
+          ...tagged,
+          address: z.string().describe('Where the code on it leads: their page at the service that keeps the membership'),
+          memberSince: timestamp.nullable().describe('Null where the tag doesn’t say'),
+          checked: z.boolean().describe('Whether somebody checked that name'),
+          locked: z.boolean(),
+          own: z.boolean().describe('It is whoever asks'),
+          chipTimestamp: timestamp.nullable().describe('When the address was written to the chip in it'),
+          ...colored,
+        })
+      ),
+      outdated: z
+        .array(z.object({ ...tagged, reason: z.enum(['DetailChanged', 'ColorChanged']).describe('`DetailChanged`: they have another name or address now. `ColorChanged`: that is as it was, and the color or what it is for is another') }))
+        .describe('Whose tag is not as one would be now: this is what a new one would be made of. What the tag says is not told'),
+      impossible: z.array(z.object({ person })).describe('Who can’t have a tag now; why is not said. Null for somebody who doesn’t go by the name on it any more'),
+      may: z.object({ lock: z.boolean().describe('Lock the names on them, each with a `DetailLock`: not their own') }),
+    }),
+  })
+)
+
+export const NameTagBatchList = define(
+  'NameTagBatchList',
+  'The last name tags that were made, the newest first.',
+  z.object({
+    apiVersion,
+    kind: z.literal('NameTagBatchList'),
+    metadata: ListMeta,
+    items: z.array(
+      z.object({
+        apiVersion,
+        kind: z.literal('NameTagBatch'),
+        metadata: ObjectMeta,
+        spec: z.object(batchOf),
+        status: z.object({ by: person, own: z.boolean().describe('Whoever asks made them'), people: z.array(z.string()).describe('Whom they were made for, by the name that each goes by now') }),
+      })
+    ),
+  })
+)
+
+export const NameTagChipCreate = define(
+  'NameTagChipCreate',
+  'Say that the address on a tag was written to the chip in it, or that it was not.',
+  request('NameTagChip', z.object({ username: tagged.username, written: z.boolean() }))
+)
+
+const quarters = z
+  .number()
+  .min(-FURTHEST / QUARTERS, `Use ${-FURTHEST / QUARTERS} to ${FURTHEST / QUARTERS}.`)
+  .max(FURTHEST / QUARTERS, `Use ${-FURTHEST / QUARTERS} to ${FURTHEST / QUARTERS}.`)
+  .multipleOf(1 / QUARTERS, 'Use quarters of a millimeter, like 0.75.')
+const tray = {
+  move: z.object({ right: quarters, down: quarters }).describe('How far everything is moved on it, in millimeters: less than 0 is to the left, and up'),
+  layout: z
+    .object({
+      paper: z.object({ width: z.number().min(PAPER.least).max(PAPER.most), height: z.number().min(PAPER.least).max(PAPER.most) }),
+      lies: z.enum(['Flat', 'Upright']).describe('How the cards lie in it: the right way up, or on their side with the top edge to the left'),
+      unit: z.enum(['Millimeters', 'Inches']).describe('What it was measured in, for it to be shown in that'),
+      cards: z.array(z.object({ left: z.number().min(0).max(PAPER.most), top: z.number().min(0).max(PAPER.most) })).min(1).max(MOST_CARDS).describe('How far each is from the left and the top of the paper'),
+    })
+    .nullable()
+    .describe('Of `own`, which the organization measured, in millimeters; null for every other, whose layout is known'),
+}
+
+export const NameTagTray = define(
+  'NameTagTray',
+  'A tray that takes plastic cards into a printer, as this organization has set it up: `canon-mp`, say, or `own`.',
+  z.object({
+    apiVersion,
+    kind: z.literal('NameTagTray'),
+    metadata: ObjectMeta,
+    spec: z.object(tray),
+    status: z.object({ checked: z.boolean().describe('Whether somebody here has saved how far everything is moved on it, also as it came: until then a card may be printed where it doesn’t lie') }),
+  })
+)
+
+export const NameTagTrayList = define(
+  'NameTagTrayList',
+  'The trays there are, and `own` once the organization has measured one.',
+  z.object({ apiVersion, kind: z.literal('NameTagTrayList'), metadata: ListMeta, items: z.array(NameTagTray) })
+)
+
+export const NameTagTrayPatch = define(
+  'NameTagTrayPatch',
+  'Set a tray up. What is left out stays as it is.',
+  z.object({
+    apiVersion: apiVersion.optional(),
+    kind: z.literal('NameTagTray').optional(),
+    metadata: z.object({ resourceVersion: z.string().nullable() }).describe('As it was read, or null for `own` before there is one, so that two people don’t undo each other'),
+    spec: z.object({ move: tray.move.optional(), layout: tray.layout.optional() }),
+  })
+)
+
+export const NameTagList = define(
+  'NameTagList',
+  'When name tags were made for the signed-in person, the last first. What is on one is for whoever makes them.',
+  z.object({
+    apiVersion,
+    kind: z.literal('NameTagList'),
+    metadata: ListMeta,
+    items: z.array(z.object({ apiVersion, kind: z.literal('NameTag'), metadata: ObjectMeta })),
+  })
+)
+
 export const PolicyDecision = define(
   'PolicyDecision',
   'A decision policy made about the signed-in person, as recorded for audits.',
@@ -581,7 +1106,7 @@ export const PolicyDecision = define(
     kind: z.literal('PolicyDecision'),
     metadata: ObjectMeta,
     spec: z.object({
-      decision: z.string().describe('The rule asked: `authz` or `release`'),
+      decision: z.string().describe('The rule asked: `authz`, `release`, or of somebody else’s detail, `verifying`, `correcting` or `locking`'),
       path: z.string(),
       input: z.unknown().optional(),
     }),
@@ -822,6 +1347,33 @@ export const Invitation = define(
   })
 )
 
+export const UsernameCreate = define(
+  'UsernameCreate',
+  'Say that somebody started to join, which is when they get a username.',
+  z.object({
+    apiVersion: apiVersion.optional(),
+    kind: z.literal('Username').optional(),
+    spec: z.strictObject({
+      subject: z.string().min(1).max(200).describe('Their account, as `sub`: also the `sub` of the token this is sent with'),
+    }),
+  })
+)
+
+export const Username = define(
+  'Username',
+  'That somebody started to join, as it was kept.',
+  z.object({
+    apiVersion,
+    kind: z.literal('Username'),
+    spec: z.object({ subject: z.string() }),
+    status: z.object({
+      username: z.string().optional().describe('Left out where they have none, or don’t share their `profile` with the service that asks; which of those is not said'),
+    }),
+  })
+)
+
+export type Username = z.infer<typeof Username>
+export type UsernameCreate = z.infer<typeof UsernameCreate>
 export type Invitation = z.infer<typeof Invitation>
 export type InvitationCreate = z.infer<typeof InvitationCreate>
 export type Status = z.infer<typeof Status>
@@ -833,6 +1385,21 @@ export type BrandLogo = z.infer<typeof BrandLogo>
 export type AccountSpec = z.infer<typeof AccountSpec>
 export type Account = z.infer<typeof Account>
 export type Issuer = z.infer<typeof Issuer>
+export type DetailRequest = z.infer<typeof DetailRequest>
+export type DetailRequestList = z.infer<typeof DetailRequestList>
+export type DetailEvent = z.infer<typeof DetailEvent>
+export type DetailEventList = z.infer<typeof DetailEventList>
+export type DetailAccess = z.infer<typeof DetailAccess>
+export type DetailReview = z.infer<typeof DetailReview>
+export type DetailReviewList = z.infer<typeof DetailReviewList>
+export type DetailRecord = z.infer<typeof DetailRecord>
+export type DetailRequestCreate = z.infer<typeof DetailRequestCreate>
+export type DetailDecisionCreate = z.infer<typeof DetailDecisionCreate>
+export type DetailValue = z.infer<typeof detailValue>
+export type DetailMethod = z.infer<typeof how.method>
+export type DetailDecided = z.infer<typeof decision>
+export type DetailLock = z.infer<typeof DetailLock>
+export type DetailLockList = z.infer<typeof DetailLockList>
 export type Passkey = z.infer<typeof Passkey>
 export type PasskeyList = z.infer<typeof PasskeyList>
 export type PasskeyChallenge = z.infer<typeof PasskeyChallenge>
@@ -849,6 +1416,16 @@ export type MockMessage = z.infer<typeof MockMessage>
 export type MockMessageList = z.infer<typeof MockMessageList>
 export type ClaimsReview = z.infer<typeof ClaimsReview>
 export type Policy = z.infer<typeof Policy>
+export type NameTagSearch = z.infer<typeof NameTagSearch>
+export type NameTagSearchCreate = z.infer<typeof NameTagSearchCreate>
+export type NameTagBatch = z.infer<typeof NameTagBatch>
+export type NameTagBatchCreate = z.infer<typeof NameTagBatchCreate>
+export type NameTagBatchList = z.infer<typeof NameTagBatchList>
+export type NameTagTray = z.infer<typeof NameTagTray>
+export type NameTagTrayList = z.infer<typeof NameTagTrayList>
+export type NameTagTrayPatch = z.infer<typeof NameTagTrayPatch>
+export type NameTagList = z.infer<typeof NameTagList>
+export type TagOn = z.infer<typeof madeFor>
 export type PolicyDecision = z.infer<typeof PolicyDecision>
 export type PolicyDecisionList = z.infer<typeof PolicyDecisionList>
 export type KeyRotation = z.infer<typeof KeyRotation>

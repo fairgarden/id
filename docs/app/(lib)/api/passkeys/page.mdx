@@ -13,7 +13,7 @@ is a way in to the account where it does work, and its owner may not know of it.
 | `POST passkeychallenges` | options for `navigator.credentials.create()`: `{ "spec": { "purpose": "Register" } }` |
 | `POST passkeys` | register one: `{ "spec": { "credential": { … }, "displayName": "…" } }` |
 | `PATCH passkeys/<name>` | rename: `{ "spec": { "displayName": "…" } }` |
-| `DELETE passkeys/<name>` | remove |
+| `DELETE passkeys/<name>` | remove. If it was ever used, and the sign-in its account was made in is still open somewhere, that ends |
 
 A challenge answers once, within five minutes. A new passkey is named for the
 device that made it, "Passkey synced from Mac", until it is renamed.

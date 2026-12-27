@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { importJWK, SignJWT, type CryptoKey, type KeyObject } from 'jose'
 import { GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import type { ClaimsReview } from '@fairgarden/id/lib/api/schemas'
-import type { JsonWebKeyWithKid, Service } from './config.ts'
+import { suppliedBy, type JsonWebKeyWithKid, type Service } from './config.ts'
+import { withoutValues } from './log.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -50,12 +51,13 @@ export interface DelegatedClaims {
 
 const NONE: DelegatedClaims = { claims: {}, reasons: {} }
 
+/** Ask one service, and fail where it does not answer. */
 const review = async (
   service: Service,
   scopes: string[],
   { site, subject, client, purpose, signingJwk }: ClaimsRequest
 ): Promise<DelegatedClaims> => {
-  const claims = [...new Set(scopes.flatMap((scope) => service.claims[scope] ?? []))]
+  const claims = [...new Set(scopes.flatMap((scope) => suppliedBy(service)[scope] ?? []))]
   const uid = randomUUID()
   const body: ClaimsReview = {
     apiVersion: GROUP_VERSION,
@@ -76,44 +78,43 @@ const review = async (
     .setExpirationTime('60s')
     .sign(await signingKey(signingJwk))
 
-  try {
-    const response = await fetch(service.claimsEndpoint!, {
-      method: 'POST',
-      headers: {
-        accept: 'application/json',
-        'content-type': 'application/json',
-        authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-    if (!response.ok) throw new Error(`${service.claimsEndpoint} answered ${response.status}`)
-    const answer = (await response.json()) as ClaimsReview
-    if (answer.kind !== 'ClaimsReview' || answer.response?.uid !== uid) {
-      throw new Error(`${service.claimsEndpoint} did not answer the ClaimsReview it was sent`)
-    }
-    return {
-      // Only what those scopes carry, whatever else came back.
-      claims: Object.fromEntries(
-        Object.entries(answer.response.claims).filter(([name]) => claims.includes(name))
-      ),
-      reasons: answer.response.reasons ?? {},
-    }
-  } catch (error) {
-    // A service being down should not stop people signing in elsewhere; the
-    // claims are left out instead.
-    console.warn(`[id] claims from ${service.name} unavailable:`, (error as Error).message)
-    return NONE
+  const response = await fetch(service.claimsEndpoint!, {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
+  if (!response.ok) throw new Error(`${service.claimsEndpoint} answered ${response.status}`)
+  const answer = (await response.json()) as ClaimsReview
+  if (answer.kind !== 'ClaimsReview' || answer.response?.uid !== uid) {
+    throw new Error(`${service.claimsEndpoint} did not answer the ClaimsReview it was sent`)
   }
+  return {
+    // Only what those scopes carry, whatever else came back.
+    claims: Object.fromEntries(
+      Object.entries(answer.response.claims).filter(([name]) => claims.includes(name))
+    ),
+    reasons: answer.response.reasons ?? {},
+  }
+}
+
+/** Say that a service did not answer. Its being down should not stop people signing in elsewhere: what it was asked for is left out instead. */
+const unavailable = (service: Service) => (error: unknown) => {
+  console.warn(`[id] claims from ${service.name} unavailable:`, withoutValues(error).message)
+  return undefined
 }
 
 /** Ask each service that owns one of these scopes for its claims. */
 export const fetchDelegatedClaims = async (request: ClaimsRequest): Promise<DelegatedClaims> => {
   const answers = await Promise.all(
     request.services.map((service) => {
-      const scopes = Object.keys(service.claims).filter((scope) => request.scopes.has(scope))
+      const scopes = Object.keys(suppliedBy(service)).filter((scope) => request.scopes.has(scope))
       return scopes.length > 0 && service.claimsEndpoint
-        ? review(service, scopes, request)
+        ? review(service, scopes, request).catch(unavailable(service)).then((answer) => answer ?? NONE)
         : Promise.resolve(NONE)
     })
   )
@@ -122,3 +123,36 @@ export const fetchDelegatedClaims = async (request: ClaimsRequest): Promise<Dele
     reasons: Object.assign({}, ...answers.map((answer) => answer.reasons)),
   }
 }
+
+/** The scope of the service that keeps the membership, and its one claim, which has the roles somebody has been given there. */
+const MEMBERSHIP = 'membership'
+
+/** What the service that keeps the membership says of somebody: nothing, for somebody it does not know. */
+export interface Membership {
+  status: string | null
+  since: Date | null
+  roles: string[]
+}
+
+/**
+ * Somebody's membership in the organization, as the service that keeps it has
+ * it. Undefined where no service here does, or it cannot be reached: then
+ * nobody can say who is a member and who has which role, and nobody is taken
+ * to be one, or to have any.
+ */
+export const fetchMembership = async (request: Omit<ClaimsRequest, 'scopes' | 'purpose'>): Promise<Membership | undefined> => {
+  const service = request.services.find((one) => Object.hasOwn(suppliedBy(one), MEMBERSHIP))
+  if (!service?.claimsEndpoint) return undefined
+  const answer = await review(service, [MEMBERSHIP], { ...request, scopes: new Set([MEMBERSHIP]), purpose: 'Release' }).catch(unavailable(service))
+  if (!answer) return undefined
+  const { status, since, roles } = (answer.claims[MEMBERSHIP] ?? {}) as { [Said in keyof Membership]?: unknown }
+  const from = typeof since === 'string' ? new Date(since) : null
+  return {
+    status: typeof status === 'string' ? status : null,
+    since: from && !Number.isNaN(from.getTime()) ? from : null,
+    roles: Array.isArray(roles) ? roles.filter((role) => typeof role === 'string') : [],
+  }
+}
+
+/** The roles somebody has in the organization, and nothing else of it. */
+export const fetchRoles = async (request: Omit<ClaimsRequest, 'scopes' | 'purpose'>): Promise<string[] | undefined> => (await fetchMembership(request))?.roles

@@ -6,7 +6,7 @@ test.describe('the API', () => {
     expect(discovery).toMatchObject({
       issuer: 'http://localhost:3110',
       authorization_endpoint: 'http://localhost:3110/oidc/auth',
-      scopes_supported: expect.arrayContaining(['openid', 'phone', 'residential_address', 'club']),
+      scopes_supported: expect.arrayContaining(['openid', 'phone', 'residential_address', 'legal_name', 'email_shown', 'phone_shown', 'club']),
       code_challenge_methods_supported: ['S256'],
     })
     const jwks = await (await request.get(discovery.jwks_uri)).json()
@@ -32,9 +32,13 @@ test.describe('the API', () => {
 
     const crossSite = await request.patch('/api/v1alpha1/accounts/me', {
       headers: { origin: 'https://evil.example', 'content-type': 'application/merge-patch+json' },
-      data: { spec: { displayName: 'pwned' } },
+      data: { spec: { legalName: 'pwned' } },
     })
     expect(crossSite.status()).toBe(403)
+
+    const hidden = await request.get('/api/v1alpha1/accounts/me%00')
+    expect(hidden.status()).toBe(422)
+    expect(await hidden.json()).toMatchObject({ kind: 'Status', reason: 'Invalid', details: { causes: [{ field: 'path.name' }] } })
 
     const gone = await request.get('/api/v1alpha1/interactions/nonexistent', { headers: { accept: 'application/json' } })
     expect(await gone.json()).toMatchObject({ kind: 'Status', code: 403 })

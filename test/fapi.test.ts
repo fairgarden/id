@@ -251,13 +251,19 @@ describe('FAPI 2.0', () => {
   })
 
   it('gives tokens for a code once, however many ask at once', async () => {
-    const { oidc, checks, back } = await authorize('one.test')
-    const exchange = async () =>
-      client.authorizationCodeGrant(oidc, back, checks, undefined, {
-        DPoP: client.getDPoPHandle(oidc, await client.randomDPoPKeyPair('ES256')),
-      })
-    const results = await Promise.allSettled([exchange(), exchange(), exchange()])
-    expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
+    const ask = async ({ oidc, checks, back }: Awaited<ReturnType<typeof authorize>>, times: number) => {
+      const exchange = async () =>
+        client.authorizationCodeGrant(oidc, back, checks, undefined, {
+          DPoP: client.getDPoPHandle(oidc, await client.randomDPoPKeyPair('ES256')),
+        })
+      const results = await Promise.allSettled(Array.from({ length: times }, exchange))
+      return results.filter(({ status }) => status === 'fulfilled').length
+    }
+    expect(await ask(await authorize('one.test'), 1)).toBe(1)
+    // Never two. It may be nobody: a code that comes a second time was stolen by
+    // one of them, so all that was given for it is taken back (RFC 6749, 4.1.2),
+    // also from whoever was first and has not been answered yet.
+    expect(await ask(await authorize('one.test'), 3)).toBeLessThanOrEqual(1)
   })
 
   it('refuses a request not sent ahead, and a token asked for with no proof', async () => {

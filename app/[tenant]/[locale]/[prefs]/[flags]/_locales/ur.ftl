@@ -7,13 +7,16 @@ status-information = معلومات
 load-failed = لوڈ نہیں ہو سکا۔
 save-failed = محفوظ نہیں ہو سکا۔
 saving = محفوظ ہو رہا ہے…
+sending = بھیجا جا رہا ہے…
 loading = لوڈ ہو رہا ہے…
 optional = (اختیاری)
 cancel = منسوخ کریں
 go-to-account = اپنے اکاؤنٹ پر جائیں
 something-went-wrong = کچھ غلط ہو گیا
 error-unreachable = سرور سے رابطہ نہیں ہو سکا۔ اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔
+error-unanswered = کوئی جواب نہیں آیا، اس لیے معلوم نہیں کہ یہ پہنچا یا نہیں۔ اپنا انٹرنیٹ کنکشن چیک کریں، پھر دوبارہ کوشش کریں۔
 error-unknown = کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔
+try-again = دوبارہ کوشش کریں
 
 ## The bar over every page, and the sidebar beside an account's
 
@@ -32,6 +35,7 @@ notifications = اطلاعات
 status-success = مکمل
 
 your-account = آپ کا اکاؤنٹ
+home = ہوم
 your-services = آپ کی سروسز
 your-details = آپ کی معلومات
 passkeys = پاس کیز
@@ -70,6 +74,28 @@ error-expired = اس کا وقت ختم ہو گیا ہے، یا یہ پہلے ہ
 error-invalid = یہاں کچھ ٹھیک نہیں ہے۔ اسے چیک کریں، اور دوبارہ کوشش کریں۔
 error-refused = یہ نہیں ہو سکا۔ دوبارہ کوشش کریں، یا کوئی اور طریقہ آزمائیں۔
 error-conflict = یہ صفحہ کھلنے کے بعد کچھ بدل گیا ہے۔ صفحہ دوبارہ لوڈ کریں، اور پھر کوشش کریں۔
+error-signed-out = آپ کا سائن آؤٹ ہو چکا ہے۔ کسی دوسرے ٹیب میں دوبارہ سائن ان کریں، پھر یہاں واپس آ کر دوبارہ کوشش کریں۔
+sign-in-elsewhere = سائن ان کرنے کے لیے دوسرا ٹیب کھولیں
+
+## Someone’s two names, asked as they set up and kept in their account
+
+legal-name = قانونی نام
+legal-name-note = آپ کا نام، جیسا سرکاری کاغذات میں ہے۔ پیسوں کا کام کرنے والی کسی سروس کو اس کی ضرورت ہو سکتی ہے۔ پسندیدہ نام شامل کرنے کے بعد قانونی نام نجی رہتا ہے، جب تک آپ خود اسے شیئر کرنا نہ چاہیں۔
+legal-name-missing = اپنا قانونی نام لکھیں۔
+preferred-name = پسندیدہ نام
+preferred-name-note = وہ نام جس سے لوگ آپ کو بلاتے ہیں۔ یہ آپ کے قانونی نام کی جگہ دکھایا جاتا ہے۔ عرفی نام بھی ٹھیک ہے اگر لوگ اسے استعمال کرتے ہوں۔ کم از کم ایک نام پورا لکھیں۔ ہمارا مشورہ ہے کہ اپنے نام کا صرف پہلا حصہ لکھیں، جیسے ”عائشہ“ یا ”بلال“۔
+name-too-long = زیادہ سے زیادہ 200 حروف استعمال کریں۔
+preferred-name-initials = کم از کم ایک نام پورا لکھیں، جیسے ”عائشہ“۔
+preferred-name-dotted = کیا لوگ آپ کو ان حروف سے بلاتے ہیں؟ اگر ہاں، تو انہیں درمیان کے نقطوں کے بغیر لکھیں، جیسے ”TJ“۔ اگر نہیں، تو کم از کم ایک نام پورا لکھیں، جیسے ”عائشہ“۔
+preferred-name-letters = نام حروف میں لکھیں، ایموجی، علامتوں، @، _ یا / کے بغیر۔
+preferred-name-legal = یہ آپ کا قانونی نام ہے۔ کوئی اور نام لکھیں، یا یہ خانہ خالی چھوڑ دیں۔
+preferred-name-ask = کیا لوگ آپ کو ”{ $name }“ کہتے ہیں؟
+preferred-name-ask-note = اگر ہاں، تو دوبارہ ”{ $action }“ منتخب کریں۔ اگر نہیں، تو وہ نام لکھیں جو لوگ استعمال کرتے ہیں، جس میں کم از کم ایک نام پورا ہو۔
+
+## Their phone number, in their account and where they choose to show it
+
+phone-number = فون نمبر
+phone-number-note = ملک کے کوڈ کے ساتھ، جیسے { "+1 555 010 0000" }۔
 
 ## How to address someone, asked as they set up and kept in their account
 
@@ -95,16 +121,67 @@ scope-openid = آپ کی اکاؤنٹ آئی ڈی
     .description = اس سے سروس آپ کے واپس آنے پر آپ کو پہچان لیتی ہے۔
 scope-email = ای میل ایڈریس
     .description = آپ کا ای میل ایڈریس، جب آپ اس کی تصدیق کر لیں۔
+scope-email-shown = ای میل ایڈریس جو دوسرے دیکھ سکیں
+    .description = { $client } استعمال کرنے والے دوسرے لوگ اسے دیکھ سکیں گے۔
 scope-profile = پروفائل
     .description = آپ کا نام، اور آپ کو مخاطب کرنے کا طریقہ: آپ کی زبان، جنس اور ضمائر۔
+    .with-username = آپ کا نام، صارف نام، اور آپ کو مخاطب کرنے کا طریقہ: آپ کی زبان، جنس اور ضمائر۔
+scope-legal-name = قانونی نام
+    .description = آپ کا نام، جیسا سرکاری کاغذات میں ہے۔
 scope-phone = فون نمبر
     .description = آپ کا فون نمبر۔
+scope-phone-shown = فون نمبر جو دوسرے دیکھ سکیں
+    .description = { $client } استعمال کرنے والے دوسرے لوگ اسے دیکھ سکیں گے۔
 scope-address = ڈاک کا پتہ
     .description = جہاں آپ کی ڈاک آتی ہے۔
 scope-residential-address = رہائشی پتہ
     .description = جہاں آپ کی رہائش ہے۔
 scope-offline-access = رابطہ قائم رکھیں
     .description = سروس استعمال میں نہ ہو تب بھی اس کی رسائی باقی رہے گی، جب تک آپ اسے ختم نہ کریں۔
+
+## Details that somebody checked, and the pages for checking them
+
+verified = تصدیق شدہ
+not-verified = غیر تصدیق شدہ
+# Of a username that somebody asked for, as somebody else has the one of their name.
+username-given = صارف نام دے دیا گیا۔
+# A button beside their email address, which opens what is left to do.
+verify-address = ایڈریس کی تصدیق کریں
+# What a detail reads, beside what it would: “Now”, “Change to”.
+reads-now = ابھی
+reads-then = بدل کر
+reads-nothing = ابھی کچھ نہیں
+# In place of what a detail would read, where they ask for it to be gone.
+taken-away = کچھ نہیں: اسے ہٹا دیا جائے گا۔
+# A group in the sidebar, for people who check other people's details, and its
+# two pages: what waits for them, and putting something right with nobody
+# having asked. Name no office or committee: an organization has its own.
+checking-details = معلومات کی جانچ
+checks = جانچ کی منتظر معلومات
+checks-person = کسی کی معلومات درست کریں
+checks-locked = مقفل معلومات
+name-tags = نام کے بیج
+checks-waiting = { $count ->
+    [one] { $count } منتظر
+   *[other] { $count } منتظر
+}
+# A page of somebody's own account: what those people did to their details.
+checks-done = آپ کی معلومات کی جانچ
+checks-unproven = آپ کے اپنے ای میل ایڈریس کی تصدیق ہو جائے تو آپ یہاں دوسروں کی معلومات کی جانچ کر سکیں گے۔
+
+# Variables:
+#   $since (Date) - When it was locked.
+locked-since = { DATETIME($since, dateStyle: "medium") } سے مقفل
+done-by = { $name }، { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+done-by-gone = کوئی جس کا یہاں اب اکاؤنٹ نہیں، { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+
+## The parts of an address
+
+street-address = مکان نمبر اور سڑک کا نام
+locality = شہر یا قصبہ
+region = ریاست یا علاقہ
+postal-code = زپ یا پوسٹل کوڈ
+country = ملک
 
 ## Passkeys, from the account page and from signing in
 
@@ -119,6 +196,11 @@ sign-in-loading = سائن ان کریں
 sign-in-title = اپنے اکاؤنٹ میں سائن ان کریں
 sign-in-lede = دیکھیں کہ آپ نے کس سروس کے ساتھ کیا شیئر کیا ہے، اور اپنی پاس کیز اور معلومات کا انتظام کریں۔
 sign-in-note = پاس کی سے، یا آپ کی ای میل پر بھیجے گئے کوڈ سے۔ یہاں پہلی بار؟ ہم آپ کے لیے اکاؤنٹ بنا دیں گے۔
+
+## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
+
+sign-in-ended = یہ سائن ان ختم ہو چکا ہے
+sign-in-ended-lede = اس کا وقت ختم ہو گیا، یا یہ پہلے ہی مکمل ہو چکا ہے۔ وہیں واپس جائیں جہاں سے آپ نے سائن ان شروع کیا تھا، اور نئے سرے سے شروع کریں۔
 
 ## An error the provider could not hand back to the service
 
@@ -138,5 +220,8 @@ signed-out-title = { $gender ->
    *[other] آپ کا سائن آؤٹ مکمل ہو گیا ہے
 }
 signed-out-lede = آپ نے اس ڈیوائس پر سائن آؤٹ کر لیا ہے۔
+signed-out-everywhere-lede = آپ نے ہر ڈیوائس پر سائن آؤٹ کر لیا ہے۔ ہر سروس سے بھی کہا جاتا ہے کہ وہ آپ کو سائن آؤٹ کر دے۔
 signed-out-of-lede = آپ نے اس ڈیوائس پر { $client } اور اس اکاؤنٹ سے سائن آؤٹ کر لیا ہے۔
 sign-in-again = دوبارہ سائن ان کریں
+sign-out-everywhere = ہر جگہ سے سائن آؤٹ کریں
+lost-device = اگر کوئی ڈیوائس گم یا چوری ہو گئی ہو تو یہاں سے اس کی پاس کی بھی ہٹا دیں۔ اس سے اب بھی سائن ان ہو سکتا ہے۔

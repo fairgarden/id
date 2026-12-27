@@ -5,7 +5,7 @@ Every authorization decision the id service makes goes through
 [@fairgarden/policy](https://github.com/fairgarden/policy). Who may see and
 change an account is id's own rule. What another service is given from one is
 the organization's to say, in its [documents](#what-it-asks-of-the-organizations-documents).
-Every decision is recorded.
+Every decision on what is allowed is recorded.
 
 ## The decisions
 
@@ -32,7 +32,7 @@ and why not the others?
 
 `purpose` is `Preview` while the consent screen is shown, `Consent` when the
 person's answer is recorded, and `Release` each time what they agreed to is given
-out: in an ID token, and from the userinfo endpoint. So what the organization
+out: in an ID token, from the userinfo endpoint, and in an [event](/overview/signals) that the service took. So what the organization
 stops sharing stops going out then, to services people agreed to before as well.
 
 `ours` is whether the organization runs the service itself: on its own domain or
@@ -60,15 +60,24 @@ own subject, whatever the policy is called:
 | --- | --- |
 | `accounts.fairgarden.org/policies/sharing` | About each scope a service asks for but `openid` and `offline_access`: may it be given this? |
 | `accounts.fairgarden.org/policies/retention` | How long is what somebody did here kept? |
+| `…/verifying`, `…/correcting`, `…/locking` | May somebody with these roles [check, put right or lock](/overview/checking) this detail of somebody else's? |
+| `…/name-tag` | [What color](/overview/name-tags#the-color) is the name tag of somebody with these roles, and for which of them? |
 
 **Sharing** is asked with these facts, as if the person agrees: nothing is given
 to a service until they have.
 
 | Fact | |
 | --- | --- |
-| `which-detail` | What it asks for: `email`, `profile`, `phone`, `address`, `residence`, `membership`, or another scope's own name |
+| `which-detail` | What it asks for: `email`, `profile`, `legal-name`, `phone`, `address`, `residence`, `membership`, or another scope's own name |
 | `person-agreed` | `true` |
 | `service-is-ours` | Whether the organization runs the service |
+
+`email_shown` and `phone_shown` ask about `email` and `phone`: what a service may
+not have, it may not show. `legal_name` asks about `legal-name` and about
+`profile`, and needs a yes to both. Documents from before there was a word for it
+either name what they keep back, and allow it with the profile; or name what a service
+may have, and then nobody is given it until they do, a service of the organization's
+own neither.
 
 What it says no to is withheld, with its reasons. Where the documents say nothing
 of it, it is up to the person alone.
@@ -192,7 +201,8 @@ revision id runs is kept whole in `id_policy_revisions`, so each decision can
 be read beside the rules that made it: the page at `/account/decisions` links each decision
 the organization's policy made to `/policy?revision=…`. Decisions are kept
 `FG_ID_POLICY_LOG_RETENTION_DAYS` (400), and also written to standard output,
-for a log drain, with `FG_ID_POLICY_LOG_STDOUT=true`.
+for a log drain, with `FG_ID_POLICY_LOG_STDOUT=true`. What color a name tag has is in
+neither: it lets nobody do anything, and is asked with the roles of somebody else.
 
 ```bash
 pnpm policy:log --subject d4618cea-… --since 30d

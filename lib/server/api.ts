@@ -1,30 +1,19 @@
-import { after } from 'next/server'
 import * as z from 'zod'
-import { negotiateLocale } from '@fairgarden/indicators'
 import { API_GROUP, API_VERSION, GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import { ClaimsReview, registry, Status } from '@fairgarden/id/lib/api/schemas'
-import { DEFAULT_LANGUAGE, LANGUAGE_TAGS, type LanguageTag } from '@fairgarden/id/lib/languages'
 import { sessionRoutes } from './api-account.ts'
 import { brandRoutes } from './api-brand.ts'
-import {
-  assertSameOrigin,
-  attachment,
-  errorResponse,
-  forOidcProvider,
-  json,
-  parse,
-  readBody,
-  redirect,
-} from './api-http.ts'
+import { detailRoutes } from './api-details.ts'
+import { errorResponse, json } from './api-http.ts'
 import { interactionRoutes } from './api-interactions.ts'
 import { invitationRoutes } from './api-invitations.ts'
+import { nameTagRoutes } from './api-name-tags.ts'
 import { operatorRoutes } from './api-operator.ts'
 import { policyRoutes } from './api-policy.ts'
 import type { Route } from './api-route.ts'
-import { policies, receivingAt } from './policy-deliveries.ts'
-import { ApiError } from './errors.ts'
-import { siteProvider } from './provider.ts'
-import { requireSite, TenantNotFound, type Site } from './site.ts'
+import { siteOf, type Params } from './api-serve.ts'
+import { usernameRoutes } from './api-usernames.ts'
+import type { Site } from './site.ts'
 
 /**
  * The REST API, served Kubernetes style by route files under
@@ -37,89 +26,23 @@ import { requireSite, TenantNotFound, type Site } from './site.ts'
  *
  * Each route file exports `serve(<route>)` for its methods; the routes
  * themselves, and what the OpenAPI document says about them, are in
- * `api-interactions.ts`, `api-account.ts`, `api-policy.ts`, `api-brand.ts` and
- * `api-operator.ts`.
+ * `api-interactions.ts`, `api-account.ts`, `api-details.ts`,
+ * `api-name-tags.ts`, `api-policy.ts`, `api-brand.ts` and `api-operator.ts`.
  */
+
+export { serve } from './api-serve.ts'
 
 export const ROUTES: Route[] = [
   ...interactionRoutes,
   ...sessionRoutes,
+  ...detailRoutes,
+  ...nameTagRoutes,
   ...policyRoutes,
   ...brandRoutes,
   ...operatorRoutes,
   ...invitationRoutes,
+  ...usernameRoutes,
 ]
-
-type Params = Promise<Record<string, string | string[] | undefined> | undefined>
-
-const notFound = () => new ApiError(404, 'NotFound', 'There is no such site.')
-
-/** The site a route's params name, or a `NotFound` Status for one this deployment does not serve. */
-const siteOf = async (request: Request, params: Record<string, string | string[] | undefined>): Promise<Site> => {
-  try {
-    return await requireSite(params.tenant, request.headers)
-  } catch (error) {
-    if (error instanceof TenantNotFound) throw notFound()
-    throw error
-  }
-}
-
-/**
- * Once somebody has their answer, look into whether this deployment has the
- * policy in force: see `policy-deliveries.ts`. Not in a test, which calls a
- * route with no request of Next's to come after.
- */
-const lookIntoPolicy = (site: Site) => {
-  try {
-    after(() => policies.look(receivingAt(site)).catch((error: unknown) => console.error('[id] whether the policy is the one in force could not be looked into', error)))
-  } catch {
-    // Nothing to come after.
-  }
-}
-
-/** A Next route handler for one operation. */
-export const serve =
-  (route: Route) =>
-  async (request: Request, { params }: { params: Params }): Promise<Response> => {
-    try {
-      const { tenant, ...rest } = (await params) ?? {}
-      const site = await siteOf(request, { tenant })
-      // Cookies authenticate every change, so none may come from another site.
-      if (route.method !== 'GET') assertSameOrigin(request, site)
-      const resolved = Object.fromEntries(
-        Object.entries(rest).map(([key, value]) => [
-          key,
-          Array.isArray(value) ? value.join('/') : (value ?? ''),
-        ])
-      )
-      const body = route.body
-        ? parse(route.body, await readBody(request, route.contentTypes ?? ['application/json']))
-        : undefined
-      const { provider, services } = await siteProvider(site)
-      lookIntoPolicy(site)
-      const result = await route.handle(
-        {
-          request,
-          params: resolved,
-          locale: negotiateLocale(
-            request.headers.get('accept-language'),
-            LANGUAGE_TAGS,
-            DEFAULT_LANGUAGE
-          ) as LanguageTag,
-          site,
-          services,
-          provider,
-          oidc: forOidcProvider(request),
-        },
-        body
-      )
-      if ('redirect' in result) return redirect(result.redirect)
-      if ('file' in result) return attachment(result.file, result.contentType, result.filename)
-      return json(result.status, result.body, {}, result.cookies)
-    } catch (error) {
-      return errorResponse(error)
-    }
-  }
 
 /** The kind each resource and subresource is about, for discovery. */
 const KINDS: Record<string, string> = {
@@ -145,6 +68,20 @@ const KINDS: Record<string, string> = {
   brands: 'Brand',
   keyrotations: 'KeyRotation',
   invitations: 'Invitation',
+  detailrequests: 'DetailRequest',
+  detailevents: 'DetailEvent',
+  detailaccess: 'DetailAccess',
+  detailreviews: 'DetailReview',
+  'detailreviews/decision': 'DetailDecision',
+  'detailreviews/lock': 'DetailLock',
+  detaillocks: 'DetailLock',
+  detailrecords: 'DetailRecord',
+  detailcorrections: 'DetailCorrection',
+  nametagsearches: 'NameTagSearch',
+  nametagbatches: 'NameTagBatch',
+  'nametagbatches/chip': 'NameTagChip',
+  nametagtrays: 'NameTagTray',
+  nametags: 'NameTag',
 }
 
 /**

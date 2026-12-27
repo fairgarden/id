@@ -12,8 +12,6 @@ returning = La riportiamo a { $client }…
 link-failed = Il link non ha funzionato.
 other-browser = Continui nell’altro browser
 other-browser-lede = Ha iniziato questo accesso in un altro browser. Apra lì il link ricevuto per email, oppure scriva lì il codice dell’email.
-ended = Questo accesso è terminato
-ended-lede = È scaduto o era già stato completato. Torni al servizio a cui voleva accedere e ricominci.
 
 ## Which language to go on in
 
@@ -52,13 +50,19 @@ mock-mailbox-title = Sviluppo locale.
 mock-mailbox-note = Da qui non vengono inviate email.
 mock-mailbox-link = La legga nella casella di prova
 
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = Chi sta accedendo?
+whose-lede-typed = Ha scritto { $typed }, ma questo accesso è per { $email }.
+whose-lede = Questo accesso è per { $email }.
+whose-note = Se non è il suo indirizzo, o se contiene un errore, ricominci.
+go-on-as = Continua come { $email }
+start-again = Ricomincia
+
 ## A new account's name and gender
 
 profile-title = Le diamo il benvenuto
-profile-lede = Come dobbiamo rivolgerci a lei?
-your-name = Il suo nome
-your-name-note = Lo vedranno i servizi con cui sceglie di condividerlo.
-your-name-missing = Scriva il nome che usa.
+profile-lede = Aggiunga qualche dato per configurare il suo account.
 profile-note = Può cambiare questi dati nel suo account. Li condividiamo solo con il suo consenso.
 
 ## A passkey, offered to a new account, and after signing in by email
@@ -79,13 +83,33 @@ allow = Consenti
 consent-policy = Il regolamento stabilisce che cosa può chiedere { $client }.
 read-the-policy = Leggi il regolamento
 signed-in-as = Accesso effettuato come { $email }.
+scope-name-stays = Anche se smette di condividerlo, il suo nome resterà su ciò che ha fatto lì.
 scope-empty = Non c’è ancora nulla.
 scope-unverified = Non verrà condiviso finché non apre il link inviato a { $email }.
 scope-required = Sempre condiviso
+scope-verified = Verificato
 scope-sensitive = Dato sensibile
 scope-source = Da { $source }
 scope-unavailable = Non disponibile per { $client }
 scope-unexplained = Le regole dell’organizzazione non lo permettono.
+legal-name-shown = Questo è il suo nome anagrafico. Può condividere invece il nome che preferisce.
+legal-name-locked = Questo è il suo nome anagrafico, ed è bloccato. Per usarne un altro, chieda una modifica dal suo account.
+preferred-name-everywhere = Resta nel suo account. Ogni servizio con cui condivide il profilo lo vedrà poco dopo, oppure al suo prossimo accesso a quel servizio.
+preferred-name-missing = Scriva il nome che preferisce.
+use-name = Usa questo nome
+legal-name-kept = Il suo nome anagrafico non viene condiviso.
+legal-name-choice = Il suo nome anagrafico viene condiviso solo se lo seleziona.
+legal-name-needed = { $client } ha bisogno del suo nome anagrafico e lo riceverà. Le altre persone vedono il nome che preferisce, quando ne ha uno.
+legal-name-allowed = Ha già autorizzato { $client } a ricevere il suo nome anagrafico.
+
+## Asked by itself: what the service may show the other people who use it
+
+show-title = Che cosa possono vedere gli altri in { $client }
+show-lede = Le altre persone che usano { $client } vedranno ciò che seleziona. Potrà cambiarlo in seguito, da { $client }.
+save-choices = Salva le scelte
+phone-number-kept = Resta nel suo account.
+add-number = Aggiungi questo numero
+phone-number-wrong = Scriva un numero di telefono con il prefisso internazionale, per esempio +1 555 010 0000.
 
 ## A site nobody has set up yet
 

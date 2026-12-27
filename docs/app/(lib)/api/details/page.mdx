@@ -1,0 +1,129 @@
+# Checking details
+
+Somebody asks to have one of their details checked, or a locked one changed, and
+whoever the organization's documents let does it. [What that is](/overview/checking)
+comes first; this is how the pages do it.
+
+A detail is `LegalName`, `PreferredName`, `MailingAddress` or `ResidentialAddress`.
+What one reads is `{ "name": … }` or `{ "address": … }`, and `null` in there is that
+there is none.
+
+## Your own
+
+| | |
+| --- | --- |
+| `GET detailrequests` | What you asked of each detail, last: a `DetailRequestList` |
+| `POST detailrequests` | Ask for a check; or with `spec.change`, for a locked one to be changed |
+| `DELETE detailrequests/<name>` | Take it back, while it waits |
+| `GET detailevents` | What others did to your details, the last first: a `DetailEventList`. `TurnedDown` is a check that did not settle it, and `Refused` a change that was not accepted. `otherMethod` is which other way it was checked, in the words of whoever did, for as long as that is the last check there was |
+
+```json
+{ "spec": { "detail": "LegalName", "change": { "name": "Maya Ortiz Reyes" } } }
+```
+
+`accounts/me` says which details are verified and, in `status.locks`, which are locked
+and since when, with `onNameTag` for a name on their name tag. A lock on `PreferredName` with
+no preferred name is on the legal name they go by, so adding one is a change too. A `PATCH` that would change a locked one is a `409`, whose causes have
+the reason `DetailLocked`: nothing of it is saved. Asking for a change to one that is
+not locked is a `409` too.
+
+## Other people's
+
+Every one of these asks the documents again. Whoever may not is told `404`, as of a
+request that is not there. `503` is that nobody can say now who has which role.
+
+| | |
+| --- | --- |
+| `GET detailaccess/current` | Which details you may check, put right unasked and unlock, and how many wait for you, for which pages to offer. `unproven` is that you may none of it until your own address is verified |
+| `GET detailreviews` | What waits, the oldest first: whose and which, and not what it reads |
+| `GET detailreviews/<name>` | One detail of one person, as it is now, with the change they ask for. Once it is decided, `status.decision` in place of what it reads |
+| `POST detailreviews/<name>/decision` | `Right`, `Wrong` with a `correction`, or `TurnedDown` with a `reason` |
+| `POST detailreviews/<name>/lock` | Lock it, while it is verified |
+| `GET detaillocks` | What is locked, the longest first, for whoever may check it or lock it: whose and which, and not what it reads |
+| `POST detaillocks` | Lock [the name on somebody's name tag](#a-name-on-a-name-tag) |
+| `GET detaillocks/<name>` | One of those, as it is now |
+| `DELETE detaillocks/<name>` | Unlock it, with a `spec.reason` that the person reads, by its `metadata.resourceVersion` |
+| `POST detailrecords` | One person's record, by the whole of `spec.email`: those of their details you may put right without being asked |
+| `POST detailcorrections` | Put one of those right, or send what is there to say that it is. Answers with that detail alone |
+
+```json
+{
+  "metadata": { "resourceVersion": "Yb3…" },
+  "spec": { "outcome": "Right", "method": "IdentityDocument", "lock": true }
+}
+```
+
+`metadata.resourceVersion` is of the detail as it was read. An answer is refused with a
+`409` and nothing is done where the causes have the reason
+
+- `DetailChanged`: it is another by now, whoever changed it.
+- `RequestDecided`: it was answered already. `GET` it to read by whom, and how.
+
+A lock has one name however often the detail is locked, and another `resourceVersion`
+each time. So whoever would lift one that was lifted and set again since is told
+`DetailChanged` too, and `404` where there is none, or it is not theirs to lift.
+
+The same answer sent twice is given once: the same person's, with every part of it the
+same. Any other is another answer. A `correction` that is what the detail reads already,
+or what they ask to have it changed to, is a `422`: that is `Right`, or `TurnedDown`.
+
+`method` is how it was checked, and is one that fits the detail:
+
+| Detail | `method` |
+| --- | --- |
+| `LegalName` | `IdentityDocument`, `VoidedCheck`, `Payment` |
+| `PreferredName` | `InUse`, `InPerson` |
+| `MailingAddress` | `Letter` |
+| `ResidentialAddress` | `IdentityDocument`, `OfficialMail` |
+
+Or `Other`, of any of them, with `otherMethod` for which: in words, and without what a
+document says. `lock` locks the detail with that, `false` unlocks it, and without it a
+lock stays as it is. A locked one has a `lockName` and a `lockVersion`, to unlock it by.
+
+## A username
+
+Where [the one of their name is taken](/overview/usernames#when-it-is-taken), somebody can ask
+for one with `{ "spec": { "detail": "Username" } }`: a `409` where they have one, can't have one
+yet, or have only to say something themselves. Whoever may check a `PreferredName` finds it in
+`detailreviews`, with the name they go by in `spec.person` and the username that is taken in
+`spec.value`. They answer
+
+```json
+{
+  "metadata": { "resourceVersion": "Yb3…" },
+  "spec": { "outcome": "Given", "username": "maya-oro" }
+}
+```
+
+or `TurnedDown`, with a `reason`. One that is taken is a
+`409` whose cause has the reason `UsernameTaken`. A request goes by itself once the person has a
+username.
+
+## A name on a name tag
+
+Whoever may lock a `PreferredName` can lock the name that somebody goes by, by the username
+that is on the tag with it. [What that is](/overview/checking#a-name-on-a-name-tag) comes
+first.
+
+```json
+{
+  "spec": { "detail": "PreferredName", "username": "maya-o", "person": "Maya O." }
+}
+```
+
+`person` is the name on the tag. One at a time; there is no request to have been made, and no
+email is sent. The answer is a `201` with the `DetailLock`, and the same again for one that is
+locked already.
+
+- `403` says that locking a preferred name is not theirs to do, or that it is their own.
+- `404` says that nobody has that username now, whoever had it before.
+- `409` has a cause with the reason `DetailChanged`: they go by another name than `person` by
+  now. Nothing is locked, and the tag needs another name.
+
+It is lifted as any other is, with `DELETE detaillocks/<name>` and a reason that they read.
+
+## Long lists
+
+`detailreviews` and `detaillocks` come 50 at a time, or as many as `?limit=` says, up to
+200. Where there are more, `metadata.continue` is what to send back as `?continue=` for
+the next, and `metadata.remainingItemCount` how many are left.

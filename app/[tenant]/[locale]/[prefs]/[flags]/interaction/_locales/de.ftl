@@ -12,8 +12,6 @@ returning = Wir bringen Sie zurück zu { $client } …
 link-failed = Dieser Link hat nicht funktioniert.
 other-browser = Machen Sie in Ihrem anderen Browser weiter
 other-browser-lede = Diese Anmeldung wurde in einem anderen Browser begonnen. Öffnen Sie dort den Link aus der E-Mail oder geben Sie dort den Code aus der E-Mail ein.
-ended = Diese Anmeldung ist beendet
-ended-lede = Sie ist abgelaufen oder war schon abgeschlossen. Gehen Sie dorthin zurück, wo Sie sich anmelden wollten, und fangen Sie neu an.
 
 ## Which language to go on in
 
@@ -52,13 +50,19 @@ mock-mailbox-title = Lokale Entwicklung.
 mock-mailbox-note = Von hier werden keine E-Mails verschickt.
 mock-mailbox-link = Im Test-Postfach lesen
 
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = Wer meldet sich an?
+whose-lede-typed = Sie haben { $typed } eingegeben, aber diese Anmeldung ist für { $email }.
+whose-lede = Diese Anmeldung ist für { $email }.
+whose-note = Wenn das nicht Ihre Adresse ist oder ein Fehler darin steckt, fangen Sie neu an.
+go-on-as = Weiter als { $email }
+start-again = Neu anfangen
+
 ## A new account's name and gender
 
 profile-title = Willkommen
-profile-lede = Wie dürfen wir Sie ansprechen?
-your-name = Ihr Name
-your-name-note = Dienste, mit denen Sie Ihren Namen teilen, können ihn sehen.
-your-name-missing = Geben Sie den Namen ein, mit dem man Sie anspricht.
+profile-lede = Ergänzen Sie ein paar Angaben, um Ihr Konto einzurichten.
 profile-note = Sie können diese Angaben in Ihrem Konto ändern. Wir teilen sie nur, wenn Sie zustimmen.
 
 ## A passkey, offered to a new account, and after signing in by email
@@ -79,13 +83,33 @@ allow = Erlauben
 consent-policy = Die Regeln der Organisation legen fest, welche Daten { $client } bekommen darf.
 read-the-policy = Regeln lesen
 signed-in-as = Angemeldet als { $email }.
+scope-name-stays = Auch wenn Sie das nicht mehr teilen, bleibt Ihr Name bei dem stehen, was Sie dort getan haben.
 scope-empty = Noch nichts eingetragen.
 scope-unverified = Wird erst geteilt, wenn Sie den Link öffnen, den wir an { $email } geschickt haben.
 scope-required = Wird immer geteilt
+scope-verified = Geprüft
 scope-sensitive = Sensible Daten
 scope-source = Von { $source }
 scope-unavailable = Nicht verfügbar für { $client }
 scope-unexplained = Die Regeln der Organisation lassen das nicht zu.
+legal-name-shown = Das ist Ihr amtlicher Name. Sie können stattdessen einen bevorzugten Namen teilen.
+legal-name-locked = Das ist Ihr amtlicher Name, und er ist gesperrt. Wenn Sie einen anderen verwenden möchten, beantragen Sie in Ihrem Konto eine Änderung.
+preferred-name-everywhere = Er wird in Ihrem Konto gespeichert. Jeder Dienst, mit dem Sie Ihr Profil teilen, sieht ihn kurz danach oder sobald Sie sich dort das nächste Mal anmelden.
+preferred-name-missing = Geben Sie den Namen ein, den Sie bevorzugen.
+use-name = Diesen Namen verwenden
+legal-name-kept = Ihr amtlicher Name wird nicht geteilt.
+legal-name-choice = Ihr amtlicher Name wird nur geteilt, wenn Sie ihn auswählen.
+legal-name-needed = { $client } braucht Ihren amtlichen Namen und bekommt ihn. Andere sehen Ihren bevorzugten Namen, sobald Sie einen haben.
+legal-name-allowed = Sie haben { $client } schon erlaubt, Ihren amtlichen Namen zu bekommen.
+
+## Asked by itself: what the service may show the other people who use it
+
+show-title = Was andere in { $client } sehen können
+show-lede = Andere Personen, die { $client } nutzen, sehen, was Sie auswählen. Sie können das später über { $client } ändern.
+save-choices = Auswahl speichern
+phone-number-kept = Sie wird in Ihrem Konto gespeichert.
+add-number = Diese Nummer hinzufügen
+phone-number-wrong = Geben Sie eine Telefonnummer mit Ländervorwahl ein, zum Beispiel +1 555 010 0000.
 
 ## A site nobody has set up yet
 

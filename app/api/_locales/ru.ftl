@@ -35,3 +35,23 @@ invite-intro = Вы в списке участников { $name }. Войдит
 invite-how = Вы здесь впервые? Аккаунт создаётся при входе, и никакой пароль запоминать не нужно.
 invite-link = Принять приглашение
 invite-ignore = Если вы не ждали этого письма, можете не обращать на него внимания.
+
+## Telling somebody what was done to one of their details
+
+# Variables:
+#   $name (String)
+#   $detail (String) - One of the four above.
+detail-subject = Ваша учётная запись { $name }: { $detail }
+# The detail follows, on a line of its own, and what was done to it under that.
+# Variables:
+#   $name (String)
+detail-intro = Тот, кто проверяет данные в { $name }, сделал кое-что с вашими:
+detail-turned-down = Не подтверждено. Причина указана в вашей учётной записи.
+detail-refused = Изменение, о котором вы просили, не принято. Причина указана в вашей учётной записи.
+username-found = Для вас нашли имя пользователя. Оно указано в вашей учётной записи.
+username-turned-down = Имени пользователя пока нет. Причина указана в вашей учётной записи.
+# A button.
+detail-link = Посмотреть, что сделано
+# Variables:
+#   $name (String)
+detail-surprised = Если вы этого не ожидали, сообщите кому-нибудь в { $name }.

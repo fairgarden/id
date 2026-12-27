@@ -1,0 +1,141 @@
+# Usernames
+
+A username is what the address of somebody's page has for them, as in
+`members.example.org/maya-o`, and it is on their [name tag](/overview/name-tags). id gives them out, so somebody
+has the same one in every service, and no two people share one.
+
+## Who gets one
+
+Whoever has started to join: they asked to, or became a member in another way. An account
+to sign in with is no reason for one. Until then nothing here speaks of a username, no
+service is told one, and the name is anybody else's to have.
+
+id doesn't know who joins, so the service that keeps the membership [says
+so](/api/usernames). That is kept for good: somebody who is turned down, or leaves, keeps
+their username, as it is never anybody else's again. Without such a service nobody has one.
+
+Their email address has to be [proven](/overview/signing-in) too. Anybody can make an
+account with somebody else's, and could take names with it. Until it is, their account says
+that a username comes after that, and which one, but not whether it is taken. An account
+that passes to whoever proves its address has none from the person before, and nothing says
+that whoever has it now is joining. They get one once the service says so of them.
+
+It is made the moment both are so, or later, once it can be. Nobody has to say it again.
+
+## What it is made of
+
+The name somebody goes by. Nobody types their own: it would be one more thing to think
+of, and another word than the one people call them by.
+
+- Lower case, with a hyphen between words. No digits, dots or apostrophes: “Maya O.” is
+  `maya-o`, and “John Smith 3rd” is `john-smith`.
+- Latin letters lose their accents, as few keyboards have them all: “Zoë Peña” is
+  `zoe-pena`. Other alphabets stay as they are written: “Мая О.” is `мая-о`.
+- In one alphabet. A name written in two of them, as “David Li 李大伟”, makes one of the
+  first.
+- Not a word that the address of a page has a use for, such as `account`, or a language's
+  tag, such as `it`.
+
+`lib/username.ts` makes one from a name with `usernameFrom`, and reads one that somebody
+typed with `usernameIn`. Two that look the same are the same one there, such as `maya` with a
+Cyrillic letter in it: `looksOf` answers the same for both. So a service finds somebody by
+`looksOf` of what was typed, beside `looksOf` of the usernames it was told. Many keyboards
+have one letter for two, and `федор-с` has to lead to `фёдор-с`.
+
+What `looksOf` answers can never change, for any username. Which ones were somebody's is kept
+[only as digests](#never-anybody-elses) of it, so a change would give them to other people.
+Tests hold it to what it was.
+
+## Following the name
+
+It is made of their [preferred name](/overview/consent#two-names), and follows it without
+a question. While that name is [locked](/overview/checking#locking), so is the username.
+Whoever makes the name tags [can lock it](/overview/checking#a-name-on-a-name-tag), and the
+legal name of somebody who goes by that.
+
+With no preferred name they have none, as it would be their legal name, in an address and
+on a name tag. Their account says what it would be, and offers two ways on: use it, once
+they have read who would see that, or add a preferred name. They are asked the same where
+their preferred name has all of the legal one in it.
+
+A yes is to that one username, for as long as it is in use. With another legal name, or
+another preferred one, they are asked again. Nobody else can say yes for them, and neither
+does whoever puts their legal name right.
+
+## Never anybody else's
+
+One that was somebody's is theirs for good, whatever they go by later, so a link to it
+never leads to another person. Going back to a name brings its username back. Somebody can
+have had 20 by changing their name. After that they can go back to one, or ask for one.
+
+Once an account is deleted, a digest is left of each: it says that one is taken, and not
+which or whose.
+
+## When it is taken
+
+They have none until that is settled, and nothing else waits for it: they sign in and use
+every service as before. Their account says that somebody goes by that name already, and
+no more of who. Then it says what there is to do, each with the username it comes to:
+
+1. Add a middle initial.
+2. Add more of their last name, up to all of it.
+3. Go by another name that people call them.
+4. Ask whoever [checks details](/overview/checking) here.
+
+The first three change their preferred name. The first two are offered only where a name
+has such a thing: there are no initials in Arabic, and no last name apart from the rest in
+Chinese.
+
+The last is a request like any other, for whoever may check a preferred name. They see the
+name somebody goes by and the username that is taken. They give another, by the same
+rules, or say why not. It is somebody's for as long as they go by that name. Where it shows
+more of their legal name than their preferred one does, they are asked first.
+
+Whether a name is taken says something of who is here. So after 20 that were, within an hour,
+nobody finds out about another until that hour is over, and they read at what time that is.
+Meanwhile the name they go by still changes, and so does all else. Their own usernames, from
+before too, never count.
+
+## What services get
+
+`preferred_username`, with the `profile` scope: the one in use, and no claim where there
+is none. A service is never told of an earlier one, so one that wants old links to work
+keeps what it was told. A person is their `sub`, as ever, and never their username.
+
+Nobody who shares their profile already is asked again for this. What is in it is on the
+consent screen, the next time they see one.
+
+## When none can be given out
+
+The digests are made with a key of each site's, in `id_username_keys`. It is
+[encrypted](/overview/keys#encrypted-with-fg_id_secret) with `FG_ID_SECRET`, and moves to
+the next secret as the other keys do. It is never replaced by itself: nothing could be
+made anew for people who are gone.
+
+Where no secret that is set opens it, as after a deployment that nobody used from one
+rotation to the next, everybody keeps the username they have, and nobody gets another. The
+server's log says so once. Everything else goes on. Put the secret that opens it back in
+one of the three slots. Where that is lost for good, delete the site's row:
+
+```sql
+delete from id_username_keys where tenant = 'example.org';
+```
+
+The next username that is given out makes a new key, and digests for everybody who has an
+account. Which ones people had who are gone is lost.
+
+## Accounts from before
+
+The migration gives nobody a username. Somebody gets theirs, by the rules above, once the
+service that keeps the membership says that they are a member or asked to be.
+
+## While it is deployed
+
+`0013_usernames` adds seven columns and three tables, which the release before knows
+nothing of. Where somebody changes their name there, their username follows once this
+release reads their account. It comes in one release with `0012_checking_details`, so every
+release that has requests about details can read one for a username.
+
+Undoing the migration forgets who had which, and that they were taken, so somebody else
+can come to have one that was handed out. It forgets who is joining, too: nobody has a
+username until that is said again.

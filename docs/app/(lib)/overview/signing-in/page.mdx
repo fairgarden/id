@@ -69,15 +69,34 @@ who made it, back without the passkey they started with; but it may have been
 somebody else, with an address that was never theirs. So when someone proves it
 by signing in with a code, and is not in the account already:
 
-- **What is in it stays**: its ID, name, language, gender, phone number,
-  addresses, and what it lets each service have. A guest may have given
+- **What is in it stays**: its ID, names, language, gender, phone number and
+  addresses. A guest may have given
   something, and the address it is accounted for under must not be lost.
+- **What was said of it goes**: every yes and no about something
+  [sensitive](/overview/consent), to every service, as if nobody had been asked, and which of
+  its details were verified, with what was asked of them. So does its
+  [username](/overview/usernames), and that somebody started to join. Those were about
+  whoever had it until now. What is [locked](/overview/checking) stays so.
 - **Every way back in goes**: its passkeys, sessions and tokens, sign-ins left
   half done, and verification links still in the mail. They are told their
   passkeys were removed, and asked to add another.
 
-The cost is that someone who mistypes their address leaves what they wrote to
-whoever reads that mailbox. A service keeps a session of its own, and forgets
+A request of theirs may be under way as it changes hands, and can be held open for as long
+as they like. Nothing it read of the account before is saved after: no session, sign-in,
+code, token, answer or detail. The account keeps when it last changed hands
+(`passed_on_at`), each request goes by what that was when it first read anything of
+the account, and each grant has another ID from then on, so nothing issued under the old
+one fits. The same way, a session signed out of in one tab is not put back by a
+request another tab had under way.
+
+As a last check, a session, code or token issued more than a minute before the account
+changed hands, by the clocks, is refused. That minute is for clocks that differ. With the
+database's clock more than a minute ahead of the app's, a new owner is asked to sign in
+again until whatever it is ahead by beyond that minute has passed.
+
+The cost is that someone who mistypes their address, and goes on with it, leaves what they
+wrote to whoever reads that mailbox. So the pages name the address before anything is written,
+with [a way to start again](#whose-sign-in-it-is). A service keeps a session of its own, and forgets
 the old one when that runs out: twelve hours, for Members.
 
 ## With a passkey
@@ -153,9 +172,59 @@ emails an hour, and a sign-in one every 30 seconds.
 Email sign-ins report `amr: ["otp"]`. Making an account reports none, as there
 was nothing to prove.
 
-## Name, language and gender
+## When an answer is lost
 
-Everyone is asked their name, and their gender once: `male`, `female`, `other`,
+A phone can lose its signal after a step was sent and done, and before the answer came. The
+same step again is then refused, as a code or a link works once, so trying again could never
+work. So each page looks at how the sign-in stands, and goes on from there, as if the answer
+had come: from the address, a code or a passkey, a link in an email, the names, and
+Allow. It does the same where the step was done in another tab.
+
+Where nothing was done, or that can't be found out either, the page says that no answer came
+and keeps what was typed, for them to send it again. A sign-in that is over says that it has
+ended.
+
+This is done in the browser, by looking at the [`Interaction`](/api/interactions#when-no-answer-comes).
+
+Whatever comes first is kept. A step that somebody gave up on may arrive late, and one that
+was answered in another tab may be answered again: the later one is refused, and changes neither
+who signed in nor what they agreed to. The same goes for Cancel once they have pressed Allow: the
+service gets what they allowed, and they are taken back to it.
+
+## Whose sign-in it is
+
+A sign-in is one for the whole browser. So somebody may be signed in to it by the time an
+address is entered: the same person, by an address with a mistake in it whose answer was lost,
+or another person in another tab. The page then asks who is signing in. It names the address
+that was just entered and the one the sign-in is for, as whoever holds the browser entered
+either, and lets them go on as that one or start again. It asks the same where it can't tell
+whose passkey was used, and wherever they would otherwise be taken to the service with nothing
+on the page to say as whom. Nobody goes on as somebody else without saying so.
+
+The address is also on the page that offers a passkey and on the one that asks for a name,
+with a button to use a different one. That starts again as well:
+
+- **An account that was made in this sign-in goes**, with the names and whatever else was
+  entered into it, and any passkey. No service has heard of it, and whoever has a mistyped
+  address finds nothing there. It stays if its address was proven, or if anybody ever signed in
+  to it elsewhere with a passkey of it, which is the only way in until then. It makes no
+  difference whether they have signed out since, as a service may know the account.
+- **Any other account stays** as it is. They are just not signed in to it here.
+- **The sign-in itself ends**, and the browser is sent through the service's request again, to
+  another one. What another tab still shows of the old one can do nothing for whoever is next:
+  it says that it has ended, on `/sign-in-ended` where all it had to do was go back to the service.
+
+Closing the page instead leaves a new account with what was sent to it: nothing, before the
+page that asks for a name is sent.
+
+## Names, language and gender
+
+Everyone is asked their legal name, and may add one they prefer, which is then what
+other people and services see: their legal name [stays
+private](/overview/consent#two-names). It is a name people call them, with at least one
+of its words in full. We suggest a first name and a last initial, and never make one up.
+
+They are asked their gender once: `male`, `female`, `other`,
 or that they prefer not to share it. None is chosen for them, and the page says
 why it is asked: many languages agree with it, so an app can only address
 someone correctly in them by knowing.
@@ -177,7 +246,7 @@ Without a `gender`, the pronouns are only what English uses for someone who has
 not said: something to write with, not to show as theirs. Another language's own
 would be a claim of its own, `pronouns#fr`, as OpenID Connect tags them.
 
-All of it, with the language they prefer, is in the `profile` scope. Signing out
+All of it, with the language they prefer and the name they are shown by, is in the `profile` scope. Signing out
 forgets the gender in that browser.
 
 Every app on the site reads the language and gender from two cookies, so a
@@ -197,4 +266,18 @@ domain writes the cookies itself from the claims, as `apps/members` does in
 ## Signing out
 
 A service sends someone to `/oidc/session/end`. They are asked to confirm on
-`/sign-out`, then sent back to the service, or to `/signed-out`.
+`/sign-out`, then sent back to the service, or to `/signed-out`. Every service they signed in to in that
+browser [is told](/overview/signals).
+
+| Signing out ends | It does not end |
+| --- | --- |
+| The session here, in this browser | A session in another browser, and what services were given in that |
+| Every sign-in that came of it, at each service | What the person shares with each: they are not asked again when they come back |
+| Every code and token given in it, a refresh token as well, and what is being made from one at that moment | A session of a service that takes no events: that is over when the service says so |
+
+A session here that runs out by itself, two weeks after it was last used, ends nothing at the services. A
+service with `offline_access` goes on with its refresh token then, for the 90 days that it is good, or until
+the person signs out everywhere or takes its access away.
+
+[Signing out everywhere](/overview/signals#signing-out-everywhere) is on the page of their passkeys, with a
+link from `/sign-out`.

@@ -12,8 +12,6 @@ returning = 正在返回 { $client }……
 link-failed = 该链接无法使用。
 other-browser = 请在另一个浏览器中继续
 other-browser-lede = 您是在另一个浏览器中开始登录的。请在那个浏览器中打开邮件里的链接，或输入邮件里的验证码。
-ended = 本次登录已结束
-ended-lede = 本次登录已过期，或已经完成。请回到您要登录的地方，重新开始。
 
 ## Which language to go on in
 
@@ -52,13 +50,19 @@ mock-mailbox-title = 本地开发环境。
 mock-mailbox-note = 这里不会真的发送邮件。
 mock-mailbox-link = 在模拟邮箱中查看
 
+## Somebody is signed in to it, who may not be who is asking
+
+whose-title = 是谁在登录？
+whose-lede-typed = 您输入的是 { $typed }，但本次登录使用的是 { $email }。
+whose-lede = 本次登录使用的是 { $email }。
+whose-note = 如果这不是您的地址，或者地址有误，请重新开始。
+go-on-as = 以 { $email } 继续
+start-again = 重新开始
+
 ## A new account's name and gender
 
 profile-title = 欢迎
-profile-lede = 我们该怎么称呼您？
-your-name = 您的姓名
-your-name-note = 只有您选择分享姓名的服务才能看到。
-your-name-missing = 请输入您平时使用的姓名。
+profile-lede = 请填写几项信息，以设置您的账户。
 profile-note = 您可以在账户中更改这些信息。只有您同意时，我们才会分享。
 
 ## A passkey, offered to a new account, and after signing in by email
@@ -79,13 +83,33 @@ allow = 允许
 consent-policy = 可以向 { $client } 提供哪些信息，由政策决定。
 read-the-policy = 查看政策
 signed-in-as = 当前登录的账户：{ $email }
+scope-name-stays = 即使您不再分享此信息，您在该服务中所做的事情仍会显示您的姓名。
 scope-empty = 尚未添加。
 scope-unverified = 您打开我们发送到 { $email } 的链接后，才会分享。
 scope-required = 始终分享
+scope-verified = 已验证
 scope-sensitive = 敏感信息
 scope-source = 来自 { $source }
 scope-unavailable = 不能提供给 { $client }
 scope-unexplained = 该组织的政策不允许。
+legal-name-shown = 这是您的法定姓名。您可以改为分享首选名字。
+legal-name-locked = 这是您的法定姓名，已锁定。如要使用其他名字，请从您的账户申请更改。
+preferred-name-everywhere = 它会保存在您的账户中。您分享个人资料的每项服务，都会在保存后不久，或在您下次登录该服务时看到它。
+preferred-name-missing = 请输入您的首选名字。
+use-name = 使用这个名字
+legal-name-kept = 不会分享您的法定姓名。
+legal-name-choice = 只有您选择了，才会分享您的法定姓名。
+legal-name-needed = { $client } 需要您的法定姓名，并且会收到它。如果您有首选名字，其他人看到的是首选名字。
+legal-name-allowed = 您已允许 { $client } 获取您的法定姓名。
+
+## Asked by itself: what the service may show the other people who use it
+
+show-title = 其他人在 { $client } 可以看到什么
+show-lede = 使用 { $client } 的其他人会看到您选择的信息。您以后可以从 { $client } 更改。
+save-choices = 保存选择
+phone-number-kept = 它会保存在您的账户中。
+add-number = 添加这个号码
+phone-number-wrong = 请输入带国家代码的电话号码，例如 +1 555 010 0000。
 
 ## A site nobody has set up yet
 

@@ -84,18 +84,6 @@ export interface Messages {
    */
   OtherBrowserLede: Message<Record<never, never>>
   /**
-   * ```ftl
-   * ended = This sign-in has ended
-   * ```
-   */
-  Ended: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * ended-lede = It expired, or was already finished. Go back to where you were signing in and start again.
-   * ```
-   */
-  EndedLede: Message<Record<never, never>>
-  /**
    * A button, in the language it names: every language's is on the same page,
    * so each has to say this in itself. Write it as someone would say it of
    * themselves, whatever their gender.
@@ -289,34 +277,76 @@ export interface Messages {
   MockMailboxLink: Message<Record<never, never>>
   /**
    * ```ftl
+   * whose-title = Who is signing in?
+   * ```
+   */
+  WhoseTitle: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $typed (String) - The address that was entered just now.
+   *   $email (String) - The address this sign-in is for.
+   *
+   * ```ftl
+   * whose-lede-typed = You entered { $typed }, but this sign-in is for { $email }.
+   * ```
+   */
+  WhoseLedeTyped: Message<{
+    /**
+     * The address this sign-in is for.
+     */
+    email: string
+    /**
+     * The address that was entered just now.
+     */
+    typed: string
+  }>
+  /**
+   * The same, where no address was entered, or nothing says what came of it.
+   * Variables:
+   *   $email (String)
+   *
+   * ```ftl
+   * whose-lede = This sign-in is for { $email }.
+   * ```
+   */
+  WhoseLede: Message<{
+    email: string
+  }>
+  /**
+   * ```ftl
+   * whose-note = If that isn't you, or the address has a mistake in it, start again.
+   * ```
+   */
+  WhoseNote: Message<Record<never, never>>
+  /**
+   * Variables:
+   *   $email (String)
+   *
+   * ```ftl
+   * go-on-as = Go On as { $email }
+   * ```
+   */
+  GoOnAs: Message<{
+    email: string
+  }>
+  /**
+   * ```ftl
+   * start-again = Start Again
+   * ```
+   */
+  StartAgain: Message<Record<never, never>>
+  /**
+   * ```ftl
    * profile-title = Welcome
    * ```
    */
   ProfileTitle: Message<Record<never, never>>
   /**
    * ```ftl
-   * profile-lede = How should we address you?
+   * profile-lede = Add a few details to set up your account.
    * ```
    */
   ProfileLede: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * your-name = Your Name
-   * ```
-   */
-  YourName: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * your-name-note = Services you choose to share your name with will see it.
-   * ```
-   */
-  YourNameNote: Message<Record<never, never>>
-  /**
-   * ```ftl
-   * your-name-missing = Enter the name you go by.
-   * ```
-   */
-  YourNameMissing: Message<Record<never, never>>
   /**
    * ```ftl
    * profile-note = You can change these in your account. They are only shared when you say so.
@@ -432,6 +462,14 @@ export interface Messages {
     gender: 'female' | 'male' | 'other' | (string & {})
   }>
   /**
+   * Of what somebody goes by, which a service was told before, and may be told no more.
+   *
+   * ```ftl
+   * scope-name-stays = Even if you stop sharing this, your name stays on what you did there.
+   * ```
+   */
+  ScopeNameStays: Message<Record<never, never>>
+  /**
    * ```ftl
    * scope-empty = Nothing added yet.
    * ```
@@ -454,6 +492,14 @@ export interface Messages {
    * ```
    */
   ScopeRequired: Message<Record<never, never>>
+  /**
+   * Of their legal name, where somebody has checked it.
+   *
+   * ```ftl
+   * scope-verified = Verified
+   * ```
+   */
+  ScopeVerified: Message<Record<never, never>>
   /**
    * ```ftl
    * scope-sensitive = Sensitive
@@ -493,6 +539,130 @@ export interface Messages {
    * ```
    */
   ScopeUnexplained: Message<Record<never, never>>
+  /**
+   * Under their profile, where the name in it is their legal one, over a field for another.
+   *
+   * ```ftl
+   * legal-name-shown = This is your legal name. You can share a preferred name instead.
+   * ```
+   */
+  LegalNameShown: Message<Record<never, never>>
+  /**
+   * The same, where they can’t change by themselves what they go by, and there is no field.
+   *
+   * ```ftl
+   * legal-name-locked = This is your legal name, and it is locked. To go by another, ask for a change from your account.
+   * ```
+   */
+  LegalNameLocked: Message<Record<never, never>>
+  /**
+   * Under that field, after what a preferred name is.
+   *
+   * ```ftl
+   * preferred-name-everywhere = It is kept in your account. Every service you share your profile with sees it soon after, or the next time you sign in there.
+   * ```
+   */
+  PreferredNameEverywhere: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * preferred-name-missing = Enter the name you prefer.
+   * ```
+   */
+  PreferredNameMissing: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * use-name = Use This Name
+   * ```
+   */
+  UseName: Message<Record<never, never>>
+  /**
+   * In place of all that, where they have a preferred name.
+   *
+   * ```ftl
+   * legal-name-kept = Your legal name is not shared.
+   * ```
+   */
+  LegalNameKept: Message<Record<never, never>>
+  /**
+   * The same, where the service asks for their legal name as well, on the same page.
+   *
+   * ```ftl
+   * legal-name-choice = Your legal name is shared only if you select it.
+   * ```
+   */
+  LegalNameChoice: Message<Record<never, never>>
+  /**
+   * The same, where the service always gets their legal name. Said before they have a preferred name, and after.
+   * Variables:
+   *   $client (String)
+   *
+   * ```ftl
+   * legal-name-needed = { $client } needs your legal name and will get it. Other people see your preferred name, once you have one.
+   * ```
+   */
+  LegalNameNeeded: Message<{
+    client: string
+  }>
+  /**
+   * The same, where they let the service have their legal name before, and it is not asking now.
+   * Variables:
+   *   $client (String)
+   *
+   * ```ftl
+   * legal-name-allowed = You already allowed { $client } to get your legal name.
+   * ```
+   */
+  LegalNameAllowed: Message<{
+    client: string
+  }>
+  /**
+   * Variables:
+   *   $client (String)
+   *
+   * ```ftl
+   * show-title = What others in { $client } can see
+   * ```
+   */
+  ShowTitle: Message<{
+    client: string
+  }>
+  /**
+   * Variables:
+   *   $client (String)
+   *
+   * ```ftl
+   * show-lede = Other people who use { $client } will see what you select. You can change this later from { $client }.
+   * ```
+   */
+  ShowLede: Message<{
+    client: string
+  }>
+  /**
+   * ```ftl
+   * save-choices = Save Choices
+   * ```
+   */
+  SaveChoices: Message<Record<never, never>>
+  /**
+   * Under a field for a phone number, where they have none yet, after how to write it.
+   *
+   * ```ftl
+   * phone-number-kept = It is kept in your account.
+   * ```
+   */
+  PhoneNumberKept: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * add-number = Add This Number
+   * ```
+   */
+  AddNumber: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * phone-number-wrong = Enter a phone number with its country code, like +1 555 010 0000.
+   * ```
+   */
+  PhoneNumberWrong: Message<Record<never, never>>
   /**
    * Variables:
    *   $issuer (String)

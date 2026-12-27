@@ -10,11 +10,12 @@ fetched as JSON it is the `Interaction`.
 | | |
 | --- | --- |
 | `GET interactions/<name>` | the interaction |
-| `DELETE interactions/<name>` | cancel: the service is told the person declined |
+| `DELETE interactions/<name>` | cancel: the service is told the person declined. One that is over stays as it is |
 | `POST interactions/<name>/identification` | say who is signing in: `{ "spec": { "email": "…" } }`, answered with what to do next |
 | `POST interactions/<name>/emailchallenge` | email a code and link: `{ "spec": { "email": "…" } }` |
 | `POST interactions/<name>/passkeychallenge` | options for the browser: `{ "spec": { "purpose": "Authenticate" \| "Register" } }` |
 | `POST interactions/<name>/login` | sign in, with the code, the link's token, or a passkey |
+| `DELETE interactions/<name>/login` | [start again](#starting-again), as somebody else |
 | `GET`, `PATCH interactions/<name>/account` | the account that just signed in, while setting it up |
 | `POST interactions/<name>/passkeys` | add a passkey, answering a `Register` challenge |
 | `POST interactions/<name>/consent` | the scopes agreed to: `{ "spec": { "scopes": ["openid", "email"] } }` |
@@ -35,7 +36,12 @@ fetched as JSON it is the `Interaction`.
 - `ConsentRequired` — `status.consent.scopes` lists each scope asked for, with
   its title, whether it is sensitive or required, which service supplies it,
   whether policy allows it and why not, and a preview of what would be shared.
-- `Completed`, `Aborted` — follow `status.returnTo`.
+  `status.consent.legalName` is what becomes of their legal name: the service does not get it
+  (`Private`), asks for it here (`Asked`), always gets it (`Required`), or was allowed it
+  before (`Allowed`).
+  With `status.consent.showing`, they are not signing in: they set out to have the
+  service [show others something](/overview/consent#having-it-and-showing-it).
+- `Completed`, `Aborted`, `Restarted` — follow `status.returnTo`.
 
 ## Saying who it is
 
@@ -48,6 +54,35 @@ fetched as JSON it is the `Interaction`.
 - `SetUp` — there was no account. Now there is, and they are signed in to it:
   the interaction is `Authenticated`, with `status.account.emailVerified`
   false until they [prove the address](/api/accounts#proving-the-address).
+
+## When no answer comes
+
+A step may be done though its answer never came, and then the same again is refused. So
+after no answer, or a `404`, `409`, `410` or `429`, `GET` the interaction before anybody is told to try
+again. Go on from its `status.phase` if that is another. It is done too if `LoginRequired`
+has an `emailChallenge` to the address that was given, or a newer one. If the
+interaction itself is `403`, `404` or `410`, the sign-in is over.
+
+If it is `Authenticated` now, `status.account.email` may be another address than the one just
+given. Ask [whose sign-in it is](/overview/signing-in#whose-sign-in-it-is) before going on.
+
+An emailed link's token is kept until something is known of it: `LoginRequired` after no
+answer is that it was not used.
+
+Whoever signs in first is who the sign-in is for. An `identification` or a `login` that comes
+after is a `409`, whenever it was sent, and makes no account. So is a `consent` after
+another, or after a cancel, which then leaves no grant.
+
+## Starting again
+
+`DELETE interactions/<name>/login` once it is `Authenticated`: the wrong person is signed in, or
+the address has a mistake in it. An account that was made in this interaction (`signedInWith`
+`null`) is deleted with all that was entered into it, unless its address was proven or somebody has ever
+signed in to it elsewhere. Any other stays as it is.
+
+The interaction is `Restarted` from then on, and nothing more can be done in it. Follow
+`status.returnTo`: the same request asks who is signing in again, in another interaction. The same
+again is answered the same.
 
 ## Signing in
 

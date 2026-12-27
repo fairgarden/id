@@ -2,8 +2,13 @@ policy-none = Diese Regeln gibt es nicht.
 privacy-lede = Was Ihr Konto über Sie speichert, wer es bekommt, wie lange es gespeichert wird und was Sie tun können.
 kept = Was über Sie gespeichert wird
 kept-email = Um Sie anzumelden und Ihnen wegen Ihres Kontos zu schreiben.
-kept-profile = Ihr Name, Ihre Sprache und wie wir Sie ansprechen. Geschlecht und Pronomen können Sie weglassen.
+kept-profile = Ihr amtlicher Name, Ihr bevorzugter Name, falls Sie einen angegeben haben, Ihre Sprache und wie wir Sie ansprechen. Geschlecht und Pronomen können Sie weglassen.
+# Of what services have for them in the address of their page, such as “maya-o”.
+kept-username = Ihr Benutzername und Ihre früheren, damit sie nie zu jemand anderem führen. Sie erhalten ihn, wenn Sie beitreten möchten; auch das wird gespeichert. Gibt es Ihr Konto nicht mehr, bleibt nur ein Zeichen, dass sie vergeben sind; lesen kann es niemand.
 kept-if-given = Nur, wenn Sie sie angeben.
+checked = Was geprüft wurde
+kept-checks = Was Sie prüfen lassen wollten; wer hier Angaben prüft, sieht davon jeweils nur eine. Und was damit gemacht wurde: wie, von wem und wann. Nie eine Nummer oder eine Kopie eines Dokuments.
+kept-name-tags = Was auf jedem Ihrer Namensschilder steht, wer es erstellt hat und wann. Hat es die Farbe Ihres Amtes oder Ausschusses, steht auch das darauf. Wer hier Namensschilder erstellt, kann das sehen.
 kept-passkeys = Womit sie geprüft werden, wie jeder heißt und wann er zuletzt verwendet wurde. Ihr Fingerabdruck oder Gesicht verlässt nie Ihr Gerät.
 sign-ins = Wo Sie angemeldet sind
 kept-sign-ins = Jeder Browser, in dem Sie angemeldet sind, und die Dienste, die Sie von dort aus genutzt haben.
@@ -11,7 +16,7 @@ kept-decisions = Jedes Mal, wenn eine Regel etwas zu Ihrem Konto erlaubt oder ab
 cookies = Cookies
 kept-cookies = Einige wenige in Ihrem Browser: damit Sie angemeldet bleiben und damit Ihre Sprache und die Darstellung der Seiten gespeichert bleiben. Keines verfolgt Sie auf anderen Websites.
 shared = Wer es bekommt
-shared-note = Ein Dienst bekommt nur, womit Sie bei der Anmeldung einverstanden sind. Sie erfahren, wonach er fragt, worauf er nicht verzichten kann und was die Regeln ihm vorenthalten.
+shared-note = Ein Dienst bekommt nur, womit Sie bei der Anmeldung einverstanden sind. Er erfährt, wenn sich davon etwas ändert und wenn Sie sich abmelden. Sie erfahren, wonach er fragt, worauf er nicht verzichten kann und was die Regeln ihm vorenthalten.
 services-here = Bei diesen Diensten melden Sie sich mit diesem Konto an
 service-keeps = { $service } speichert ebenfalls Angaben über Sie. Andere Dienste bekommen sie nur, wenn Sie einverstanden sind.
 shared-hosts = Auch die Unternehmen, die diese Website hosten und ihre E-Mails zustellen, verarbeiten diese Daten.
@@ -29,7 +34,7 @@ cited-procedures = { $place }, in den Richtlinien und Verfahren (für Mitglieder
 rules = Die Regeln dahinter
 rules-note = Die Regeln legen fest, wer hier was sehen und ändern darf und nach welchen Daten jeder Dienst Sie fragen darf.
 policy-builtin-note = Hier hat keine Organisation eigene Regeln festgelegt. Deshalb gelten die Regeln des Dienstes.
-policy-recorded = Jede Entscheidung wird gespeichert. Die Entscheidungen über Ihre Daten finden Sie in Ihrem Konto, jeweils mit dem Ergebnis.
+policy-recorded = Jede Entscheidung darüber, was erlaubt ist, wird gespeichert. Die Entscheidungen über Ihre Daten finden Sie in Ihrem Konto, jeweils mit dem Ergebnis.
 
 ## When the rules are not the ones in force
 

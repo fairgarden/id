@@ -56,7 +56,7 @@
     "@fairgarden/indicators": "^0.1.0-alpha.3",
     "@fairgarden/localization": "^0.1.0-alpha.1",
     "@fairgarden/monolith": "^0.1.0-alpha.0",
-    "@fairgarden/policy": "^0.1.0-alpha.6",
+    "@fairgarden/policy": "^0.1.0-alpha.7",
     "@simplewebauthn/browser": "^14.0.0",
     "@simplewebauthn/server": "^14.1.0",
     "@vercel/blob": "^2.9.0",
@@ -73,13 +73,14 @@
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "resend": "^6.42.0",
+    "uqr": "^0.1.3",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
-    "@fairgarden/design": "^0.1.0-alpha.7"
+    "@fairgarden/design": "^0.1.0-alpha.10"
   },
   "devDependencies": {
-    "@fairgarden/design": "^0.1.0-alpha.7",
+    "@fairgarden/design": "^0.1.0-alpha.10",
     "@playwright/test": "^1.65.2",
     "@react-aria/optimize-locales-plugin": "^2.1.1",
     "@types/node": "^26.6.11",
@@ -93,6 +94,8 @@
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-n": "^18.6.0",
     "eslint-plugin-no-relative-import-paths": "^1.7.3",
+    "jsqr": "^1.4.0",
+    "pdfjs-dist": "^6.5.438",
     "react-aria-components": "^1.23.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"

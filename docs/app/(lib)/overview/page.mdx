@@ -6,8 +6,12 @@
 - Setting a site up [New] - ([Outline](#setting-a-site-up), [Contents](./setting-up/page.mdx))
 - Signing in - ([Outline](#signing-in), [Contents](./signing-in/page.mdx))
 - What people share - ([Outline](#what-people-share), [Contents](./consent/page.mdx))
+- Checking details [New] - ([Outline](#checking-details), [Contents](./checking/page.mdx))
+- Usernames [New] - ([Outline](#usernames), [Contents](./usernames/page.mdx))
+- Name tags [New] - ([Outline](#name-tags), [Contents](./name-tags/page.mdx))
 - Services - ([Outline](#services), [Contents](./services/page.mdx))
 - Claims from other services - ([Outline](#claims-from-other-services), [Contents](./claims/page.mdx))
+- What services are told [New] - ([Outline](#what-services-are-told), [Contents](./signals/page.mdx))
 - Policy - ([Outline](#policy), [Contents](./policy/page.mdx))
 - Keys - ([Outline](#keys), [Contents](./keys/page.mdx))
 - Database - ([Outline](#database), [Contents](./database/page.mdx))
@@ -67,7 +71,9 @@ A service sends someone to `/oidc/auth`, as with any OpenID Provider.
   - Proving the address later
   - With a passkey
   - With an email
-  - Name, language and gender
+  - When an answer is lost
+  - Whose sign-in it is
+  - Names, language and gender
   - Signing out
 
 </details>
@@ -85,6 +91,9 @@ phone number — and chooses.
 <summary>Outline</summary>
 
 - Sections:
+  - Two names
+  - Having it, and showing it
+  - What was verified
   - What is remembered
   - Asked again
   - Taking it back
@@ -93,6 +102,80 @@ phone number — and chooses.
 </details>
 
 [Read more](./consent/page.mdx)
+
+## Checking details
+
+Somebody can ask to have their legal name, their preferred name, or their mailing or
+residential address checked. How is what fits the detail, or another way, which whoever
+checks it says in words:
+
+<details>
+
+<summary>Outline</summary>
+
+- Sections:
+  - Who may
+  - What they see
+  - Locking
+    - A name on a name tag
+  - While it is deployed
+  - What is told, and kept
+
+</details>
+
+[Read more](./checking/page.mdx)
+
+## Usernames
+
+A username is what the address of somebody's page has for them, as in
+`members.example.org/maya-o`, and it is on their [name tag](/overview/name-tags). id gives them out, so somebody
+has the same one in every service, and no two people share one.
+
+<details>
+
+<summary>Outline</summary>
+
+- Sections:
+  - Who gets one
+  - What it is made of
+  - Following the name
+  - Never anybody else's
+  - When it is taken
+  - What services get
+  - When none can be given out
+  - Accounts from before
+  - While it is deployed
+
+</details>
+
+[Read more](./usernames/page.mdx)
+
+## Name tags
+
+Whoever checks people's details here can also make their name tags, at `/tags`. A tag is a
+plastic card with a chip in it, or paper.
+
+<details>
+
+<summary>Outline</summary>
+
+- Sections:
+  - Who may
+  - Who can have one
+  - What is on one
+  - The color
+  - Cards in a tray
+    - Checking the position
+  - Other ways to print
+  - The chip
+  - Locking the names
+  - When a name changes
+  - What is kept
+  - While it is deployed
+
+</details>
+
+[Read more](./name-tags/page.mdx)
 
 ## Services
 
@@ -106,6 +189,7 @@ Every service that signs in is a group of environment variables.
   - In a monolith
   - How a service signs in
   - A service's keys
+  - Told what changes
   - Refused at start
 
 </details>
@@ -130,6 +214,27 @@ The id service keeps who someone is.
 
 [Read more](./claims/page.mdx)
 
+## What services are told
+
+A service hears that something it was given has changed, or is over, soon after it happens. It
+does not wait for the person to sign in there again.
+
+<details>
+
+<summary>Outline</summary>
+
+- Sections:
+  - An event as it is sent
+  - Taking one
+  - What is told when
+  - What is not told
+  - How it is sent
+  - Signing out everywhere
+
+</details>
+
+[Read more](./signals/page.mdx)
+
 ## Policy
 
 Every authorization decision the id service makes goes through
@@ -137,7 +242,7 @@ Every authorization decision the id service makes goes through
 [@fairgarden/policy](https://github.com/fairgarden/policy). Who may see and
 change an account is id's own rule. What another service is given from one is
 the organization's to say, in its [documents](#what-it-asks-of-the-organizations-documents).
-Every decision is recorded.
+Every decision on what is allowed is recorded.
 
 <details>
 
@@ -193,6 +298,7 @@ Drizzle, over `pg`: any Postgres.
   - Locally
   - What is in it
   - Migrations
+    - Names, and going back
 
 </details>
 

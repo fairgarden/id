@@ -1,0 +1,110 @@
+# Name tags
+
+Making them, for whoever may say that a preferred name was checked. [What a tag
+is](/overview/name-tags) comes first; this is how the pages do it. The API keeps what a tag
+says, and the browser draws it.
+
+| | |
+| --- | --- |
+| `POST nametagsearches` | Find whom a tag can be made for: a `NameTagSearch` |
+| `POST nametagbatches` | Make tags, for up to 20 people at once |
+| `GET nametagbatches` | The last 20 times that tags were made: a `NameTagBatchList` |
+| `GET nametagbatches/<name>` | Those that were made at once: a `NameTagBatch` |
+| `POST nametagbatches/<name>/chip` | Say that a chip was written, or was not after all |
+| `GET nametagtrays` | The trays, and how far each is moved: a `NameTagTrayList` |
+| `PATCH nametagtrays/<name>` | Move everything on a tray, or say where the cards lie in `own` |
+| `GET nametags` | When tags were made for you: a `NameTagList` |
+
+All but the last answer `403` to anybody else, and `503` where the members service doesn't
+say who is what. If it is about the people on the tags, and not about who may make them, the
+`503` has a cause with the reason `MembershipUnknown`. The reason is `ColorUnknown` where the
+organization's documents can't be asked [what color](/overview/name-tags#the-color) a tag has.
+
+## Finding people
+
+```json
+{ "spec": { "name": "maya", "from": 0 } }
+```
+
+With no `name` it finds those who have no tag, or one that is out of date by its name, its
+address, its color or its role. It is a `POST` so
+that the name is in no log, and it makes nothing. Only members in good standing are found: the
+members service is asked about them, and a `503` says that it didn't answer.
+
+Each has the `color` that a tag of theirs has now, and the `role` that it is for, which is
+`null` for one that is white or every member's. `last.outdated` says that the tag they have
+isn't right any more, by its name, its address, its color or its role.
+
+Up to 25 come at a time. `status.next` is what to send as `from` to go on, and `null` where
+there is nobody else. An answer stops once it has looked at 100 people and found somebody, so it
+can have few in it and still a `next`. While it finds nobody it goes on for up to five seconds,
+and after that it has nobody in it and a `next`.
+
+## Making them
+
+```json
+{
+  "metadata": { "name": "6f1c9a52-…" },
+  "spec": {
+    "on": { "kind": "Tray", "tray": "canon-mp" },
+    "memberSince": true,
+    "people": [{ "username": "maya-o", "person": "Maya O." }]
+  }
+}
+```
+
+`metadata.name` is a UUID that whoever asks makes up. Sent again with the same one, after an
+answer that was lost, it answers with the tags that were made the first time.
+
+`on` is one of these:
+
+| | |
+| --- | --- |
+| `{ "kind": "Tray", "tray": "canon-mp" }` | Cards in a tray |
+| `{ "kind": "Pictures" }` | Cards, some other way |
+| `{ "kind": "Fold", "size": "Card" }` | Paper to fold; `Neck` is the larger size |
+| `{ "kind": "Sheets", "size": "Card" }` | Paper printed on both sides |
+
+`person` is the name that they were shown by. The answer is a `201` with the `NameTagBatch`,
+or a `409` and no tag at all, with a cause for each `spec.people.<n>` in the way:
+
+- `NotPossible`: they can't have a tag now. It doesn't say why.
+- `DetailChanged`: they go by another name than `person` by now, or have another username.
+
+A `422` for `spec.on.tray` says that there is no such tray, or that nobody has measured `own`.
+
+## Reading them
+
+`status` has each of them in one of these:
+
+- `tags`: the tags to print, as they were made.
+- `outdated`: those whose tag isn't right any more. `reason` is `DetailChanged` where their
+  name or address is another now, and `ColorChanged` where only the color or the role is.
+  `person` and `username` are as they are now, for a new one. What their tag says isn't there.
+- `impossible`: those who can't have one now. `person` is `null` for somebody who goes by
+  another name than their tag has.
+
+Each of `tags` has its `color`, one of `White`, `Blue`, `Green`, `Yellow`, `Orange`, `Red` and
+`Purple`, and its `role` or `null`.
+
+`status.may.lock` says whether whoever asks may lock the names, which is
+[one `POST` for each](/api/details#a-name-on-a-name-tag).
+
+## Trays
+
+```json
+{
+  "metadata": { "resourceVersion": null },
+  "spec": { "move": { "right": 0.25, "down": -0.5 } }
+}
+```
+
+`move` is in millimeters, in quarters, up to 10 either way. `resourceVersion` is the one that
+came with the tray, and `null` where nothing was ever changed. Where somebody has changed it
+since, the answer is a `409` whose cause has the reason `TrayChanged`. `status.checked` says
+whether anybody has saved a `move` yet, also one of nothing: until then, whoever prints in it
+should check the position first.
+
+`own` also has a `layout`, always in millimeters: `unit` says which ruler it was measured
+with, for the page to show. A `422` names each card in the way, with the reason `OffThePaper`
+for one that is not all on the paper, and `OverAnother` for one that lies over another.

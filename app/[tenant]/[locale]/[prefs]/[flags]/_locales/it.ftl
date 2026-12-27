@@ -7,13 +7,16 @@ status-information = Informazione
 load-failed = Caricamento non riuscito.
 save-failed = Salvataggio non riuscito.
 saving = Salvataggio…
+sending = Invio…
 loading = Caricamento…
 optional = (facoltativo)
 cancel = Annulla
 go-to-account = Vai all’account
 something-went-wrong = Qualcosa è andato storto
 error-unreachable = Non riusciamo a contattare il server. Controlli la connessione e riprovi.
+error-unanswered = Non è arrivata nessuna risposta, quindi non si sa se l’invio è riuscito. Controlli la connessione, poi riprovi.
 error-unknown = Qualcosa è andato storto. Riprovi.
+try-again = Riprova
 
 ## The bar over every page, and the sidebar beside an account's
 
@@ -32,6 +35,7 @@ notifications = Notifiche
 status-success = Fatto
 
 your-account = Il suo account
+home = Pagina iniziale
 your-services = I suoi servizi
 your-details = I suoi dati
 passkeys = Passkey
@@ -70,6 +74,28 @@ error-expired = È scaduto o è già stato usato. Ricominci da capo.
 error-invalid = C’è qualcosa che non va. Controlli e riprovi.
 error-refused = Non ha funzionato. Riprovi, oppure provi in un altro modo.
 error-conflict = Qualcosa è cambiato da quando ha aperto questa pagina. La ricarichi e riprovi.
+error-signed-out = Non c’è più accesso al suo account. Acceda di nuovo in un’altra scheda, poi torni qui e riprovi.
+sign-in-elsewhere = Apri un’altra scheda per accedere
+
+## Someone’s two names, asked as they set up and kept in their account
+
+legal-name = Nome anagrafico
+legal-name-note = Il suo nome come appare sui documenti ufficiali. Può servire a un servizio che gestisce denaro. Quando aggiunge il nome che preferisce, quello anagrafico resta privato, a meno che lei non scelga di condividerlo.
+legal-name-missing = Scriva il suo nome anagrafico.
+preferred-name = Nome che preferisce
+preferred-name-note = Il nome con cui la chiamano, mostrato al posto di quello anagrafico. Un soprannome va bene se le persone lo usano. Scriva almeno un nome per intero: le consigliamo il nome e l’iniziale del cognome, come “Giulia R.”
+name-too-long = Usi al massimo 200 caratteri.
+preferred-name-initials = Scriva almeno un nome per intero, come “Giulia R.”
+preferred-name-dotted = La chiamano con queste lettere? Se sì, le scriva senza punti, come “TJ”. Altrimenti scriva almeno un nome per intero, come “Giulia R.”
+preferred-name-letters = Scriva un nome in lettere, senza emoji, simboli, @, _ o /.
+preferred-name-legal = Questo è il suo nome anagrafico. Scriva un altro nome o lasci vuoto questo campo.
+preferred-name-ask = La chiamano “{ $name }”?
+preferred-name-ask-note = Se sì, scelga di nuovo “{ $action }”. Altrimenti scriva il nome che usano, con almeno un nome per intero.
+
+## Their phone number, in their account and where they choose to show it
+
+phone-number = Numero di telefono
+phone-number-note = Con il prefisso internazionale, per esempio +1 555 010 0000.
 
 ## How to address someone, asked as they set up and kept in their account
 
@@ -95,16 +121,67 @@ scope-openid = Il suo ID account
     .description = Permette al servizio di riconoscerla quando torna.
 scope-email = Indirizzo email
     .description = Il suo indirizzo email, dopo che lo avrà confermato.
+scope-email-shown = Indirizzo email visibile ad altre persone
+    .description = Lo vedranno le altre persone che usano { $client }.
 scope-profile = Profilo
     .description = Il suo nome e come rivolgersi a lei: lingua, genere e pronomi.
+    .with-username = Il suo nome, il suo nome utente e come rivolgersi a lei: lingua, genere e pronomi.
+scope-legal-name = Nome anagrafico
+    .description = Il suo nome come appare sui documenti ufficiali.
 scope-phone = Numero di telefono
     .description = Il suo numero di telefono.
+scope-phone-shown = Numero di telefono visibile ad altre persone
+    .description = Lo vedranno le altre persone che usano { $client }.
 scope-address = Indirizzo postale
     .description = Dove riceve la posta.
 scope-residential-address = Indirizzo di residenza
     .description = Dove abita.
 scope-offline-access = Accesso continuo
     .description = Il servizio mantiene l’accesso anche quando non lo usa, finché lei non lo rimuove.
+
+## Details that somebody checked, and the pages for checking them
+
+verified = Verificato
+not-verified = Non verificato
+# Of a username that somebody asked for, as somebody else has the one of their name.
+username-given = È stato dato un nome utente.
+# A button beside their email address, which opens what is left to do.
+verify-address = Verifica indirizzo
+# What a detail reads, beside what it would: “Now”, “Change to”.
+reads-now = Adesso
+reads-then = Da cambiare in
+reads-nothing = Ancora niente
+# In place of what a detail would read, where they ask for it to be gone.
+taken-away = Niente: il dato viene tolto.
+# A group in the sidebar, for people who check other people's details, and its
+# two pages: what waits for them, and putting something right with nobody
+# having asked. Name no office or committee: an organization has its own.
+checking-details = Controllo dei dati
+checks = Dati da controllare
+checks-person = Correggere un dato
+checks-locked = Dati bloccati
+name-tags = Cartellini
+checks-waiting = { $count ->
+    [one] { $count } in attesa
+   *[other] { $count } in attesa
+}
+# A page of somebody's own account: what those people did to their details.
+checks-done = Controlli sui suoi dati
+checks-unproven = Potrà controllare qui i dati di altre persone quando il suo indirizzo email sarà verificato.
+
+# Variables:
+#   $since (Date) - When it was locked.
+locked-since = Bloccato dal { DATETIME($since, dateStyle: "medium") }
+done-by = { $name }, { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+done-by-gone = Qualcuno che non ha più un account qui, { DATETIME($at, dateStyle: "medium", timeStyle: "short") }
+
+## The parts of an address
+
+street-address = Via e numero
+locality = Città o comune
+region = Stato o regione
+postal-code = Codice postale
+country = Paese
 
 ## Passkeys, from the account page and from signing in
 
@@ -120,6 +197,11 @@ sign-in-title = Acceda al suo account
 sign-in-lede = Veda che cosa condivide con ogni servizio e gestisca le sue passkey e i suoi dati.
 sign-in-note = Con una passkey o con un codice inviato alla sua email. È la prima volta? Creeremo un account per lei.
 
+## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
+
+sign-in-ended = Questo accesso è terminato
+sign-in-ended-lede = È scaduto o era già stato completato. Torni al servizio a cui voleva accedere e ricominci.
+
 ## An error the provider could not hand back to the service
 
 error-lede = Il servizio che l’ha mandata qui ha chiesto qualcosa che non possiamo fare.
@@ -134,5 +216,8 @@ sign-out-asked-lede = { $client } ha chiesto di farla uscire. Uscirà dal suo ac
 stay-signed-in = Non uscire
 signed-out-title = Uscita completata
 signed-out-lede = Su questo dispositivo non c’è più accesso al suo account.
+signed-out-everywhere-lede = Non c’è più accesso al suo account su nessun dispositivo. A ogni servizio viene chiesto di chiudere il suo accesso.
 signed-out-of-lede = Su questo dispositivo non c’è più accesso a { $client } né a questo account.
 sign-in-again = Accedi di nuovo
+sign-out-everywhere = Esci ovunque
+lost-device = Se un dispositivo è stato perso o rubato, rimuova qui anche la sua passkey. Si può ancora usare per accedere.

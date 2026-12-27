@@ -1,17 +1,20 @@
 import type { RegistrationResponseJSON } from '@simplewebauthn/server'
-import { and, desc, eq, like, sql } from 'drizzle-orm'
+import { and, desc, eq, like, or, sql } from 'drizzle-orm'
 import type { DecisionLogRow } from '@fairgarden/policy/drizzle'
-import { API_GROUP, API_VERSION, GROUP_VERSION } from '@fairgarden/id/lib/api/group'
+import { GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import * as api from '@fairgarden/id/lib/api/schemas'
 import type { Logo } from '@fairgarden/id/lib/brand'
+import { displayNameOf, nameFrom } from '@fairgarden/id/lib/display-name'
 import { accountSignInUrl, pageUrl } from '@fairgarden/id/lib/pages'
-import { listGrants as grantsOf, revokeGrant } from './adapter.ts'
+import { listGrants as grantsOf, revokeGrant, signOutEverywhere } from './adapter.ts'
 import {
+  agreeToUsername,
   deletePasskey as removePasskey,
   findAccount,
   listPasskeys as passkeysOf,
   normalizeEmail,
   renamePasskey,
+  withUsername,
   type Account,
 } from './accounts.ts'
 import {
@@ -20,71 +23,34 @@ import {
   success,
   toApiAccount,
   toApiPasskey,
+  toApiVerified,
   toIssuer,
 } from './api-resources.ts'
+import { authorized, sessionOf } from './api-access.ts'
 import { toApiLogo } from './api-brand.ts'
 import { defineRoute, type Route, type RouteContext } from './api-route.ts'
 import { serviceLogos } from './brand.ts'
 import { clientNameIn } from './clients.ts'
 import { ACCOUNT_CLIENT_ID, type Service } from './config.ts'
-import { db } from './db.ts'
+import { db, type Transaction } from './db.ts'
 import { ApiError, invalid } from './errors.ts'
+import { membersServiceOf } from './organization.ts'
+import { isStillTheirs } from './passing.ts'
 import { registrationOptions, verifyRegistration, worksHere } from './passkeys.ts'
-import { authorize, type AuthorizationInput, type ReleaseInput } from './policy.ts'
-import { chosenLocale, rememberAccount } from './remember.ts'
+import type { AuthorizationInput, ReleaseInput } from './policy.ts'
+import { chosenLocale, forgetGender, rememberAccount } from './remember.ts'
 import { mockMessages, policyDecisions } from './schema.ts'
-import { scopeInfo as scopeOf } from './scopes.ts'
+import { isOursById, scopeInfo as scopeOf } from './scopes.ts'
 import { finishEmailVerification, startEmailVerification } from './sign-in.ts'
+import { standing } from './standing.ts'
 import { emailFor, type Site } from './site.ts'
+import { countTry, MOST_TRIES, standingOf, waitsUntil } from './usernames.ts'
 
 /**
  * What a signed-in person can see and change about themselves, through the
  * session this service keeps in its own cookie. Every request is put to
  * policy first, and reaches the rows of the site it was made on alone.
  */
-
-const sessionOf = async ({ oidc, provider }: RouteContext) => {
-  const session = await provider.Session.get(provider.createContext(oidc.req, oidc.res))
-  return session.accountId ? session : undefined
-}
-
-/**
- * Who is asking, and whether policy lets them. `owner` is whose object it
- * is, when the request names one.
- */
-const authorized = async (
-  context: RouteContext,
-  verb: AuthorizationInput['verb'],
-  resource: string,
-  {
-    name,
-    subresource,
-    owner,
-  }: {
-    name?: string
-    subresource?: string
-    owner?: (account: Account) => Promise<string | undefined> | string | undefined
-  } = {}
-): Promise<{ account: Account; sessionUid: string }> => {
-  const session = await sessionOf(context)
-  const account = session ? await findAccount(await db(), context.site.tenant, session.accountId!) : undefined
-  const decision = await authorize({
-    tenant: context.site.tenant,
-    user: { name: account?.id ?? null, authenticated: Boolean(account) },
-    verb,
-    resource: {
-      group: API_GROUP,
-      version: API_VERSION,
-      resource,
-      ...(subresource ? { subresource } : {}),
-      ...(name ? { name } : {}),
-      ...(owner && account ? { owner: await owner(account) } : {}),
-    },
-  })
-  if (!account) throw new ApiError(401, 'Unauthorized', decision.reason ?? 'Sign in first.')
-  if (!decision.allowed) throw new ApiError(403, 'Forbidden', decision.reason ?? 'Not allowed.')
-  return { account, sessionUid: session!.uid }
-}
 
 /** `me` names whoever is signed in. */
 const accountName = (name: string, account: Account) => (name === 'me' ? account.id : name)
@@ -122,6 +88,7 @@ const toApiGrant = async (
         id: grant.clientId,
         name: clientNameIn(context, grant.clientId),
         uri: client?.clientUri ?? null,
+        ours: isOursById(site, services, grant.clientId),
         logo: logo && toApiLogo(site, logo),
       },
       shared: scopes(grant.scope).map((name) => ({ name, title: scopeOf(services, name).title })),
@@ -158,7 +125,8 @@ export const readSession = defineRoute({
               name: account.id,
               email: account.email,
               emailVerified: account.emailVerified,
-              displayName: account.name,
+              displayName: displayNameOf(account),
+              ...toApiVerified(account),
               passkeys: passkeys.filter((passkey) => worksHere(site, passkey)).length,
               passkeysElsewhere: passkeys.filter((passkey) => !worksHere(site, passkey)).length,
             }
@@ -166,9 +134,35 @@ export const readSession = defineRoute({
         issuer: toIssuer(site, context.locale),
         signInUrl: accountSignInUrl(site.issuer),
         signOutUrl: account ? signOutUrl(site) : null,
+        homeUrl: (account && membersServiceOf(context.services)?.url) ?? null,
       },
     }
     return { status: 200, body }
+  },
+})
+
+/** Kubernetes' way to say all of them but the one that asks. */
+const BUT_THIS_ONE = 'metadata.name!=current'
+
+export const deleteSessions = defineRoute({
+  method: 'DELETE',
+  path: 'sessions',
+  verb: 'deletecollection',
+  operationId: 'deleteSessions',
+  summary: 'Sign out everywhere',
+  description:
+    'Of this service in every browser. Each service they share something with is told that their sessions there are over, and no code or token it was given is good any more. What it may know of them stays as it is. ' +
+    '`?fieldSelector=metadata.name!=current` leaves the session that asks.',
+  security: 'session',
+  responses: { 200: { description: 'Signed out', schema: api.Status } },
+  async handle(context) {
+    const { site, request } = context
+    const selector = new URL(request.url).searchParams.get('fieldSelector')
+    if (selector && selector !== BUT_THIS_ONE) throw new ApiError(400, 'BadRequest', `The only selector for sessions is ${BUT_THIS_ONE}.`)
+    const { account, sessionUid } = await authorized(context, 'deletecollection', 'sessions', { owner: (me) => me.id })
+    const but = selector ? sessionUid : undefined
+    await standing(await db(), account, { type: 'Session', uid: sessionUid }, (tx) => signOutEverywhere(tx, site.tenant, account.id, { but }))
+    return { status: 200, body: success('Signed out everywhere.', { kind: 'sessions' }), ...(but ? {} : { cookies: forgetGender(site) }) }
   },
 })
 
@@ -186,7 +180,7 @@ export const readAccount = defineRoute({
       name: context.params.name,
       owner: (me) => accountName(context.params.name, me),
     })
-    return { status: 200, body: toApiAccount(account) }
+    return { status: 200, body: toApiAccount(await withUsername(await db(), account)) }
   },
 })
 
@@ -203,14 +197,14 @@ export const patchAccount = defineRoute({
   contentTypes: ['application/merge-patch+json', 'application/json'],
   responses: {
     200: { description: 'The account', schema: api.Account },
-    409: { description: 'Changed since it was read', schema: api.Status },
+    409: { description: 'Changed since it was read; or a detail in it is locked, which the causes name with the reason `DetailLocked`: ask for that change with a `DetailRequest`', schema: api.Status },
   },
   async handle(context, body) {
-    const { account } = await authorized(context, 'patch', 'accounts', {
+    const { account, sessionUid } = await authorized(context, 'patch', 'accounts', {
       name: context.params.name,
       owner: (me) => accountName(context.params.name, me),
     })
-    const updated = await applyAccountPatch(await db(), account, body)
+    const updated = await standing(await db(), account, { type: 'Session', uid: sessionUid }, (tx) => applyAccountPatch(tx, account, body))
     // Naming a language here is choosing it, so this browser goes by it too.
     const chosen = body.spec && 'locale' in body.spec ? updated.locale : undefined
     return {
@@ -218,6 +212,82 @@ export const patchAccount = defineRoute({
       body: toApiAccount(updated),
       cookies: rememberAccount(context.site, context.request, updated, { locale: chosen }),
     }
+  },
+})
+
+/** They tried as many as there are to try in an hour: how long it is until the next. */
+const tooManyTries = (until: Date) => {
+  const seconds = Math.max(Math.ceil((until.getTime() - Date.now()) / 1000), 1)
+  const message = `You tried ${MOST_TRIES} names in an hour that are taken. Try another in ${Math.ceil(seconds / 60)} minutes, or ask for a username.`
+  return new ApiError(429, 'TooManyRequests', message, { retryAfterSeconds: seconds, causes: [{ field: 'spec.username', reason: 'TooManyTries', message }] })
+}
+const isTaken = (error: unknown): error is ApiError => error instanceof ApiError && Boolean(error.details?.causes?.some(({ reason }) => reason === 'UsernameTaken'))
+
+const refuseUsername = (reason: 'NoUsernameYet' | 'UsernameTaken' | 'TooManyUsernames' | 'UsernameChanged' | 'ShowsLegalName', message: string) =>
+  new ApiError(409, 'Conflict', message, { causes: [{ field: 'spec.username', reason, message }] })
+
+export const createAccountUsername = defineRoute({
+  method: 'POST',
+  path: 'accounts/{name}/username',
+  verb: 'create',
+  operationId: 'createAccountUsername',
+  summary: 'Settle which username an account has, where it has none',
+  description:
+    'A username is made of the name a person goes by, and never typed. So this takes another name to go by, or says that the username may show their legal name, or both. With `spec.preferredName` it is all or nothing: a username that is taken changes no name. Without it, one that turns out to be taken is answered with the account, whose `status.usernameHeld` says so. A person can try 20 names in an hour that turn out to be taken.',
+  security: 'session',
+  body: api.AccountUsernameCreate,
+  responses: {
+    200: { description: 'The account, with its username or what stands in the way of it now', schema: api.Account },
+    409: {
+      description:
+        'Nothing was changed. The cause says why: `NoUsernameYet`, before they started to join or verified their email address; `UsernameTaken`; `TooManyUsernames`; `ShowsLegalName`, which `spec.showsLegalName` says yes to; `UsernameChanged`, it would be another than the one sent; or `DetailLocked`, for a preferred name they can’t change',
+      schema: api.Status,
+    },
+    429: { description: 'They tried too many names that are taken: `details.retryAfterSeconds` is until they can try another. One they had before is theirs all the same', schema: api.Status },
+  },
+  async handle(context, { spec }) {
+    const { account, sessionUid } = await authorized(context, 'create', 'accounts', {
+      name: context.params.name,
+      subresource: 'username',
+      owner: (me) => accountName(context.params.name, me),
+    })
+    const { username, preferredName, showsLegalName } = spec
+    const settle = async (tx: Transaction, before: Account): Promise<Account> => {
+      const renames = preferredName !== undefined && nameFrom(preferredName) !== nameFrom(before.preferredName)
+      const named = renames ? await applyAccountPatch(tx, before, { spec: { preferredName } }) : before
+      let now = standingOf(named)
+      let after = named
+      if (now.username === null && (now.why === 'NotJoining' || now.why === 'Unproven')) throw refuseUsername('NoUsernameYet', 'You can have a username once you have started to join and verified your email address.')
+      if (now.username === null && now.why === 'LegalName' && now.would === username) {
+        if (!showsLegalName) throw refuseUsername('ShowsLegalName', 'This username shows your legal name. Say that it may, or go by another name.')
+        after = await agreeToUsername(tx, named, username)
+        now = standingOf(after)
+      }
+      if (now.username === username) return after
+      if (now.username === null && now.would === username) {
+        // Said of the name they have already, that it is taken is theirs to know. Of another, the name stays as it was.
+        if (!renames) return after
+        if (now.why === 'Unavailable') throw new ApiError(503, 'ServiceUnavailable', 'Your username can’t be found out right now. Try again shortly.')
+        if (now.why === 'Taken') throw refuseUsername('UsernameTaken', 'Somebody goes by that already. Try another name.')
+      }
+      if (now.username === null && now.why === 'TooMany') throw refuseUsername('TooManyUsernames', 'You have had too many usernames to get another like this. Go back to a name you went by before, or ask for one.')
+      throw refuseUsername('UsernameChanged', 'Your username would be another by now. Look at it again.')
+    }
+    const settled = await standing(await db(), account, { type: 'Session', uid: sessionUid }, async (tx) => {
+      const before = (await findAccount(tx, account.tenant, account.id))!
+      const until = waitsUntil(before, username)
+      if (until) return tooManyTries(until)
+      // Undone where it is refused, but for having tried: that is kept with the account still held, or many at once would count as one.
+      return tx
+        .transaction((within) => settle(within, before))
+        .catch(async (refusal: unknown) => {
+          if (!isTaken(refusal)) throw refusal
+          await countTry(tx, before)
+          return refusal
+        })
+    })
+    if (settled instanceof ApiError) throw settled
+    return { status: 200, body: toApiAccount(settled) }
   },
 })
 
@@ -284,7 +354,7 @@ export const createAccountEmailProof = defineRoute({
       owner: (me) => accountName(context.params.name, me),
     })
     const proven = await finishEmailVerification(await db(), context.site.tenant, account.id, body.spec.token)
-    return { status: 201, body: toApiAccount(proven) }
+    return { status: 201, body: toApiAccount(await withUsername(await db(), proven)) }
   },
 })
 
@@ -462,10 +532,13 @@ export const deleteGrant = defineRoute({
   },
 })
 
+/** Which decision a path is of: `fairgarden/id/release`, or one of the organization's policies, `…/verifying/decision`. */
+const decisionOf = (path: string): string => /([^/]+)(?:\/decision)?$/.exec(path)?.[1] ?? path
+
 /** What a recorded decision said, in words the person reading it follows. */
 const summarize = (services: Service[], row: DecisionLogRow): string => {
   const scopeInfo = (name: string) => scopeOf(services, name)
-  const decision = row.path.split('/').pop()
+  const decision = decisionOf(row.path)
   if (row.error) return 'Could not be decided, so the answer was no.'
   if (decision === 'release') {
     const input = row.input as ReleaseInput
@@ -481,6 +554,12 @@ const summarize = (services: Service[], row: DecisionLogRow): string => {
       withheld.length ? `Not offered: ${withheld.join('; ')}.` : 'Policy offered all of it.'
     }`
   }
+  if (decision === 'verifying' || decision === 'correcting' || decision === 'locking') {
+    const { facts } = row.input as { facts: { 'which-detail': string } }
+    const { allow, reasons = {} } = row.result as { allow?: boolean; reasons?: Record<string, string> }
+    const why = Object.values(reasons).join(' ')
+    return `${allow === true ? 'Allowed' : 'Refused'}: ${decision} somebody else’s ${facts['which-detail']}${why ? ` — ${why}` : ''}`
+  }
   const input = row.input as AuthorizationInput
   const result = row.result as { allow?: boolean; reason?: string } | boolean
   const allowed = typeof result === 'boolean' ? result : result.allow === true
@@ -493,7 +572,7 @@ const toApiDecision = (services: Service[], row: DecisionLogRow): api.PolicyDeci
   apiVersion: GROUP_VERSION,
   kind: 'PolicyDecision',
   metadata: { name: row.id, creationTimestamp: row.decidedAt.toISOString() },
-  spec: { decision: row.path.split('/').pop() ?? row.path, path: row.path, input: row.input ?? undefined },
+  spec: { decision: decisionOf(row.path), path: row.path, input: row.input ?? undefined },
   status: {
     result: row.result ?? undefined,
     // What went wrong stays in the audit log: it can name private paths and URLs.
@@ -535,12 +614,14 @@ export const listPolicyDecisions = defineRoute({
         and(
           eq(policyDecisions.tenant, context.site.tenant),
           eq(policyDecisions.subject, account.id),
-          decision ? like(policyDecisions.path, `%/${decision}`) : undefined,
+          decision ? or(like(policyDecisions.path, `%/${decision}`), like(policyDecisions.path, `%/${decision}/decision`)) : undefined,
           purpose ? sql`${policyDecisions.input} ->> 'purpose' = ${purpose}` : undefined
         )
       )
       .orderBy(desc(policyDecisions.decidedAt), desc(policyDecisions.id))
       .limit(limit)
+    // The account may have passed on since it was asked whose it is, and what is read by its ID would be somebody else's.
+    if (!(await isStillTheirs(await db(), context.site.tenant, account.id))) throw new ApiError(410, 'Gone', 'You were signed out. Sign in again.')
     return {
       status: 200,
       body: list(
@@ -553,8 +634,10 @@ export const listPolicyDecisions = defineRoute({
 
 export const accountRoutes: Route[] = [
   readSession,
+  deleteSessions,
   readAccount,
   patchAccount,
+  createAccountUsername,
   createAccountEmailChallenge,
   createAccountEmailProof,
   listPasskeys,

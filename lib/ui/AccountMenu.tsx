@@ -22,7 +22,7 @@ import styles from './account-menu.module.css'
  */
 export function AccountMenu() {
   const { session, error } = useSession()
-  const { account, signOutUrl } = session?.status ?? {}
+  const { account, homeUrl, signOutUrl } = session?.status ?? {}
   const [open, setOpen] = useState(false)
   const label = useText(Locale.Account)
   // Following a link keeps the bar, and would keep this open over the next page.
@@ -43,6 +43,20 @@ export function AccountMenu() {
             <p className={styles.who}>{account ? <bdi>{account.email}</bdi> : <Skeleton width="20ch" />}</p>
           ) : null}
           <ul className={styles.links}>
+            {/* Its room is kept as well, as most sites have one. */}
+            {homeUrl || (!session && !error) ? (
+              <li>
+                {homeUrl ? (
+                  <TextLink kind="nav" list className={styles.link} href={homeUrl}>
+                    <Locale.Home />
+                  </TextLink>
+                ) : (
+                  <TextLink kind="nav" list className={styles.link} render={<span />}>
+                    <Skeleton width="8ch" />
+                  </TextLink>
+                )}
+              </li>
+            ) : null}
             <li>
               <TextLink kind="nav" list className={styles.link} render={<Link href="/account" />} onClick={close}>
                 <Locale.YourDetails />

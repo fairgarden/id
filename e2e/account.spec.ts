@@ -7,6 +7,7 @@ import {
   inEnglish,
   introduce,
   mockClaims,
+  openAddress,
   MOCK,
   openAccount,
   signUp,
@@ -35,7 +36,7 @@ test.describe('the account', () => {
     await expect(page.getByText('No passkeys yet.', { exact: false })).toBeVisible()
     await expect(sidebar(page).getByRole('link', { name: 'Passkeys' })).toHaveAttribute('aria-current', 'page')
     await sidebar(page).getByRole('link', { name: 'Your details' }).click()
-    await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Account Holder')
+    await expect(page.getByLabel('Legal Name')).toHaveValue('Account Holder')
     await sidebar(page).getByRole('link', { name: 'Your services' }).click()
     await expect(page.getByText('You have not signed in to any services yet.')).toBeVisible()
   })
@@ -99,6 +100,7 @@ test.describe('the account', () => {
     await mockClaims(page)
 
     await page.goto('/account')
+    await openAddress(page)
     await expect(page.getByText(`Open the link we sent to ${mistyped}.`, { exact: false })).toBeVisible()
     const stale = await emailFor(request, mistyped, 'verify')
     await page.getByRole('button', { name: 'Use a Different Address' }).click()
@@ -120,7 +122,7 @@ test.describe('the account', () => {
     expect(page.url()).not.toContain('token=')
     await page.getByRole('link', { name: 'Go to Your Account' }).click()
     await expect(page.getByText(email).first()).toBeVisible()
-    await expect(page.getByText('Verify your email address.')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Verify Address' })).toHaveCount(0)
   })
 
   test('changes the language and gender every service goes by', async ({ page, context }) => {
@@ -176,6 +178,23 @@ test.describe('the account', () => {
     await expect(page.getByLabel('Phone Number')).toHaveValue('+64 21 555 0100')
     await expect(page.getByLabel('City or Town').first()).toHaveValue('Leafton')
     await expect(page.getByRole('checkbox', { name: 'Same as My Mailing Address' })).toBeChecked()
+  })
+
+  test('keeps what somebody typed from whoever signs in beside them', async ({ page, context }) => {
+    await signUp(page, { email: uniqueEmail('left-open'), name: 'Left Open' })
+    await page.goto('/account')
+    await page.getByLabel('Phone Number').fill('+64 21 555 0111')
+
+    // In another window of the same browser, before that is saved.
+    await context.clearCookies()
+    const beside = await context.newPage()
+    await signUp(beside, { email: uniqueEmail('beside'), name: 'Beside Them' })
+
+    await page.getByRole('button', { name: 'Save Details' }).click()
+    await expect(page.getByLabel('Legal Name')).toHaveValue('Beside Them')
+    await expect(page.getByLabel('Phone Number')).toHaveValue('')
+    await page.reload()
+    await expect(page.getByLabel('Phone Number')).toHaveValue('')
   })
 
   test('removing a service’s access revokes it, and it has to ask again', async ({ page, request }) => {

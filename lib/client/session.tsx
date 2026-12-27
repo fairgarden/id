@@ -3,7 +3,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '@fairgarden/id/lib/api/schemas'
 import { useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
-import type { AccountPage } from '@fairgarden/id/lib/pages'
+import type { ReturnPage } from '@fairgarden/id/lib/pages'
 
 interface Asked {
   session?: Session
@@ -63,7 +63,7 @@ export const useSession = (): Asked & { refresh: () => Promise<void> } => {
 }
 
 /** Where to sign in, to come back to one of the account's pages. */
-export const signInUrl = ({ status }: Session, page: AccountPage): string => {
+export const signInUrl = ({ status }: Session, page: ReturnPage): string => {
   const url = new URL(status.signInUrl)
   url.searchParams.set('page', page)
   return url.href

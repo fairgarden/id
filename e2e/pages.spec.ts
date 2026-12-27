@@ -6,7 +6,9 @@ import {
   giveEmail,
   inEnglish,
   madeElsewhere,
+  MOCK,
   mockClaims,
+  openAddress,
   openAccount,
   signUp,
   skipPasskey,
@@ -36,7 +38,7 @@ test('no page can be framed, says where someone came from, or is for a browser t
     'x-frame-options': 'DENY',
     'referrer-policy': 'no-referrer',
   }
-  for (const page of [...ACCOUNT_PAGES, '/policy', '/login', '/interaction/any', '/sign-out', '/verify-email', '/error', '/not-a-page']) {
+  for (const page of [...ACCOUNT_PAGES, '/policy', '/login', '/interaction/any', '/sign-out', '/sign-in-ended', '/verify-email', '/error', '/not-a-page']) {
     for (const locale of ['', '/fr']) {
       const path = `${locale}${page}`.replace(/(.)\/$/, '$1')
       expect((await request.get(path)).headers(), path).toMatchObject(guarded)
@@ -90,6 +92,34 @@ test.describe('on a phone', () => {
   })
 })
 
+test.describe('every page', () => {
+  test('has one margin, the same at both sides, and nothing past it, beside the sidebar and in a step alone', async ({ page }) => {
+    await inEnglish(page)
+    for (const [width, margin] of [[390, 24], [768, 32], [1100, 40], [1500, 40]]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const [path, step] of [['/policy', false], ['/signed-out', true]] as const) {
+        await page.goto(path)
+        await expect(page.locator('main [aria-busy=true]')).toHaveCount(0)
+        const { window, main, words, over } = await page.evaluate(() => {
+          const root = document.documentElement
+          const sides = (element: Element) => (({ left, right }) => ({ left, right }))(element.getBoundingClientRect())
+          // Not the window: the scrollbar has room of its own there.
+          return { window: sides(document.body).right, main: sides(document.querySelector('main')!), words: sides(document.querySelector('main h1')!.closest('header')!), over: root.scrollWidth - root.clientWidth }
+        })
+        expect(over, `${path} at ${width} px runs past the window`).toBeLessThanOrEqual(0)
+        // From 1360 px on the columns stay as wide, in the middle.
+        const end = Math.round(window - main.right)
+        if (width < 1360) expect(end, `${path} at ${width} px`).toBe(margin)
+        if (width < 1024 || step) expect(Math.round(main.left), `${path} at ${width} px`).toBe(end)
+        if (step) {
+          expect(Math.abs(words.left - (window - words.right)), `${path} at ${width} px is in the middle`).toBeLessThanOrEqual(1)
+          await expect(page.getByRole('button', { name: 'Menu' })).toHaveCount(0)
+        }
+      }
+    }
+  })
+})
+
 test.describe('while a page loads', () => {
   /** Keep back what a page asks for once it knows who is signed in, or that as well, until told to let go. */
   const holdBack = async (page: Page, everything = false) => {
@@ -97,7 +127,7 @@ test.describe('while a page loads', () => {
     const held = new Promise<void>((resolve) => (letGo = resolve))
     const asked = everything
       ? /\/api\/v1alpha1\//
-      : /\/api\/v1alpha1\/(accounts|passkeys|grants|policydecisions|policies)\b/
+      : /\/api\/v1alpha1\/(accounts|detail\w+|passkeys|grants|policydecisions|policies)\b/
     await page.route(asked, async (route) => {
       await held
       await route.continue()
@@ -113,8 +143,13 @@ test.describe('while a page loads', () => {
       .evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().top)))
 
   const parts: Record<(typeof ACCOUNT_PAGES)[number], string> = {
-    '/': 'h1, h1 + p, [role=status], li, li h2',
-    '/account': 'h1, h1 + p, label, legend, input:not([type=radio], [aria-hidden=true]), textarea',
+    '/': 'h1, h1 + p, header + div > :first-child, li:first-child, li:first-child h2',
+    '/account': 'h1, header + div > *, label, legend, input:not([type=radio], [aria-hidden=true]), textarea',
+    '/account/checks': 'h1, h1 + p',
+    '/checks': 'h1, h1 + p',
+    '/checks/person': 'h1, h1 + p',
+    '/checks/locked': 'h1, h1 + p',
+    '/tags': 'h1, h1 + p',
     '/account/passkeys': 'h1, li',
     '/account/sharing': 'h1, li:first-child, li:first-child h2',
     '/account/decisions': 'h1, li:first-child',
@@ -202,11 +237,11 @@ test.describe('while a page loads', () => {
     }
   })
 
-  test('the notices an account needs are there before its services are', async ({ page }) => {
+  test('what is left to do about an address is there before the services are', async ({ page }) => {
     await signedUp(page, 'notices')
     const letGo = await holdBack(page)
     await page.goto('/')
-    await expect(page.getByText('Verify your email address', { exact: false }).first()).toBeVisible()
+    await openAddress(page)
     await page.getByRole('button', { name: 'Use a Different Address' }).click()
     await page.getByLabel('Email Address').fill('half@typed')
     letGo()
@@ -241,31 +276,35 @@ test.describe('while a page loads', () => {
     expect(await rows()).toEqual(before)
   })
 
-  test('a passkey added by then is not forgotten when the rest has loaded', async ({ page }) => {
+  test('a passkey they just added is not asked for again, and its notice comes after the services', async ({ page }) => {
     await signedUp(page, 'early')
     await VirtualAuthenticator.attach(page)
-    // What it asked for first, from when there was none.
+    const letGrantsGo = await holdBack(page)
+    await page.goto('/')
+    const notice = page.getByText('Sign in with your fingerprint, face or screen lock', { exact: false })
+    const service = page.getByRole('main').getByRole('link', { name: 'Mock Service' })
+    await expect(page.locator('main [aria-busy=true]')).toHaveCount(1)
+    // It would be in the way of what is still to come.
+    await expect(notice).toHaveCount(0)
+    letGrantsGo()
+    await expect(notice).toBeVisible()
+    expect((await notice.boundingBox())!.y).toBeGreaterThan((await service.boundingBox())!.y)
+    await page.unrouteAll({ behavior: 'wait' })
+
+    // Nor is it waited for: the session still says there is none.
     let letGo = () => {}
     const held = new Promise<void>((resolve) => (letGo = resolve))
-    await page.route('**/api/v1alpha1/grants', async (route) => {
-      const answer = await route.fetch()
-      await held
-      await route.fulfill({ response: answer })
-    })
-    await page.goto('/')
-    await expect(page.getByRole('button', { name: 'Add a Passkey' })).toBeVisible()
-    // Nor is it waited for: the session still says there is none.
     await page.route('**/sessions/current', async (route) => {
       await held
       await route.continue()
     })
-    const notice = page.getByText('Sign in with your fingerprint, face or screen lock', { exact: false })
-    await expect(notice).toBeVisible()
     await page.getByRole('button', { name: 'Add a Passkey' }).click()
     // The notice, not its button, which says something else while one is added.
     await expect(notice).toHaveCount(0)
+    const told = page.waitForResponse('**/sessions/current')
     letGo()
-    await expect(page.getByRole('main').getByRole('link', { name: 'Mock Service' })).toBeVisible()
+    await told
+    await expect(service).toBeVisible()
     await expect(notice).toHaveCount(0)
   })
 
@@ -307,7 +346,7 @@ test.describe('while a page loads', () => {
     await page.evaluate(() => sessionStorage.removeItem('asked'))
     await page.addInitScript(() => {
       const look = () => {
-        if (document.querySelector('main')?.textContent?.includes('Verify your email address.')) {
+        if (document.querySelector('main')?.textContent?.includes('Verify Address')) {
           sessionStorage.setItem('asked', location.pathname)
         }
       }
@@ -335,7 +374,7 @@ test.describe('while a page loads', () => {
     await expectSignInPage(page)
     await giveEmail(page, email)
     await skipPasskey(page)
-    await page.getByLabel('Your Name').fill('Test Person')
+    await page.getByLabel('Legal Name').fill('Test Person')
     await page.getByRole('radio', { name: 'Other', exact: true }).click()
     await page.getByRole('combobox', { name: 'Pronouns' }).fill('ze / zir / zir / zirself')
     // Its list of suggestions is over the rest of the page until it is closed.
@@ -374,7 +413,8 @@ test.describe('while a page loads', () => {
     await page.goto('/')
     const account = await openAccount(page)
     const marks = account.locator('[style*="--skeleton-width"]')
-    await expect(marks).toHaveCount(1)
+    // The way home, and who they are.
+    await expect(marks).toHaveCount(2)
     giveUp()
     await expect(marks).toHaveCount(0)
     await expect(account.getByRole('link', { name: 'Your details' })).toBeVisible()
@@ -385,6 +425,9 @@ test.describe('while a page loads', () => {
       '/en/policy': 'Privacy policy',
       '/en/sign-out': 'Sign out',
       '/en/signed-out': 'You are signed out',
+      '/en/signed-out/everywhere': 'You are signed out',
+      '/en/sign-in-ended': 'This sign-in has ended',
+      '/fr/sign-in-ended': 'Cette demande de connexion n’est plus valable',
       '/en/error': 'Something went wrong',
       '/en/verify-email': 'Verifying',
     })) {
@@ -395,6 +438,22 @@ test.describe('while a page loads', () => {
 })
 
 test.describe('the account menu', () => {
+  test('starts with the way home: the first page of the members, for whoever has an account', async ({ page }) => {
+    await inEnglish(page)
+    await page.goto('/policy')
+    const menu = await openAccount(page)
+    await expect(menu.getByRole('link', { name: 'Sign In' })).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'Home' })).toHaveCount(0)
+
+    await signedUp(page, 'way-home')
+    for (const path of ['/', '/account/passkeys']) {
+      await page.goto(path)
+      await openAccount(page)
+      await expect(menu.getByRole('link').first()).toHaveAccessibleName('Home')
+      await expect(menu.getByRole('link').first()).toHaveAttribute('href', `${MOCK}/members`)
+    }
+  })
+
   test('closes as a page is picked from it', async ({ page }) => {
     await signedUp(page, 'picked')
     await page.goto('/')
@@ -473,6 +532,7 @@ test.describe('who is signed in', () => {
     await page.goto('/account')
     await page.getByLabel('Phone Number').fill('+64 21 555 0199')
     await page.route('**/sessions/current', (route) => route.abort())
+    await openAddress(page)
     await page.getByRole('button', { name: 'Use a Different Address' }).click()
     await page.getByLabel('Email Address').fill(uniqueEmail('right'))
     // Sent or not yet, the session is asked for again, and cannot be had.
@@ -488,6 +548,7 @@ test.describe('who is signed in', () => {
     const mistyped = await signedUp(page, 'home-mistyped')
     const email = uniqueEmail('home-right')
     await page.goto('/')
+    await openAddress(page)
     await page.getByRole('button', { name: 'Use a Different Address' }).click()
     await page.getByLabel('Email Address').fill(email)
     // They were emailed moments ago, so it takes a while to be let.

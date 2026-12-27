@@ -12,27 +12,28 @@ import type { EmailChallenge, Interaction } from '@fairgarden/id/lib/api/schemas
 import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { plainDigits } from '@fairgarden/id/lib/client/digits'
 import { pickedIn } from '@fairgarden/id/lib/client/language'
+import { Failure } from '@fairgarden/id/lib/ui/Failure'
 import { Note, Page, Stack } from '@fairgarden/id/lib/ui/Page'
 import { useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleInteraction } from './_locales'
+import type { GoOn } from './page'
 
 /** The email went out: type its code here, or open its link in this browser. */
 export function CodeStep({
   interaction,
   path,
-  resendAfter,
   onSent,
   onSignedIn,
+  goOn,
   onChangeEmail,
   notice,
 }: {
   interaction: Interaction
   path: (sub?: string) => string
-  /** When another can be sent, where one was sent from this page. */
-  resendAfter?: string
   onSent: (challenge: EmailChallenge) => void
   onSignedIn: (interaction: Interaction) => void
+  goOn: GoOn
   onChangeEmail: () => void
   notice?: ReactNode
 }) {
@@ -46,8 +47,7 @@ export function CodeStep({
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [now, setNow] = useState(() => Date.now())
 
-  const resendAt = resendAfter ? new Date(resendAfter).getTime() : 0
-  const wait = Math.max(0, Math.ceil((resendAt - now) / 1000))
+  const wait = Math.max(0, Math.ceil((Date.parse(challenge.resendAfterTimestamp) - now) / 1000))
   useEffect(() => {
     if (wait === 0) return
     const timer = window.setTimeout(() => setNow(Date.now()), 1000)
@@ -68,6 +68,13 @@ export function CodeStep({
         })
       )
     } catch (failure) {
+      const went = await goOn(failure, { email: challenge.email })
+      // Another email was sent meanwhile, and its code is the one that works.
+      if (went === 'sent') {
+        setBusy(undefined)
+        return sent()
+      }
+      if (went) return
       const field = failure instanceof ApiFailure ? failure.field('spec.code') : undefined
       if (field) setErrors({ code: messageOf(failure) })
       else setError(messageOf(failure))
@@ -75,6 +82,10 @@ export function CodeStep({
     }
   }
 
+  const sent = () => {
+    setNow(Date.now())
+    toasts.add({ id: 'resent', status: 'success', title: <LocaleInteraction.CodeResent /> })
+  }
   const resend = async () => {
     setError(undefined)
     setBusy('resend')
@@ -85,10 +96,11 @@ export function CodeStep({
           body: { spec: { email: challenge.email } },
         })
       )
-      setNow(Date.now())
-      toasts.add({ id: 'resent', status: 'success', title: <LocaleInteraction.CodeResent /> })
+      sent()
     } catch (failure) {
-      setError(messageOf(failure))
+      const went = await goOn(failure, { email: challenge.email })
+      if (went === 'sent') sent()
+      else if (!went) setError(messageOf(failure))
     } finally {
       setBusy(undefined)
     }
@@ -101,9 +113,7 @@ export function CodeStep({
     >
       {notice}
       {error ? (
-        <Alert status="danger" statusLabel={<Locale.StatusError />} title={<LocaleInteraction.SignInFailed />}>
-          {error}
-        </Alert>
+        <Failure title={<LocaleInteraction.SignInFailed />}>{error}</Failure>
       ) : null}
       {challenge.mockMailbox ? (
         <Alert

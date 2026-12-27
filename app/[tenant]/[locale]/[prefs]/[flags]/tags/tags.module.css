@@ -1,0 +1,225 @@
+.group,
+.picked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-3);
+}
+
+.group > *,
+.picked > * {
+  margin: 0;
+}
+
+/* One that says nothing yet is there to be heard later, and takes no room. */
+.group > :empty {
+  position: absolute;
+}
+
+/* Under the button that made no file. */
+.instead {
+  margin-block-start: var(--size-px-3);
+}
+
+.leftOut {
+  display: grid;
+  gap: var(--size-px-5);
+}
+
+/* With nobody left out it takes no room, nor any before the next thing. */
+.leftOut:empty {
+  position: absolute;
+}
+
+.picked {
+  align-items: start;
+  /* As much as the line with names in it and what empties it take, so that picking the first moves nothing. */
+  min-block-size: 4.5rem;
+}
+
+.people {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* What there is to know of somebody, one thing after the other, with a dot between two on a line. Words that may run the other way are inside of what has the dot, for it to be on the page's side of them. */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--size-px-2);
+  color: var(--role-muted);
+}
+
+.facts > :not(:last-child)::after {
+  content: '·';
+  margin-inline-start: var(--size-px-2);
+}
+
+.name,
+.username,
+.address {
+  overflow-wrap: anywhere;
+}
+
+.steps {
+  display: grid;
+  gap: var(--size-px-4);
+  margin: 0;
+  padding-inline-start: var(--size-px-7);
+}
+
+/* Under the sentence that says to choose them. */
+.settings {
+  margin-block-start: var(--size-px-3);
+}
+
+.pages,
+.chips,
+.tags {
+  display: grid;
+  gap: var(--size-px-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tags {
+  gap: var(--size-px-7);
+}
+
+.tags > li {
+  display: grid;
+  gap: var(--size-px-3);
+}
+
+/* Two or three short fields in a row, where there is room. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: var(--size-px-5);
+}
+
+/* The four boxes in twos, as wide as the form with JavaScript is. */
+.counts {
+  max-inline-size: 30rem;
+}
+
+/* Clear of what opens it. */
+.moving {
+  padding-block-start: var(--size-px-4);
+}
+
+/* Both sides beside each other where they are not too small to read. */
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), max-content));
+  gap: var(--size-px-3);
+}
+
+/* As large as it is, where there is room. A tag is white, and the ground may be close to that. */
+.side,
+.sheet {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  outline: 1px solid var(--role-hairline);
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-px-3);
+}
+
+.card {
+  display: grid;
+  gap: var(--size-px-4);
+}
+
+.card p {
+  margin: 0;
+}
+
+.whose {
+  font-size: 1.5em;
+  overflow-wrap: anywhere;
+}
+
+/* As much room as what is said of a chip takes, before anything is: one line, or two on a phone. */
+.told {
+  min-block-size: 1lh;
+}
+
+@media (width < 40rem) {
+  .told {
+    min-block-size: 2lh;
+  }
+}
+
+.chips > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--size-px-3);
+}
+
+.sheets {
+  display: grid;
+  gap: var(--size-px-7);
+}
+
+@media (scripting: none) {
+  .scripted {
+    display: none;
+  }
+}
+
+@media (scripting) {
+  .unscripted {
+    display: none;
+  }
+}
+
+@media print {
+  /* Nothing but tags: neither the site's name over them nor a rule under them, and no room for either. */
+  body:has(.onPaper) :not(:has(.onPaper), .onPaper, .onPaper *) {
+    display: none;
+  }
+
+  body:has(.onPaper),
+  body :has(.onPaper) {
+    display: block;
+    block-size: auto;
+    min-block-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .sheets {
+    display: block;
+  }
+
+  /* As large as it is, whatever there is room for, and in the middle: turned over, a back is behind its front there alone. */
+  .sheet {
+    max-inline-size: none;
+    margin-inline: auto;
+    outline: 0;
+    break-inside: avoid;
+    print-color-adjust: exact;
+  }
+
+  .sheet + .sheet {
+    margin-block-start: 8mm;
+  }
+
+  /* One on a page. */
+  .sheets[data-full] > .sheet + .sheet {
+    margin-block-start: 0;
+    break-before: page;
+  }
+}

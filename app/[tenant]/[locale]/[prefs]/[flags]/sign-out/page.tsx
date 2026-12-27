@@ -3,9 +3,10 @@
 import { Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Button } from '@fairgarden/design/actions/button'
+import { Link as TextLink } from '@fairgarden/design/actions/link'
 import { Skeleton } from '@fairgarden/design/feedback/skeleton'
-import { useHref, useIndicators } from '@fairgarden/id/lib/link'
-import { Page, Stack } from '@fairgarden/id/lib/ui/Page'
+import { Link, useHref, useIndicators } from '@fairgarden/id/lib/link'
+import { Note, Page, Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 
 // oidc-provider asks here before ending a session: a service can send someone
@@ -34,6 +35,11 @@ function Confirm() {
           </Button>
         </Stack>
       </form>
+      <Note>
+        <TextLink render={<Link href="/account/passkeys#sign-out-everywhere" />}>
+          <Locale.SignOutEverywhere />
+        </TextLink>
+      </Note>
     </Page>
   )
 }
