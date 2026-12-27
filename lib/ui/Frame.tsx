@@ -41,6 +41,9 @@ const useNavigation = (): SidebarNavItem[] => [
 /** Every page beside the sidebar, whether or not it is offered there. */
 const LISTED: readonly string[] = [...ACCOUNT_PAGES, '/policy', '/checks/request']
 
+/** The one it is offered under, where it is itself: one of the name tags that were made, or a tray, is not. */
+const listedAs = (page: string): string => (page === '/checks/request' ? '/checks' : page.startsWith('/tags/') ? '/tags' : page)
+
 const renderLink = (href: string) => <Link href={href} />
 
 /**
@@ -51,15 +54,16 @@ function Sidebar({ page }: { page: string }) {
   const may = useChecking()
   const account = useText(Locale.YourAccount)
   const title = useText(Locale.CheckingDetails)
-  const [checks, person, locked] = [useText(Locale.Checks), useText(Locale.ChecksPerson), useText(Locale.ChecksLocked)]
+  const [checks, person, locked, tags] = [useText(Locale.Checks), useText(Locale.ChecksPerson), useText(Locale.ChecksLocked), useText(Locale.NameTags)]
   const waiting = useText(Locale.ChecksWaiting, { count: may?.waiting ?? 0 })
   const items = [
     ...(may?.verify.length ? [{ title: checks, href: '/checks', count: may.waiting }] : []),
     ...(may?.correct.length ? [{ title: person, href: '/checks/person' }] : []),
     ...(may?.unlock.length ? [{ title: locked, href: '/checks/locked' }] : []),
+    ...(may?.nameTags ? [{ title: tags, href: '/tags' }] : []),
   ]
   const navigation = [...useNavigation(), ...(items.length > 0 ? [{ title, items }] : [])]
-  return <SidebarNav label={account} items={navigation} currentPath={page === '/checks/request' ? '/checks' : page} countLabel={() => waiting} renderLink={renderLink} />
+  return <SidebarNav label={account} items={navigation} currentPath={listedAs(page)} countLabel={() => waiting} renderLink={renderLink} />
 }
 
 /**
@@ -74,7 +78,7 @@ export function Frame({ brand, children }: { brand: Brand; children: ReactNode }
   // browser knows the second.
   const page = `/${(useSelectedLayoutSegments() ?? []).join('/')}`
   useThemeOnPage()
-  const listed = LISTED.includes(page)
+  const listed = LISTED.includes(listedAs(page))
   // The site, and this service on it, as every app there goes by: “FairGarden Members”.
   const name = `${brand.name} ${useText(Locale.Account)}`
   const home = useText(Locale.SiteHome, { name })

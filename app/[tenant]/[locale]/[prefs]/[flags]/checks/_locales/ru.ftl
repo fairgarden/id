@@ -63,6 +63,8 @@ were-told = Человеку сообщили по электронной поч
 # Buttons.
 lock-now = Заблокировать
 unlock-now = Разблокировать
+make-tag = Сделать бейдж
+too-many-picked = Уже выбрано: { $count }. Сначала напечатайте эти бейджи, а потом сделайте этот.
 
 ## Giving somebody a username
 

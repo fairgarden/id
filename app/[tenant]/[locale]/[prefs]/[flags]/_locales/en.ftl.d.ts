@@ -867,6 +867,12 @@ export interface Messages {
    */
   ChecksLocked: Message<Record<never, never>>
   /**
+   * ```ftl
+   * name-tags = Name tags
+   * ```
+   */
+  NameTags: Message<Record<never, never>>
+  /**
    * Read out after “Details to check”, in place of the number that is seen beside it.
    * Variables:
    *   $count (Number) - How many wait.

@@ -3,7 +3,7 @@
 import { Alert } from '@fairgarden/design/feedback/alert'
 import { Button } from '@fairgarden/design/actions/button'
 import { signInUrl, useSession } from '@fairgarden/id/lib/client/session'
-import type { AccountPage } from '@fairgarden/id/lib/pages'
+import type { ReturnPage } from '@fairgarden/id/lib/pages'
 import { Note, Page, Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 
@@ -12,7 +12,7 @@ import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_lo
  * in is an OIDC interaction like any service's, so there is only one way to
  * do it.
  */
-export function SignIn({ page }: { page: AccountPage }) {
+export function SignIn({ page }: { page: ReturnPage }) {
   const { session, error } = useSession()
 
   if (error) {

@@ -63,6 +63,8 @@ were-told = تم إبلاغ صاحب البيان بالبريد الإلكتر�
 # Buttons.
 lock-now = قفل
 unlock-now = فتح القفل
+make-tag = إعداد بطاقة الاسم
+too-many-picked = تم اختيار { $count } بالفعل. اطبع بطاقاتهم أولًا، ثم أعدّ هذه.
 
 ## Giving somebody a username
 

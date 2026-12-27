@@ -51,11 +51,11 @@ const tenantOwn = async (tenant: string): Promise<Tenant | undefined> => {
   return findTenant(tenant).catch(() => undefined)
 }
 
-/** What a service on a site goes by in a language: the site's name, and the service's logo or else the site's. */
-export const brandOf = async (tenant: string, service: string, locale?: string): Promise<Brand> => {
+/** What a service on a site goes by in a language: the site's name, and the service's logo or else the site's. With no service, the site itself. */
+export const brandOf = async (tenant: string, service: string | undefined, locale?: string): Promise<Brand> => {
   const row = await tenantOwn(tenant)
   const logo = [row?.logos, deploymentBrand().logos]
-    .map((logos) => logos?.services?.[service] ?? logos?.site)
+    .map((logos) => (service === undefined ? undefined : logos?.services?.[service]) ?? logos?.site)
     .find((found) => found !== undefined)
   const { brand } = getConfig()
   return { name: nameIn(row?.name ? { name: row.name, names: row.names } : brand, locale), logo: logo ?? null }
@@ -64,6 +64,9 @@ export const brandOf = async (tenant: string, service: string, locale?: string):
 /** The brand of the page being made, by its route's tenant segment, in its language. */
 export const pageBrand = async (segment: unknown, locale: string | undefined): Promise<Brand> =>
   brandOf(decodeTenant(segment)?.host ?? '', OWN_SERVICE, locale)
+
+/** The same for what is the site's and not this service's: its name tags, say. */
+export const pageSite = async (segment: unknown, locale: string | undefined): Promise<Brand> => brandOf(decodeTenant(segment)?.host ?? '', undefined, locale)
 
 /**
  * The logo that is a service's alone, to tell it from the others. The

@@ -157,6 +157,7 @@ checking-details = Contrôle des informations
 checks = Informations à contrôler
 checks-person = Corriger une information
 checks-locked = Informations verrouillées
+name-tags = Badges
 checks-waiting = { $count ->
     [one] { $count } en attente
    *[other] { $count } en attente

@@ -157,6 +157,7 @@ checking-details = Controllo dei dati
 checks = Dati da controllare
 checks-person = Correggere un dato
 checks-locked = Dati bloccati
+name-tags = Cartellini
 checks-waiting = { $count ->
     [one] { $count } in attesa
    *[other] { $count } in attesa

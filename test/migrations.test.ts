@@ -148,6 +148,47 @@ describe('the migrations', () => {
     await pool.query(`delete from id_accounts where tenant = 'usernames.test'`)
   })
 
+  it('keep which name tags were made and how a tray is set up, and go back without them', async () => {
+    const migrations = declaredMigrations(ROOT)!
+    const { pool } = database
+    await migrate(pool, migrations.directory, migrations)
+    await rollback(pool, migrations.directory, migrations, { to: '0013_usernames' })
+    const add = (id: string) => pool.query(`insert into id_accounts (tenant, id, email) values ('tags.test', $1, $1 || '@example.com')`, [id])
+    await add('ann')
+    await migrate(pool, migrations.directory, migrations)
+    await add('ben')
+
+    const batch = (id: string, medium: string, tray: string | null, size: string) =>
+      pool.query(`insert into id_name_tag_batches (tenant, id, made_by, medium, tray, size, with_since) values ('tags.test', $1, 'ann', $2, $3, $4, true)`, [id, medium, tray, size])
+    await batch('one', 'tray', 'canon-mp', 'card')
+    await batch('two', 'fold', null, 'neck')
+    await expect(batch('three', 'tray', null, 'card')).rejects.toThrow(/id_name_tag_batches_tray/)
+    await expect(batch('three', 'pictures', 'canon-mp', 'card')).rejects.toThrow(/id_name_tag_batches_tray/)
+    await expect(batch('three', 'tray', 'canon-mp', 'neck')).rejects.toThrow(/id_name_tag_batches_card/)
+    await expect(batch('three', 'stone', null, 'card')).rejects.toThrow(/id_name_tag_batches_medium/)
+    const tag = (of: string, id: string) => pool.query(`insert into id_name_tags (tenant, batch_id, account_id, place, name, username, address) values ('tags.test', $1, $2, 0, 'Ben', 'ben', 'https://x.test/ben')`, [of, id])
+    await tag('one', 'ben')
+    await expect(tag('one', 'ben')).rejects.toThrow(/id_name_tags_tenant_batch_id_account_id_pk/)
+    await expect(tag('one', 'nobody')).rejects.toThrow(/id_name_tags_account_fk/)
+    const tray = (name: string, measured: boolean) =>
+      pool.query(`insert into id_name_tag_trays (tenant, tray, move_right, paper_width, paper_height, upright, in_inches) values ('tags.test', $1, -3, $2, $2, $3, $3)`, [name, measured ? 120_000 : null, measured ? false : null])
+    await tray('canon-mp', false)
+    await tray('own', true)
+    await expect(tray('canon-g', true)).rejects.toThrow(/id_name_tag_trays_own/)
+    await pool.query(`insert into id_name_tag_tray_cards (tenant, tray, place, from_left, from_top) values ('tags.test', 'own', 0, 100, 200)`)
+
+    // A tag goes with whose it is, and a tray's cards with the tray.
+    await pool.query(`delete from id_accounts where tenant = 'tags.test' and id = 'ben'`)
+    await pool.query(`delete from id_name_tag_trays where tenant = 'tags.test'`)
+    for (const table of ['id_name_tags', 'id_name_tag_tray_cards']) expect((await pool.query(`select * from ${table}`)).rows, table).toEqual([])
+
+    await rollback(pool, migrations.directory, migrations, { to: '0013_usernames' })
+    expect((await pool.query(`select table_name from information_schema.tables where table_name like 'id_name_tag%'`)).rows).toEqual([])
+    expect((await pool.query(`select id from id_accounts where tenant = 'tags.test'`)).rows).toEqual([{ id: 'ann' }])
+    await migrate(pool, migrations.directory, migrations)
+    await pool.query(`delete from id_accounts where tenant = 'tags.test'`)
+  })
+
   it('turn what was JSON into rows, and back', async () => {
     const migrations = declaredMigrations(ROOT)!
     const { pool } = database

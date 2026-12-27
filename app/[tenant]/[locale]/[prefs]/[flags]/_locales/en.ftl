@@ -213,6 +213,7 @@ checking-details = Checking details
 checks = Details to check
 checks-person = Put a detail right
 checks-locked = Locked details
+name-tags = Name tags
 # Read out after “Details to check”, in place of the number that is seen beside it.
 # Variables:
 #   $count (Number) - How many wait.

@@ -63,6 +63,8 @@ were-told = La personne a été prévenue par e-mail. Dans son compte, elle peut
 # Buttons.
 lock-now = Verrouiller
 unlock-now = Déverrouiller
+make-tag = Faire son badge
+too-many-picked = { $count } personnes sont déjà choisies. Imprimez d’abord leurs badges, puis faites celui-ci.
 
 ## Giving somebody a username
 

@@ -20,7 +20,8 @@ import * as client from 'openid-client'
  * It is also the service that keeps the membership. `POST /invite` has the id
  * service of a site being set up invite somebody, and `POST /join` tells it
  * that somebody started to join; and "Members" (`members`), at /members, says
- * which roles somebody has, who is given them by `POST /roles`.
+ * which roles somebody has, and since when they are a member, who is given
+ * both by `POST /roles`. Of somebody whose status is `silent` it says nothing.
  *
  * Run with `node e2e/mock-service.ts`; Playwright starts it.
  */
@@ -42,7 +43,7 @@ const sessions = new Map<string, Session>()
 const flows = new Map<string, { as: string; verifier: string; nonce: string }>()
 const reviews: unknown[] = []
 /** What the service that keeps the membership has somebody be, by their account. */
-const roles = new Map<string, string[]>()
+const memberships = new Map<string, { status: string; since: string; roles: string[] }>()
 
 // Another each time it starts, as one it lost would be.
 const KID = randomUUID()
@@ -245,8 +246,8 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
   },
 
   'POST /roles': async (req, res) => {
-    const { subject, roles: has } = JSON.parse(await readBody(req)) as { subject: string; roles: string[] }
-    roles.set(subject, has)
+    const { subject, status = 'active', since = '2019-03-04T12:00:00.000Z', roles } = JSON.parse(await readBody(req)) as { subject: string; status?: string; since?: string; roles: string[] }
+    memberships.set(subject, { status, since, roles })
     json(res, 200, { ok: true })
   },
 
@@ -258,8 +259,9 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
       () => undefined
     )
     if (payload?.sub !== request.subject || payload.jti !== request.uid) return json(res, 403, { kind: 'Status', code: 403 })
-    const has = roles.get(request.subject)
-    json(res, 200, { apiVersion, kind: 'ClaimsReview', response: { uid: request.uid, claims: has ? { membership: { status: 'active', roles: has } } : {} } })
+    const membership = memberships.get(request.subject)
+    if (membership?.status === 'silent') return json(res, 500, { kind: 'Status', code: 500 })
+    json(res, 200, { apiVersion, kind: 'ClaimsReview', response: { uid: request.uid, claims: membership ? { membership } : {} } })
   },
 
   'POST /invite': async (req, res) => {

@@ -85,6 +85,9 @@ username-unavailable = We could not find out your username. Open this page again
 #   $at (Date) - When they can go on, within the hour.
 username-too-many-tries = You tried many names that somebody already goes by. You can try again at { DATETIME($at, timeStyle: "short") }.
 username-asked = Whoever checks details here will find a username for you.
+# Variables:
+#   $made (Date) - When whoever makes name tags here last made one for them.
+tag-made = A name tag was made for you on { DATETIME($made, dateStyle: "long") }.
 # In place of a username.
 username-none = None yet
 # After a username, in small letters. Keep each short: there is room for one line on a phone.

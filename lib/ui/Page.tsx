@@ -27,10 +27,10 @@ export function Page({
   )
 }
 
-/** A titled part of a page. */
-export function Section({ title, children }: { title: ReactNode; children?: ReactNode }) {
+/** A titled part of a page. `id` is for a link that leads to it. */
+export function Section({ id, title, children }: { id?: string; title: ReactNode; children?: ReactNode }) {
   return (
-    <section className={styles.section}>
+    <section id={id} className={styles.section}>
       <h2 className={type.typeSubhead}>{title}</h2>
       {children}
     </section>

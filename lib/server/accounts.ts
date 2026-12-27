@@ -23,7 +23,7 @@ import {
   type VerificationMethod,
   type VerifiedDetail,
 } from './schema.ts'
-import { canAskFor, giveUsername, isSettled, passUsernameOn, settleUsername, standingOf, usernamesOf, type Username } from './usernames.ts'
+import { canAskFor, giveUsername, isSettled, passUsernameOn, settleUsername, standingOf, usernamesIn, usernamesOf, type Named, type Username } from './usernames.ts'
 import { NoKeyError } from './username-digests.ts'
 import { digestOf, sealedDigest, verifiedOf, type Checkable, type DetailValue, type Verified } from './verifications.ts'
 
@@ -104,6 +104,9 @@ const namesIn = ({ shownName, legalName, preferredName }: AccountRow): PersonNam
   return nameFrom(preferredName) === null ? { legalName: written, preferredName: null } : { legalName, preferredName: written }
 }
 
+/** Whether somebody said yes to a username that shows their legal name. A yes from before the account passed on was somebody else's: the release before this knows of none to take back. */
+const isAgreedIn = ({ passedOnAt, usernameAgreedAt }: AccountRow): boolean => usernameAgreedAt !== null && !(passedOnAt && passedOnAt >= usernameAgreedAt)
+
 /**
  * An account's row with what is kept beside it, which every account anybody is
  * given comes from. Not one that has passed on since this request first read of
@@ -114,7 +117,7 @@ const withAddresses = async (
   row: AccountRow | undefined
 ): Promise<Account | undefined> => {
   if (!row || !sameHolder(row.tenant, row.id, row.passedOnAt)) return undefined
-  const { oldAddress: _address, oldResidentialAddress: _residential, shownName: _shown, passedOnAt, usernameAgreedAt, ...account } = row
+  const { oldAddress: _address, oldResidentialAddress: _residential, shownName: _shown, passedOnAt: _passed, usernameAgreedAt, ...account } = row
   const kept = await database
     .select()
     .from(addresses)
@@ -124,8 +127,7 @@ const withAddresses = async (
     return found ? toClaim(found) : null
   }
   const person = { ...account, ...namesIn(row), address: of('mailing'), residentialAddress: of('residential') }
-  // A yes from before it passed on was somebody else's: the release before this knows of none to take back.
-  const usernameAgreed = usernameAgreedAt !== null && !(passedOnAt && passedOnAt >= usernameAgreedAt)
+  const usernameAgreed = isAgreedIn(row)
   return {
     ...person,
     username: usernameAgreedAt !== null && !usernameAgreed ? null : row.username,
@@ -300,6 +302,15 @@ export const displayNamesOf = async (database: Executor, tenant: string, ids: Re
   if (ids.size === 0) return new Map()
   const rows = await database.select().from(accounts).where(and(eq(accounts.tenant, tenant), inArray(accounts.id, [...ids])))
   return new Map(rows.filter((row) => sameHolder(tenant, row.id, row.passedOnAt)).map((row) => [row.id, displayNameOf(namesIn(row))]))
+}
+
+/** Everybody with a username, as far as that goes: read together, which one after another would take long. Whether they still have it is for `standingOf` to say. */
+export const everybodyNamed = async (database: Executor, tenant: string): Promise<Named[]> => {
+  const rows = await database.select().from(accounts).where(and(eq(accounts.tenant, tenant), isNotNull(accounts.username)))
+  const had = Map.groupBy(await usernamesIn(database, tenant), ({ accountId }) => accountId)
+  return rows
+    .filter((row) => sameHolder(tenant, row.id, row.passedOnAt))
+    .map((row) => ({ ...row, ...namesIn(row), username: row.usernameAgreedAt !== null && !isAgreedIn(row) ? null : row.username, usernameAgreed: isAgreedIn(row), usernames: had.get(row.id) ?? [] }))
 }
 
 /** Whether somebody may be given an account at all, asked before they are: see `admitAccount` in `organization.ts`. */

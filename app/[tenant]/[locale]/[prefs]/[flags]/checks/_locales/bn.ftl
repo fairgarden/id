@@ -63,6 +63,8 @@ were-told = তাঁকে ইমেইলে জানানো হয়ে�
 # Buttons.
 lock-now = লক করুন
 unlock-now = লক খুলুন
+make-tag = নামের ব্যাজ তৈরি করুন
+too-many-picked = আগেই { $count } জনকে বাছাই করা হয়েছে। আগে তাঁদের ব্যাজ ছাপুন, তারপর এটি তৈরি করুন।
 
 ## Giving somebody a username
 

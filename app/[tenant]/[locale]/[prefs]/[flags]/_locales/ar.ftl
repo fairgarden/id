@@ -157,6 +157,7 @@ checking-details = مراجعة البيانات
 checks = بيانات بانتظار المراجعة
 checks-person = تصحيح بيانات شخص
 checks-locked = بيانات مقفلة
+name-tags = بطاقات الأسماء
 checks-waiting = { $count ->
     [zero] لا شيء بانتظار المراجعة
     [one] بانتظار المراجعة: { $count }

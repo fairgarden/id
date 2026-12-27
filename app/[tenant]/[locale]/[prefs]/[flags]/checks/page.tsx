@@ -8,6 +8,7 @@ import type { DetailReviewList } from '@fairgarden/id/lib/api/schemas'
 import type { Call } from '@fairgarden/id/lib/client/api'
 import { useAccess, useWaiting } from '@fairgarden/id/lib/client/checking'
 import { localTime } from '@fairgarden/id/lib/client/time'
+import { withoutIt, type Without } from '@fairgarden/id/lib/client/without'
 import { Link } from '@fairgarden/id/lib/link'
 import { Loading } from '@fairgarden/id/lib/ui/Loading'
 import { SignedIn } from '@fairgarden/id/lib/ui/SignedIn'
@@ -16,7 +17,7 @@ import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_lo
 import standing from '@fairgarden/id/lib/ui/standing.module.css'
 import { LocaleChecks } from './_locales'
 import { Pages } from './Pages'
-import { Unknown, withoutIt, type Without } from './Unknown'
+import { Unknown } from './Unknown'
 
 function Queue({ list }: { list: DetailReviewList }) {
   const { items, metadata } = list

@@ -67,6 +67,7 @@ username-not-made = Из этого имени нельзя составить �
 username-unavailable = Не удалось узнать ваше имя пользователя. Откройте эту страницу ещё раз чуть позже.
 username-too-many-tries = Вы попробовали много имён, которыми кто-то уже пользуется. Снова попробовать можно в { DATETIME($at, timeStyle: "short") }.
 username-asked = Тот, кто проверяет здесь данные, найдёт для вас имя пользователя.
+tag-made = Для вас сделан бейдж: { DATETIME($made, dateStyle: "long") }.
 # In place of a username.
 username-none = Пока нет
 # After a username, in small letters. Keep each short: there is room for one line on a phone.

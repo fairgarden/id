@@ -335,6 +335,20 @@ export interface Messages {
    */
   UsernameAsked: Message<Record<never, never>>
   /**
+   * Variables:
+   *   $made (Date) - When whoever makes name tags here last made one for them.
+   *
+   * ```ftl
+   * tag-made = A name tag was made for you on { DATETIME($made, dateStyle: "long") }.
+   * ```
+   */
+  TagMade: Message<{
+    /**
+     * When whoever makes name tags here last made one for them.
+     */
+    made: Date | DateValue
+  }>
+  /**
    * In place of a username.
    *
    * ```ftl

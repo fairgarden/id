@@ -67,6 +67,7 @@ username-not-made = Ce nom ne permet pas de former un nom d’utilisateur. Utili
 username-unavailable = Nous n’avons pas pu retrouver votre nom d’utilisateur. Rouvrez cette page dans un moment.
 username-too-many-tries = Vous avez essayé beaucoup de noms que quelqu’un utilise déjà. Vous pourrez réessayer à { DATETIME($at, timeStyle: "short") }.
 username-asked = La personne qui contrôle les informations ici vous trouvera un nom d’utilisateur.
+tag-made = Un badge a été fait pour vous le { DATETIME($made, dateStyle: "long") }.
 # In place of a username.
 username-none = Aucun pour le moment
 # After a username, in small letters. Keep each short: there is room for one line on a phone.

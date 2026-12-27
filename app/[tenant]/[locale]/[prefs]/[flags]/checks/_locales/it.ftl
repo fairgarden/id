@@ -63,6 +63,8 @@ were-told = La persona è stata avvisata per email. Nel suo account può leggere
 # Buttons.
 lock-now = Blocca
 unlock-now = Sblocca
+make-tag = Fai il cartellino
+too-many-picked = Sono già state scelte { $count } persone. Stampi prima i loro cartellini, poi faccia questo.
 
 ## Giving somebody a username
 

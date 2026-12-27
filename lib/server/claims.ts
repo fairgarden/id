@@ -127,17 +127,32 @@ export const fetchDelegatedClaims = async (request: ClaimsRequest): Promise<Dele
 /** The scope of the service that keeps the membership, and its one claim, which has the roles somebody has been given there. */
 const MEMBERSHIP = 'membership'
 
+/** What the service that keeps the membership says of somebody: nothing, for somebody it does not know. */
+export interface Membership {
+  status: string | null
+  since: Date | null
+  roles: string[]
+}
+
 /**
- * The roles somebody has in the organization, as the service that keeps the
- * membership has them: none for somebody it does not know. Undefined where no
- * service here keeps it, or it cannot be reached: then nobody can say who has
- * which, and nobody is taken to have any.
+ * Somebody's membership in the organization, as the service that keeps it has
+ * it. Undefined where no service here does, or it cannot be reached: then
+ * nobody can say who is a member and who has which role, and nobody is taken
+ * to be one, or to have any.
  */
-export const fetchRoles = async (request: Omit<ClaimsRequest, 'scopes' | 'purpose'>): Promise<string[] | undefined> => {
+export const fetchMembership = async (request: Omit<ClaimsRequest, 'scopes' | 'purpose'>): Promise<Membership | undefined> => {
   const service = request.services.find((one) => Object.hasOwn(suppliedBy(one), MEMBERSHIP))
   if (!service?.claimsEndpoint) return undefined
   const answer = await review(service, [MEMBERSHIP], { ...request, scopes: new Set([MEMBERSHIP]), purpose: 'Release' }).catch(unavailable(service))
   if (!answer) return undefined
-  const { roles } = (answer.claims[MEMBERSHIP] ?? {}) as { roles?: unknown }
-  return Array.isArray(roles) ? roles.filter((role) => typeof role === 'string') : []
+  const { status, since, roles } = (answer.claims[MEMBERSHIP] ?? {}) as { [Said in keyof Membership]?: unknown }
+  const from = typeof since === 'string' ? new Date(since) : null
+  return {
+    status: typeof status === 'string' ? status : null,
+    since: from && !Number.isNaN(from.getTime()) ? from : null,
+    roles: Array.isArray(roles) ? roles.filter((role) => typeof role === 'string') : [],
+  }
 }
+
+/** The roles somebody has in the organization, and nothing else of it. */
+export const fetchRoles = async (request: Omit<ClaimsRequest, 'scopes' | 'purpose'>): Promise<string[] | undefined> => (await fetchMembership(request))?.roles

@@ -67,6 +67,7 @@ username-not-made = 이 이름으로는 사용자 이름을 만들 수 없습니
 username-unavailable = 사용자 이름을 알아내지 못했습니다. 잠시 후 이 페이지를 다시 열어 주세요.
 username-too-many-tries = 이미 쓰는 사람이 있는 이름을 여러 번 시도하셨습니다. { DATETIME($at, timeStyle: "short") }부터 다시 시도하실 수 있습니다.
 username-asked = 여기서 정보를 확인하는 사람이 사용자 이름을 찾아 드립니다.
+tag-made = { DATETIME($made, dateStyle: "long") }에 이름표를 만들었습니다.
 # In place of a username.
 username-none = 아직 없음
 # After a username, in small letters. Keep each short: there is room for one line on a phone.

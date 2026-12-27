@@ -157,6 +157,7 @@ checking-details = Проверка данных
 checks = Данные на проверку
 checks-person = Исправить чьи-то данные
 checks-locked = Заблокированные данные
+name-tags = Бейджи
 checks-waiting = { $count ->
     [one] { $count } ожидает
     [few] { $count } ожидают

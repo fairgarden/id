@@ -157,6 +157,7 @@ checking-details = Comprobar datos
 checks = Datos por comprobar
 checks-person = Corregir un dato
 checks-locked = Datos bloqueados
+name-tags = Credenciales con nombre
 checks-waiting = { $count ->
     [one] { $count } en espera
    *[other] { $count } en espera

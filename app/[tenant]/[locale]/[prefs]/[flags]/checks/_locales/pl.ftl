@@ -63,6 +63,8 @@ were-told = Ta osoba dostała e-mail. Na swoim koncie może przeczytać to oraz 
 # Buttons.
 lock-now = Zablokuj
 unlock-now = Odblokuj
+make-tag = Zrób identyfikator
+too-many-picked = Liczba osób już wybranych: { $count }. Najpierw wydrukuj ich identyfikatory, a potem zrób ten.
 
 ## Giving somebody a username
 

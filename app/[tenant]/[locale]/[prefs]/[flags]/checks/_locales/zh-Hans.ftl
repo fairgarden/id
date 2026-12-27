@@ -63,6 +63,8 @@ were-told = 已通过电子邮件告知对方。对方可以在自己的账户�
 # Buttons.
 lock-now = 锁定
 unlock-now = 解锁
+make-tag = 制作名牌
+too-many-picked = 已选 { $count } 人。请先打印那些名牌，再制作这一张。
 
 ## Giving somebody a username
 

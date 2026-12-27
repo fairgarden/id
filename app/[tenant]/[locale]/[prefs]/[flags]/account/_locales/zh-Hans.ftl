@@ -67,6 +67,7 @@ username-not-made = 无法用这个名字生成用户名。请使用其他名字
 username-unavailable = 暂时无法得知您的用户名。请稍后再打开此页面。
 username-too-many-tries = 您试了很多已经有人使用的名字。{ DATETIME($at, timeStyle: "short") } 之后可以再试。
 username-asked = 这里负责核对资料的人会为您找一个用户名。
+tag-made = 您的名牌制作于{ DATETIME($made, dateStyle: "long") }。
 # In place of a username.
 username-none = 暂时没有
 # After a username, in small letters. Keep each short: there is room for one line on a phone.

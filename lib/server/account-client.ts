@@ -1,6 +1,6 @@
 import { importJWK } from 'jose'
 import * as client from 'openid-client'
-import { ACCOUNT_PAGES, accountCallbackUrl, type AccountPage } from '@fairgarden/id/lib/pages'
+import { accountCallbackUrl, returnPageOf, type ReturnPage } from '@fairgarden/id/lib/pages'
 import { ACCOUNT_CLIENT_ID } from './config.ts'
 import { sealingSecrets } from './keys.ts'
 import { fetchFromProvider } from './oidc.ts'
@@ -34,13 +34,12 @@ interface Flow {
   verifier: string
   state: string
   nonce: string
-  page: AccountPage
+  page: ReturnPage
   expires: number
 }
 
 /** One of the account's pages, or its first for anything else. */
-const pageOf = (asked: string | null): AccountPage =>
-  (ACCOUNT_PAGES as readonly (string | null)[]).includes(asked) ? (asked as AccountPage) : '/'
+const pageOf = (asked: string | null): ReturnPage => returnPageOf(asked) ?? '/'
 
 const discovered = new Map<string, Promise<client.ServerMetadata>>()
 

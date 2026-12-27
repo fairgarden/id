@@ -82,6 +82,12 @@ were-told = They were told by email. In their account they can read this, and wh
 # Buttons.
 lock-now = Lock It
 unlock-now = Unlock It
+# To the page that makes name tags, with this person picked.
+make-tag = Make Their Name Tag
+# In place of that button, with a way to the page where those are picked.
+# Variables:
+#   $count (Number) - As many as tags are made for at a time.
+too-many-picked = { $count } are picked already. Print those first, then make this one.
 
 ## Giving somebody a username
 

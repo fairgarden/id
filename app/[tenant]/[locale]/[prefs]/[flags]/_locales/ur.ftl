@@ -157,6 +157,7 @@ checking-details = معلومات کی جانچ
 checks = جانچ کی منتظر معلومات
 checks-person = کسی کی معلومات درست کریں
 checks-locked = مقفل معلومات
+name-tags = نام کے بیج
 checks-waiting = { $count ->
     [one] { $count } منتظر
    *[other] { $count } منتظر

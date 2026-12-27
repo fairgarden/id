@@ -63,6 +63,8 @@ were-told = Die Person wurde per E-Mail benachrichtigt. In ihrem Konto kann sie 
 # Buttons.
 lock-now = Sperren
 unlock-now = Entsperren
+make-tag = Namensschild erstellen
+too-many-picked = { $count } sind schon ausgewählt. Drucken Sie zuerst diese und erstellen Sie dann dieses.
 
 ## Giving somebody a username
 

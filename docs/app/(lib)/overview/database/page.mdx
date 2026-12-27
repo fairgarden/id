@@ -82,6 +82,9 @@ anybody's preferred name was checked. Nobody's details change.
 
 Undoing `0013_usernames` forgets [who had which username](/overview/usernames#while-it-is-deployed), and that they were taken.
 
+Undoing `0014_name_tags` forgets which name tags were made, and how each tray was set up. What
+was locked for a tag stays locked.
+
 Where the migrations are, the journal table they are recorded in
 (`id_migrations`) and the lock they run under are declared in `package.json`,
 under `fairgarden.migrations`. That is what lets a monolith migrate this app

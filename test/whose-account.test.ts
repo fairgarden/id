@@ -33,6 +33,7 @@ const NEED_NOT: Record<string, string> = {
   'checks.ts waitingFor': 'says whose by `displayNamesOf`',
   "cli.ts 'policy log'": 'is for whoever runs the deployment, who is no account',
   'details.ts locksOf': 'is only of the account it was given, by `withAddresses`',
+  'name-tags.ts batchesIn': 'says who made them by `displayNamesOf`, and whose they are by `tagsIn`',
   'organization.ts isOpenedUnproven': 'says whether an address was proven, and not whose',
   'organization.ts standingOf': 'says whether there is any account; who opened the site is only compared',
   'passkeys.ts anyPasskeyHere': 'says whether there is any passkey',
@@ -41,6 +42,7 @@ const NEED_NOT: Record<string, string> = {
   'sign-in.ts finishEmailVerification': 'compares the account with the one it was given, and changes it by `verifyEmail`',
   'sign-in.ts verificationSent': 'counts, for the account it was given',
   'username-digests.ts keyOf': 'is for a digest of each username, and not whose they are',
+  'usernames.ts usernamesIn': 'is for `everybodyNamed`, which goes by the accounts it read',
   'usernames.ts usernamesOf': 'is only of the account it was given, by `withAddresses` or as it is held',
   'verifications.ts resealVerifications': 'seals what it reads again, and tells nobody',
   'verifications.ts verifiedOf': 'is only of the account it was given, by `withAddresses`',
@@ -48,7 +50,7 @@ const NEED_NOT: Record<string, string> = {
 
 const tables = Object.entries(schema).flatMap(([name, value]): [string, PgTable][] => (is(value, PgTable) ? [[name, value]] : []))
 /** What has an account's ID and no foreign key to say so, which nothing here could find by itself. */
-const BY_HAND = ['oldOidc', 'organizations', 'policyDecisions']
+const BY_HAND = ['nameTagBatches', 'oldOidc', 'organizations', 'policyDecisions']
 /** By the names they have in schema.ts: the accounts, what refers to them, and what refers to that. */
 const leading = new Set(['accounts', ...BY_HAND])
 for (let before = 0; before < leading.size; ) {
@@ -130,7 +132,7 @@ describe('whatever reads something that leads to an account', () => {
   it('is found: by any name a file has for a table, joined, changed, or in a method', () => {
     expect([...leading].sort()).toEqual([
       'accessTokens', 'accounts', 'addresses', 'authorizationCodes', 'detailEvents', 'detailLocks', 'detailRequests', 'emailVerifications', 'grantScopes', 'grants',
-      'interactions', 'oldOidc', 'organizations', 'passkeys', 'policyDecisions', 'refreshTokens', 'sessionClients', 'sessions', 'usernames', 'verifications',
+      'interactions', 'nameTagBatches', 'nameTags', 'oldOidc', 'organizations', 'passkeys', 'policyDecisions', 'refreshTokens', 'sessionClients', 'sessions', 'usernames', 'verifications',
     ])
     const text = `
       import { accounts, passkeys as keys, tenants } from './schema.ts'

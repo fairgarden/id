@@ -157,6 +157,7 @@ checking-details = 정보 확인
 checks = 확인할 정보
 checks-person = 정보 바로잡기
 checks-locked = 잠긴 정보
+name-tags = 이름표
 checks-waiting = { $count ->
    *[other] { $count }개 대기 중
 }

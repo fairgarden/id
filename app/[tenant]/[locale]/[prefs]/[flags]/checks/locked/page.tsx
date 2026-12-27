@@ -8,6 +8,7 @@ import type { DetailLock, DetailLockList, DetailName } from '@fairgarden/id/lib/
 import { ApiFailure, useApi, type Call } from '@fairgarden/id/lib/client/api'
 import { useAccess } from '@fairgarden/id/lib/client/checking'
 import { localTime } from '@fairgarden/id/lib/client/time'
+import { withoutIt, type Without } from '@fairgarden/id/lib/client/without'
 import { Loading } from '@fairgarden/id/lib/ui/Loading'
 import { SignedIn } from '@fairgarden/id/lib/ui/SignedIn'
 import { DETAIL_NAMES } from '@fairgarden/id/lib/ui/Standing'
@@ -15,7 +16,7 @@ import standing from '@fairgarden/id/lib/ui/standing.module.css'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleChecks } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/_locales'
 import { Pages } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/Pages'
-import { Unknown, withoutIt, type Without } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/Unknown'
+import { Unknown } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/Unknown'
 import { Unlock, type Found } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/Unlock'
 
 type Loaded = { list?: DetailLockList; without?: Without }

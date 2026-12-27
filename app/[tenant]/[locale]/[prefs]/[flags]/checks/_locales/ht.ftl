@@ -63,6 +63,8 @@ were-told = Yo voye yon imèl bay moun nan. Nan kont li, li ka li sa a, ak ki mo
 # Buttons.
 lock-now = Bloke li
 unlock-now = Debloke li
+make-tag = Fè badj li
+too-many-picked = Ou chwazi { $count } moun deja. Enprime badj pa yo anvan, epi fè sa a apre.
 
 ## Giving somebody a username
 

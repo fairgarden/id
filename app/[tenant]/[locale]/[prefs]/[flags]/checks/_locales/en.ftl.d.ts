@@ -389,6 +389,29 @@ export interface Messages {
    */
   UnlockNow: Message<Record<never, never>>
   /**
+   * To the page that makes name tags, with this person picked.
+   *
+   * ```ftl
+   * make-tag = Make Their Name Tag
+   * ```
+   */
+  MakeTag: Message<Record<never, never>>
+  /**
+   * In place of that button, with a way to the page where those are picked.
+   * Variables:
+   *   $count (Number) - As many as tags are made for at a time.
+   *
+   * ```ftl
+   * too-many-picked = { $count } are picked already. Print those first, then make this one.
+   * ```
+   */
+  TooManyPicked: Message<{
+    /**
+     * As many as tags are made for at a time.
+     */
+    count: number | NumberValue
+  }>
+  /**
    * A username is what services have for somebody in the address of their page, such as “maya-o”. It is made of
    * the name they go by, and they ask here where that one is somebody else’s.
    * Variables:

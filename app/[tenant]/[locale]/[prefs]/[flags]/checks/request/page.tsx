@@ -10,6 +10,7 @@ import { ApiFailure, useApi, useMessageOf, type Call } from '@fairgarden/id/lib/
 import { useAccess, useCheckingAgain } from '@fairgarden/id/lib/client/checking'
 import { focusOnceGone } from '@fairgarden/id/lib/client/focus'
 import { localTime } from '@fairgarden/id/lib/client/time'
+import { withoutIt, type Without } from '@fairgarden/id/lib/client/without'
 import { Link } from '@fairgarden/id/lib/link'
 import { Failure } from '@fairgarden/id/lib/ui/Failure'
 import { Loading } from '@fairgarden/id/lib/ui/Loading'
@@ -22,7 +23,8 @@ import { LocaleChecks } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flag
 import { Decided } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/Decided'
 import { DecisionForm, type Answer } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/DecisionForm'
 import { GiveUsername, type Gives } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/GiveUsername'
-import { Unknown, withoutIt, type Without } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/Unknown'
+import { MakeTag } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/MakeTag'
+import { Unknown } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/Unknown'
 import { Unlock, type Found } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/Unlock'
 
 /** Each request has an address of its own, and they are all this page: see the rewrites in next.config.ts. */
@@ -184,6 +186,11 @@ function Review({ review, onChanged }: { review: DetailReview; onChanged: (now: 
           {...answering}
         />
       )}
+      {status.nameTag ? (
+        <div>
+          <MakeTag of={status.nameTag} />
+        </div>
+      ) : null}
       {decision ? <p>{back}</p> : null}
     </>
   )

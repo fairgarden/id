@@ -99,6 +99,13 @@
       "when": 1798198635030,
       "tag": "0013_usernames",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798237730795,
+      "tag": "0014_name_tags",
+      "breakpoints": true
     }
   ]
 }

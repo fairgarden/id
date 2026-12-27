@@ -135,9 +135,9 @@ const accountOn = async (page: Page): Promise<string> => {
   return status.account.name
 }
 
-/** Have the service that keeps the membership give somebody roles, by the account signed in on a page. */
-export const giveRoles = async (page: Page, roles: string[]) => {
-  const answer = await page.request.post(`${MOCK}/roles`, { data: { subject: await accountOn(page), roles } })
+/** Have the service that keeps the membership make somebody a member with roles, by the account signed in on a page: in good standing, unless it is another. */
+export const giveRoles = async (page: Page, roles: string[], status?: string) => {
+  const answer = await page.request.post(`${MOCK}/roles`, { data: { subject: await accountOn(page), roles, status } })
   expect(answer.ok()).toBe(true)
 }
 

@@ -5,7 +5,7 @@ import { languageOf, type LanguageTag } from '@fairgarden/id/lib/languages'
 import { faultIn } from '@fairgarden/id/lib/preferred-name'
 import { usernameIn } from '@fairgarden/id/lib/username'
 import { findAccountByUsername, formatAddress, normalizeEmail, type Account } from './accounts.ts'
-import { authorized } from './api-account.ts'
+import { authorized, checker, rolesIn, stillHere, type May } from './api-access.ts'
 import { FAULTS, fromApiDetail, list, success, toApiAddress, toApiDetail, toStoredAddress } from './api-resources.ts'
 import { defineRoute, type Route, type RouteContext } from './api-route.ts'
 import {
@@ -40,15 +40,13 @@ import {
   type Reviewed,
   type Shown,
 } from './checks.ts'
-import { fetchRoles } from './claims.ts'
-import { ACCOUNT_CLIENT_ID } from './config.ts'
 import { db } from './db.ts'
 import { detailEmail, sendEmail } from './email.ts'
 import { ApiError, invalid } from './errors.ts'
 import { logError } from './log.ts'
-import { isStillTheirs } from './passing.ts'
+import { taggable } from './name-tags.ts'
+import { membersServiceOf } from './organization.ts'
 import { mayDo, type DetailQuestion } from './policy.ts'
-import { currentSigningKey } from './provider.ts'
 import { localePath } from './remember.ts'
 import { METHODS_OF, VERIFIED_DETAILS, type AskedDetail, type DetailAct, type RequestOutcome, type VerificationMethod, type VerifiedDetail } from './schema.ts'
 import { siteIn } from './site.ts'
@@ -132,28 +130,6 @@ const readHow = (detail: VerifiedDetail, sent: { method: api.DetailMethod; other
   return { method, said: sent.otherMethod }
 }
 
-const asked = new WeakMap<Request, Promise<string[] | undefined>>()
-/** The roles of whoever is signed in, fetched once for a request, by this service as itself. */
-const rolesIn = ({ request, site, services }: RouteContext, { account }: Actor): Promise<string[] | undefined> => {
-  const known = asked.get(request)
-  if (known) return known
-  const fetching = (async () =>
-    fetchRoles({ site, services, subject: account.id, client: { id: ACCOUNT_CLIENT_ID, name: site.name }, signingJwk: await currentSigningKey(site) }))()
-  asked.set(request, fetching)
-  return fetching
-}
-
-type May = (act: Parameters<typeof mayDo>[1], detail: VerifiedDetail, purpose: DetailQuestion['purpose'], personAsked?: boolean) => Promise<boolean>
-
-/** Whoever is signed in and what they may do: nothing before their own address is verified. Refused where nobody can say who has which role. */
-const checker = async (context: RouteContext, verb: Parameters<typeof authorized>[1], resource: string, options?: { name?: string; subresource?: string }): Promise<Actor & { may: May }> => {
-  const actor = await authorized(context, verb, resource, options)
-  if (!actor.account.emailVerified) return { ...actor, may: async () => false }
-  const roles = await rolesIn(context, actor)
-  if (!roles) throw new ApiError(503, 'ServiceUnavailable', 'Whether you may do this can’t be checked right now. Try again shortly.')
-  return { ...actor, may: (act, detail, purpose, personAsked) => mayDo(context.site, act, { user: actor.account.id, roles, detail, purpose, personAsked }) }
-}
-
 /** Those of the details for which something is so, asked one after another. */
 const those = async (details: readonly VerifiedDetail[], so: (detail: VerifiedDetail) => Promise<boolean>): Promise<VerifiedDetail[]> => {
   const found: VerifiedDetail[] = []
@@ -168,11 +144,6 @@ const askedOf = (details: readonly VerifiedDetail[]): AskedDetail[] => (details.
 
 /** A preferred name is never put right by anybody else, whatever the documents say. */
 const CORRECTABLE: readonly VerifiedDetail[] = VERIFIED_DETAILS.filter((detail) => detail !== 'preferred_name')
-
-/** Just before somebody is told of somebody else's: another service was asked meanwhile, and they may be out of their account by now. */
-const stillHere = async ({ account }: Actor): Promise<void> => {
-  if (!(await isStillTheirs(await db(), account.tenant, account.id))) throw new ApiError(410, 'Gone', 'You were signed out. Sign in again.')
-}
 
 /** Tell somebody what was done to their detail. It is done whether or not the email goes. */
 const tell = async ({ site }: RouteContext, { owner, detail, acts }: Done): Promise<void> => {
@@ -278,7 +249,7 @@ export const readDetailAccess = defineRoute({
         apiVersion: GROUP_VERSION,
         kind: 'DetailAccess',
         metadata: { name: 'current' },
-        status: { known: true, verify: [], correct: [], unlock: [], waiting: 0, unproven: false, ...status },
+        status: { known: true, verify: [], correct: [], unlock: [], waiting: 0, unproven: false, nameTags: false, ...status },
       } satisfies api.DetailAccess,
     })
     const actor = { account, sessionUid }
@@ -297,13 +268,20 @@ export const readDetailAccess = defineRoute({
       correct: correct.map(toApiDetail),
       unlock: VERIFIED_DETAILS.filter((detail) => lock.includes(detail) || locked.has(detail)).map(toApiDetail),
       waiting,
+      nameTags: verify.includes('preferred_name') && Boolean(membersServiceOf(context.services)?.url),
     })
   },
 })
 
 const toApiLocked = ({ lock }: Shown) => ({ lockedTimestamp: lock?.since.toISOString() ?? null, lockName: lock?.id ?? null, lockVersion: lock && lockVersion(lock.since) })
 
-const toApiReview = async (review: Review, may: May): Promise<api.DetailReview> => {
+/** What a name tag of theirs would be made of, for whoever may make them: see api-name-tags.ts. */
+const nameTagOf = async ({ services }: RouteContext, may: May, owner: Account): Promise<api.DetailReview['status']['nameTag']> => {
+  const tag = membersServiceOf(services)?.url ? taggable(owner) : undefined
+  return tag && (await may('verifying', 'preferred_name', 'Show')) ? { username: tag.username, person: tag.name } : null
+}
+
+const toApiReview = async (context: RouteContext, review: Review, may: May): Promise<api.DetailReview> => {
   const { request, person, value, verified, lock, version, detail, decision } = review
   const waits = request.outcome === null
   const isUsername = detail === 'username'
@@ -323,6 +301,7 @@ const toApiReview = async (review: Review, may: May): Promise<api.DetailReview> 
       decision: decision && { outcome: OUTCOMES[decision.outcome], by: decision.by, timestamp: decision.at.toISOString(), reason: decision.reason },
       verified,
       ...toApiLocked(review),
+      nameTag: waits ? null : await nameTagOf(context, may, review.owner),
       may: {
         correct: waits && !isUsername && CORRECTABLE.includes(detail) && (await may('correcting', detail, 'Show', true)),
         // While it waits, with deciding it: then it is verified. After that, for as long as it is.
@@ -392,7 +371,7 @@ export const readDetailReview = defineRoute({
   responses: { 200: { description: 'The detail, as it is now', schema: api.DetailReview }, 404: { description: 'There is no such request, or it is not theirs to check', schema: api.Status } },
   async handle(context) {
     const checking = await checker(context, 'get', 'detailreviews', { name: context.params.name })
-    const review = await toApiReview(await reviewFor(context, checking, 'Read'), checking.may)
+    const review = await toApiReview(context, await reviewFor(context, checking, 'Read'), checking.may)
     await stillHere(checking)
     return { status: 200, body: review }
   },
@@ -402,7 +381,7 @@ export const readDetailReview = defineRoute({
 const afterwards = async (context: RouteContext, checking: Actor & { may: May }, done: Reviewed) => {
   await tell(context, done)
   await stillHere(checking)
-  return { status: 200, body: await toApiReview(done.review, checking.may) }
+  return { status: 200, body: await toApiReview(context, done.review, checking.may) }
 }
 
 /** For whoever may lock it or check it: a group that locks nothing any more has to leave nothing locked for good. */
@@ -592,7 +571,7 @@ const recordFor = async (checking: Actor & { may: May }, sent: string, among: re
   return { email, ...record }
 }
 
-const toApiRecord = async (email: string, owner: Account, shown: readonly Recorded[], may: May): Promise<api.DetailRecord> => {
+const toApiRecord = async (context: RouteContext, email: string, owner: Account, shown: readonly Recorded[], may: May): Promise<api.DetailRecord> => {
   const details = []
   for (const one of shown) {
     const { detail, value, version, verified, lock, decision } = one
@@ -606,7 +585,7 @@ const toApiRecord = async (email: string, owner: Account, shown: readonly Record
       may: { lock: !lock && (await may('locking', detail, 'Show')), unlock: lock !== null && (await mayUnlock(may, detail, 'Show')) },
     })
   }
-  return { apiVersion: GROUP_VERSION, kind: 'DetailRecord', metadata: {}, spec: { email }, status: { person: displayNameOf(owner), details } }
+  return { apiVersion: GROUP_VERSION, kind: 'DetailRecord', metadata: {}, spec: { email }, status: { person: displayNameOf(owner), nameTag: await nameTagOf(context, may, owner), details } }
 }
 
 export const createDetailRecord = defineRoute({
@@ -623,7 +602,7 @@ export const createDetailRecord = defineRoute({
   async handle(context, { spec }) {
     const checking = await checker(context, 'create', 'detailrecords')
     const { email, owner, shown } = await recordFor(checking, spec.email, CORRECTABLE, 'Read')
-    const record = await toApiRecord(email, owner, shown, checking.may)
+    const record = await toApiRecord(context, email, owner, shown, checking.may)
     await stillHere(checking)
     return { status: 200, body: record }
   },
@@ -649,7 +628,7 @@ export const createDetailCorrection = defineRoute({
     const done = await putRight(await db(), checking, owner, { detail, version: metadata.resourceVersion, value, how, lock: spec.lock })
     await tell(context, done)
     await stillHere(checking)
-    return { status: 200, body: await toApiRecord(email, done.owner, done.shown, checking.may) }
+    return { status: 200, body: await toApiRecord(context, email, done.owner, done.shown, checking.may) }
   },
 })
 

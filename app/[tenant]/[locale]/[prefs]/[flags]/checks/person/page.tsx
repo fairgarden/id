@@ -13,6 +13,7 @@ import { ApiFailure, useApi, useMessageOf } from '@fairgarden/id/lib/client/api'
 import { useAccess, useCheckingAgain } from '@fairgarden/id/lib/client/checking'
 import { focusOnceGone } from '@fairgarden/id/lib/client/focus'
 import { localTime } from '@fairgarden/id/lib/client/time'
+import type { Without } from '@fairgarden/id/lib/client/without'
 import { Loading } from '@fairgarden/id/lib/ui/Loading'
 import { Note, Section } from '@fairgarden/id/lib/ui/Page'
 import { SignedIn } from '@fairgarden/id/lib/ui/SignedIn'
@@ -21,7 +22,8 @@ import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_lo
 import { LocaleChecks } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/_locales'
 import { Decided } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/Decided'
 import { DecisionForm, type Answer } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/DecisionForm'
-import { Unknown, type Without } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/Unknown'
+import { MakeTag } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/MakeTag'
+import { Unknown } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/Unknown'
 import { Unlock, type Found } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/Unlock'
 import { Whose } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/checks/Whose'
 
@@ -35,6 +37,8 @@ type Recorded = DetailRecord['status']['details'][number]
 function Opened({ record: { spec, status }, onGone }: { record: DetailRecord; onGone: () => void }) {
   const { email } = spec
   const { person } = status
+  /** What a tag of theirs would say now: another, once their name is put right. */
+  const [nameTag, setNameTag] = useState(status.nameTag)
   const call = useApi()
   const messageOf = useMessageOf()
   const toasts = useToastManager()
@@ -71,6 +75,7 @@ function Opened({ record: { spec, status }, onGone }: { record: DetailRecord; on
       body: { metadata: { resourceVersion: detail.resourceVersion }, spec: { email, detail: detail.detail, ...answer } },
     })
     show(done.status.details[0])
+    setNameTag(done.status.nameTag)
     setForms((before) => before.filter((one) => one !== detail.detail))
     // Whose it was, as they may have opened another's by now.
     toasts.add({ id: 'saved', status: 'success', title: <LocaleChecks.Told />, description: <Whose person={person} detail={detail.detail} /> })
@@ -146,6 +151,11 @@ function Opened({ record: { spec, status }, onGone }: { record: DetailRecord; on
           )
         })}
       </div>
+      {nameTag ? (
+        <div>
+          <MakeTag of={nameTag} />
+        </div>
+      ) : null}
     </>
   )
 }

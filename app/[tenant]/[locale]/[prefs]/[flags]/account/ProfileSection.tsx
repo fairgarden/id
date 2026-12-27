@@ -118,11 +118,14 @@ const formField = (field: string) =>
 export function ProfileSection({
   account,
   requests,
+  tagMade,
   onChanged,
 }: {
   account: Account
   /** What they asked of the details that somebody can check. */
   requests: DetailRequest[]
+  /** When a name tag was last made for them, where one was. */
+  tagMade?: string
   onChanged: (change: { account?: Account; requests?: DetailRequest[] }) => void
 }) {
   const call = useApi()
@@ -395,6 +398,7 @@ export function ProfileSection({
           <UsernameStanding
             account={account}
             requests={requests}
+            tagMade={tagMade}
             typed={names}
             onSettle={(what, from) => {
               setSettles({ what, from })

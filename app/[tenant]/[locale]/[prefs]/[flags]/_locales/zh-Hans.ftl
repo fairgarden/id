@@ -157,6 +157,7 @@ checking-details = 核对资料
 checks = 待核对的资料
 checks-person = 更正他人的资料
 checks-locked = 已锁定的资料
+name-tags = 名牌
 checks-waiting = { $count ->
    *[other] { $count } 项等待中
 }

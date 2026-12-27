@@ -38,9 +38,10 @@ export const USERNAME_PLACE = 'standing-Username'
  * Somebody's username, or why they have none and what there is to do about
  * it, which opens over the page. It is made of their name, in the fields at
  * the top of this form, so there is nothing to type here, and nothing else
- * waits for it. `typed` is what is in those fields now.
+ * waits for it. `typed` is what is in those fields now, and `tagMade` when a
+ * name tag was last made for them, which has it on.
  */
-export function UsernameStanding({ account, requests, typed, onSettle }: { account: Account; requests: DetailRequest[]; typed: PersonNames; onSettle: (what: Settling, from: HTMLElement) => void }) {
+export function UsernameStanding({ account, requests, tagMade, typed, onSettle }: { account: Account; requests: DetailRequest[]; tagMade?: string; typed: PersonNames; onSettle: (what: Settling, from: HTMLElement) => void }) {
   const { spec, status } = account
   const held = status.usernameHeld
   const unproven = held?.reason === 'Unproven'
@@ -123,6 +124,11 @@ export function UsernameStanding({ account, requests, typed, onSettle }: { accou
         <p className={`${type.typeSmall} ${styles.note}`}>
           {unproven || !changes ? asked ? <LocaleAccount.UsernameAsked /> : noteOf(held) : NOTES[showsLegal ? 'LegalName' : 'NoName']}
         </p>
+        {tagMade ? (
+          <p className={`${type.typeSmall} ${styles.note}`}>
+            <LocaleAccount.TagMade made={localTime(tagMade)} />
+          </p>
+        ) : null}
       </div>
     </Fieldset>
   )

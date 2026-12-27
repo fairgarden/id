@@ -157,6 +157,7 @@ checking-details = Tcheke enfòmasyon
 checks = Enfòmasyon pou tcheke
 checks-person = Korije yon enfòmasyon
 checks-locked = Enfòmasyon ki bloke
+name-tags = Badj
 checks-waiting = { $count ->
    *[other] { $count } ap tann
 }

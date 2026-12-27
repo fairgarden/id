@@ -1,6 +1,6 @@
 'use client'
 
-import type { Account, DetailRequestList } from '@fairgarden/id/lib/api/schemas'
+import type { Account, DetailRequestList, NameTagList } from '@fairgarden/id/lib/api/schemas'
 import type { Call } from '@fairgarden/id/lib/client/api'
 import { useChecking } from '@fairgarden/id/lib/client/checking'
 import { dropToken, keptToken } from '@fairgarden/id/lib/client/verification'
@@ -15,11 +15,16 @@ const load = async (call: Call, refresh: () => Promise<void>) => {
   // still says what is left to do.
   const token = keptToken()
   if (token) await call('accounts/me/emailproof', { method: 'POST', body: { spec: { token } } }).catch(() => undefined)
-  const [account, requests] = await Promise.all([call<Account>('accounts/me'), call<DetailRequestList>('detailrequests')])
+  const [account, requests, tags] = await Promise.all([
+    call<Account>('accounts/me'),
+    call<DetailRequestList>('detailrequests'),
+    // The page is there without it.
+    call<NameTagList>('nametags').catch(() => undefined),
+  ])
   // The session was asked for before that, and every page goes by it. The
   // token stays until it has been told: see `loading` below.
   if (token) void refresh().finally(dropToken)
-  return { account, requests: requests.items }
+  return { account, requests: requests.items, tagMade: tags?.items[0]?.metadata.creationTimestamp }
 }
 
 /** Why somebody who would check other people's details can't yet, beside the address they have yet to prove. The sidebar has it asked, which may take a while, and nothing waits for it. */
@@ -37,7 +42,7 @@ function WhyNotYet() {
 export default function DetailsPage() {
   return (
     <SignedIn page="/account" title={<Locale.YourDetails />} address={(account) => ({ account })} addressNote={<WhyNotYet />} load={load} loading={() => <ProfileSkeleton />}>
-      {({ account, requests }, update) => <ProfileSection account={account} requests={requests} onChanged={update} />}
+      {({ account, requests, tagMade }, update) => <ProfileSection account={account} requests={requests} tagMade={tagMade} onChanged={update} />}
     </SignedIn>
   )
 }

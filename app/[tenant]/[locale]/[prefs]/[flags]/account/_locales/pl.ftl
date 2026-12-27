@@ -67,6 +67,7 @@ username-not-made = Z tego imienia nie da się utworzyć nazwy użytkownika. Uż
 username-unavailable = Nie udało się ustalić Twojej nazwy użytkownika. Otwórz tę stronę ponownie za jakiś czas.
 username-too-many-tries = Wielu z podanych imion ktoś już używa. Możesz spróbować ponownie o { DATETIME($at, timeStyle: "short") }.
 username-asked = Osoba, która sprawdza tu dane, znajdzie dla Ciebie nazwę użytkownika.
+tag-made = Identyfikator dla Ciebie zrobiono { DATETIME($made, dateStyle: "long") }.
 # In place of a username.
 username-none = Jeszcze brak
 # After a username, in small letters. Keep each short: there is room for one line on a phone.

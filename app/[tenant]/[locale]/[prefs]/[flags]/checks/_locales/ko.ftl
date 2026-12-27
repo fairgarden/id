@@ -63,6 +63,8 @@ were-told = 본인에게 이메일로 알렸습니다. 본인은 자신의 계�
 # Buttons.
 lock-now = 잠그기
 unlock-now = 잠금 해제
+make-tag = 이름표 만들기
+too-many-picked = 이미 { $count }명을 선택했습니다. 그 이름표를 먼저 인쇄한 뒤 이 이름표를 만드세요.
 
 ## Giving somebody a username
 

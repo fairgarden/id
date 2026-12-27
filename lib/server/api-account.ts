@@ -1,7 +1,7 @@
 import type { RegistrationResponseJSON } from '@simplewebauthn/server'
 import { and, desc, eq, like, or, sql } from 'drizzle-orm'
 import type { DecisionLogRow } from '@fairgarden/policy/drizzle'
-import { API_GROUP, API_VERSION, GROUP_VERSION } from '@fairgarden/id/lib/api/group'
+import { GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import * as api from '@fairgarden/id/lib/api/schemas'
 import type { Logo } from '@fairgarden/id/lib/brand'
 import { displayNameOf, nameFrom } from '@fairgarden/id/lib/display-name'
@@ -26,6 +26,7 @@ import {
   toApiVerified,
   toIssuer,
 } from './api-resources.ts'
+import { authorized, sessionOf } from './api-access.ts'
 import { toApiLogo } from './api-brand.ts'
 import { defineRoute, type Route, type RouteContext } from './api-route.ts'
 import { serviceLogos } from './brand.ts'
@@ -35,7 +36,7 @@ import { db, type Transaction } from './db.ts'
 import { ApiError, invalid } from './errors.ts'
 import { isStillTheirs } from './passing.ts'
 import { registrationOptions, verifyRegistration, worksHere } from './passkeys.ts'
-import { authorize, type AuthorizationInput, type ReleaseInput } from './policy.ts'
+import type { AuthorizationInput, ReleaseInput } from './policy.ts'
 import { chosenLocale, rememberAccount } from './remember.ts'
 import { mockMessages, policyDecisions } from './schema.ts'
 import { scopeInfo as scopeOf } from './scopes.ts'
@@ -49,49 +50,6 @@ import { countTry, MOST_TRIES, standingOf, waitsUntil } from './usernames.ts'
  * session this service keeps in its own cookie. Every request is put to
  * policy first, and reaches the rows of the site it was made on alone.
  */
-
-const sessionOf = async ({ oidc, provider }: RouteContext) => {
-  const session = await provider.Session.get(provider.createContext(oidc.req, oidc.res))
-  return session.accountId ? session : undefined
-}
-
-/**
- * Who is asking, and whether policy lets them. `owner` is whose object it
- * is, when the request names one.
- */
-export const authorized = async (
-  context: RouteContext,
-  verb: AuthorizationInput['verb'],
-  resource: string,
-  {
-    name,
-    subresource,
-    owner,
-  }: {
-    name?: string
-    subresource?: string
-    owner?: (account: Account) => Promise<string | undefined> | string | undefined
-  } = {}
-): Promise<{ account: Account; sessionUid: string }> => {
-  const session = await sessionOf(context)
-  const account = session ? await findAccount(await db(), context.site.tenant, session.accountId!) : undefined
-  const decision = await authorize({
-    tenant: context.site.tenant,
-    user: { name: account?.id ?? null, authenticated: Boolean(account) },
-    verb,
-    resource: {
-      group: API_GROUP,
-      version: API_VERSION,
-      resource,
-      ...(subresource ? { subresource } : {}),
-      ...(name ? { name } : {}),
-      ...(owner && account ? { owner: await owner(account) } : {}),
-    },
-  })
-  if (!account) throw new ApiError(401, 'Unauthorized', decision.reason ?? 'Sign in first.')
-  if (!decision.allowed) throw new ApiError(403, 'Forbidden', decision.reason ?? 'Not allowed.')
-  return { account, sessionUid: session!.uid }
-}
 
 /** `me` names whoever is signed in. */
 const accountName = (name: string, account: Account) => (name === 'me' ? account.id : name)

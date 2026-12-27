@@ -63,6 +63,8 @@ were-told = انہیں ای میل سے بتا دیا گیا۔ وہ اپنے ا�
 # Buttons.
 lock-now = مقفل کریں
 unlock-now = قفل کھولیں
+make-tag = ان کا بیج بنائیں
+too-many-picked = { $count } لوگ پہلے ہی منتخب ہیں۔ پہلے ان کے بیج چھاپیں، پھر یہ بنائیں۔
 
 ## Giving somebody a username
 

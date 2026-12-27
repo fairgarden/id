@@ -59,6 +59,11 @@ on the consent screen, reasons included — and `Release` when the claims go to
 the service. Only the claims the scope carries are passed on, whatever else
 comes back.
 
+The id service asks for itself as well, with `Release` and its own `client`: what roles
+somebody has, for whoever [checks details](/overview/checking#who-may), and whether people are
+members, for their [name tags](/overview/name-tags#who-can-have-one). That is up to 25
+reviews at once, one for each, and up to 100 for one search.
+
 ## Trusting the request
 
 Each review carries `Authorization: Bearer <JWT>`, signed with the id

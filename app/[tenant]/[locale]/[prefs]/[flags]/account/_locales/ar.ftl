@@ -67,6 +67,7 @@ username-not-made = لا يمكن تكوين اسم مستخدم من هذا ا�
 username-unavailable = تعذّرت معرفة اسم المستخدم الخاص بك. يرجى فتح هذه الصفحة مرة أخرى بعد قليل.
 username-too-many-tries = جرّبت أسماء كثيرة يُعرف بها آخرون بالفعل. يمكنك المحاولة من جديد عند { DATETIME($at, timeStyle: "short") }.
 username-asked = سيجد من يراجع البيانات هنا اسم مستخدم لك.
+tag-made = أُعدّت لك بطاقة اسم بتاريخ { DATETIME($made, dateStyle: "long") }.
 # In place of a username.
 username-none = لا يوجد بعد
 # After a username, in small letters. Keep each short: there is room for one line on a phone.

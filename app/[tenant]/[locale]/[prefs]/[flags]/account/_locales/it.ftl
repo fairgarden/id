@@ -67,6 +67,7 @@ username-not-made = Da questo nome non si può ricavare un nome utente. Usi un a
 username-unavailable = Non siamo riusciti a trovare il suo nome utente. Riapra questa pagina tra un po’.
 username-too-many-tries = Ha provato molti nomi che qualcuno usa già. Può riprovare dalle { DATETIME($at, timeStyle: "short") }.
 username-asked = Chi controlla i dati qui troverà un nome utente per lei.
+tag-made = Il { DATETIME($made, dateStyle: "long") } è stato fatto un cartellino per lei.
 # In place of a username.
 username-none = Ancora nessuno
 # After a username, in small letters. Keep each short: there is room for one line on a phone.

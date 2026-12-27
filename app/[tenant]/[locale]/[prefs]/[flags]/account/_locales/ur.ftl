@@ -67,6 +67,7 @@ username-not-made = اس نام سے صارف نام نہیں بن سکتا۔ ک
 username-unavailable = آپ کا صارف نام معلوم نہیں ہو سکا۔ کچھ دیر بعد یہ صفحہ دوبارہ کھولیں۔
 username-too-many-tries = آپ نے بہت سے ایسے نام آزمائے جو پہلے ہی کسی کے ہیں۔ آپ { DATETIME($at, timeStyle: "short") } پر دوبارہ کوشش کر سکتے ہیں۔
 username-asked = یہاں معلومات کی جانچ کرنے والا آپ کے لیے ایک صارف نام تلاش کرے گا۔
+tag-made = آپ کے لیے نام کا بیج بنایا گیا: { DATETIME($made, dateStyle: "long") }۔
 # In place of a username.
 username-none = ابھی کوئی نہیں
 # After a username, in small letters. Keep each short: there is room for one line on a phone.

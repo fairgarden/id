@@ -148,6 +148,7 @@ test.describe('while a page loads', () => {
     '/checks': 'h1, h1 + p',
     '/checks/person': 'h1, h1 + p',
     '/checks/locked': 'h1, h1 + p',
+    '/tags': 'h1, h1 + p',
     '/account/passkeys': 'h1, li',
     '/account/sharing': 'h1, li:first-child, li:first-child h2',
     '/account/decisions': 'h1, li:first-child',

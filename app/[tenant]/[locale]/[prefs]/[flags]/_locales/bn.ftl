@@ -157,6 +157,7 @@ checking-details = তথ্য পরীক্ষা
 checks = পরীক্ষার অপেক্ষায় থাকা তথ্য
 checks-person = কারও তথ্য ঠিক করুন
 checks-locked = লক করা তথ্য
+name-tags = নামের ব্যাজ
 checks-waiting = { $count ->
     [one] { $count }টি অপেক্ষায়
    *[other] { $count }টি অপেক্ষায়

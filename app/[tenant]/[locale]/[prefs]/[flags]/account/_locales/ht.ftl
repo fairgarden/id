@@ -67,6 +67,7 @@ username-not-made = Yo pa ka fè yon non itilizatè ak non sa a. Sèvi ak yon l�
 username-unavailable = Nou pa rive jwenn non itilizatè ou. Louvri paj sa a ankò pita.
 username-too-many-tries = Ou eseye anpil non yon moun deja sèvi. Ou ka eseye ankò a { DATETIME($at, timeStyle: "short") }.
 username-asked = Moun ki tcheke enfòmasyon isit la ap jwenn yon non itilizatè pou ou.
+tag-made = Yo te fè yon badj pou ou { DATETIME($made, dateStyle: "long") }.
 # In place of a username.
 username-none = Poko genyen
 # After a username, in small letters. Keep each short: there is room for one line on a phone.

@@ -1,0 +1,155 @@
+# Name tags
+
+Whoever checks people's details here can also make their name tags, at `/tags`. A tag is a
+plastic card with a chip in it, or paper.
+
+The files are made in the browser. No name is sent anywhere to be drawn.
+
+## Who may
+
+Whoever the organization's documents let say that a preferred name was checked: the
+standard `verifying` for `preferred-name`, as in [checking details](/overview/checking#who-may).
+Locking the names after is asked for apart, by `locking`.
+
+There are none of these pages where no service keeps the membership, as a tag has no
+address to lead to then.
+
+## Who can have one
+
+Somebody with a [username](/overview/usernames) who is a member in good standing: the members
+service says that they are `active` or `probationary`. It is asked about everybody before they
+are listed, so nobody else is found, and whoever makes tags reads no name here that isn't in
+the members' own list. The page says who isn't there, and never about whom. While the service
+doesn't answer, it lists nobody, and says so.
+
+It is asked again as the tags are made, 20 people at most at a time, and whenever they are
+opened. Somebody who isn't one any more can't have a tag now, and the page doesn't say why.
+Tags are made for everybody who was picked or for nobody.
+
+A legal name is on a tag only once its owner has said yes to it in their username. Until
+then they are not found here.
+
+A name that nobody has checked can go on a tag, and the page says so beside it.
+
+## What is on one
+
+- **The front**: the organization's logo or name, the name they go by, as large as it fits,
+  and since when they are a member. The last can be left out.
+- **The back**: a code that leads to their page at the members service, and its address in
+  words.
+
+A tag measures 3.375 by 2.125 inches, as a credit card does, and nothing on it is nearer
+than an eighth of an inch to an edge. On paper it can be larger, to hang around the neck.
+
+`lib/tag/side.ts` says what goes where, in millimeters. `lib/ui/Drawn.tsx` draws that on a
+page and `lib/client/paint.ts` in a file, so both are the same. It takes how wide letters are
+from a table and not from the browser, so that it can be tested, and it can be off by a
+little in a font that nobody measured. A line that is still too long in a file is squeezed.
+
+## Cards in a tray
+
+A PDF has a page as large as the paper that the printer takes the tray for, and each card
+where the tray has it. The fronts of the first cards are on page 1 and their backs, in the
+same places, on page 2. The next cards are on pages 3 and 4. So somebody prints one page at a
+time: page 1, then page 2 with each card turned over where it lies. The steps say which, and
+the list before them says whose cards are on which pages. Each side is a picture with 600
+dots to the inch.
+
+Browsers often change the size of what they print, so the steps say to open the PDF in
+another program. Without JavaScript there is a page to print instead, which says that it is
+less exact.
+
+A card that was spoiled or lost is made again from the page of the tags that it was made
+with: **Make This One Again**, beside each.
+
+There are nine layouts, for the trays that Brainstorm ID sells, in `lib/tag/trays.ts`: where
+the cards lie, what to choose in the printer's settings, and how the tray goes in. Two of
+them are other layouts of a tray that is there already. For any other tray, somebody
+measures it with a ruler, in inches or in millimeters. There can be one of those. Two cards
+that would lie over each other are refused.
+
+To add a tray, put it there and name it in `tags/trays.tsx`. `test/helpers/trays.json` has the
+positions apart from that, as they were measured, for the tests to hold each tray to.
+
+### Checking the position
+
+Printers differ by a millimeter or so. **Set Up This Tray** has a card to print first: a
+black line where the edge of each card should be, with red lines 0.75 mm apart on both sides
+of it, four of them on the card. Somebody counts the red ones on each side of the card and
+types that. The page works out which way everything goes and how far, adds it to what is
+kept, and says it: “Moved 0.75 mm to the right.” `lib/tag/counted.ts` has how:
+
+- Only a side with fewer than four counts. The lines outside the card aren't there on every
+  tray, so more than four on the other side says nothing by itself.
+- Fewer on two sides across from each other means that the card was printed at another size.
+  Nothing is moved, and the page says what to choose.
+
+A file keeps the position that it was made for. Printed again after a correction, the card
+from before would show the same missing lines, and everything would be moved that far once
+more. So the page says to download the card again, and the name tags too. The card says on a
+small line what it was made for: “Position: 1.5 mm to the right”. **Download PDF** asks for
+the tray again when it is pressed, as it may have been corrected in another tab, or by
+somebody else.
+
+**Move It Yourself** has the same by hand, in quarters of a millimeter. Without JavaScript the
+card and the count are on a page to print from, whose form comes back to it.
+
+From the page of some name tags, the tray's page leads back to them: they are in its path,
+`/tags/trays/<tray>/for/<name>`.
+
+What is kept is for the site, so whoever prints next has it. Where two people change it at
+once, the second is told, and keeps what they typed. Until somebody has saved a position for
+a tray, the steps to print in it start with checking that. **It Is Right as It Is** saves
+one that needs no change.
+
+## Other ways to print
+
+- **Pictures**: a PNG of each side, 2025 by 1275 dots, which says that it has 600 to the
+  inch. They are for a card printer's own program, or a template.
+- **Paper, to fold**: both sides next to each other, with a line to cut along.
+- **Paper, printed on both sides**: fronts on one page and backs on the next, in the order
+  that puts each back behind its front when the paper is turned on its long edge.
+
+What somebody chose is chosen again the next time.
+
+## The chip
+
+The cards that this was made for have an NTAG215 chip, which holds 504 bytes. The address
+of their page goes on it, so holding a phone to the card opens what the code does.
+
+Chrome on Android can write it from this page, one card after the other. A browser can't say
+that a card was taken away, and the last one may still be against the phone. So the page
+never writes over anything unasked: a chip that has something on it stays as it is, until
+somebody presses **Write Over It**, for that one card. For anybody else
+there is the address to copy into an app that writes such chips. Either way, which are done
+is kept, as the phone that writes them is often not where they were printed.
+
+Nothing here locks a chip, as that can't be undone. So anybody who has the card can write
+something else on it.
+
+## Locking the names
+
+After tags are made, one button locks those names, for whoever may. That is [the lock for a
+name on a name tag](/overview/checking#a-name-on-a-name-tag). Nobody can lock their own.
+
+## When a name changes
+
+A tag says what it said when it was made. Once they go by another name, or the address of
+their page is another, the tag is out of date: it isn't printed again as it was, the list
+says who wants a new one, and **Make These Again** makes them. The page has the name they go by
+now and that their tag has another, and not the one that they left behind. The code on the
+old tag leads to their page all the same, where the members service keeps old usernames.
+
+## What is kept
+
+For each time: who made the tags, when, and for what they were made. For each tag: whose it
+is, the name and the address on it, since when they are a member if it says that, and when
+the chip was written. It goes with their account. No picture is kept.
+
+Whoever may make tags sees that. The person sees in their account that a tag was made for
+them, and when.
+
+## While it is deployed
+
+`0014_name_tags` adds four tables, and the release before knows nothing of them. Nothing
+that it does is in the way of them.

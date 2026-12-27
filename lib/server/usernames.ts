@@ -81,6 +81,13 @@ export const usernamesOf = (database: Executor, { tenant, id }: Pick<Named, 'ten
     .from(usernames)
     .where(and(eq(usernames.tenant, tenant), eq(usernames.accountId, id)))
 
+/** Every one there is or was on a site, with whose it is. */
+export const usernamesIn = (database: Executor, tenant: string): Promise<(Username & { accountId: string })[]> =>
+  database
+    .select({ accountId: usernames.accountId, username: usernames.username, insteadOf: usernames.insteadOf })
+    .from(usernames)
+    .where(eq(usernames.tenant, tenant))
+
 const hasOwnName = ({ preferredName }: PersonNames): boolean => nameFrom(preferredName) !== null
 const isTheirs = ({ usernames: had }: Named, username: string): boolean => had.some((one) => looksOf(one.username) === looksOf(username))
 

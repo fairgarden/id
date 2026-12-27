@@ -7,7 +7,7 @@ import type { Account, Session } from '@fairgarden/id/lib/api/schemas'
 import { ApiFailure, useApi, useMessageOf, type Call } from '@fairgarden/id/lib/client/api'
 import { useFollowChosenLocale } from '@fairgarden/id/lib/client/language'
 import { useSession } from '@fairgarden/id/lib/client/session'
-import type { AccountPage } from '@fairgarden/id/lib/pages'
+import { returnPageOf, type AccountPage } from '@fairgarden/id/lib/pages'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { EmailStanding } from './EmailStanding'
 import { Page } from './Page'
@@ -32,7 +32,7 @@ export function SignedIn<T>({
   children,
 }: {
   page: AccountPage
-  /** Where it is itself, where signing in comes back to another. */
+  /** Where it is itself, where that is no page of everybody's. Signing in comes back there where it can, and to `page` where not. */
   at?: string
   title: ReactNode
   /** From who is signed in, which is known before the rest: as many lines as it takes, from then on. */
@@ -89,7 +89,7 @@ export function SignedIn<T>({
     }
   }, [authenticated, load, call, messageOf, refresh])
 
-  if (authenticated === false) return <SignIn page={page} />
+  if (authenticated === false) return <SignIn page={returnPageOf(at) ?? page} />
   const error = unknown ?? failure
   const account = session?.status.account
   const said = typeof lede !== 'function' ? lede : account ? lede(account) : error ? null : <Skeleton width="22ch" />

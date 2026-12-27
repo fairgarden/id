@@ -455,6 +455,123 @@ export const detailEvents = pgTable(
   ]
 )
 
+/** What name tags are made for: plastic cards in a printer's tray, pictures of their sides for another program, or paper, to fold or on sheets. */
+export const TAG_MEDIA = ['tray', 'pictures', 'fold', 'sheets'] as const
+export type TagMedium = (typeof TAG_MEDIA)[number]
+/** A plastic card, or larger, to wear around the neck. */
+export const TAG_SIZES = ['card', 'neck'] as const
+export type StoredTagSize = (typeof TAG_SIZES)[number]
+
+/** Name tags that were made at once: by whom, when and for what. See name-tags.ts. */
+export const nameTagBatches = pgTable(
+  'id_name_tag_batches',
+  {
+    tenant: tenant(),
+    /** Random, and made by the page that asks for them: sent twice, they are made once. */
+    id: text('id').notNull(),
+    /** The account of whoever made them, which may be gone by now. */
+    madeBy: text('made_by').notNull(),
+    madeAt: at('made_at').notNull().defaultNow(),
+    medium: text('medium').$type<TagMedium>().notNull(),
+    /** Which tray, by its name in lib/tag/trays.ts, or `own`. */
+    tray: text('tray'),
+    size: text('size').$type<StoredTagSize>().notNull(),
+    /** Whether they say since when each is a member. */
+    withSince: boolean('with_since').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    index('id_name_tag_batches_made').on(table.tenant, table.madeAt.desc()),
+    check('id_name_tag_batches_medium', oneOf(table.medium, TAG_MEDIA)),
+    check('id_name_tag_batches_size', oneOf(table.size, TAG_SIZES)),
+    check('id_name_tag_batches_tray', sql`(${table.tray} is not null) = (${table.medium} = 'tray')`),
+    // A tray and a program that prints cards have them in one size.
+    check('id_name_tag_batches_card', sql`${table.size} = 'card' or ${table.medium} in ('fold', 'sheets')`),
+  ]
+)
+
+/** One name tag, as it was made: what it says, whatever has changed since. */
+export const nameTags = pgTable(
+  'id_name_tags',
+  {
+    tenant: tenant(),
+    batchId: text('batch_id').notNull(),
+    accountId: text('account_id').notNull(),
+    /** Where it is among those made with it, from 0. */
+    place: integer('place').notNull(),
+    name: text('name').notNull(),
+    username: text('username').notNull(),
+    /** Where its code leads. */
+    address: text('address').notNull(),
+    /** Since when they are a member, where the tag says so. */
+    memberSince: at('member_since'),
+    /** When its address was last written to the chip in it. */
+    chipWrittenAt: at('chip_written_at'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.batchId, table.accountId] }),
+    foreignKey({
+      name: 'id_name_tags_batch_fk',
+      columns: [table.tenant, table.batchId],
+      foreignColumns: [nameTagBatches.tenant, nameTagBatches.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'id_name_tags_account_fk',
+      columns: [table.tenant, table.accountId],
+      foreignColumns: [accounts.tenant, accounts.id],
+    }).onDelete('cascade'),
+    index('id_name_tags_account').on(table.tenant, table.accountId),
+  ]
+)
+
+/**
+ * What a site keeps of each tray that it prints on: how far everything is
+ * moved, and for one of its own, how that is laid out. No row is a tray as it
+ * is in lib/tag/trays.ts, with nothing moved.
+ */
+export const nameTagTrays = pgTable(
+  'id_name_tag_trays',
+  {
+    tenant: tenant(),
+    tray: text('tray').notNull(),
+    /** To the right and down, or less than nothing, in quarters of a millimeter. */
+    moveRight: integer('move_right').notNull().default(0),
+    moveDown: integer('move_down').notNull().default(0),
+    /** Of one of its own: the paper it counts as, in thousandths of a millimeter. */
+    paperWidth: integer('paper_width'),
+    paperHeight: integer('paper_height'),
+    /** Whether its cards lie on their side, with the top edge to the left. */
+    upright: boolean('upright'),
+    /** Whether it was measured in inches, to be shown in them. */
+    inInches: boolean('in_inches'),
+    updatedAt: at('updated_at').notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.tray] }),
+    check('id_name_tag_trays_own', sql`num_nonnulls(${table.paperWidth}, ${table.paperHeight}, ${table.upright}, ${table.inInches}) = case when ${table.tray} = 'own' then 4 else 0 end`),
+  ]
+)
+
+/** Where each card lies in a tray of a site's own, in thousandths of a millimeter from the left and the top of its paper. */
+export const nameTagTrayCards = pgTable(
+  'id_name_tag_tray_cards',
+  {
+    tenant: tenant(),
+    tray: text('tray').notNull(),
+    place: integer('place').notNull(),
+    fromLeft: integer('from_left').notNull(),
+    fromTop: integer('from_top').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.tray, table.place] }),
+    foreignKey({
+      name: 'id_name_tag_tray_cards_tray_fk',
+      columns: [table.tenant, table.tray],
+      foreignColumns: [nameTagTrays.tenant, nameTagTrays.tray],
+    }).onDelete('cascade'),
+  ]
+)
+
 /** How a browser says it can reach an authenticator: WebAuthn's own list. */
 export const TRANSPORTS = ['ble', 'cable', 'hybrid', 'internal', 'nfc', 'smart-card', 'usb'] as const
 export type Transport = (typeof TRANSPORTS)[number]
