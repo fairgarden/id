@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.1.0-alpha.8
+
 ## 0.1.0-alpha.7
 
 - Where a site has the [delivery service](https://github.com/fairgarden/delivery), sign-in emails go through it, and this service needs no mail server. The codes and links in them are named as secrets, so whoever looks at what was sent sees them blacked out ([#35](https://github.com/fairgarden/id/pull/35))
