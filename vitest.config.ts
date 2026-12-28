@@ -21,6 +21,10 @@ export default defineConfig({
     // Never the development database, whatever a test gets wrong.
     setupFiles: ['test/helpers/isolate.ts'],
     environment: 'node',
+    // Transformed, as in a distribution, where it is the workspace's source: its
+    // published build imports its emails' parts without an extension, which
+    // Node's own ESM resolution cannot find.
+    server: { deps: { inline: ['@fairgarden/design'] } },
     // Each file gets its own process, so its own database and config.
     pool: 'forks',
     testTimeout: 20_000,
