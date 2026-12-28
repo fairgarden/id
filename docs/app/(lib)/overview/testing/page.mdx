@@ -41,3 +41,6 @@ scopes, claims from Training, the account's pages, removing a service's access, 
 signing out. Name tags are measured in the files that they are printed from, by
 `e2e/printed.ts`. `E2E_DEV=1` serves `next dev` instead, which starts faster while
 writing tests.
+
+On GitHub the service is built once, by `pnpm test:e2e:build`, and the browser tests
+run in five parts at the same time, each with that build and `E2E_SKIP_BUILD=1`.
