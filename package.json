@@ -43,6 +43,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:build": "node e2e/build.ts",
     "policy:test": "fg-policy test --base examples/services --dir examples/privacy",
     "policy:log": "node lib/server/cli.ts policy log",
     "changelog": "fg-dist changelog",

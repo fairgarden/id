@@ -11,6 +11,7 @@ import path from 'node:path'
  * `E2E_POLICY` names an organization's documents to build and go by, as a
  * deployment would, on the rules of procedure's that work out the rest; otherwise there are none. `E2E_SKIP_BUILD=1` serves the
  * build another server here already made.
+ * `E2E_ONLY_BUILD=1` stops at the build: see `build.ts`.
  */
 
 const ROOT = path.resolve(import.meta.dirname, '..')
@@ -40,6 +41,7 @@ if (!dev && process.env.E2E_SKIP_BUILD !== '1') {
   const built = spawnSync(command, args, { cwd: ROOT, stdio: 'inherit' })
   if (built.status !== 0) process.exit(built.status ?? 1)
 }
+if (process.env.E2E_ONLY_BUILD === '1') process.exit(0)
 
 const [command, args] = next([dev ? 'dev' : 'start', '-p', PORT])
 const server = spawn(command, args, { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ...env } })
