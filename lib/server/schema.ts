@@ -282,6 +282,37 @@ export const addresses = pgTable(
   ]
 )
 
+/** What of somebody's says where to reach them. */
+export const CONTACT_DETAILS = ['email', 'mailing_address', 'residential_address'] as const
+export type ContactDetail = (typeof CONTACT_DETAILS)[number]
+
+/**
+ * When something was last sent to somebody, for which service, and by which of
+ * their addresses. The service that delivers it is told that address without
+ * asking them, so this is for them to see. Not what it was, nor each one: see
+ * contacts.ts.
+ */
+export const contactUses = pgTable(
+  'id_contact_uses',
+  {
+    tenant: tenant(),
+    accountId: text('account_id').notNull(),
+    /** Whose it was: a service's client ID, which may be gone by now. */
+    service: text('service').notNull(),
+    detail: text('detail').$type<ContactDetail>().notNull(),
+    lastAt: at('last_at').notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.accountId, table.service, table.detail] }),
+    foreignKey({
+      name: 'id_contact_uses_account_fk',
+      columns: [table.tenant, table.accountId],
+      foreignColumns: [accounts.tenant, accounts.id],
+    }).onDelete('cascade'),
+    check('id_contact_uses_detail', oneOf(table.detail, CONTACT_DETAILS)),
+  ]
+)
+
 /** What of somebody's a person can check. An email address has its own way: `emailVerified`. */
 export const VERIFIED_DETAILS = ['legal_name', 'preferred_name', 'mailing_address', 'residential_address'] as const
 export type VerifiedDetail = (typeof VERIFIED_DETAILS)[number]

@@ -52,16 +52,21 @@ export default defineConfig({
         FG_ID_EMBEDDED_S3_PORT: '54411',
         FG_ID_SERVICE_MOCK_URL: MOCK,
         FG_ID_SERVICE_MOCK_NAME: JSON.stringify({ en: 'Mock Service', fr: 'Service fictif' }),
-        FG_ID_SERVICE_CLUB_URL: `${MOCK}/club`,
-        FG_ID_SERVICE_CLUB_NAME: 'Club',
-        FG_ID_SERVICE_CLUB_CLAIMS: 'club',
+        // It delivers for all of them, and is told how to reach people. What this service sends stays in its own mailbox, to be read here.
+        FG_ID_SERVICE_POST_URL: `${MOCK}/post`,
+        FG_ID_SERVICE_POST_NAME: 'Post Room',
+        FG_ID_DELIVERY_URL: `${MOCK}/post`,
+        FG_ID_MOCK_EMAIL: 'true',
+        FG_ID_SERVICE_TRAINING_URL: `${MOCK}/training`,
+        FG_ID_SERVICE_TRAINING_NAME: 'Training',
+        FG_ID_SERVICE_TRAINING_CLAIMS: 'training',
         // It keeps the membership, and who has which role.
         FG_ID_SERVICE_MEMBERS_URL: `${MOCK}/members`,
         FG_ID_SERVICE_MEMBERS_NAME: 'Members',
         FG_ID_SERVICE_MEMBERS_CLAIMS: 'membership',
-        // No use to anybody who does not say what they are to the club.
+        // No use to anybody who does not say what training they have.
         FG_ID_SERVICE_GATE_URL: MOCK,
-        FG_ID_SERVICE_GATE_REQUIRES: 'club',
+        FG_ID_SERVICE_GATE_REQUIRES: 'training',
         // Nor to anybody who keeps their legal name from it, as one that handles money is.
         FG_ID_SERVICE_BANK_URL: MOCK,
         FG_ID_SERVICE_BANK_REQUIRES: 'legal_name',

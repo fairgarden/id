@@ -19,6 +19,10 @@ const PACKAGE_NAME = '@fairgarden/id'
 
 /** The OIDC client the account page signs in with. Never listed as a service. */
 export const ACCOUNT_CLIENT_ID = 'fg-id-account'
+/** What this service is called where it is the one that writes to somebody: see `writerOf`. */
+export const THIS_SERVICE = 'id'
+/** What no service that signs in may be called, as it would be taken for this one. */
+export const RESERVED_IDS: readonly string[] = [ACCOUNT_CLIENT_ID, THIS_SERVICE]
 
 /** Scopes this service answers for itself, which no service can take over. */
 export const OWN_SCOPES = [
@@ -400,7 +404,7 @@ export const validateServices = (services: Service[]): Service[] => {
     if (count > 1) throw new ConfigError(`More than one service supplies the "${scope}" scope`)
   }
   const ids = services.map((service) => service.id)
-  if (new Set(ids).size !== ids.length || ids.includes(ACCOUNT_CLIENT_ID)) {
+  if (new Set(ids).size !== ids.length || ids.some((id) => RESERVED_IDS.includes(id))) {
     throw new ConfigError('Two services share a client ID, or one uses a reserved ID')
   }
   return services
@@ -454,6 +458,7 @@ export interface MountedApp {
 }
 
 export const PROCEDURE_PACKAGE = '@fairgarden/procedure'
+export const DELIVERY_PACKAGE = '@fairgarden/delivery'
 
 /**
  * The apps a monolith mounts beside this one: each one's mount, whether it

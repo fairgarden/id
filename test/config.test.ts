@@ -43,11 +43,11 @@ describe('parseServices', () => {
   it('reads the scopes a service supplies claims for', () => {
     const [service] = parseServices({
       FG_ID_SERVICE_MEMBERS_URL: 'https://members.example.com',
-      FG_ID_SERVICE_MEMBERS_CLAIMS: 'membership club:club_level,club_since',
+      FG_ID_SERVICE_MEMBERS_CLAIMS: 'membership training:training_level,training_since',
     })
     expect(service.claims).toEqual({
       membership: ['membership'],
-      club: ['club_level', 'club_since'],
+      training: ['training_level', 'training_since'],
     })
     expect(service.claimsEndpoint).toBe('https://members.example.com/api/v1alpha1/claimsreviews')
   })
@@ -71,6 +71,7 @@ describe('parseServices', () => {
       /More than one service supplies/,
     ],
     [{ FG_ID_SERVICE_FG_ID_ACCOUNT_URL: 'https://x.test' }, /reserved ID/],
+    [{ FG_ID_SERVICE_ID_URL: 'https://x.test' }, /reserved ID/],
     [{ FG_ID_SERVICE_X_URL: 'https://x.test', FG_ID_SERVICE_X_REQUIRES: 'member/ship' }, /FG_ID_SERVICE_X_REQUIRES has an invalid scope/],
   ])('refuses a service it cannot serve: %j', (env, message) => {
     expect(() => parseServices(env)).toThrow(ConfigError)
@@ -133,12 +134,12 @@ describe('the services a site enrols from its deployment', () => {
   })
 
   it('lets the environment say otherwise about a mounted app, variable by variable', () => {
-    const env = { FG_ID_SERVICE_MEMBERS_NAME: 'The Club', FG_ID_SERVICE_MEMBERS_URL: 'https://elsewhere.example' }
+    const env = { FG_ID_SERVICE_MEMBERS_NAME: 'The Garden', FG_ID_SERVICE_MEMBERS_URL: 'https://elsewhere.example' }
     const [single] = parseServices(environmentOver(mountedServiceDefaults(ownDomain, apps), { single: true }, env))
-    expect(single).toMatchObject({ name: 'The Club', url: 'https://elsewhere.example' })
+    expect(single).toMatchObject({ name: 'The Garden', url: 'https://elsewhere.example' })
     // Serving many tenants, where it is follows the site; what it is called need not.
     const [many] = parseServices(environmentOver(mountedServiceDefaults(ownDomain, apps), { single: false }, env))
-    expect(many).toMatchObject({ name: 'The Club', url: 'https://acme.org/members' })
+    expect(many).toMatchObject({ name: 'The Garden', url: 'https://acme.org/members' })
   })
 
   it('enrols services from the environment alone only for a deployment serving one tenant', () => {
@@ -302,12 +303,12 @@ describe('getConfig and the site a request is for', () => {
       const { emailFor } = await siteModule()
       return emailFor((await site('host~acme.org', { host: 'acme.org' }))!).from
     }
-    expect(await from()).toBe('FairGarden <no-reply@mail.example.org>')
+    expect(await from()).toBe('FairGarden <account@mail.example.org>')
     expect((await load()).email).toMatchObject({ resendApiKey: 're_test', smtpUrl: undefined })
 
     vi.resetModules()
     process.env.FG_ID_SMTP_URL = 'smtp://mail.example.com'
-    expect(await from()).toBe('FairGarden <no-reply@acme.org>')
+    expect(await from()).toBe('FairGarden <account@acme.org>')
     expect((await load()).email.resendApiKey).toBeUndefined()
   })
 

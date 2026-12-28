@@ -535,6 +535,8 @@ export const deleteGrant = defineRoute({
 /** Which decision a path is of: `fairgarden/id/release`, or one of the organization's policies, `…/verifying/decision`. */
 const decisionOf = (path: string): string => /([^/]+)(?:\/decision)?$/.exec(path)?.[1] ?? path
 
+const HOW_IT_GOES: Record<string, string> = { email: 'by email', mail: 'by mail', 'certified-mail': 'by Certified Mail', 'in-person': 'in person' }
+
 /** What a recorded decision said, in words the person reading it follows. */
 const summarize = (services: Service[], row: DecisionLogRow): string => {
   const scopeInfo = (name: string) => scopeOf(services, name)
@@ -559,6 +561,13 @@ const summarize = (services: Service[], row: DecisionLogRow): string => {
     const { allow, reasons = {} } = row.result as { allow?: boolean; reasons?: Record<string, string> }
     const why = Object.values(reasons).join(' ')
     return `${allow === true ? 'Allowed' : 'Refused'}: ${decision} somebody else’s ${facts['which-detail']}${why ? ` — ${why}` : ''}`
+  }
+  if (decision === 'writing') {
+    const { facts } = row.input as { facts: { 'which-service': string; 'how-it-goes': string } }
+    const { allow, reasons = {} } = row.result as { allow?: boolean; reasons?: Record<string, string> }
+    const why = Object.values(reasons).join(' ')
+    const name = services.find(({ id }) => id === facts['which-service'])?.name ?? facts['which-service']
+    return `${allow === true ? 'Allowed' : 'Refused'}: ${name} sending you something, ${HOW_IT_GOES[facts['how-it-goes']] ?? facts['how-it-goes']}${why ? ` — ${why}` : ''}`
   }
   const input = row.input as AuthorizationInput
   const result = row.result as { allow?: boolean; reason?: string } | boolean

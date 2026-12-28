@@ -39,9 +39,15 @@ import type { Site } from './site.ts'
  * or else as this service was deployed with them. Where they say nothing of
  * it, it is up to the person alone.
  *
+ * Which services may have something sent to somebody is the organization's to
+ * say as well: `accounts.fairgarden.org/policies/writing`. The service that
+ * delivers for all of them is told how to reach a person, who is not asked,
+ * and only where that answers yes: see api-contacts.ts.
+ *
  * Every decision on what is allowed is recorded in `id_policy_decisions` for audits, labelled
  * with the revision that made it, and every revision in
- * `id_policy_revisions`, so the two can be read side by side. If a decision
+ * `id_policy_revisions`, so the two can be read side by side. That somebody may
+ * be written to is in `id_contact_uses` instead, once for each service. If a decision
  * cannot be made, the answer is no.
  */
 
@@ -110,6 +116,9 @@ interface AskedOfDetail<Facts = unknown> extends Asked<{ roles: string[]; 'which
 }
 type Permission = { allow?: boolean; reasons?: Record<string, string>; missing?: string[] }
 
+/** Every way there is for something to reach somebody, as a policy names it. */
+export type HowItGoes = 'email' | 'mail' | 'certified-mail' | 'in-person'
+
 type IdDecisions = {
   authz: { input: AuthorizationInput; result: { allow: boolean; reason?: string } }
   release: { input: ReleaseInput; result: Release }
@@ -126,6 +135,11 @@ type IdDecisions = {
   locking: { input: AskedOfDetail; result: Permission }
   /** What color is the name tag of somebody with these roles, and for which of them? It is about nobody in particular, as far as this knows. */
   'name-tag': { input: Asked<{ roles: string[] }>; result: { terms?: Record<string, unknown> } }
+  /** May this service have something sent to somebody, this way? `user` is who it is for, for the record. */
+  writing: {
+    input: Asked<{ 'which-service': string; 'how-it-goes': HowItGoes; 'service-is-ours': boolean }> & { user: { name: string } }
+    result: Permission
+  }
   /** How long what somebody did here is kept. */
   retention: { input: Asked<Record<never, never>>; result: { terms?: Record<string, unknown> } }
 }
@@ -136,6 +150,7 @@ const STANDARDS = {
   correcting: 'accounts.fairgarden.org/policies/correcting',
   locking: 'accounts.fairgarden.org/policies/locking',
   'name-tag': 'accounts.fairgarden.org/policies/name-tag',
+  writing: 'accounts.fairgarden.org/policies/writing',
   retention: 'accounts.fairgarden.org/policies/retention',
 } as const
 
@@ -169,6 +184,10 @@ const DETAILS: Readonly<Record<string, readonly string[]>> = {
   // that keeps the profile from a service keeps this too.
   legal_name: ['profile', 'legal-name'],
 }
+/** What the documents have a name for: see the standard. */
+const NAMED: ReadonlySet<string> = new Set(['email', 'profile', 'legal-name', 'phone', 'address', 'residence', 'membership'])
+/** What they call anything else, which a service of the organization's own keeps, where they do not know its name. */
+const ANOTHER = 'another'
 const detailsOf = (scope: string): readonly string[] => DETAILS[scope] ?? [scope.replaceAll('_', '-')]
 
 /** What tells a service nothing of somebody but that it is them: signing in, and staying so. */
@@ -206,7 +225,9 @@ const builtIn: PolicyOptions<IdDecisions>['builtIn'] = {
       const known = answers.get(detail)
       if (known) return known
       // As if they agree to it: nothing goes anywhere until they have.
-      const answer = await ask('sharing', { tenant, facts: { 'which-detail': detail, 'person-agreed': true, 'service-is-ours': client.ours } })
+      const asked = (called: string) => ask('sharing', { tenant, facts: { 'which-detail': called, 'person-agreed': true, 'service-is-ours': client.ours } })
+      const byName = await asked(detail)
+      const answer = byName.allow !== true && !NAMED.has(detail) && byName.missing?.includes('which-detail') ? await asked(ANOTHER) : byName
       answers.set(detail, answer)
       return answer
     }
@@ -230,6 +251,7 @@ const builtIn: PolicyOptions<IdDecisions>['builtIn'] = {
   correcting: (input) => ({ allow: isOfficer(input) && input.facts['person-asked'] }),
   locking: () => ({ allow: false }),
   'name-tag': () => ({ terms: {} }),
+  writing: () => ({ allow: true }),
   retention: () => ({ terms: {} }),
 }
 
@@ -244,6 +266,8 @@ const revisions = drizzleRevisions(db, policyRevisions)
 const decisionLog: DecisionLogger = async (entry) => {
   const { tenant, purpose } = (entry.input ?? {}) as { tenant?: unknown; purpose?: unknown }
   if ((entry.path.endsWith('/retention/decision') || purpose === 'Show') && entry.error === undefined) return
+  // One for each email there is would bury the rest: when somebody was last written to, and for whom, is kept by itself.
+  if (entry.path.endsWith('/writing/decision') && (entry.result as Permission | undefined)?.allow === true) return
   if (typeof tenant !== 'string') throw new Error(`The ${entry.path} decision names no tenant`)
   await (await db()).insert(policyDecisions).values({ ...toRow(entry), tenant })
 }
@@ -357,6 +381,12 @@ export const mayDo = async (site: Site, act: 'verifying' | 'correcting' | 'locki
     act === 'correcting' ? policy.decide('correcting', { ...asked, facts: { ...facts, 'person-asked': personAsked } }) : policy.decide(act, { ...asked, facts })
   )
   return allow === true
+}
+
+/** Whether a service may have something sent to somebody, by the organization's documents as they are now, and why not. */
+export const mayWrite = async (site: Site, { account, service, how, ours }: { account: string; service: string; how: HowItGoes; ours: boolean }): Promise<Decision> => {
+  const { allow, reasons = {} } = await deciding((await policyAt(site)).decide('writing', { tenant: site.tenant, user: { name: account }, facts: { 'which-service': service, 'how-it-goes': how, 'service-is-ours': ours } }))
+  return allow === true ? { allowed: true } : { allowed: false, reason: Object.values(reasons).join(' ') || UNSAID }
 }
 
 /**

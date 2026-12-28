@@ -6,6 +6,7 @@ import '@fairgarden/design/utils/fonts'
 import { Ground } from '@fairgarden/design/foundations/ground'
 import { ClientProvider } from '@fairgarden/design/utils/ClientProvider'
 import { DocumentHead } from '@fairgarden/design/utils/document'
+import { GROUND } from '@fairgarden/id/lib/ground'
 import { indicators } from '@fairgarden/id/lib/indicators'
 import { pageBrand } from '@fairgarden/id/lib/server/brand'
 import { previewTenantServed } from '@fairgarden/id/lib/server/site'
@@ -57,9 +58,6 @@ export const revalidate = 60
 const served = async (segment: unknown): Promise<void> => {
   if (!(await previewTenantServed(segment))) notFound()
 }
-
-/** Every page is on this one: what tells this app from the others on its site. */
-const GROUND = 'rose'
 
 /**
  * The root layout sits below all three indicator segments so the theme can

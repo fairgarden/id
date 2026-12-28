@@ -38,7 +38,7 @@ stops sharing stops going out then, to services people agreed to before as well.
 `ours` is whether the organization runs the service itself: on its own domain or
 one under it.
 
-The answer is `{ "scopes": ["openid"], "reasons": { "residential_address": "Only the club’s own services may ask where you live." } }`.
+The answer is `{ "scopes": ["openid"], "reasons": { "residential_address": "Only a service of our own is told where somebody lives." } }`.
 
 ## Reasons are shown
 
@@ -62,13 +62,14 @@ own subject, whatever the policy is called:
 | `accounts.fairgarden.org/policies/retention` | How long is what somebody did here kept? |
 | `…/verifying`, `…/correcting`, `…/locking` | May somebody with these roles [check, put right or lock](/overview/checking) this detail of somebody else's? |
 | `…/name-tag` | [What color](/overview/name-tags#the-color) is the name tag of somebody with these roles, and for which of them? |
+| `…/writing` | May this service have something [sent to somebody](/api/contactreviews), who is not asked? |
 
 **Sharing** is asked with these facts, as if the person agrees: nothing is given
 to a service until they have.
 
 | Fact | |
 | --- | --- |
-| `which-detail` | What it asks for: `email`, `profile`, `legal-name`, `phone`, `address`, `residence`, `membership`, or another scope's own name |
+| `which-detail` | What it asks for: `email`, `profile`, `legal-name`, `phone`, `address`, `residence`, `membership`, or another scope's own name, and `another` where the documents do not know that name |
 | `person-agreed` | `true` |
 | `service-is-ours` | Whether the organization runs the service |
 
@@ -82,6 +83,20 @@ own neither.
 What it says no to is withheld, with its reasons. Where the documents say nothing
 of it, it is up to the person alone.
 
+**Writing** is asked each time something is to go to somebody, with these facts.
+Where the documents say nothing of it, every service may.
+
+| Fact | |
+| --- | --- |
+| `which-service` | The client ID of the service that has something for them, such as `members` |
+| `how-it-goes` | `email`, `mail`, `certified-mail` or `in-person` |
+| `service-is-ours` | Whether the organization runs the service |
+
+What this service writes about somebody's own account, such as a code to sign in
+with, is not asked about. A no is recorded with the other decisions about them. A yes
+is not, or there would be one for each email: their account shows when each service
+last wrote.
+
 **Retention** may say `sharing-days`, how long what somebody agreed to share is
 remembered, and `decision-days`, how long each decision about their account is.
 id keeps things for as long as the documents say, and never longer than it would
@@ -92,10 +107,15 @@ Other standards under `accounts.fairgarden.org` say what id cannot check by
 itself: who may have an account, how one is closed, and what is done when
 something gets out. Those are only shown, on the page below.
 
-`examples/privacy` has one of each kind, as procedure writes them:
+`examples/privacy` is a community garden's documents, written by the items of procedure's
+checklist that settle these: *Accounts on our site*, *What we know about people*,
+*Checking somebody's details*, *Colors for name tags* and *Writing to people*.
+`examples/services` has the rules of procedure's own that work out the rest from them, such
+as who may check a detail from whom the documents leave it to. A distribution that has
+procedure has them already:
 
 ```bash
-pnpm policy:test   # fg-policy test --dir examples/privacy
+pnpm policy:test   # fg-policy test --base examples/services --dir examples/privacy
 ```
 
 The distribution builds the documents into one policy when it deploys, and id's

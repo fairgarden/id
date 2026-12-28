@@ -6,7 +6,7 @@ test.describe('the API', () => {
     expect(discovery).toMatchObject({
       issuer: 'http://localhost:3110',
       authorization_endpoint: 'http://localhost:3110/oidc/auth',
-      scopes_supported: expect.arrayContaining(['openid', 'phone', 'residential_address', 'legal_name', 'email_shown', 'phone_shown', 'club']),
+      scopes_supported: expect.arrayContaining(['openid', 'phone', 'residential_address', 'legal_name', 'email_shown', 'phone_shown', 'training']),
       code_challenge_methods_supported: ['S256'],
     })
     const jwks = await (await request.get(discovery.jwks_uri)).json()

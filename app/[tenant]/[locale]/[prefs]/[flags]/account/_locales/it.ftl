@@ -178,6 +178,11 @@ remove-access-note = Il servizio non riceverà più nulla dal suo account. Al pr
 remove-access-note-name = Il servizio non riceverà più nulla dal suo account. Al prossimo accesso dovrà chiederglielo di nuovo. Il suo nome resterà su ciò che ha fatto lì.
 keep-access = Mantieni l’accesso
 services-note = Per condividere qualcosa che aveva rifiutato, rimuova l’accesso del servizio e acceda di nuovo, oppure lo condivida quando il servizio lo richiede. Ciò che un servizio mostra agli altri si sceglie da quel servizio.
+written-to = Inviato a lei
+written-note = Un servizio può farle inviare qualcosa. Quel servizio non riceve il suo indirizzo: lo riceve solo quello che fa la consegna.
+written-email = Per email, l’ultima volta il { DATETIME($at, dateStyle: "long") }
+written-mail = Al suo indirizzo postale, l’ultima volta il { DATETIME($at, dateStyle: "long") }
+written-in-person = Al suo indirizzo di residenza, l’ultima volta il { DATETIME($at, dateStyle: "long") }
 
 ## What policy decided
 

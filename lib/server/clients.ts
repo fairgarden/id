@@ -1,6 +1,7 @@
 import { and, asc, eq, sql } from 'drizzle-orm'
 import {
   ACCOUNT_CLIENT_ID,
+  RESERVED_IDS,
   assertWebUrl,
   checkClaims,
   ConfigError,
@@ -138,7 +139,7 @@ const titleCase = (value: string): string =>
 /** Enrol a service for one tenant, or change one, with the defaults `FG_ID_SERVICE_*` would have. */
 export const saveClient = async (database: Executor, tenant: string, input: ClientInput): Promise<void> => {
   const { id } = input
-  if (!ID.test(id) || id === ACCOUNT_CLIENT_ID) {
+  if (!ID.test(id) || RESERVED_IDS.includes(id)) {
     throw new ConfigError(`${JSON.stringify(id)} cannot be a client ID here`)
   }
   const url = input.url?.replace(/\/+$/, '')

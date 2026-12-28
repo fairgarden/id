@@ -178,6 +178,11 @@ remove-access-note = Der Dienst bekommt nichts mehr aus Ihrem Konto. Wenn Sie si
 remove-access-note-name = Der Dienst bekommt nichts mehr aus Ihrem Konto. Wenn Sie sich das nächste Mal dort anmelden, muss er wieder fragen. Ihr Name bleibt bei dem stehen, was Sie dort getan haben.
 keep-access = Zugriff behalten
 services-note = Möchten Sie etwas doch noch teilen? Entfernen Sie den Zugriff des Dienstes und melden Sie sich dort neu an. Oder teilen Sie es, wenn der Dienst wieder danach fragt. Was ein Dienst anderen zeigt, wählen Sie in diesem Dienst.
+written-to = An Sie geschickt
+written-note = Ein Dienst kann Ihnen etwas schicken lassen. Er selbst erfährt Ihre Adresse nicht, nur der Dienst, der es zustellt.
+written-email = Per E-Mail, zuletzt am { DATETIME($at, dateStyle: "long") }
+written-mail = An Ihre Postanschrift, zuletzt am { DATETIME($at, dateStyle: "long") }
+written-in-person = An Ihre Wohnanschrift, zuletzt am { DATETIME($at, dateStyle: "long") }
 
 ## What policy decided
 

@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -49,17 +49,17 @@ describe('checking people’s details', () => {
     documents = path.join(mkdtempSync(path.join(tmpdir(), 'checks-')), 'policies.tar.gz')
     split = path.join(path.dirname(documents), 'split.tar.gz')
     if (hasOpa) {
-      const build = (dir: string, out: string) => execFileSync(path.join(ROOT, 'node_modules', '.bin', 'fg-policy'), ['build', '--dir', dir, '--out', out], { cwd: ROOT, stdio: 'ignore' })
-      build('examples/privacy', documents)
-      const dir = path.join(path.dirname(documents), 'split')
-      cpSync(path.join(ROOT, 'examples/privacy'), dir, { recursive: true })
-      rmSync(path.join(dir, 'records/checking/checking_test.rego'))
-      for (const [file, role] of [['who-checks-a-detail', 'Checkers'], ['putting-a-detail-right', 'Fixers'], ['locking-a-detail', 'Lockers']]) {
-        const at = path.join(dir, 'records/checking', `${file}.rego`)
+      const build = (services: string, out: string) => execFileSync(path.join(ROOT, 'node_modules', '.bin', 'fg-policy'), ['build', '--base', services, '--dir', 'examples/privacy', '--out', out], { cwd: ROOT, stdio: 'ignore' })
+      build('examples/services', documents)
+      const services = path.join(path.dirname(documents), 'services')
+      cpSync(path.join(ROOT, 'examples/services'), services, { recursive: true })
+      for (const [file, role] of [['verifying', 'Checkers'], ['correcting', 'Fixers'], ['locking', 'Lockers']]) {
+        const at = path.join(services, `${file}.rego`)
         const text = readFileSync(at, 'utf8')
-        writeFileSync(at, `${text.slice(0, text.indexOf('decision := '))}decision := {"allow": allowed, "reasons": {}, "missing": []}\n\ndefault allowed := false\n\nallowed if "${role}" in input.facts.roles\n`)
+        const decides = text.lastIndexOf('# METADATA')
+        writeFileSync(at, `${/^package .+$/m.exec(text)![0]}\n\nimport rego.v1\n\nreasons := {}\n\nmissing := []\n\ndefault allow := false\n\nallow if "${role}" in input.facts.roles\n\n${text.slice(decides)}`)
       }
-      build(dir, split)
+      build(services, split)
     }
   })
   afterAll(() => void members.close())
@@ -68,7 +68,7 @@ describe('checking people’s details', () => {
     asks = 0
   })
 
-  /** By the club's documents in examples/privacy, by those that split it, or by none. */
+  /** By the garden's documents in examples/privacy, by those that split it, or by none. */
   const by = (which: 'documents' | 'split' | 'nothing') => {
     vi.resetModules()
     for (const key of ['FG_POLICY_ALLOW_UNSIGNED', 'FG_POLICY_WHOLE_BUNDLE']) delete process.env[key]

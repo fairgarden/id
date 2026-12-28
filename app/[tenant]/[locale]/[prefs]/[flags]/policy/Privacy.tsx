@@ -14,7 +14,7 @@ import styles from './policy.module.css'
 
 export type Privacy = NonNullable<Policy['spec']['privacy']>
 
-/** What is kept about somebody, each with what it is for. It is the same on every site: see `accounts`, `usernames`, `verifications`, `nameTags`, `passkeys`, `sessions` and `policyDecisions` in lib/server/schema.ts. */
+/** What is kept about somebody, each with what it is for. It is the same on every site: see `accounts`, `usernames`, `verifications`, `nameTags`, `passkeys`, `sessions`, `contactUses` and `policyDecisions` in lib/server/schema.ts. */
 const KEPT: ReadonlyArray<[what: ReactNode, why: ReactNode]> = [
   [<Locale.ScopeEmail key="what" />, <LocalePolicy.KeptEmail key="why" />],
   [<Locale.ScopeProfile key="what" />, <LocalePolicy.KeptProfile key="why" />],
@@ -26,6 +26,7 @@ const KEPT: ReadonlyArray<[what: ReactNode, why: ReactNode]> = [
   [<Locale.NameTags key="what" />, <LocalePolicy.KeptNameTags key="why" />],
   [<Locale.Passkeys key="what" />, <LocalePolicy.KeptPasskeys key="why" />],
   [<LocalePolicy.SignIns key="what" />, <LocalePolicy.KeptSignIns key="why" />],
+  [<LocalePolicy.WrittenTo key="what" />, <LocalePolicy.KeptWrittenTo key="why" />],
   [<Locale.Decisions key="what" />, <LocalePolicy.KeptDecisions key="why" />],
   [<LocalePolicy.Cookies key="what" />, <LocalePolicy.KeptCookies key="why" />],
 ]
@@ -109,7 +110,7 @@ export function PrivacySections({ privacy }: { privacy: Privacy | undefined }) {
   )
 }
 
-/** The services an account signs somebody in to here, and which of them keep details of their own. */
+/** The services an account signs somebody in to here, which of them keep details of their own, and the one told where to reach them. */
 export function Services({ services }: { services: Privacy['services'] }) {
   if (services.length === 0) return null
   return (
@@ -124,6 +125,13 @@ export function Services({ services }: { services: Privacy['services'] }) {
         .map(({ name, displayName }) => (
           <p key={name}>
             <LocalePolicy.ServiceKeeps service={displayName} />
+          </p>
+        ))}
+      {services
+        .filter(({ delivers }) => delivers)
+        .map(({ name, displayName }) => (
+          <p key={name}>
+            <LocalePolicy.ServiceDelivers service={displayName} />
           </p>
         ))}
     </Section>

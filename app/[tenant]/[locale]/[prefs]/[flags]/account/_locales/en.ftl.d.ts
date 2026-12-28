@@ -939,6 +939,62 @@ export interface Messages {
   ServicesNote: Message<Record<never, never>>
   /**
    * ```ftl
+   * written-to = Sent to you
+   * ```
+   */
+  WrittenTo: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * written-note = A service can have something sent to you. The service itself is not told your address, only the one that delivers it is.
+   * ```
+   */
+  WrittenNote: Message<Record<never, never>>
+  /**
+   * Each is under the name of a service: to which of their addresses, and when last.
+   * Variables:
+   *   $at (Date) - The last time.
+   *
+   * ```ftl
+   * written-email = By email, last on { DATETIME($at, dateStyle: "long") }
+   * ```
+   */
+  WrittenEmail: Message<{
+    /**
+     * The last time.
+     */
+    at: Date | DateValue
+  }>
+  /**
+   * Variables:
+   *   $at (Date) - The last time.
+   *
+   * ```ftl
+   * written-mail = To your mailing address, last on { DATETIME($at, dateStyle: "long") }
+   * ```
+   */
+  WrittenMail: Message<{
+    /**
+     * The last time.
+     */
+    at: Date | DateValue
+  }>
+  /**
+   * By somebody who brings it.
+   * Variables:
+   *   $at (Date) - The last time.
+   *
+   * ```ftl
+   * written-in-person = To your residential address, last on { DATETIME($at, dateStyle: "long") }
+   * ```
+   */
+  WrittenInPerson: Message<{
+    /**
+     * The last time.
+     */
+    at: Date | DateValue
+  }>
+  /**
+   * ```ftl
    * decisions-none = No service has asked for anything yet.
    * ```
    */

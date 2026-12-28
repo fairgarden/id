@@ -2,6 +2,15 @@
 
 ## 0.1.0-alpha.7
 
+- Where a site has the [delivery service](https://github.com/fairgarden/delivery), sign-in emails go through it, and this service needs no mail server. The codes and links in them are named as secrets, so whoever looks at what was sent sees them blacked out ([#35](https://github.com/fairgarden/id/pull/35))
+- The delivery service, and no other, is told how to reach somebody when there is something for them: `POST /api/v1alpha1/contactreviews`. It has to show that the service whose letter it is signed for this person itself, so neither of the two can look anybody up alone. Nobody is asked for their consent. The organization's documents say which services may write to people, by `accounts.fairgarden.org/policies/writing`; each person sees in their account which did, to which address and when last; and the privacy page says so ([#35](https://github.com/fairgarden/id/pull/35))
+- No service can have the client ID `id`, which is what this one signs as when it writes to somebody ([#35](https://github.com/fairgarden/id/pull/35))
+- Every email is made of the design system's email components, with dark colors where a mail app has them ([#35](https://github.com/fairgarden/id/pull/35))
+- **Breaking:** Email is from `account@` the site's domain, where `FG_ID_EMAIL_FROM` says nothing else, and no longer from `no-reply@`: somebody may answer it ([#35](https://github.com/fairgarden/id/pull/35))
+- Where an organization's documents list what a service may ask for, and a service of its own keeps something that isn't on the list, they are asked about `another` instead of the request being refused as unclear ([#35](https://github.com/fairgarden/id/pull/35))
+- `examples/privacy` is written from procedure's checklist, so it is what an organization gets there, and builds beside procedure's own rules ([#35](https://github.com/fairgarden/id/pull/35))
+- For running it: migration `0017_contact_uses` adds a table. In development beside the delivery service, sign-in codes are in its mailbox, `/delivery/dev/mailbox`; `FG_ID_MOCK_EMAIL=true` keeps them in this one's ([#35](https://github.com/fairgarden/id/pull/35))
+
 ## 0.1.0-alpha.6
 
 - **Breaking:** An account has a legal name, asked for as it is made, and a preferred name, which is what everybody else sees. `profile` gives a service the preferred one as `name` and `nickname`, or else the legal one as `name`. A legal name goes to a service only with the new scope `legal_name`, which is never selected for somebody. Whoever has an account keeps the name they gave as their legal one, until they change it. Migration `0011_preferred_name` adds the columns ([#33](https://github.com/fairgarden/id/pull/33))

@@ -54,7 +54,7 @@ pnpm policy:test                        # the example policies (needs the opa CL
 
 Nothing outside this repository is needed. The browser tests build the
 service for production and sign in to it from `e2e/mock-service.ts`, which is
-both an ordinary OIDC client and a service supplying the `club` scope's
+both an ordinary OIDC client and a service supplying the `training` scope's
 claims; passkeys use Chromium's virtual authenticator. `.github/workflows/test.yml`
 runs all three.
 
@@ -298,7 +298,7 @@ The documents are the distribution's `policies/`, kept with
 is adopted after that. `examples/privacy` is what such policies look like:
 
 ```bash
-pnpm policy:test   # fg-policy test --dir examples/privacy
+pnpm policy:test   # fg-policy test --base examples/services --dir examples/privacy
 ```
 
 `/policy` is the privacy policy: what is kept, who gets it and how long for,

@@ -94,6 +94,18 @@ export interface Messages {
   KeptSignIns: Message<Record<never, never>>
   /**
    * ```ftl
+   * written-to = What was sent to you
+   * ```
+   */
+  WrittenTo: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * kept-written-to = Which services had something sent to you, to which of your addresses, and when last. Not what it was.
+   * ```
+   */
+  KeptWrittenTo: Message<Record<never, never>>
+  /**
+   * ```ftl
    * kept-decisions = Each time a rule allowed or refused something about your account, and why.
    * ```
    */
@@ -141,6 +153,20 @@ export interface Messages {
   ServiceKeeps: Message<{
     /**
      * One of them, such as Members.
+     */
+    service: string
+  }>
+  /**
+   * Variables:
+   *   $service (String) - The one that delivers email and mail for the others, such as Delivery.
+   *
+   * ```ftl
+   * service-delivers = { $service } delivers what the others have for you, so it is told your email or postal address when it needs it, without asking you first. The others are not told.
+   * ```
+   */
+  ServiceDelivers: Message<{
+    /**
+     * The one that delivers email and mail for the others, such as Delivery.
      */
     service: string
   }>

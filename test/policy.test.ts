@@ -194,7 +194,7 @@ describe('policy decisions', () => {
 # related_resources:
 #   - ref: "file://./page.md"
 #     description: "The words it is read from, as adopted: binding"
-${custom}package handbook.club.policies["${id}"]
+${custom}package handbook.garden.policies["${id}"]
 
 import rego.v1
 
@@ -223,12 +223,12 @@ ${rules}
         { description: 'It may be given anything but where they live, unless it is ours.', custom }
       ) + 'decision := {"allow": count(reasons) == 0, "reasons": reasons, "missing": []}\n'
     const DOCUMENTS = {
-      'policies/.manifest': '{"metadata":{"organization":"Example Club"}}',
+      'policies/.manifest': '{"metadata":{"organization":"Example Garden"}}',
       [SHARING]: sharing(),
       'policies/records/sharing/page.md': '# Policy 4.2: What another service is given\n\n<!-- policy: "sharing" -->\n\nAnother service is given **nothing** of where they live.\n\n---\n\n[Comments on Policy 4.2, which are not binding](./comments.md)\n',
       'policies/records/page.md': '# Chapter 4: What we know\n',
       'policies/kept.rego': policyOf('kept', 'How long it is kept', 'accounts.fairgarden.org/policies/retention', 'statement', '') + 'decision := {"statement": "Not long.", "terms": {"sharing-days": 90, "decision-days": 1000}, "missing": []}\n',
-      'policies/bylaws.rego': '# METADATA\n# title: The bylaws\npackage handbook.club.bylaws\n\nimport rego.v1\n\nquorum := 4200\n',
+      'policies/bylaws.rego': '# METADATA\n# title: The bylaws\npackage handbook.garden.bylaws\n\nimport rego.v1\n\nquorum := 4200\n',
     }
 
     /** The documents, or what is given in their place, with whatever is beside them. */
@@ -251,7 +251,7 @@ ${rules}
     const KEPT_BACK = { scopes: ['openid', 'email', 'offline_access'], reasons: { residential_address: 'Only our own services may ask where you live.' } }
 
     it('are as the service has them, where the documents say nothing of it', async () => {
-      const policy = await runs(build({ 'policies/.manifest': '{"metadata":{"organization":"Quiet Club"}}', 'policies/bylaws.rego': DOCUMENTS['policies/bylaws.rego'].replace('quorum', '# METADATA\n# entrypoint: true\nquorum') }))
+      const policy = await runs(build({ 'policies/.manifest': '{"metadata":{"organization":"Quiet Garden"}}', 'policies/bylaws.rego': DOCUMENTS['policies/bylaws.rego'].replace('quorum', '# METADATA\n# entrypoint: true\nquorum') }))
       await keepsToItsOwnRules(policy)
       expect((await policy.decideRelease(AT, asking(EVENTS, 'q'))).scopes).toEqual(asking(EVENTS).scopes)
       // Nor of who checks somebody's details: an officer does, puts right what they were asked about, and nobody locks any.
@@ -259,6 +259,29 @@ ${rules}
       expect([await may('verifying', ['The Officers']), await may('correcting', ['officer'], true), await may('correcting', ['officer']), await may('locking', ['officer'])]).toEqual([true, true, false, false])
       expect([await may('verifying', ['Secretary']), await may('verifying', []), await may('correcting', ['Office'], true)]).toEqual([false, false, false])
       expect(await policy.retentionAt(AT)).toEqual({ sharedDays: 365, decisionsDays: 400 })
+      // Nor of who writes to people: any of the services does, and there is no record of each email.
+      expect(await policy.mayWrite(AT, { account: 'w', service: 'events', how: 'mail', ours: false })).toEqual({ allowed: true })
+      expect(await recorded('w')).toEqual([])
+    })
+
+    it('are what the documents say of which services write to somebody, with each no on record', async () => {
+      const writing = policyOf('writing', 'Writing to a member', 'accounts.fairgarden.org/policies/writing', 'permission', 'reasons["paper"] := "Only our own services send letters." if {\n\tinput.facts["how-it-goes"] != "email"\n\tnot input.facts["service-is-ours"]\n}\n', { description: 'Only our own services send letters.', custom: '' })
+      const policy = await runs(build({ ...DOCUMENTS, 'policies/writing.rego': writing + 'decision := {"allow": count(reasons) == 0, "reasons": reasons, "missing": []}\n' }))
+      const asks = (how: 'email' | 'certified-mail', ours: boolean) => policy.mayWrite(AT, { account: 'x', service: 'events', how, ours })
+      expect([await asks('email', false), await asks('certified-mail', true)]).toEqual([{ allowed: true }, { allowed: true }])
+      expect(await asks('certified-mail', false)).toEqual({ allowed: false, reason: 'Only our own services send letters.' })
+      expect(await recorded('x')).toEqual([expect.objectContaining({ path: 'org/fairgarden/accounts/policies/writing/decision', input: expect.objectContaining({ facts: { 'which-service': 'events', 'how-it-goes': 'certified-mail', 'service-is-ours': false } }) })])
+    })
+
+    it('are asked of something else, where they have no name for what a service of theirs keeps', async () => {
+      const LISTED = 'decision := {"allow": count(reasons) + count(missing) == 0, "reasons": reasons, "missing": missing}\n\nmissing := [id | some id in ["which-detail"]; not input.facts[id] in {"email", "phone", "another"}]\n'
+      const only = (reason: string) => policyOf('sharing', 'What another service is given', 'accounts.fairgarden.org/policies/sharing', 'permission', `reasons["ours"] := "${reason}" if {\n\tinput.facts["which-detail"] == "another"\n\tnot input.facts["service-is-ours"]\n}\n`)
+      const policy = await runs(build({ ...DOCUMENTS, [SHARING]: only('Only our own services are given that.') + LISTED }))
+      const given = (client: typeof EVENTS, scope: string) => policy.decideRelease(AT, { user: { name: 'o' }, client, scopes: [scope], purpose: 'Preview' })
+      expect(await given(MEMBERS, 'training')).toEqual({ scopes: ['training'], reasons: {} })
+      expect(await given(EVENTS, 'training')).toEqual({ scopes: [], reasons: { training: 'Only our own services are given that.' } })
+      // What the standard has a name for is never something else: the documents left it out.
+      expect(await given(MEMBERS, 'address')).toEqual({ scopes: [], reasons: { address: 'The organization’s policy asks something of it that this site cannot tell.' } })
     })
 
     it('are what the documents say of what a service is given, and why; and never of whose an account is', async () => {
@@ -279,7 +302,7 @@ ${rules}
 
       // Kept, so a decision it made can be read beside it after it is replaced.
       const { disclosure } = await policy.currentPolicy(AT)
-      expect(await policy.pastPolicy(AT, disclosure!.revision)).toMatchObject({ engine: 'bundle', disclosure: { revision: disclosure!.revision, organization: { organization: 'Example Club' } }, firstUsedAt: expect.any(Date) })
+      expect(await policy.pastPolicy(AT, disclosure!.revision)).toMatchObject({ engine: 'bundle', disclosure: { revision: disclosure!.revision, organization: { organization: 'Example Garden' } }, firstUsedAt: expect.any(Date) })
       expect(await policy.pastPolicy(AT, '2020.01.01+000000000000')).toBeUndefined()
       // One of many sites is shown what has decided something there, and not what another organization went by.
       const shared = { ...AT, single: false }
@@ -345,17 +368,17 @@ ${rules}
 
     it('are shown to anyone as the organization’s documents say them, and the rest of those are not', async () => {
       const bundle = build()
-      await runs(bundle, { FG_ID_PROCEDURE_URL: 'https://procedures.{tenant}' })
+      await runs(bundle, { FG_ID_PROCEDURE_URL: 'https://procedures.{tenant}', FG_ID_DELIVERY_URL: 'https://members.test' })
       const { readPolicy } = await import('@fairgarden/id/lib/server/api-policy')
       const service = { id: 'members', name: 'Members', names: { es: 'Miembros' }, url: 'https://members.test', claims: { membership: ['membership'] } }
       const read = async (name: string) => ((await readPolicy.handle({ params: { name }, site: SITE, services: [service, { ...service, id: 'events', name: 'Events', names: {}, url: undefined, claims: {} }], locale: 'es' } as unknown as RouteContext, undefined)) as { body: Policy }).body
       const { spec } = await read('current')
-      expect(spec.packages.filter(({ about }) => about).map(({ name }) => name)).toEqual(['handbook.club.policies.kept', 'handbook.club.policies.sharing'])
+      expect(spec.packages.filter(({ about }) => about).map(({ name }) => name)).toEqual(['handbook.garden.policies.kept', 'handbook.garden.policies.sharing'])
       expect(spec.packages[0]).toMatchObject({ name: 'fairgarden.id', decisions: [{ name: 'authz' }, { name: 'release' }] })
       // By its title, with where it is in the documents beside it, and without what is there for a program or to go somewhere else.
       expect(spec.pages).toEqual([
-        { id: 'sharing', title: 'What another service is given', cited: { in: 'procedures', chapter: 'What we know', number: '4.2' }, policy: { id: 'sharing' }, words: 'Another service is given **nothing** of where they live.', packages: ['handbook.club.policies.sharing'] },
-        { id: 'kept', title: 'How long it is kept', policy: { id: 'kept' }, packages: ['handbook.club.policies.kept'] },
+        { id: 'sharing', title: 'What another service is given', cited: { in: 'procedures', chapter: 'What we know', number: '4.2' }, policy: { id: 'sharing' }, words: 'Another service is given **nothing** of where they live.', packages: ['handbook.garden.policies.sharing'] },
+        { id: 'kept', title: 'How long it is kept', policy: { id: 'kept' }, packages: ['handbook.garden.policies.kept'] },
       ])
       expect(spec.documents).toBe(`https://procedures.${SITE.tenant}`)
       expect(spec.packages.find(({ about }) => about)).not.toHaveProperty('page')
@@ -366,7 +389,7 @@ ${rules}
         signedInDays: 14,
         sharedDays: 90,
         decisionsDays: 400,
-        services: [{ name: 'members', displayName: 'Miembros', url: 'https://members.test', keepsDetails: true }, { name: 'events', displayName: 'Events', keepsDetails: false }],
+        services: [{ name: 'members', displayName: 'Miembros', url: 'https://members.test', keepsDetails: true, delivers: true }, { name: 'events', displayName: 'Events', keepsDetails: false, delivers: false }],
       })
       // A past one is its rules alone: what is kept is said as it is now.
       expect((await read(spec.revision!)).spec.privacy).toBeUndefined()

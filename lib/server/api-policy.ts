@@ -7,8 +7,8 @@ import { ACCOUNT_CLIENT_ID } from './config.ts'
 import { ApiError } from './errors.ts'
 import { LIFETIME_DAYS } from './lifetimes.ts'
 import { ABOUT, currentBundle, currentPolicy, OURS, OWN, pastPolicy, retentionAt, type PolicyState } from './policy.ts'
-import { procedureUrl } from './policy-deliveries.ts'
-import type { Site } from './site.ts'
+import { deliveryServiceOf } from './service-token.ts'
+import { procedureUrl, type Site } from './site.ts'
 
 const UNREADABLE = 'The policy could not be read. Nothing it decides can be done until it can.'
 
@@ -22,7 +22,7 @@ const privacyAt = async ({ site, services, locale }: Pick<RouteContext, 'site' |
   ...(await retentionAt(site)),
   services: services
     .filter(({ id }) => id !== ACCOUNT_CLIENT_ID)
-    .map((service) => ({ name: service.id, displayName: nameIn(service, locale), ...(service.url ? { url: service.url } : {}), keepsDetails: Object.keys(service.claims).length > 0 })),
+    .map((service) => ({ name: service.id, displayName: nameIn(service, locale), ...(service.url ? { url: service.url } : {}), keepsDetails: Object.keys(service.claims).length > 0, delivers: service === deliveryServiceOf(site, services) })),
 })
 
 /** The policy in force, as the API describes it to anyone. */

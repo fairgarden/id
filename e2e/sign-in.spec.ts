@@ -51,7 +51,7 @@ test.describe('which language to go on in', () => {
     // The email to verify the address is in Spanish too, and so is where it leads.
     const list = await (await request.get('/api/v1alpha1/mockmessages')).json()
     const message = list.items.find((item: { spec: { to: string } }) => item.spec.to === email)
-    expect(message.spec.html).toContain('<html lang="es"')
+    expect(message.spec.html).toMatch(/<html [^>]*lang="es"/)
     expect(message.spec.text).toContain('/es/verify-email?token=')
 
     // Never asked again on this device.

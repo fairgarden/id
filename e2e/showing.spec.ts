@@ -163,9 +163,9 @@ test.describe('what a service may show others', () => {
   test('is no yes of whoever the account passes to: he is asked for everything sensitive himself', async ({ page, browser, request }) => {
     const address = uniqueEmail('passes-on')
     // Somebody who mistyped, or meant to: they say yes to all of it.
-    const asked = 'openid email profile legal_name phone address club'
+    const asked = 'openid email profile legal_name phone address training'
     await signUp(page, { email: address, name: 'Mallory Mistype', scope: asked })
-    for (const title of ['Legal name', 'Phone number', 'Mailing address', 'Club']) await scope(page, title).check()
+    for (const title of ['Legal name', 'Phone number', 'Mailing address', 'Training']) await scope(page, title).check()
     await page.getByRole('button', { name: 'Allow' }).click()
     await mockClaims(page)
     await tell(page, { phoneNumber: '+64 21 555 0100', mailingAddress: { country: 'NZ' } })
@@ -183,12 +183,12 @@ test.describe('what a service may show others', () => {
     await skipPasskey(his)
     await expect(his.getByRole('heading', { name: 'Share with Mock Service?' })).toBeVisible()
     await expect(his.getByRole('checkbox')).toHaveCount(4)
-    for (const title of ['Legal name', 'Phone number', 'Mailing address', 'Club']) await expect(scope(his, title)).not.toBeChecked()
+    for (const title of ['Legal name', 'Phone number', 'Mailing address', 'Training']) await expect(scope(his, title)).not.toBeChecked()
     await his.getByRole('button', { name: 'Allow' }).click()
     const claims = await mockClaims(his)
     // What everybody is taken to share is, and so are the details: those are his now.
     expect(claims).toMatchObject({ email: address, name: 'Mallory Mistype' })
-    for (const claim of ['legal_name', 'phone_number', 'address', 'club', 'email_shown', 'phone_number_shown']) expect(claims).not.toHaveProperty(claim)
+    for (const claim of ['legal_name', 'phone_number', 'address', 'training', 'email_shown', 'phone_number_shown']) expect(claims).not.toHaveProperty(claim)
     await setOut(his)
     await expect(email(his)).not.toBeChecked()
     await expect(phone(his)).not.toBeChecked()

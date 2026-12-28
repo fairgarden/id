@@ -178,6 +178,11 @@ remove-access-note = Sèvis la p ap jwenn anyen ankò nan kont ou. Pwochen fwa w
 remove-access-note-name = Sèvis la p ap jwenn anyen ankò nan kont ou. Pwochen fwa w konekte sou li, l ap oblije mande w ankò. Non w ap rete sou sa ou te fè ladan l.
 keep-access = Kenbe aksè a
 services-note = Pou w pataje yon enfòmasyon ou te refize pataje, retire aksè sèvis la epi konekte sou li ankò, oswa pataje l lè sèvis la mande w li ankò. Sa yon sèvis montre lòt moun, se nan sèvis la ou chwazi l.
+written-to = Sa yo voye ba ou
+written-note = Yon sèvis ka fè yo voye yon bagay ba ou. Sèvis sa a pa jwenn adrès ou; se sèlman sèvis ki livre l la ki jwenn li.
+written-email = Pa imèl, dènye fwa { DATETIME($at, dateStyle: "long") }
+written-mail = Nan adrès postal ou, dènye fwa { DATETIME($at, dateStyle: "long") }
+written-in-person = Nan adrès kay ou, dènye fwa { DATETIME($at, dateStyle: "long") }
 
 ## What policy decided
 

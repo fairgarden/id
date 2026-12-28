@@ -12,6 +12,7 @@
   },
   "files": [
     "app",
+    "emails",
     "lib",
     "pages",
     "public",
@@ -42,7 +43,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "policy:test": "fg-policy test --dir examples/privacy",
+    "policy:test": "fg-policy test --base examples/services --dir examples/privacy",
     "policy:log": "node lib/server/cli.ts policy log",
     "changelog": "fg-dist changelog",
     "dist": "fg-dist",
@@ -71,6 +72,7 @@
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-email": "^6.11.19",
     "react-markdown": "^10.1.0",
     "resend": "^6.42.0",
     "uqr": "^0.1.3",
@@ -132,15 +134,22 @@
         "description": "A random value that has the running service do one thing, once, for whoever set it: replace its keys after a leak, say. Set a new one each time.",
         "sensitive": true
       },
+      "FG_ID_DELIVERY_URL": {
+        "description": "Where the delivery service is, which sends sign-in codes and is told how to reach people: its FG_DELIVERY_URL, and its mount point if a monolith serves it. Serving many tenants, {tenant} stands for each one's hostname. With it, this service needs no mail server.",
+        "example": "https://delivery.example.org",
+        "unlessMounted": "@fairgarden/delivery"
+      },
       "FG_ID_SMTP_URL": {
-        "description": "The SMTP server sign-in codes are emailed through; without it, or Resend's Vercel integration, nobody can sign in by email.",
+        "description": "The SMTP server sign-in codes are emailed through, where there is no delivery service; without either, or Resend's Vercel integration, nobody can sign in by email.",
         "required": "deployed",
         "sensitive": true,
         "example": "smtps://user:password@smtp.example.com:465",
         "unless": [
           "FG_ID_MOCK_EMAIL",
-          "RESEND_API_KEY"
-        ]
+          "RESEND_API_KEY",
+          "FG_ID_DELIVERY_URL"
+        ],
+        "unlessMounted": "@fairgarden/delivery"
       },
       "FG_ID_PROCEDURE_URL": {
         "description": "Where procedure is, which delivers the policy whenever the organization's documents change, so that no deployment is needed: its FG_PROCEDURE_URL, and its mount point if a monolith serves it. Serving many tenants, {tenant} stands for each one's hostname. Without it, the policy is the one the deployment was built with.",

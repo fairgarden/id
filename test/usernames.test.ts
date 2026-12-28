@@ -497,7 +497,7 @@ describe('usernames', () => {
     it('hears it from nobody else, of nobody else, and once with each token', async () => {
       const one = await somebody('Tom Quiet', 'Tom Vale', { joining: false })
       const other = (await generateKeyPair('ES256')).privateKey
-      const kept = (services: Service[]) => services.map((service) => ({ ...service, claims: { club: ['club'] } }))
+      const kept = (services: Service[]) => services.map((service) => ({ ...service, claims: { training: ['training'] } }))
       for (const wrong of [{ key: other }, { typ: 'fg-invitation+jwt' }, { typ: 'JWT' }, { iss: 'events' }, { aud: 'https://another.example' }, { kept: [] }, { kept: kept(services) }]) expect((await tell(one.id, wrong)).code, JSON.stringify(wrong)).toBe(401)
       expect((await tell(one.id, { sub: 'somebody-else' })).code).toBe(403)
       expect((await tell('nobody-here')).code).toBe(404)

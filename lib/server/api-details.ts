@@ -41,7 +41,8 @@ import {
   type Shown,
 } from './checks.ts'
 import { db } from './db.ts'
-import { detailEmail, sendEmail } from './email.ts'
+import { sendEmail } from './email.ts'
+import { detailEmail } from './emails.tsx'
 import { ApiError, invalid } from './errors.ts'
 import { logError } from './log.ts'
 import { taggable } from './name-tags.ts'
@@ -151,7 +152,7 @@ const tell = async ({ site }: RouteContext, { owner, detail, acts }: Done): Prom
   const locale = languageOf(owner.locale)?.locale as LanguageTag | undefined
   const named = siteIn(site, locale)
   const link = `${site.issuer}${localePath(locale, '/account/checks')}`
-  await detailEmail(named, { to: owner.email, link, detail, acts, locale })
+  await detailEmail(named, { to: owner.email, ...(owner.emailVerified ? { account: owner.id } : {}), link, detail, acts, locale })
     .then((message) => sendEmail(named, message))
     .catch((error: unknown) => logError('[id] could not tell somebody what was done to a detail of theirs', error))
 }

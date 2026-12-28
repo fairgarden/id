@@ -23,6 +23,8 @@ kept-passkeys = What checks them, what each is called, and when it was last used
 # Beside it is what is kept of them, or for how long.
 sign-ins = Where you are signed in
 kept-sign-ins = Each browser you are signed in with, and the services you went on to.
+written-to = What was sent to you
+kept-written-to = Which services had something sent to you, to which of your addresses, and when last. Not what it was.
 kept-decisions = Each time a rule allowed or refused something about your account, and why.
 cookies = Cookies
 kept-cookies = A few, in your browser: to keep you signed in, and to remember your language and how the pages look. None of them follows you to other sites.
@@ -36,6 +38,9 @@ services-here = These services sign you in with this account
 # Variables:
 #   $service (String) - One of them, such as Members.
 service-keeps = { $service } also keeps details about you. Another service gets those only once you agree.
+# Variables:
+#   $service (String) - The one that delivers email and mail for the others, such as Delivery.
+service-delivers = { $service } delivers what the others have for you, so it is told your email or postal address when it needs it, without asking you first. The others are not told.
 shared-hosts = The companies that host this site and deliver its email handle it too.
 
 ## How long it is kept: each has a length of time beside it, such as “14 days”

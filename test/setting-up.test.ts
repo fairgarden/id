@@ -95,7 +95,7 @@ describe('setting a site up', () => {
     const claim = async (client: string, sub: string) => on.organizerClaim(await on.db(), TENANT, services, { client, sub })
     expect(await claim('members', ann.id)).toEqual({ organizer: true })
     expect(await claim('members', 'someone-else')).toEqual({})
-    expect(await claim('club', ann.id)).toEqual({})
+    expect(await claim('training', ann.id)).toEqual({})
     await on.setUp(await on.db(), TENANT)
     expect(await claim('members', ann.id)).toEqual({})
     expect(await stage()).toBe('SetUp')
@@ -216,7 +216,7 @@ describe('setting a site up', () => {
     it('is for that service alone, with a request signed for this once', async () => {
       await join('ann@example.com', KEY)
       const jti = crypto.randomUUID()
-      const refused = [undefined, 'not-a-token', await token({ key: other }), await token({ type: 'JWT' }), await token({ iss: 'club' }), await token({ aud: 'https://elsewhere.test' }), await token({ age: 600 })]
+      const refused = [undefined, 'not-a-token', await token({ key: other }), await token({ type: 'JWT' }), await token({ iss: 'training' }), await token({ aud: 'https://elsewhere.test' }), await token({ age: 600 })]
       for (const bearer of refused) expect((await invite(bearer)).status).toBe(401)
       expect((await invite(await token({ sub: 'dora@example.com' }))).status).toBe(403)
       for (const url of ['https://elsewhere.test/join', origin.replace('/members', '/membership'), 'javascript:alert(1)']) expect((await invite(await token(), { url })).status, url).toBe(422)
