@@ -1,0 +1,93 @@
+# Contact reviews
+
+Finding out how to reach somebody, for the service that delivers email and
+letters for all of them. It takes two signatures: of that service, and of the one
+that writes to them. Neither can find out where somebody is by itself.
+
+| | |
+| --- | --- |
+| `POST contactreviews` | how to reach one person, one way |
+| `GET contactuses` | which services had something sent to whoever is signed in |
+
+```json
+{
+  "kind": "ContactReview",
+  "spec": { "account": "5f0c…", "method": "Mail", "proof": "eyJ0eXAiOiJmZy1yZWNpcGllbnQrand0…" }
+}
+```
+
+- `account` — whom it is for.
+- `method` — how it goes: `Email`, `Mail`, `CertifiedMail` or `InPerson`.
+- `proof` — that the service whose letter it is writes to them, [as it signed that
+  itself](#what-the-service-that-writes-signs).
+
+The answer has what they go by, and only what that way of going needs:
+
+```json
+{
+  "kind": "ContactReview",
+  "spec": { "account": "5f0c…", "method": "Mail" },
+  "status": {
+    "name": "Maya Ortiz",
+    "address": { "street_address": "12 Mill Road", "locality": "Riverbend", "region": "OR", "postal_code": "97000", "country": "US" }
+  }
+}
+```
+
+| `method` | `status` has |
+| --- | --- |
+| `Email` | `email`, if they have proven that it is theirs |
+| `Mail`, `CertifiedMail` | `address`, their mailing address |
+| `InPerson` | `address`, their residential address |
+
+What they never gave is left out. Otherwise it answers with a `Status`:
+
+| | |
+| --- | --- |
+| `403`, `Forbidden` | The organization's documents [let nothing of that service's be sent](/overview/policy#what-it-asks-of-the-organizations-documents) this way, or its proof is no good |
+| `404`, `NotFound` | Nobody has that account |
+| `409`, `503` | Ask again: the account passed to somebody else just then, or the keys of the service that writes to them could not be read |
+
+## Who may ask
+
+The service at [`FG_ID_DELIVERY_URL`](/reference/configuration#email), and no
+other, with a bearer token signed by the key it signs in with, as an ES256, PS256
+or EdDSA JWT:
+
+| | |
+| --- | --- |
+| `typ` | `fg-contact-review+jwt`, in the header |
+| `iss` | its client ID |
+| `aud` | this site's issuer |
+| `sub` | the account, as in `spec.account` |
+| `method` | as in the `spec` |
+| `iat`, `exp` | within two minutes, and 5 seconds more for clocks that differ |
+| `jti` | a random value: each token works once |
+
+## What the service that writes signs
+
+It gives the one that delivers a `proof` for each person it has something for, which
+that passes on. It is a JWT signed by the key it signs in with, whose other half is at
+its `/auth/jwks`:
+
+| | |
+| --- | --- |
+| `typ` | `fg-recipient+jwt`, in the header |
+| `iss` | its URL, as this site has it: `https://members.example.org` |
+| `aud` | this site's issuer |
+| `sub` | the account |
+| `iat`, `exp` | for 60 days at most |
+| `jti` | a random value |
+
+So whose letter it is is never the word of the one that delivers, and what that signs
+itself is no proof. One is good each time it is asked about until it runs out, since an
+email may be tried again, and a letter may come back.
+
+This service signs its own the same way, with the key it signs tokens with.
+
+## What people see of it
+
+Nobody is asked whether it may: an organization writes to its members. So `GET
+contactuses` gives whoever is signed in each service that had something sent to
+them, by which of their addresses and when last, and their account shows it under
+"What you share". It doesn't say what was sent, and nothing is kept of how often.

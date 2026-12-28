@@ -177,6 +177,11 @@ remove-access-note = 이 서비스는 더 이상 계정에서 정보를 받지 �
 remove-access-note-name = 이 서비스는 더 이상 계정에서 정보를 받지 못합니다. 다음에 로그인하실 때 다시 동의를 받아야 합니다. 서비스에서 하신 일에는 이름이 그대로 남습니다.
 keep-access = 연결 유지
 services-note = 공유하지 않기로 하신 정보를 공유하시려면 서비스의 연결을 끊고 다시 로그인하시거나, 서비스에서 다시 요청할 때 공유하시면 됩니다. 서비스에서 다른 사람에게 보이는 정보는 해당 서비스에서 선택하실 수 있습니다.
+written-to = 회원님께 보낸 것
+written-note = 서비스에서 회원님께 무언가를 보낼 수 있습니다. 그 서비스에는 주소를 알리지 않으며, 전달을 맡은 서비스에만 알립니다.
+written-email = 이메일로 보냄, 마지막: { DATETIME($at, dateStyle: "long") }
+written-mail = 우편 주소로 보냄, 마지막: { DATETIME($at, dateStyle: "long") }
+written-in-person = 거주지 주소로 보냄, 마지막: { DATETIME($at, dateStyle: "long") }
 
 ## What policy decided
 

@@ -8,7 +8,7 @@ import { serve } from '@fairgarden/id/lib/server/api'
 import { readBrand } from '@fairgarden/id/lib/server/api-brand'
 import { clientNameIn, saveClient, servicesFor } from '@fairgarden/id/lib/server/clients'
 import { db } from '@fairgarden/id/lib/server/db'
-import { signInEmail } from '@fairgarden/id/lib/server/email'
+import { signInEmail } from '@fairgarden/id/lib/server/emails'
 import { forgetTenants, requireSite, saveTenant, siteIn } from '@fairgarden/id/lib/server/site'
 import { useDatabase } from './helpers/database'
 
@@ -97,7 +97,7 @@ describe('a tenant’s names', () => {
     expect(clientNameIn({ site, services, locale: 'es' }, 'gone')).toBe('gone')
 
     // An email is in its reader's language, and from the site as they know it.
-    const email = await signInEmail(siteIn(site, 'es'), { to: 'a@b.test', code: '123456', link: 'https://acme.test/x', minutes: 10, locale: 'es' })
+    const email = await signInEmail(siteIn(site, 'es'), { to: 'a@b.test', code: '123456', link: 'https://acme.test/x', token: 'x', minutes: 10, locale: 'es' })
     expect(email.subject).toContain('Acme Mundial')
   })
 })

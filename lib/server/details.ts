@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import type { Executor, Transaction } from './db.ts'
 import { ApiError } from './errors.ts'
-import { detailEvents, detailLocks, detailRequests, nameTags, VERIFIED_DETAILS, type VerifiedDetail } from './schema.ts'
+import { contactUses, detailEvents, detailLocks, detailRequests, nameTags, VERIFIED_DETAILS, type VerifiedDetail } from './schema.ts'
 import { digestOf, type Checkable } from './verifications.ts'
 
 /**
@@ -112,7 +112,7 @@ export const followUsername = async (tx: Transaction, { tenant, id }: Owner, { a
  * whoever had it until now, and the reasons that were given were given to them.
  * What is locked stays so: or proving an address would be a way to have it
  * unlocked. Their name tags have their name on them, so nothing is left of
- * those.
+ * those, nor of which services wrote to them.
  */
 export const passDetailsOn = async (tx: Transaction, { tenant, id }: Owner): Promise<void> => {
   await tx.delete(detailRequests).where(and(eq(detailRequests.tenant, tenant), eq(detailRequests.accountId, id)))
@@ -121,4 +121,5 @@ export const passDetailsOn = async (tx: Transaction, { tenant, id }: Owner): Pro
     .set({ reason: null })
     .where(and(eq(detailEvents.tenant, tenant), eq(detailEvents.accountId, id), isNotNull(detailEvents.reason)))
   await tx.delete(nameTags).where(and(eq(nameTags.tenant, tenant), eq(nameTags.accountId, id)))
+  await tx.delete(contactUses).where(and(eq(contactUses.tenant, tenant), eq(contactUses.accountId, id)))
 }

@@ -52,6 +52,11 @@ export default defineConfig({
         FG_ID_EMBEDDED_S3_PORT: '54411',
         FG_ID_SERVICE_MOCK_URL: MOCK,
         FG_ID_SERVICE_MOCK_NAME: JSON.stringify({ en: 'Mock Service', fr: 'Service fictif' }),
+        // It delivers for all of them, and is told how to reach people. What this service sends stays in its own mailbox, to be read here.
+        FG_ID_SERVICE_POST_URL: `${MOCK}/post`,
+        FG_ID_SERVICE_POST_NAME: 'Post Room',
+        FG_ID_DELIVERY_URL: `${MOCK}/post`,
+        FG_ID_MOCK_EMAIL: 'true',
         FG_ID_SERVICE_CLUB_URL: `${MOCK}/club`,
         FG_ID_SERVICE_CLUB_NAME: 'Club',
         FG_ID_SERVICE_CLUB_CLAIMS: 'club',

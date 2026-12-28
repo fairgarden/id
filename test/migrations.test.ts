@@ -311,4 +311,22 @@ describe('the migrations', () => {
     expect(kept.payload.rejected.openid.scope.split(' ').sort()).toEqual(['address', 'phone'])
     await migrate(pool, migrations.directory, migrations)
   })
+
+  it('keep once for each service and address when somebody was last written to, and forget it with them', async () => {
+    const migrations = declaredMigrations(ROOT)!
+    const { pool } = database
+    await pool.query(`insert into id_accounts (tenant, id, email) values ('uses.test', 'ann', 'ann@example.com')`)
+    const use = (id: string, detail: string) => pool.query(`insert into id_contact_uses (tenant, account_id, service, detail) values ('uses.test', $1, 'members', $2)`, [id, detail])
+    await use('ann', 'email')
+    await use('ann', 'mailing_address')
+    await expect(use('ann', 'email')).rejects.toThrow(/id_contact_uses/)
+    await expect(use('ann', 'phone')).rejects.toThrow(/id_contact_uses_detail/)
+    await expect(use('nobody', 'email')).rejects.toThrow(/id_contact_uses_account_fk/)
+    await pool.query(`delete from id_accounts where tenant = 'uses.test'`)
+    expect((await pool.query(`select * from id_contact_uses`)).rows).toEqual([])
+
+    await rollback(pool, migrations.directory, migrations, { to: '0016_tag_colors' })
+    expect((await pool.query(`select table_name from information_schema.tables where table_name = 'id_contact_uses'`)).rows).toEqual([])
+    await migrate(pool, migrations.directory, migrations)
+  })
 })

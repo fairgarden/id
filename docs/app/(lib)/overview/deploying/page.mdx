@@ -45,9 +45,20 @@ models by their class names, which a bundle would minify.
 
 ## Email
 
-Sign-in emails go over SMTP, `FG_ID_SMTP_URL`, or through Resend's API when its
-Vercel integration has set `RESEND_API_KEY`, from `no-reply@` the domain it set
-in `RESEND_EMAIL_DOMAIN`. Without either, a local host uses the mock mailbox,
+Where the site has a [delivery service](https://github.com/fairgarden/delivery),
+sign-in emails go through it, as every other service's do: in a monolith that mounts
+it, or with `FG_ID_DELIVERY_URL`. It has the mail server, and this service needs none.
+Codes and links are named to it as secrets, so whoever looks at what was sent sees
+them blacked out. In development they are then in its mailbox, `/delivery/dev/mailbox`,
+and not in this service's.
+
+Without one, they go over SMTP, `FG_ID_SMTP_URL`, or through Resend's API when its
+Vercel integration has set `RESEND_API_KEY`, from `account@` the domain it set
+in `RESEND_EMAIL_DOMAIN`. Somebody may answer them, so have that address lead to a
+person. Without either, a local host uses the mock mailbox,
 and a public host sends nothing — anyone who could read the
 mock mailbox could sign in as anyone. `FG_ID_MOCK_EMAIL=true` forces it for a
-demo.
+demo, whatever else is set.
+
+What an email looks like is in `emails/`, made of the design system's email
+components.

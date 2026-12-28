@@ -177,6 +177,11 @@ remove-access-note = 该服务将不再从您的账户获得任何信息。您�
 remove-access-note-name = 该服务将不再从您的账户获得任何信息。您下次登录该服务时，它需要重新征得您的同意。您在该服务中所做的事情仍会显示您的姓名。
 keep-access = 保留授权
 services-note = 如果您想分享之前拒绝分享的信息，请取消对该服务的授权，然后重新登录该服务；也可以等该服务再次询问时分享。服务向其他人显示哪些信息，请在该服务中选择。
+written-to = 发送给您的内容
+written-note = 服务可以请人向您发送内容。该服务不会得知您的地址，只有负责递送的服务才会得知。
+written-email = 通过电子邮件，最近一次：{ DATETIME($at, dateStyle: "long") }
+written-mail = 寄到您的邮寄地址，最近一次：{ DATETIME($at, dateStyle: "long") }
+written-in-person = 送到您的居住地址，最近一次：{ DATETIME($at, dateStyle: "long") }
 
 ## What policy decided
 

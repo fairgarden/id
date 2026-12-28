@@ -1225,7 +1225,7 @@ export const Policy = define(
           sharedDays: z.number().describe('How long a service has what somebody agreed to share, unless they stop'),
           decisionsDays: z.number().describe('How long each decision about somebody is kept'),
           services: z
-            .array(z.object({ name: z.string(), displayName: z.string(), url: z.string().optional(), keepsDetails: z.boolean().describe('Whether it keeps details of its own that it can share with others') }))
+            .array(z.object({ name: z.string(), displayName: z.string(), url: z.string().optional(), keepsDetails: z.boolean().describe('Whether it keeps details of its own that it can share with others'), delivers: z.boolean().describe('Whether it delivers what the others have for somebody, and is told how to reach them for that without asking') }))
             .describe('The services that sign people in here'),
         })
         .optional()
@@ -1372,6 +1372,81 @@ export const Username = define(
   })
 )
 
+const contactMethod = z
+  .enum(['Email', 'Mail', 'CertifiedMail', 'InPerson'])
+  .describe('How it goes, which says what is told: their email address, once they have proven it; where they get their mail; or, `InPerson`, where they live')
+const contactReview = {
+  account: z.string().min(1).max(200).describe('Theirs, as `sub`: also the `sub` of the token this is sent with'),
+  method: contactMethod,
+}
+
+export const ContactReviewCreate = define(
+  'ContactReviewCreate',
+  'Ask how to reach somebody, for one thing that is to be delivered to them.',
+  z.object({
+    apiVersion: apiVersion.optional(),
+    kind: z.literal('ContactReview').optional(),
+    spec: z.strictObject({
+      ...contactReview,
+      proof: z.string().min(1).max(4096).describe('That the service whose letter it is writes to them, as it signed that itself: whichever delivers it only passes this on'),
+    }),
+  })
+)
+
+export const ContactReview = define(
+  'ContactReview',
+  'How to reach somebody one way.',
+  z.object({
+    apiVersion,
+    kind: z.literal('ContactReview'),
+    spec: z.object(contactReview),
+    status: z.object({
+      name: z.string().nullable().describe('The name they go by; null for somebody who has given none'),
+      email: z.string().optional().describe('For an `Email`. Left out where they have not proven that it is theirs'),
+      address: z
+        .object({
+          street_address: z.string().optional(),
+          locality: z.string().optional(),
+          region: z.string().optional(),
+          postal_code: z.string().optional(),
+          country: z.string().optional(),
+        })
+        .optional()
+        .describe('For anything on paper, as the OpenID Connect `address` claim has one. Left out where they gave none'),
+    }),
+  })
+)
+
+export const ContactUse = define(
+  'ContactUse',
+  'That a service had something sent to somebody. The service that delivers it was told where, and nobody else.',
+  z.object({
+    apiVersion,
+    kind: z.literal('ContactUse'),
+    metadata: ObjectMeta,
+    spec: z.object({
+      service: z.string().describe('The client ID of the service that had something for them'),
+      detail: z.enum(['Email', 'MailingAddress', 'ResidentialAddress']).describe('Which of their addresses it went to'),
+    }),
+    status: z.object({
+      displayName: z.string().describe('What the service is called'),
+      logo: BrandLogo.nullable().describe('Its own; null for one that has none'),
+      lastTimestamp: timestamp.describe('When that was last. Nothing is kept of the times before'),
+    }),
+  })
+)
+
+export const ContactUseList = define(
+  'ContactUseList',
+  'Which services had something sent to a person, the last first.',
+  z.object({ apiVersion, kind: z.literal('ContactUseList'), metadata: ListMeta, items: z.array(ContactUse) })
+)
+
+export type ContactMethod = z.infer<typeof contactMethod>
+export type ContactReview = z.infer<typeof ContactReview>
+export type ContactReviewCreate = z.infer<typeof ContactReviewCreate>
+export type ContactUse = z.infer<typeof ContactUse>
+export type ContactUseList = z.infer<typeof ContactUseList>
 export type Username = z.infer<typeof Username>
 export type UsernameCreate = z.infer<typeof UsernameCreate>
 export type Invitation = z.infer<typeof Invitation>

@@ -3,6 +3,7 @@ import { API_GROUP, API_VERSION, GROUP_VERSION } from '@fairgarden/id/lib/api/gr
 import { ClaimsReview, registry, Status } from '@fairgarden/id/lib/api/schemas'
 import { sessionRoutes } from './api-account.ts'
 import { brandRoutes } from './api-brand.ts'
+import { contactRoutes } from './api-contacts.ts'
 import { detailRoutes } from './api-details.ts'
 import { errorResponse, json } from './api-http.ts'
 import { interactionRoutes } from './api-interactions.ts'
@@ -27,7 +28,8 @@ import type { Site } from './site.ts'
  * Each route file exports `serve(<route>)` for its methods; the routes
  * themselves, and what the OpenAPI document says about them, are in
  * `api-interactions.ts`, `api-account.ts`, `api-details.ts`,
- * `api-name-tags.ts`, `api-policy.ts`, `api-brand.ts` and `api-operator.ts`.
+ * `api-name-tags.ts`, `api-policy.ts`, `api-brand.ts`, `api-contacts.ts` and
+ * `api-operator.ts`.
  */
 
 export { serve } from './api-serve.ts'
@@ -42,6 +44,7 @@ export const ROUTES: Route[] = [
   ...operatorRoutes,
   ...invitationRoutes,
   ...usernameRoutes,
+  ...contactRoutes,
 ]
 
 /** The kind each resource and subresource is about, for discovery. */
@@ -68,6 +71,8 @@ const KINDS: Record<string, string> = {
   brands: 'Brand',
   keyrotations: 'KeyRotation',
   invitations: 'Invitation',
+  contactreviews: 'ContactReview',
+  contactuses: 'ContactUse',
   detailrequests: 'DetailRequest',
   detailevents: 'DetailEvent',
   detailaccess: 'DetailAccess',
@@ -152,7 +157,7 @@ const SECURITY: Record<Route['security'], Array<Record<string, string[]>>> = {
   session: [{ session: [] }],
   interaction: [{ interaction: [] }],
   operator: [{ operator: [] }],
-  service: [{ invitationToken: [] }],
+  service: [{ serviceToken: [] }],
   none: [],
 }
 
@@ -295,11 +300,11 @@ export const describeApi = (site: Pick<Site, 'name' | 'issuer'>) => {
           scheme: 'bearer',
           description: 'The deployment’s `FG_OPERATOR_TOKEN`: a random value set by whoever runs it, which works once.',
         },
-        invitationToken: {
+        serviceToken: {
           type: 'http',
           scheme: 'bearer',
           bearerFormat: 'JWT',
-          description: 'Signed by the service that keeps the membership with the key it signs in with, and checked against its keys: `typ` is `fg-invitation+jwt`, `iss` its client ID, `aud` this issuer, `sub` whom it invites, with a `jti`. It works once, within two minutes.',
+          description: 'Signed by the service it is for, the one that keeps the membership or the one that delivers email and letters, with the key it signs in with, and checked against its keys: `typ` is what each operation says, such as `fg-invitation+jwt`, `iss` its client ID, `aud` this issuer, `sub` whom it is about, with a `jti`. It works once, within two minutes.',
         },
         policyDeliveryToken: {
           type: 'http',

@@ -259,6 +259,18 @@ ${rules}
       expect([await may('verifying', ['The Officers']), await may('correcting', ['officer'], true), await may('correcting', ['officer']), await may('locking', ['officer'])]).toEqual([true, true, false, false])
       expect([await may('verifying', ['Secretary']), await may('verifying', []), await may('correcting', ['Office'], true)]).toEqual([false, false, false])
       expect(await policy.retentionAt(AT)).toEqual({ sharedDays: 365, decisionsDays: 400 })
+      // Nor of who writes to people: any of the services does, and there is no record of each email.
+      expect(await policy.mayWrite(AT, { account: 'w', service: 'events', how: 'mail', ours: false })).toEqual({ allowed: true })
+      expect(await recorded('w')).toEqual([])
+    })
+
+    it('are what the documents say of which services write to somebody, with each no on record', async () => {
+      const writing = policyOf('writing', 'Writing to a member', 'accounts.fairgarden.org/policies/writing', 'permission', 'reasons["paper"] := "Only our own services send letters." if {\n\tinput.facts["how-it-goes"] != "email"\n\tnot input.facts["service-is-ours"]\n}\n', { description: 'Only our own services send letters.', custom: '' })
+      const policy = await runs(build({ ...DOCUMENTS, 'policies/writing.rego': writing + 'decision := {"allow": count(reasons) == 0, "reasons": reasons, "missing": []}\n' }))
+      const asks = (how: 'email' | 'certified-mail', ours: boolean) => policy.mayWrite(AT, { account: 'x', service: 'events', how, ours })
+      expect([await asks('email', false), await asks('certified-mail', true)]).toEqual([{ allowed: true }, { allowed: true }])
+      expect(await asks('certified-mail', false)).toEqual({ allowed: false, reason: 'Only our own services send letters.' })
+      expect(await recorded('x')).toEqual([expect.objectContaining({ path: 'org/fairgarden/accounts/policies/writing/decision', input: expect.objectContaining({ facts: { 'which-service': 'events', 'how-it-goes': 'certified-mail', 'service-is-ours': false } }) })])
     })
 
     it('are what the documents say of what a service is given, and why; and never of whose an account is', async () => {
@@ -345,7 +357,7 @@ ${rules}
 
     it('are shown to anyone as the organization’s documents say them, and the rest of those are not', async () => {
       const bundle = build()
-      await runs(bundle, { FG_ID_PROCEDURE_URL: 'https://procedures.{tenant}' })
+      await runs(bundle, { FG_ID_PROCEDURE_URL: 'https://procedures.{tenant}', FG_ID_DELIVERY_URL: 'https://members.test' })
       const { readPolicy } = await import('@fairgarden/id/lib/server/api-policy')
       const service = { id: 'members', name: 'Members', names: { es: 'Miembros' }, url: 'https://members.test', claims: { membership: ['membership'] } }
       const read = async (name: string) => ((await readPolicy.handle({ params: { name }, site: SITE, services: [service, { ...service, id: 'events', name: 'Events', names: {}, url: undefined, claims: {} }], locale: 'es' } as unknown as RouteContext, undefined)) as { body: Policy }).body
@@ -366,7 +378,7 @@ ${rules}
         signedInDays: 14,
         sharedDays: 90,
         decisionsDays: 400,
-        services: [{ name: 'members', displayName: 'Miembros', url: 'https://members.test', keepsDetails: true }, { name: 'events', displayName: 'Events', keepsDetails: false }],
+        services: [{ name: 'members', displayName: 'Miembros', url: 'https://members.test', keepsDetails: true, delivers: true }, { name: 'events', displayName: 'Events', keepsDetails: false, delivers: false }],
       })
       // A past one is its rules alone: what is kept is said as it is now.
       expect((await read(spec.revision!)).spec.privacy).toBeUndefined()

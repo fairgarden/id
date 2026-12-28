@@ -454,6 +454,7 @@ export interface MountedApp {
 }
 
 export const PROCEDURE_PACKAGE = '@fairgarden/procedure'
+export const DELIVERY_PACKAGE = '@fairgarden/delivery'
 
 /**
  * The apps a monolith mounts beside this one: each one's mount, whether it

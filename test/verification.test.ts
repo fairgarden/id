@@ -43,7 +43,7 @@ describe('emailing a new person', () => {
     await startEmailChallenge(await db(), SITE, uid, email, 'ar')
     const { code, html, text } = await lastEmail(email)
     expect(code).toMatch(/^\d{6}$/)
-    expect(html).toContain('<html lang="ar" dir="rtl">')
+    expect(/<html [^>]*>/.exec(html)![0]).toBe('<html dir="rtl" lang="ar">')
     expect(html).not.toContain('sign-in code')
     expect(text).toContain(`/ar/interaction/${uid}?token=`)
   })

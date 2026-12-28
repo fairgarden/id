@@ -220,6 +220,37 @@ test.describe('the account', () => {
     await expect(page.getByRole('heading', { name: 'Share with Mock Service?' })).toBeVisible()
   })
 
+  test('shows which services had something sent to them, and what was refused', async ({ page, request }) => {
+    const email = uniqueEmail('written')
+    await signUp(page, { email })
+    await page.getByRole('button', { name: 'Allow' }).click()
+    const { sub: account } = await mockClaims(page)
+    await page.goto('/account/sharing')
+    const main = page.getByRole('main')
+    await expect(main.getByRole('button', { name: 'Remove Access' })).toBeVisible()
+    await expect(main.getByRole('heading', { name: 'Sent to you' })).toHaveCount(0)
+
+    const send = async (method: string, service: string) => {
+      const answer = await page.request.post(`${MOCK}/send`, { data: { account, method, service } })
+      return { status: answer.status(), ...(await answer.json()) }
+    }
+    // Nothing goes to an address nobody has shown is theirs.
+    expect((await send('Email', 'club')).status).toEqual({ name: 'Test Person' })
+    await verifyEmail(page, request, email)
+    expect(await send('Email', 'club')).toMatchObject({ kind: 'ContactReview', status: { email } })
+    expect(await send('Mail', 'club')).toMatchObject({ kind: 'Status', reason: 'Forbidden' })
+
+    await page.goto('/account/sharing')
+    await expect(main.getByRole('heading', { name: 'Sent to you' })).toBeVisible()
+    const rows = main.getByRole('listitem').filter({ hasText: 'By email, last on' })
+    await expect(rows).toHaveCount(1)
+    await expect(rows.getByRole('heading', { name: 'Club' })).toBeVisible()
+    await expect(main.getByText('To your mailing address')).toHaveCount(0)
+
+    const { items } = await (await page.request.get('/api/v1alpha1/policydecisions?fieldSelector=spec.decision=writing')).json()
+    expect(items.map(({ status }: { status: { summary: string } }) => status.summary)).toEqual(['Refused: Club sending you something, by mail — Only the club’s own services may send something to your address.'])
+  })
+
   test('adds, renames and removes passkeys', async ({ page, request }) => {
     await signUp(page, { email: uniqueEmail('keys') })
     await page.getByRole('button', { name: 'Allow' }).click()

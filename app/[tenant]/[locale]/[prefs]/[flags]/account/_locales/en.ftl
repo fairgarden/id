@@ -220,6 +220,22 @@ remove-access-note-name = It gets nothing more from your account. When you next 
 keep-access = Keep Access
 services-note = To share something you declined, remove the service’s access and sign in to it again, or share it when the service asks again. What a service shows other people, you choose from the service.
 
+## What the services had sent to them, under the list of services: each that did
+
+written-to = Sent to you
+written-note = A service can have something sent to you. The service itself is not told your address, only the one that delivers it is.
+# Each is under the name of a service: to which of their addresses, and when last.
+# Variables:
+#   $at (Date) - The last time.
+written-email = By email, last on { DATETIME($at, dateStyle: "long") }
+# Variables:
+#   $at (Date) - The last time.
+written-mail = To your mailing address, last on { DATETIME($at, dateStyle: "long") }
+# By somebody who brings it.
+# Variables:
+#   $at (Date) - The last time.
+written-in-person = To your residential address, last on { DATETIME($at, dateStyle: "long") }
+
 ## What policy decided
 
 decisions-none = No service has asked for anything yet.

@@ -7,7 +7,7 @@ import type { Logo, Logos } from '../brand.ts'
 import { indicators } from '../indicators.ts'
 import { nameIn, type Name, type Names } from '../names.ts'
 /* eslint-enable no-relative-import-paths/no-relative-import-paths */
-import { getConfig, isLocalHost, isPreviewHost, mountPath, originAt, publicUrl } from './config.ts'
+import { DELIVERY_PACKAGE, env, getConfig, isLocalHost, isPreviewHost, mountedApps, mountPath, originAt, PROCEDURE_PACKAGE, publicUrl, trimSlash } from './config.ts'
 import { db, type Executor } from './db.ts'
 import { logos, tenantNames, tenants } from './schema.ts'
 
@@ -80,6 +80,26 @@ const hostnameOf = (host: string): string => host.replace(/:\d+$/, '').replace(/
  */
 export const appUrl = (site: Pick<Site, 'base' | 'inPath' | 'tenant'>, mount: string, tenantAware = true): string =>
   `${site.base}${mount}${site.inPath && tenantAware ? `/${site.tenant}` : ''}`
+
+/**
+ * Another of the deployment's services, for a site. A variable says where it
+ * is, with `{tenant}` standing for the tenant's hostname where each has its
+ * own; or it is mounted beside this one in a monolith, where it is as it works
+ * that out itself. Undefined where there is none.
+ */
+const neighborUrl = (site: Site, variable: string, pkg: string, itsOwn: string): string | undefined => {
+  const configured = env(variable)
+  if (configured) return trimSlash(configured.replaceAll('{tenant}', site.tenant))
+  const mounted = mountedApps()[pkg]
+  if (!mounted) return undefined
+  return site.single ? `${trimSlash(env(itsOwn) ?? publicUrl())}${mounted.mount}` : appUrl(site, mounted.mount, mounted.tenant === true)
+}
+
+/** Where the organization's documents are, and what is in force is said from. */
+export const procedureUrl = (site: Site): string | undefined => neighborUrl(site, 'FG_ID_PROCEDURE_URL', PROCEDURE_PACKAGE, 'FG_PROCEDURE_URL')
+
+/** Where email and letters are sent from. It is told how to reach somebody, which no other service is: see `api-contacts.ts`. */
+export const deliveryUrl = (site: Site): string | undefined => neighborUrl(site, 'FG_ID_DELIVERY_URL', DELIVERY_PACKAGE, 'FG_DELIVERY_URL')
 
 /**
  * The site a route's tenant segment and the request's headers name, or
@@ -277,14 +297,17 @@ export const passkeysFor = (site: Site): { rpId: string; origins: string[] } => 
     : { rpId: hostname, origins: [site.origin] }
 }
 
-/** Where a site's email comes from, and whether it goes to the mock mailbox instead. */
-export const emailFor = (site: Site): { from: string; mock: boolean } => {
+/** What sends a site's email: the service that delivers for all of them, where there is one, or this one itself. And whether it goes to the mock mailbox instead. */
+export const emailFor = (site: Site): { through?: string; from: string; mock: boolean } => {
   const { email } = getConfig()
   const hostname = new URL(site.origin).hostname
+  const through = email.forceMock ? undefined : deliveryUrl(site)
   return {
-    from: email.from ?? `${site.name} <no-reply@${email.resendDomain ?? hostname}>`,
+    ...(through ? { through } : {}),
+    // Somebody reads what comes back to it, so it is no address that says not to answer.
+    from: email.from ?? `${site.name} <account@${email.resendDomain ?? hostname}>`,
     // Never on a public host unless asked for: anyone could read the
     // sign-in links in the mailbox.
-    mock: !email.smtpUrl && !email.resendApiKey && (isLocalHost(hostname) || email.forceMock),
+    mock: !through && !email.smtpUrl && !email.resendApiKey && (isLocalHost(hostname) || email.forceMock),
   }
 }

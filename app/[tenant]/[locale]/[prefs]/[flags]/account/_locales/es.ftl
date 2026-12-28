@@ -179,6 +179,11 @@ remove-access-note = El servicio no recibirá nada más de su cuenta. La próxim
 remove-access-note-name = El servicio no recibirá nada más de su cuenta. La próxima vez que inicie sesión en él, tendrá que volver a pedírselo. Su nombre seguirá apareciendo en lo que haya hecho allí.
 keep-access = Mantener el acceso
 services-note = Si cambia de opinión y quiere compartir un dato, quite el acceso del servicio y vuelva a iniciar sesión en él, o compártalo cuando el servicio se lo pida de nuevo. Lo que un servicio muestra a otras personas se elige desde ese servicio.
+written-to = Lo que se le ha enviado
+written-note = Un servicio puede pedir que se le envíe algo a usted. Ese servicio no conoce su dirección; solo la conoce el que hace la entrega.
+written-email = Por correo electrónico, la última vez el { DATETIME($at, dateStyle: "long") }
+written-mail = A su dirección postal, la última vez el { DATETIME($at, dateStyle: "long") }
+written-in-person = A su dirección residencial, la última vez el { DATETIME($at, dateStyle: "long") }
 
 ## What policy decided
 

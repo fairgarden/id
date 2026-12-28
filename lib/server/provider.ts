@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import type { JSONWebKeySet, JWK } from 'jose'
 import Provider, { errors, interactionPolicy, type ClientMetadata, type Configuration, type KoaContextWithOIDC } from 'oidc-provider'
 import { resourcePath } from '@fairgarden/id/lib/api/group'
 import { accountCallbackUrl, pageUrl } from '@fairgarden/id/lib/pages'
@@ -111,6 +112,9 @@ export const currentSigningKey = async (site: Site) => (await current(site)).key
 
 /** The key the account's pages sign in to the site with right now. */
 export const currentClientKey = async (site: Site) => (await current(site)).keys.clientKeys[0]
+
+/** Every key a token of the site's may have been signed with that is still good, as anybody may have them. */
+export const publicSigningKeys = async (site: Site): Promise<JSONWebKeySet> => ({ keys: (await current(site)).keys.jwks.keys.map(publicHalf) as JWK[] })
 
 /** What every client here is, whoever it is: nothing a service says changes it. */
 const FAPI_CLIENT = {

@@ -25,6 +25,9 @@ import { receiveEvent, type ClaimValue } from '@fairgarden/policy/signals'
  * which roles somebody has, and since when they are a member, who is given
  * both by `POST /roles`. Of somebody whose status is `silent` it says nothing.
  *
+ * And "Post Room" (`post`), at /post, delivers what the others have for people:
+ * `POST /send` has it ask the id service how to reach somebody for one of them.
+ *
  * Run with `node e2e/mock-service.ts`; Playwright starts it.
  */
 
@@ -98,11 +101,11 @@ const readBody = async (req: http.IncomingMessage) => {
   return body
 }
 
-/** Ask something of an id service as the one that keeps the membership does: signed for that alone, and about `sub`. */
-const askAsMembers = async (to: string, resource: string, typ: string, sub: string, spec: unknown) => {
-  const token = await new SignJWT()
+/** Ask something of an id service as another service does, the one that keeps the membership unless it says so: signed for that alone, and about `sub`. */
+const askAs = async (to: string, resource: string, typ: string, sub: string, spec: unknown, { as = 'members', claims = {} }: { as?: string; claims?: Record<string, unknown> } = {}) => {
+  const token = await new SignJWT(claims)
     .setProtectedHeader({ alg: 'ES256', kid: KID, typ })
-    .setIssuer('members')
+    .setIssuer(as)
     .setAudience(to)
     .setSubject(sub)
     .setJti(randomUUID())
@@ -123,6 +126,9 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
     json(res, 200, { keys: [{ ...(await exportJWK(publicKey)), kid: KID, alg: 'ES256', use: 'sig' }] }),
   // The same key, as the service at /members publishes it.
   'GET /members/auth/jwks': async (req, res, url) => routes['GET /auth/jwks'](req, res, url),
+
+  'GET /post/auth/jwks': async (req, res, url) => routes['GET /auth/jwks'](req, res, url),
+  'GET /club/auth/jwks': async (req, res, url) => routes['GET /auth/jwks'](req, res, url),
 
   'GET /': async (req, res, url) => {
     const known = sessions.get(cookie(req) ?? '')
@@ -293,13 +299,30 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
 
   'POST /invite': async (req, res) => {
     const { to, ...spec } = JSON.parse(await readBody(req)) as { to: string; email: string; locale?: string }
-    const answer = await askAsMembers(to, 'invitations', 'fg-invitation+jwt', spec.email, { ...spec, url: BASE })
+    const answer = await askAs(to, 'invitations', 'fg-invitation+jwt', spec.email, { ...spec, url: BASE })
     json(res, answer.status, await answer.json())
   },
 
   'POST /join': async (req, res) => {
     const { subject } = JSON.parse(await readBody(req)) as { subject: string }
-    const answer = await askAsMembers(ID_URL, 'usernames', 'fg-username+jwt', subject, { subject })
+    const answer = await askAs(ID_URL, 'usernames', 'fg-username+jwt', subject, { subject })
+    json(res, answer.status, await answer.json())
+  },
+
+  'POST /send': async (req, res) => {
+    const spec = JSON.parse(await readBody(req)) as { account: string; method: string; service: string }
+    const { account, method, service } = spec
+    // What the service that writes to them signed itself, which the one that delivers only passes on.
+    const proof = await new SignJWT()
+      .setProtectedHeader({ alg: 'ES256', kid: KID, typ: 'fg-recipient+jwt' })
+      .setIssuer(`${BASE}/${service}`)
+      .setAudience(ID_URL)
+      .setSubject(account)
+      .setJti(randomUUID())
+      .setIssuedAt()
+      .setExpirationTime('60d')
+      .sign(privateKey)
+    const answer = await askAs(ID_URL, 'contactreviews', 'fg-contact-review+jwt', account, { account, method, proof }, { as: 'post', claims: { method } })
     json(res, answer.status, await answer.json())
   },
 

@@ -3,7 +3,8 @@ import { and, count, desc, eq, gt, isNull, or, sql } from 'drizzle-orm'
 import type { LanguageTag } from '@fairgarden/id/lib/languages'
 import { changeUnverifiedEmail, verifyEmail, type Account } from './accounts.ts'
 import type { Database } from './db.ts'
-import { sendEmail, signInEmail, verificationEmail } from './email.ts'
+import { sendEmail } from './email.ts'
+import { signInEmail, verificationEmail } from './emails.tsx'
 import { ApiError } from './errors.ts'
 import { sameHolder } from './passing.ts'
 import { localePath } from './remember.ts'
@@ -93,7 +94,7 @@ export const startEmailChallenge = async (
   // nothing when merely fetched.
   const link = `${site.issuer}${localePath(locale, `/interaction/${interactionUid}`)}?token=${token}`
   const named = siteIn(site, locale)
-  await sendEmail(named, await signInEmail(named, { to: email, code, link, minutes: TTL_MINUTES, locale }))
+  await sendEmail(named, await signInEmail(named, { to: email, code, link, token, minutes: TTL_MINUTES, locale }))
 
   return { expiresAt, resendAfter: new Date(Date.now() + RESEND_SECONDS * 1000) }
 }
@@ -297,7 +298,7 @@ export const startEmailVerification = async (
   // As with signing in, the page proves the token, so fetching it does nothing.
   const link = `${site.issuer}${localePath(locale, '/verify-email')}?token=${token}`
   const named = siteIn(site, locale)
-  await sendEmail(named, await verificationEmail(named, { to, link, days: VERIFY_DAYS, locale }))
+  await sendEmail(named, await verificationEmail(named, { to, link, token, days: VERIFY_DAYS, locale }))
   return { email: to, expiresAt, resendAfter: new Date(Date.now() + RESEND_SECONDS * 1000) }
 }
 

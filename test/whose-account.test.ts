@@ -38,6 +38,7 @@ const NEED_NOT: Record<string, string> = {
   'checks.ts timeOf': 'is when a request was decided, for a comparison in the database',
   'checks.ts waitingFor': 'says whose by `displayNamesOf`',
   "cli.ts 'policy log'": 'is for whoever runs the deployment, who is no account',
+  'contacts.ts contactUsesOf': 'is only of the account it was given, by `withAddresses`',
   'details.ts locksOf': 'is only of the account it was given, by `withAddresses`',
   'name-tags.ts batchesIn': 'says who made them by `displayNamesOf`, and whose they are by `tagsIn`',
   'organization.ts isOpenedUnproven': 'says whether an address was proven, and not whose',
@@ -143,7 +144,7 @@ describe('whatever reads something that leads to an account', () => {
 
   it('is found: by any name a file has for a table, joined, changed, or in a method', () => {
     expect([...leading].sort()).toEqual([
-      'accessTokens', 'accounts', 'addresses', 'authorizationCodes', 'detailEvents', 'detailLocks', 'detailRequests', 'emailVerifications', 'grantScopes', 'grants',
+      'accessTokens', 'accounts', 'addresses', 'authorizationCodes', 'contactUses', 'detailEvents', 'detailLocks', 'detailRequests', 'emailVerifications', 'grantScopes', 'grants',
       'interactions', 'nameTagBatches', 'nameTags', 'oldOidc', 'organizations', 'passkeys', 'policyDecisions', 'refreshTokens', 'sessionClients', 'sessions', 'signals', 'usernames', 'verifications',
     ])
     const text = `

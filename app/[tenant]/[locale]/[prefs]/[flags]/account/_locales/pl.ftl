@@ -180,6 +180,11 @@ remove-access-note = Usługa nie dostanie już nic z Twojego konta. Przy następ
 remove-access-note-name = Usługa nie dostanie już nic z Twojego konta. Przy następnym logowaniu będzie musiała zapytać ponownie. Przy Twoich działaniach w usłudze pozostanie Twoje imię i nazwisko.
 keep-access = Zachowaj dostęp
 services-note = Chcesz jednak coś udostępnić? Cofnij usłudze dostęp i zaloguj się do niej ponownie albo udostępnij to, gdy usługa znów o to poprosi. To, co usługa pokazuje innym, wybiera się w tej usłudze.
+written-to = Wysłane do Ciebie
+written-note = Usługa może zlecić wysłanie Ci czegoś. Sama nie poznaje Twojego adresu, poznaje go tylko usługa, która to dostarcza.
+written-email = E-mailem, ostatnio { DATETIME($at, dateStyle: "long") }
+written-mail = Na adres do korespondencji, ostatnio { DATETIME($at, dateStyle: "long") }
+written-in-person = Na adres zamieszkania, ostatnio { DATETIME($at, dateStyle: "long") }
 
 ## What policy decided
 

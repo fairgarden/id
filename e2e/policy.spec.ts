@@ -15,6 +15,9 @@ test.describe("the organization's policy", () => {
     await expect(page.getByRole('heading', { name: 'Passing on what we know about somebody', exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'What another service is given', exact: true })).toBeVisible()
     await expect(page.getByText('Where they live is given to the club')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Writing to a member', exact: true })).toBeVisible()
+    // Who is told where to reach them, which they don’t agree to first.
+    await expect(page.getByText('Post Room delivers what the others have for you')).toBeVisible()
     await expect(page.getByRole('listitem').filter({ hasText: /^\(iii\)\s*the law requires it\.$/ })).toBeVisible()
     await expect(page.getByText('person-said-yes', { exact: false })).toBeHidden()
     await page.getByRole('button', { name: 'Read the Rego' }).first().click()
