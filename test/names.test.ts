@@ -73,6 +73,12 @@ describe('a tenant’s names', () => {
   useDatabase()
   const headers = { host: 'acme.test', 'x-forwarded-proto': 'https' }
 
+  it('are never this service’s own for one enrolled by hand, which would be taken for it', async () => {
+    for (const id of ['id', 'fg-id-account']) {
+      await expect(saveClient(await db(), 'acme.test', { id, url: 'https://events.acme.test' })).rejects.toThrow(/cannot be a client ID/)
+    }
+  })
+
   it('are told in the language asked for, and its services’ too', async () => {
     const database = await db()
     await saveTenant(database, 'acme.test', parseName({ en: 'Acme', es: 'Acme Mundial' }, 'It'))

@@ -71,6 +71,7 @@ describe('parseServices', () => {
       /More than one service supplies/,
     ],
     [{ FG_ID_SERVICE_FG_ID_ACCOUNT_URL: 'https://x.test' }, /reserved ID/],
+    [{ FG_ID_SERVICE_ID_URL: 'https://x.test' }, /reserved ID/],
     [{ FG_ID_SERVICE_X_URL: 'https://x.test', FG_ID_SERVICE_X_REQUIRES: 'member/ship' }, /FG_ID_SERVICE_X_REQUIRES has an invalid scope/],
   ])('refuses a service it cannot serve: %j', (env, message) => {
     expect(() => parseServices(env)).toThrow(ConfigError)

@@ -158,7 +158,8 @@ describe('asking how to reach somebody', () => {
     const theirs = await somebody({ tenant: OTHER })
     for (const account of [theirs.id, 'nobody']) {
       const { status, body } = await ask({ account, method: 'Email', service: 'members' })
-      expect([status, body.reason]).toEqual([404, 'NotFound'])
+      // Which of the two is not there, as the one that delivers gives up on somebody who has no account, and waits for a site.
+      expect([status, body.reason, body.details]).toEqual([404, 'NotFound', { kind: 'accounts', name: account }])
     }
   })
 

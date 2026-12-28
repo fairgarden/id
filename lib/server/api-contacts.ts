@@ -8,6 +8,7 @@ import { list } from './api-resources.ts'
 import { defineRoute, type Route } from './api-route.ts'
 import { serviceLogos } from './brand.ts'
 import { clientNameIn } from './clients.ts'
+import { THIS_SERVICE } from './config.ts'
 import { contactUsesOf, isWrittenTo } from './contacts.ts'
 import { db } from './db.ts'
 import { ApiError } from './errors.ts'
@@ -15,7 +16,7 @@ import { isStillTheirs } from './passing.ts'
 import { mayWrite, type HowItGoes } from './policy.ts'
 import type { ContactDetail } from './schema.ts'
 import { isOursById } from './scopes.ts'
-import { signedByDelivery, THIS_SERVICE, WRITER_DAYS, WRITER_JWT_TYPE, writerOf } from './service-token.ts'
+import { signedByDelivery, WRITER_DAYS, WRITER_JWT_TYPE, writerOf } from './service-token.ts'
 
 /**
  * Telling the service that delivers email and letters how to reach somebody,
@@ -61,7 +62,7 @@ export const createContactReview = defineRoute({
     200: { description: 'What they go by, and what that one way of reaching them needs, where there is such a thing', schema: api.ContactReview },
     401: { description: 'Not signed by that service, or sent before', schema: api.Status },
     403: { description: 'The organization’s documents let nothing of that service’s be sent this way, no service signed that it writes to them, or the token says something else than the body', schema: api.Status },
-    404: { description: 'There is no such account', schema: api.Status },
+    404: { description: 'There is no such account, where `details.kind` is `accounts`; otherwise there is no such site', schema: api.Status },
     409: { description: 'It passed to somebody else as this was asked: ask again', schema: api.Status },
     503: { description: 'The keys of the service that writes to them could not be read: ask again', schema: api.Status },
   },
@@ -77,7 +78,8 @@ export const createContactReview = defineRoute({
     const from = await writerOf(site, services, spec)
     const database = await db()
     const account = await findAccount(database, site.tenant, spec.account)
-    if (!account) throw new ApiError(404, 'NotFound', 'There is no such account.')
+    // In as many words, as a site that is not here is not found either, and that says nothing of anybody.
+    if (!account) throw new ApiError(404, 'NotFound', 'There is no such account.', { kind: 'accounts', name: spec.account })
     const { how, detail } = WAYS[spec.method]
     // What this service writes to somebody about their account is no other service's.
     if (from !== THIS_SERVICE) {

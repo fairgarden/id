@@ -45,7 +45,7 @@ What they never gave is left out. Otherwise it answers with a `Status`:
 | | |
 | --- | --- |
 | `403`, `Forbidden` | The organization's documents [let nothing of that service's be sent](/overview/policy#what-it-asks-of-the-organizations-documents) this way, or its proof is no good |
-| `404`, `NotFound` | Nobody has that account |
+| `404`, `NotFound` | Nobody has that account, where `details.kind` is `accounts`. Otherwise there is no such site |
 | `409`, `503` | Ask again: the account passed to somebody else just then, or the keys of the service that writes to them could not be read |
 
 ## Who may ask

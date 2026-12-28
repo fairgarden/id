@@ -1,5 +1,5 @@
 import { createLocalJWKSet, createRemoteJWKSet, decodeJwt, errors, jwtVerify, type JWTPayload } from 'jose'
-import type { Service } from './config.ts'
+import { THIS_SERVICE, type Service } from './config.ts'
 import { db } from './db.ts'
 import { ApiError } from './errors.ts'
 import { membersServiceOf } from './organization.ts'
@@ -77,8 +77,6 @@ export const signedByDelivery = (asking: Asking, asked: Asked) => signedBy(deliv
 export const WRITER_JWT_TYPE = 'fg-recipient+jwt'
 /** How long one may be good for, in days: a notice may wait a month for a digest, and a letter may come back. */
 export const WRITER_DAYS = 60
-/** What this service is called where it is the one that writes, which none that signs in can be. */
-export const THIS_SERVICE = 'id'
 
 /**
  * Which service writes to somebody, by what it signed itself: its client ID, or
