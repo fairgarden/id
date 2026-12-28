@@ -60,13 +60,15 @@ describe('making name tags', () => {
     for (const table of ['id_name_tag_batches', 'id_name_tag_trays', 'id_accounts', 'id_username_digests']) await database.pool.query(`delete from ${table}`)
   })
 
-  /** As it is with an organization's documents, until the test is over: those in the example, with what is given in place of what they say of colors. */
+  /** As it is with an organization's documents, until the test is over: those in the example, or with what is given to say what color a name tag is. */
   const goBy = (colors?: string) => {
     const root = mkdtempSync(path.join(tmpdir(), 'name-tags-'))
-    const [said, bundle] = [path.join(root, 'documents'), path.join(root, 'policies.tar.gz')]
+    const [services, said, bundle] = [path.join(root, 'services'), path.join(root, 'documents'), path.join(root, 'policies.tar.gz')]
     cpSync(path.join(ROOT, 'examples/privacy'), said, { recursive: true, filter: (from) => !from.endsWith('_test.rego') })
-    if (colors !== undefined) writeFileSync(path.join(said, 'records/name-tags/name-tag-colors.rego'), colors)
-    execFileSync(path.join(ROOT, 'node_modules', '.bin', 'fg-policy'), ['build', '--dir', said, '--out', bundle], { cwd: ROOT, stdio: 'ignore' })
+    // Rules of its own, in place of those that go by what its documents say.
+    cpSync(path.join(ROOT, 'examples/services'), services, { recursive: true, filter: (from) => colors === undefined || !from.endsWith('name-tag.rego') })
+    if (colors !== undefined) writeFileSync(path.join(said, 'name-tag.rego'), colors)
+    execFileSync(path.join(ROOT, 'node_modules', '.bin', 'fg-policy'), ['build', '--base', services, '--dir', said, '--out', bundle], { cwd: ROOT, stdio: 'ignore' })
     vi.resetModules()
     vi.stubEnv('FG_POLICY_BUNDLE', bundle)
     vi.stubEnv('FG_POLICY_ALLOW_UNSIGNED', 'true')
@@ -438,7 +440,7 @@ describe('making name tags', () => {
   withDocuments('is white where the documents say nothing of it or a color that is not known here, and is not made where they can’t be asked', { timeout: 60_000 }, async () => {
     const saying = (rules: string) => `# METADATA
 # title: What color name tags are
-package handbook.club.policies["name-tag-colors"]
+package handbook["maple-street-community-garden"].rules["name-tag"]
 
 import rego.v1
 

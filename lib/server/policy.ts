@@ -184,6 +184,10 @@ const DETAILS: Readonly<Record<string, readonly string[]>> = {
   // that keeps the profile from a service keeps this too.
   legal_name: ['profile', 'legal-name'],
 }
+/** What the documents have a name for: see the standard. */
+const NAMED: ReadonlySet<string> = new Set(['email', 'profile', 'legal-name', 'phone', 'address', 'residence', 'membership'])
+/** What they call anything else, which a service of the organization's own keeps, where they do not know its name. */
+const ANOTHER = 'another'
 const detailsOf = (scope: string): readonly string[] => DETAILS[scope] ?? [scope.replaceAll('_', '-')]
 
 /** What tells a service nothing of somebody but that it is them: signing in, and staying so. */
@@ -221,7 +225,9 @@ const builtIn: PolicyOptions<IdDecisions>['builtIn'] = {
       const known = answers.get(detail)
       if (known) return known
       // As if they agree to it: nothing goes anywhere until they have.
-      const answer = await ask('sharing', { tenant, facts: { 'which-detail': detail, 'person-agreed': true, 'service-is-ours': client.ours } })
+      const asked = (called: string) => ask('sharing', { tenant, facts: { 'which-detail': called, 'person-agreed': true, 'service-is-ours': client.ours } })
+      const byName = await asked(detail)
+      const answer = byName.allow !== true && !NAMED.has(detail) && byName.missing?.includes('which-detail') ? await asked(ANOTHER) : byName
       answers.set(detail, answer)
       return answer
     }

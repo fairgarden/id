@@ -38,7 +38,7 @@ stops sharing stops going out then, to services people agreed to before as well.
 `ours` is whether the organization runs the service itself: on its own domain or
 one under it.
 
-The answer is `{ "scopes": ["openid"], "reasons": { "residential_address": "Only the club’s own services may ask where you live." } }`.
+The answer is `{ "scopes": ["openid"], "reasons": { "residential_address": "Only a service of our own is told where somebody lives." } }`.
 
 ## Reasons are shown
 
@@ -69,7 +69,7 @@ to a service until they have.
 
 | Fact | |
 | --- | --- |
-| `which-detail` | What it asks for: `email`, `profile`, `legal-name`, `phone`, `address`, `residence`, `membership`, or another scope's own name |
+| `which-detail` | What it asks for: `email`, `profile`, `legal-name`, `phone`, `address`, `residence`, `membership`, or another scope's own name, and `another` where the documents do not know that name |
 | `person-agreed` | `true` |
 | `service-is-ours` | Whether the organization runs the service |
 
@@ -107,10 +107,15 @@ Other standards under `accounts.fairgarden.org` say what id cannot check by
 itself: who may have an account, how one is closed, and what is done when
 something gets out. Those are only shown, on the page below.
 
-`examples/privacy` has one of each kind, as procedure writes them:
+`examples/privacy` is a community garden's documents, written by the items of procedure's
+checklist that settle these: *Accounts on our site*, *What we know about people*,
+*Checking somebody's details*, *Colors for name tags* and *Writing to people*.
+`examples/services` has the rules of procedure's own that work out the rest from them, such
+as who may check a detail from whom the documents leave it to. A distribution that has
+procedure has them already:
 
 ```bash
-pnpm policy:test   # fg-policy test --dir examples/privacy
+pnpm policy:test   # fg-policy test --base examples/services --dir examples/privacy
 ```
 
 The distribution builds the documents into one policy when it deploys, and id's

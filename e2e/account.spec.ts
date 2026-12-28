@@ -235,20 +235,20 @@ test.describe('the account', () => {
       return { status: answer.status(), ...(await answer.json()) }
     }
     // Nothing goes to an address nobody has shown is theirs.
-    expect((await send('Email', 'club')).status).toEqual({ name: 'Test Person' })
+    expect((await send('Email', 'training')).status).toEqual({ name: 'Test Person' })
     await verifyEmail(page, request, email)
-    expect(await send('Email', 'club')).toMatchObject({ kind: 'ContactReview', status: { email } })
-    expect(await send('Mail', 'club')).toMatchObject({ kind: 'Status', reason: 'Forbidden' })
+    expect(await send('Email', 'training')).toMatchObject({ kind: 'ContactReview', status: { email } })
+    expect(await send('Mail', 'training')).toMatchObject({ kind: 'Status', reason: 'Forbidden' })
 
     await page.goto('/account/sharing')
     await expect(main.getByRole('heading', { name: 'Sent to you' })).toBeVisible()
     const rows = main.getByRole('listitem').filter({ hasText: 'By email, last on' })
     await expect(rows).toHaveCount(1)
-    await expect(rows.getByRole('heading', { name: 'Club' })).toBeVisible()
+    await expect(rows.getByRole('heading', { name: 'Training' })).toBeVisible()
     await expect(main.getByText('To your mailing address')).toHaveCount(0)
 
     const { items } = await (await page.request.get('/api/v1alpha1/policydecisions?fieldSelector=spec.decision=writing')).json()
-    expect(items.map(({ status }: { status: { summary: string } }) => status.summary)).toEqual(['Refused: Club sending you something, by mail — Only the club’s own services may send something to your address.'])
+    expect(items.map(({ status }: { status: { summary: string } }) => status.summary)).toEqual(['Refused: Training sending you something, by mail — It goes by email, or the service is one of our own.'])
   })
 
   test('adds, renames and removes passkeys', async ({ page, request }) => {
@@ -281,13 +281,13 @@ test.describe('the account', () => {
   })
 
   test('shows what policy decided about the person, from the audit log', async ({ page, request }) => {
-    await signUp(page, { email: uniqueEmail('decisions'), scope: 'openid email club' })
+    await signUp(page, { email: uniqueEmail('decisions'), scope: 'openid email training' })
     await page.getByRole('button', { name: 'Allow' }).click()
     const { sub } = await mockClaims(page)
 
     await page.goto('/account/decisions')
     await expect(
-      page.getByText('Mock Service was allowed to ask for Your account ID, Email address, Club. Policy offered all of it.')
+      page.getByText('Mock Service was allowed to ask for Your account ID, Email address, Training. Policy offered all of it.')
     ).toBeVisible()
 
     const list = await (await page.request.get('/api/v1alpha1/policydecisions')).json()

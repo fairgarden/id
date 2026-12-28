@@ -14,10 +14,10 @@ import { receiveEvent, type ClaimValue } from '@fairgarden/policy/signals'
  *   key it publishes at /auth/jwks. It is told what changes, as every service
  *   is: `/` shows that as well, and nobody in a session that is over.
  * - "Gate" (`gate`), the same one again, `/login?as=gate`, enrolled as being no use
- *   without the `club` scope.
- * - "Club" (`club`), which supplies the `club` scope's claims, answering the
- *   ClaimsReviews the id service sends to /club/api/v1alpha1/claimsreviews and
- *   recording them at /club/reviews.
+ *   without the `training` scope.
+ * - "Training" (`training`), which supplies the `training` scope's claims, answering the
+ *   ClaimsReviews the id service sends to /training/api/v1alpha1/claimsreviews and
+ *   recording them at /training/reviews.
  *
  * It is also the service that keeps the membership. `POST /invite` has the id
  * service of a site being set up invite somebody, and `POST /join` tells it
@@ -128,7 +128,7 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
   'GET /members/auth/jwks': async (req, res, url) => routes['GET /auth/jwks'](req, res, url),
 
   'GET /post/auth/jwks': async (req, res, url) => routes['GET /auth/jwks'](req, res, url),
-  'GET /club/auth/jwks': async (req, res, url) => routes['GET /auth/jwks'](req, res, url),
+  'GET /training/auth/jwks': async (req, res, url) => routes['GET /auth/jwks'](req, res, url),
 
   'GET /': async (req, res, url) => {
     const known = sessions.get(cookie(req) ?? '')
@@ -250,13 +250,13 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
     redirect(res, url.href, { 'set-cookie': 'mock_sid=; Path=/; Max-Age=0' })
   },
 
-  'POST /club/api/v1alpha1/claimsreviews': async (req, res) => {
+  'POST /training/api/v1alpha1/claimsreviews': async (req, res) => {
     const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
     let payload
     try {
       ;({ payload } = await jwtVerify(token ?? '', await idKeys(), {
         issuer: ID_URL,
-        audience: 'club',
+        audience: 'training',
         typ: 'fg-claims-review+jwt',
       }))
     } catch {
@@ -272,8 +272,8 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
       kind: 'ClaimsReview',
       response: {
         uid: review.request.uid,
-        claims: { club: { level: 'gold', since: '2020-01-01' } },
-        reasons: { 'club.handicap': 'Handicaps stay in the clubhouse.' },
+        claims: { training: { level: 'gold', since: '2020-01-01' } },
+        reasons: { 'training.score': 'Scores stay with whoever taught them.' },
       },
     })
   },
@@ -326,7 +326,7 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
     json(res, answer.status, await answer.json())
   },
 
-  'GET /club/reviews': async (_req, res, url) => {
+  'GET /training/reviews': async (_req, res, url) => {
     const subject = url.searchParams.get('subject')
     json(res, 200, reviews.filter((review) => !subject || (review as { subject: string }).subject === subject))
   },

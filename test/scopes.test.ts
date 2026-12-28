@@ -49,8 +49,8 @@ describe('what each scope releases', () => {
     expect(JSON.stringify(others.map((scope) => previewOwnScope(scope, MAYA)))).not.toContain('Ortiz')
     expect(previewOwnScope('legal_name', MAYA)).toEqual(['Maya Ortiz'])
     // Even by a service enrolled, before it was ours, as the one that supplies it.
-    const enrolled = { ...parseServices({ FG_ID_SERVICE_CLUB_URL: 'https://club.test', FG_ID_SERVICE_CLUB_CLAIMS: 'club' })[0], claims: { club: ['club', 'legal_name', 'nickname'], legal_name: ['anything'] } }
-    expect(claimsByScope([enrolled])).toMatchObject({ club: ['club'], legal_name: ['legal_name', 'legal_name_verified'] })
+    const enrolled = { ...parseServices({ FG_ID_SERVICE_TRAINING_URL: 'https://training.test', FG_ID_SERVICE_TRAINING_CLAIMS: 'training' })[0], claims: { training: ['training', 'legal_name', 'nickname'], legal_name: ['anything'] } }
+    expect(claimsByScope([enrolled])).toMatchObject({ training: ['training'], legal_name: ['legal_name', 'legal_name_verified'] })
   })
 
   it('says apart what a service has to write to somebody with, and what it may show', () => {
@@ -70,8 +70,8 @@ describe('what each scope releases', () => {
   })
 
   it('is this service’s own to answer', () => {
-    for (const claims of ['legal_name', 'email_shown:shown', 'phone_shown:shown', 'club:legal_name', 'club:legal_name_verified', 'club:address_verified', 'club:nickname', 'club:preferred_username', 'club:email_shown', 'club:phone_number_shown']) {
-      expect(() => parseServices({ FG_ID_SERVICE_CLUB_URL: 'https://club.test', FG_ID_SERVICE_CLUB_CLAIMS: claims }), claims).toThrow(/this service/)
+    for (const claims of ['legal_name', 'email_shown:shown', 'phone_shown:shown', 'training:legal_name', 'training:legal_name_verified', 'training:address_verified', 'training:nickname', 'training:preferred_username', 'training:email_shown', 'training:phone_number_shown']) {
+      expect(() => parseServices({ FG_ID_SERVICE_TRAINING_URL: 'https://training.test', FG_ID_SERVICE_TRAINING_CLAIMS: claims }), claims).toThrow(/this service/)
     }
   })
 })

@@ -9,7 +9,7 @@ import path from 'node:path'
  * which starts faster while writing tests.
  *
  * `E2E_POLICY` names an organization's documents to build and go by, as a
- * deployment would; otherwise there are none. `E2E_SKIP_BUILD=1` serves the
+ * deployment would, on the rules of procedure's that work out the rest; otherwise there are none. `E2E_SKIP_BUILD=1` serves the
  * build another server here already made.
  */
 
@@ -27,7 +27,7 @@ if (process.env.E2E_POLICY) {
   const [whole, minified] = ['policies.tar.gz', 'policies.min.tar.br'].map((name) => path.join(DATA, name))
   const built = spawnSync(
     path.join(ROOT, 'node_modules', '.bin', 'fg-policy'),
-    ['build', '--dir', process.env.E2E_POLICY, '--out', whole, '--minify'],
+    ['build', '--base', 'examples/services', '--dir', process.env.E2E_POLICY, '--out', whole, '--minify'],
     { cwd: ROOT, stdio: 'inherit' }
   )
   if (built.status !== 0) process.exit(built.status ?? 1)
