@@ -209,6 +209,21 @@ describe('getConfig and the site a request is for', () => {
     expect(appUrl(preview!, '/members', false)).toBe('http://localhost:3000/members')
   })
 
+  it('has a tenant in the path at its own address alone, and not at one that whoever asks made up', async () => {
+    // Its rewrites put one there for every host of Vercel's, and anybody can have one of those.
+    const made = { host: 'evil.vercel.app', 'x-forwarded-proto': 'https' }
+    expect(await site('path~acme.org', made)).toBeUndefined()
+    vi.resetModules()
+    process.env.FG_ID_URL = 'https://apps.example.com'
+    expect(await site('path~acme.org', made)).toBeUndefined()
+    expect(await site('path~acme.org', { host: 'apps.example.com' })).toMatchObject({ tenant: 'acme.org', base: 'https://apps.example.com' })
+    // There, nothing else gets as far as this.
+    vi.resetModules()
+    delete process.env.FG_ID_URL
+    process.env.VERCEL_ENV = 'production'
+    expect(await site('path~acme.org', { host: 'garden.vercel.app' })).toMatchObject({ tenant: 'acme.org', base: 'https://garden.vercel.app' })
+  })
+
   it('refuses a segment the rewrites did not write', async () => {
     expect(await site('acme.org', { host: 'acme.org' })).toBeUndefined()
     expect(await site('-', {})).toBeUndefined()
@@ -253,6 +268,7 @@ describe('getConfig and the site a request is for', () => {
       expect(origins.slice(1)).toEqual(isPreview(found) || !process.env.FG_TENANT ? [] : ['https://www.example.com'])
       return [rpId, isPreview(found)]
     }
+    process.env.VERCEL_ENV = 'preview'
     // Serving many: their own domains, staging's among them, and local development.
     expect(await at('host~acme.org', 'acme.org')).toEqual(['acme.org', false])
     expect(await at('host~staging.acme.org', 'staging.acme.org')).toEqual(['staging.acme.org', false])

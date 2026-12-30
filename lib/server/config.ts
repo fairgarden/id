@@ -249,6 +249,17 @@ export const isLocalHost = (hostname: string): boolean =>
   hostname === '[::1]'
 
 /**
+ * Whether a host is one of this deployment's own, for a request that has its
+ * tenant in the path: what is under it is where that tenant's other services
+ * are taken to be, and one of them is told where people live, so it is not for
+ * whoever asks to say. Vercel lets nothing through but what is the project's.
+ */
+export const isOwnHost = (host: string): boolean => {
+  const { hostname } = new URL(`http://${host}`)
+  return isLocalHost(hostname) || env('VERCEL_ENV') !== undefined || hostname === new URL(publicUrl()).hostname
+}
+
+/**
  * Scheme, host and port of the site a request came to. Which port, and whether
  * it was https, is only what whoever sent it says, and what a site is called is
  * signed and kept: so anywhere but on a computer it is being worked on, that is

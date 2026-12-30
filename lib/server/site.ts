@@ -7,7 +7,7 @@ import type { Logo, Logos } from '../brand.ts'
 import { indicators } from '../indicators.ts'
 import { nameIn, type Name, type Names } from '../names.ts'
 /* eslint-enable no-relative-import-paths/no-relative-import-paths */
-import { DELIVERY_PACKAGE, env, getConfig, isLocalHost, isPreviewHost, mountedApps, mountPath, originAt, PROCEDURE_PACKAGE, publicUrl, trimSlash } from './config.ts'
+import { DELIVERY_PACKAGE, env, getConfig, isLocalHost, isOwnHost, isPreviewHost, mountedApps, mountPath, originAt, PROCEDURE_PACKAGE, publicUrl, trimSlash } from './config.ts'
 import { db, type Executor } from './db.ts'
 import { logos, tenantNames, tenants } from './schema.ts'
 
@@ -120,7 +120,7 @@ export const resolveSite = (segment: unknown, headers: Headers): Site | undefine
   // so the two agree. When they do not, the build put one tenant on every
   // host — FG_TENANT — whether or not this process was told so too.
   const single = !decoded.inPath && (configured !== undefined || !host || hostnameOf(host) !== decoded.host)
-  if (decoded.inPath && !(host && URL.canParse(`http://${host}`))) return undefined
+  if (decoded.inPath && !(host && URL.canParse(`http://${host}`) && isOwnHost(host))) return undefined
   const base = single ? publicUrl() : originAt(host!, scheme)
 
   const issuer = appUrl({ base, inPath: decoded.inPath, tenant: decoded.host }, mount)
