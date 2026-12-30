@@ -136,6 +136,8 @@ scope-address = ڈاک کا پتہ
     .description = جہاں آپ کی ڈاک آتی ہے۔
 scope-residential-address = رہائشی پتہ
     .description = جہاں آپ کی رہائش ہے۔
+scope-membership = ممبرشپ اور عہدے
+    .description = آپ کی ممبرشپ، جو { $source } رکھتا ہے، اور آپ کے عہدے۔
 scope-offline-access = رابطہ قائم رکھیں
     .description = سروس استعمال میں نہ ہو تب بھی اس کی رسائی باقی رہے گی، جب تک آپ اسے ختم نہ کریں۔
 
@@ -161,6 +163,8 @@ checks = جانچ کی منتظر معلومات
 checks-person = کسی کی معلومات درست کریں
 checks-locked = مقفل معلومات
 name-tags = نام کے بیج
+organization = تنظیم
+positions = عہدے
 checks-waiting = { $count ->
     [one] { $count } منتظر
    *[other] { $count } منتظر
@@ -192,10 +196,12 @@ add-failed = شامل نہیں ہو سکی۔
 ## Signing in to the account itself
 
 sign-in = سائن ان کریں
-sign-in-loading = سائن ان کریں
-sign-in-title = اپنے اکاؤنٹ میں سائن ان کریں
-sign-in-lede = دیکھیں کہ آپ نے کس سروس کے ساتھ کیا شیئر کیا ہے، اور اپنی پاس کیز اور معلومات کا انتظام کریں۔
-sign-in-note = پاس کی سے، یا آپ کی ای میل پر بھیجے گئے کوڈ سے۔ یہاں پہلی بار؟ ہم آپ کے لیے اکاؤنٹ بنا دیں گے۔
+not-signed-in = آپ سائن ان نہیں ہیں
+not-signed-in-cancelled = آپ نے سائن ان منسوخ کر دیا۔
+not-signed-in-expired = سائن ان میں بہت زیادہ وقت لگا۔
+not-signed-in-not-kept = آپ کے براؤزر نے سائن ان محفوظ نہیں رکھا۔ اس سائٹ کے لیے کوکیز کی اجازت دیں، یا اسے کسی دوسرے براؤزر میں کھولیں۔
+not-signed-in-failed = سائن ان نہیں ہو سکا۔
+not-signed-in-since = یہ صفحہ کھلنے کے بعد آپ نے سائن آؤٹ کر لیا۔
 
 ## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
 

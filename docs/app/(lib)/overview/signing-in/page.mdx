@@ -10,6 +10,44 @@ The browser lands on `/interaction/<uid>`, a page that shows whatever the
 interaction's `status.phase` calls for, and follows `status.returnTo` back to
 oidc-provider when there is nothing left to ask.
 
+## Into the account itself
+
+The pages of somebody's account, such as `/account`, are a service of their own, which signs in here as every
+other does. They have no sign-in page: whoever is not signed in and opens one is sent on at once, and comes
+back to it. The server does that before it draws anything, by whether the browser has the cookie of a
+session. Where it has one of a session that is over, the page finds that out as it asks who is signed in, and goes on
+by itself while nothing of theirs is on it.
+
+| Address | What it does |
+| --- | --- |
+| `/auth/signin?page=` | Sends the browser to sign in for a page of the account's, or for its first |
+| `/auth/callback` | Takes it back, and goes on to the page |
+| `/login?error=` | Says why somebody is not signed in |
+
+That begins only as somebody opens a page. A script, or a browser that fetches a page ahead, begins none.
+
+Each tab has its own sign-in under way, in a cookie of its own for an hour, five at most. Which page it is for
+is in the `state` that comes back, so a tab whose cookie is gone still goes to its page where somebody is signed in by
+then.
+
+### When it did not work
+
+Only then is there a page for it: `/login`, with `?error=` in its address. It says what happened, has a button to try
+again for the page they were after, and sends nobody on by itself. That page is kept for an hour.
+
+| `error` | What happened |
+| --- | --- |
+| `access_denied` | They cancelled |
+| `expired` | It took longer than an hour |
+| `not_kept` | They came back signed in, and their browser kept no cookie |
+| `sign_in_failed` | Anything else: the log says what |
+
+Without `not_kept`, a browser that keeps no cookies would go back and forth for ever. So whoever comes back from a sign-in
+that worked, without the cookie of a session, is told and not sent.
+
+A page of somebody's that is still open once they have signed out in another tab says that they did, with a button to
+sign in. It does not leave by itself, as they may be reading it.
+
 ## Which language
 
 A browser that has never been told which language to use is asked first,
@@ -265,9 +303,17 @@ domain writes the cookies itself from the claims, as `apps/members` does in
 
 ## Signing out
 
-A service sends someone to `/oidc/session/end`. They are asked to confirm on
-`/sign-out`, then sent back to the service, or to `/signed-out`. Every service they signed in to in that
-browser [is told](/overview/signals).
+A service sends someone to `/oidc/session/end`, with its `client_id` or the ID token as `id_token_hint`. They
+are asked to confirm on `/sign-out`. Every service they signed in to in that browser [is told](/overview/signals).
+
+- **Sign Out** ends on `/signed-out`, which stays there. It names the service they came from, and **Sign In Again** goes
+  back to it: to its URL, as the site has it, and never to one from the address. Somebody who signed out
+  of their account here goes back to that.
+- **Stay Signed In** goes straight back to the service, where they are in at once.
+- A `post_logout_redirect_uri` that is [the service's](/overview/services) is gone on to after either. A service that sends
+  whoever has no session here at once has no page to show there, so it sends none.
+
+Both pages are there without JavaScript.
 
 | Signing out ends | It does not end |
 | --- | --- |

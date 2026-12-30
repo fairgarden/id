@@ -15,7 +15,7 @@ import { INCH } from '@fairgarden/id/lib/tag/size'
 import { MOST_CARDS, PAPER } from '@fairgarden/id/lib/tag/trays'
 import { Note } from '@fairgarden/id/lib/ui/Page'
 import { Refused } from '@fairgarden/id/lib/ui/Refused'
-import { useText } from '@fairgarden/localization/locale'
+import { formattingLocale, useText } from '@fairgarden/localization/locale'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import styles from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/tags.module.css'
 import { LocaleTagsTrays as LocaleTray } from './_locales'
@@ -62,7 +62,7 @@ export function Measures({ tray, onChanged }: { tray: NameTagTray | undefined; o
   const [lies, setLies] = useState<Layout['lies']>(layout?.lies ?? 'Flat')
   const [{ width, height, cards }, setTyped] = useState(() => typedFrom(layout))
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const inUnit = (millimeters: number) => new Intl.NumberFormat(locale, { style: 'unit', unit: unit === 'Inches' ? 'inch' : 'millimeter', maximumFractionDigits: 1 }).format(shown(millimeters, unit))
+  const inUnit = (millimeters: number) => new Intl.NumberFormat(formattingLocale(locale), { style: 'unit', unit: unit === 'Inches' ? 'inch' : 'millimeter', maximumFractionDigits: 1 }).format(shown(millimeters, unit))
   const missing = useText(LocaleTray.MeasureMissing)
   const between = useText(LocaleTray.MeasureBetween, { least: inUnit(PAPER.least), most: inUnit(PAPER.most) })
   const why: Record<string, string> = { OffThePaper: useText(LocaleTray.OffThePaper), OverAnother: useText(LocaleTray.OverAnother) }

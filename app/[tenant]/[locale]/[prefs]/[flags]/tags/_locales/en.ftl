@@ -174,6 +174,5 @@ print-by-menu = To print this page, choose “Print” in your browser’s menu.
 #   $width (String) - Of the paper, with its unit.
 #   $height (String) - Of the paper, with its unit.
 print-tray = The PDF is more exact: a browser may change the size, or choose another paper. If you print this page, choose 100%, no margins, and paper of { $width } by { $height }.
-print-signed-out = Sign in here first, then open this page again.
 # For somebody whose browser has no JavaScript.
 print-without = Without JavaScript, there is a page to print.

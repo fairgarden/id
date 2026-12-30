@@ -5,7 +5,7 @@ import { languageOf, type LanguageTag } from '@fairgarden/id/lib/languages'
 import { faultIn } from '@fairgarden/id/lib/preferred-name'
 import { usernameIn } from '@fairgarden/id/lib/username'
 import { findAccountByUsername, formatAddress, normalizeEmail, type Account } from './accounts.ts'
-import { authorized, checker, rolesIn, stillHere, type May } from './api-access.ts'
+import { authorized, checker, membershipIn, stillHere, type May } from './api-access.ts'
 import { FAULTS, fromApiDetail, list, success, toApiAddress, toApiDetail, toStoredAddress } from './api-resources.ts'
 import { defineRoute, type Route, type RouteContext } from './api-route.ts'
 import {
@@ -48,6 +48,7 @@ import { logError } from './log.ts'
 import { taggable } from './name-tags.ts'
 import { membersServiceOf } from './organization.ts'
 import { mayDo, type DetailQuestion } from './policy.ts'
+import { keeperOf, mayAny, positionsAt } from './position-keeping.ts'
 import { localePath } from './remember.ts'
 import { METHODS_OF, VERIFIED_DETAILS, type AskedDetail, type DetailAct, type RequestOutcome, type VerificationMethod, type VerifiedDetail } from './schema.ts'
 import { siteIn } from './site.ts'
@@ -240,7 +241,7 @@ export const readDetailAccess = defineRoute({
   summary: 'Find out which details of other people the signed-in person may do something about',
   description: '`current` is the only one. Asks the service that keeps the roles, and may take as long as it does.',
   security: 'session',
-  responses: { 200: { description: 'What they may do', schema: api.DetailAccess } },
+  responses: { 200: { description: 'What they may do', schema: api.DetailAccess }, 503: { description: 'What the organization’s documents say can’t be found out right now', schema: api.Status } },
   async handle(context) {
     if (context.params.name !== 'current') throw new ApiError(404, 'NotFound', 'The only one is `current`.')
     const { account, sessionUid } = await authorized(context, 'get', 'detailaccess', { name: 'current', owner: (me) => me.id })
@@ -250,17 +251,18 @@ export const readDetailAccess = defineRoute({
         apiVersion: GROUP_VERSION,
         kind: 'DetailAccess',
         metadata: { name: 'current' },
-        status: { known: true, verify: [], correct: [], unlock: [], waiting: 0, unproven: false, nameTags: false, ...status },
+        status: { known: true, verify: [], correct: [], unlock: [], waiting: 0, unproven: false, nameTags: false, positions: false, ...status },
       } satisfies api.DetailAccess,
     })
     const actor = { account, sessionUid }
-    const roles = await rolesIn(context, actor)
-    if (!roles) return answer({ known: false })
-    const ask = { user: account.id, roles, purpose: 'Show' } as const
+    const membership = await membershipIn(context, actor)
+    if (!membership) return answer({ known: false })
+    const ask = { user: account.id, roles: membership.roles, purpose: 'Show' } as const
     const verify = await those(VERIFIED_DETAILS, (detail) => mayDo(context.site, 'verifying', { ...ask, detail }))
     const correct = await those(CORRECTABLE, (detail) => mayDo(context.site, 'correcting', { ...ask, detail, personAsked: false }))
     const lock = await those(VERIFIED_DETAILS, (detail) => mayDo(context.site, 'locking', { ...ask, detail }))
     if (!account.emailVerified) return answer({ unproven: [verify, correct, lock].some(({ length }) => length > 0) })
+    const keeps = await mayAny(await keeperOf(context, actor, membership), (await positionsAt(context)).all, 'Show')
     const locked = await lockedAmong(await db(), account, verify)
     const waiting = await countWaiting(await db(), account, askedOf(verify))
     await stillHere(actor)
@@ -270,6 +272,7 @@ export const readDetailAccess = defineRoute({
       unlock: VERIFIED_DETAILS.filter((detail) => lock.includes(detail) || locked.has(detail)).map(toApiDetail),
       waiting,
       nameTags: verify.includes('preferred_name') && Boolean(membersServiceOf(context.services)?.url),
+      positions: keeps,
     })
   },
 })

@@ -123,5 +123,4 @@ open-print-page = 開啟列印頁面
 print-now = 列印
 print-by-menu = 要列印此頁，請在瀏覽器選單中選擇「列印」。
 print-tray = PDF 更精確：瀏覽器可能會改變尺寸，或選用別的紙張。如果列印此頁，請選擇 100%、無邊界，以及 { $width } × { $height } 的紙張。
-print-signed-out = 請先在這裡登入，再重新開啟此頁。
 print-without = 沒有 JavaScript 時，有一個頁面可供列印。

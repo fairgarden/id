@@ -22,9 +22,9 @@
 #             label: "a President, who runs the meetings,
 #               and speaks for the group"
 #           - id: "vice-president"
-#             label: "a Vice President, who runs the meetings
-#               when the president is away, and becomes president if
-#               that office empties"
+#             label: "a Vice President, who books the place for meetings,
+#               runs the meetings when the president is away,
+#               and becomes president if that office empties"
 #           - id: "secretary"
 #             label: "a Secretary, who keeps the list of members
 #               and the minutes, and sends out notices"
@@ -68,8 +68,9 @@ import rego.v1
 # title: "The officers"
 # description: >-
 #   The group has four officers: a President, who runs the meetings,
-#   and speaks for the group; a Vice President, who runs the meetings
-#   when the president is away, and becomes president if that office empties;
+#   and speaks for the group; a Vice President, who books the place for
+#   meetings, runs the meetings when the president is away,
+#   and becomes president if that office empties;
 #   a Secretary, who keeps the list of members and the minutes,
 #   and sends out notices; and a Treasurer, who looks after the money,
 #   keeps the accounts, and pays the bills. Each serves a term of 1 year or
@@ -95,8 +96,9 @@ decision := {"statement": statement, "terms": terms}
 # METADATA
 # description: >-
 #   The group has four officers: a President, who runs the meetings,
-#   and speaks for the group; a Vice President, who runs the meetings
-#   when the president is away, and becomes president if that office empties;
+#   and speaks for the group; a Vice President, who books the place for
+#   meetings, runs the meetings when the president is away,
+#   and becomes president if that office empties;
 #   a Secretary, who keeps the list of members and the minutes,
 #   and sends out notices; and a Treasurer, who looks after the money,
 #   keeps the accounts, and pays the bills. Each serves a term of 1 year or

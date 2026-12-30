@@ -3,8 +3,7 @@ import { MOST_LINES } from '@fairgarden/id/lib/tag/check'
 import { countedFrom, SIDES, type Counted, type FromCount } from '@fairgarden/id/lib/tag/counted'
 import type { Move } from '@fairgarden/id/lib/tag/trays'
 import { listNameTagTrays, patchNameTagTray } from './api-name-tags.ts'
-import type { Route } from './api-route.ts'
-import { serve } from './api-serve.ts'
+import { askingFor, backTo, cookieFor, isFromHere } from './form.ts'
 
 /**
  * How many red lines somebody counted on the card to check a tray with, from
@@ -28,27 +27,14 @@ export const toldIn = (cookies: string | null, { metadata }: NameTagTray): Told 
 }
 
 /** Back to the page to print from, which is beside this in every language, on every site and wherever the app is mounted. */
-const back = (told?: Told): Response => {
-  const headers = new Headers({ location: 'print', 'cache-control': 'no-store' })
-  // With no path of its own, it is for the pages of that tray alone.
-  if (told) headers.set('set-cookie', `${COOKIE}=${'why' in told ? told.why : `moved_${told.by.right}_${told.by.down}_${told.version}`}; Max-Age=60; HttpOnly; SameSite=Lax`)
-  return new Response(null, { status: 303, headers })
-}
+const back = (told?: Told): Response => backTo('print', told ? [cookieFor(COOKIE, 'why' in told ? told.why : `moved_${told.by.right}_${told.by.down}_${told.version}`, 60)] : [])
 
 type Params = Promise<{ tenant: string; locale: string; tray: string }>
 
 export const takeCount = async (request: Request, { params }: { params: Params }): Promise<Response> => {
-  // These pages tell nobody where somebody came from, and so a browser says `Origin: null` of a form on them. This it says of every request.
-  if (request.headers.get('sec-fetch-site') !== 'same-origin') return back()
+  if (!isFromHere(request)) return back()
   const { tenant, locale, tray: name } = await params
-  const ask = async <T>(route: Route, body?: unknown): Promise<{ code: number; body: T }> => {
-    const headers = new Headers(request.headers)
-    for (const one of ['origin', 'content-length', 'content-type']) headers.delete(one)
-    headers.set('accept-language', locale)
-    if (body !== undefined) headers.set('content-type', 'application/json')
-    const answer = await serve(route)(new Request('https://localhost/', { method: route.method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), { params: Promise.resolve({ tenant, name }) })
-    return { code: answer.status, body: (await answer.json()) as T }
-  }
+  const ask = askingFor(request, tenant, locale)
   const [form, trays] = [await request.formData(), await ask<NameTagTrayList>(listNameTagTrays)]
   const tray = trays.code === 200 ? trays.body.items.find(({ metadata }) => metadata.name === name) : undefined
   // The page says why there is nothing to count on.
@@ -60,7 +46,7 @@ export const takeCount = async (request: Request, { params }: { params: Params }
     from = countedFrom(tray.spec.move, Object.fromEntries(SIDES.map((side, at) => [side, Number(said[at])])) as unknown as Counted)
   }
   if ('why' in from) return back(from)
-  const kept = await ask<NameTagTray>(patchNameTagTray, { metadata: { resourceVersion: String(form.get('version') ?? '') || null }, spec: { move: from.to } })
+  const kept = await ask<NameTagTray>(patchNameTagTray, { name, body: { metadata: { resourceVersion: String(form.get('version') ?? '') || null }, spec: { move: from.to } } })
   if (kept.code !== 200) return back({ why: kept.code === 409 ? 'changed' : 'failed' })
   return back({ by: from.by, version: kept.body.metadata.resourceVersion! })
 }

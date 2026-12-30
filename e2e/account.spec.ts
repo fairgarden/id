@@ -24,7 +24,6 @@ test.describe('the account', () => {
   test('signs in through the same flow, comes back to the page asked for, and asks nothing more', async ({ page }) => {
     await inEnglish(page)
     await page.goto('/account/passkeys')
-    await page.getByRole('link', { name: 'Sign In' }).click()
     await expect(page.getByRole('heading', { name: /^Sign in to / })).toBeVisible()
     await giveEmail(page, uniqueEmail('account'))
     await skipPasskey(page)
@@ -58,9 +57,12 @@ test.describe('the account', () => {
     await expect(account.getByText(email)).toBeVisible()
     await account.getByRole('link', { name: 'Sign Out' }).click()
     await page.getByRole('button', { name: 'Sign Out' }).click()
-    // Back to the first page, for whoever is next.
-    await expect(page.getByRole('heading', { name: 'Sign in to your account' })).toBeVisible()
-    await expect(page).toHaveURL('/')
+    // Not back to a page of the account, which would ask them to sign in again.
+    await expect(page.getByRole('heading', { name: 'You are signed out' })).toBeVisible()
+    await expect(page.getByText('You signed out on this device.')).toBeVisible()
+    await expect(page).toHaveURL('/signed-out')
+    await page.getByRole('link', { name: 'Sign In Again' }).click()
+    await expect(page.getByRole('heading', { name: 'Sign in to Test Garden' })).toBeVisible()
   })
 
   test('names the site and its services in the reader’s language', async ({ page, context, request }) => {

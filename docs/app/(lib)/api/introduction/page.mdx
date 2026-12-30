@@ -49,6 +49,8 @@ with 409 if the object changed since it was read.
   sign-in, by a cookie scoped to their path.
 - **Session** resources use the id service's own session cookie. Every request
   is put to [policy](/overview/policy) first.
+- **Service** resources take a token that works once, signed by the service that asks with the key it
+  signs in with.
 - **Operator** resources take a token that works once, from whoever runs the
   deployment.
 
@@ -65,6 +67,7 @@ another site's page is refused.
 - [Policies](/api/policies) — the policy in force, or one that was; anyone may read it
 - [Invitations](/api/invitations) — inviting somebody to have an account, for the service that keeps the membership
 - [Usernames](/api/usernames) — hearing who started to join, from the same service
+- [Positions](/api/positions) — who holds which, for the services that go by it, and for whoever writes it down
 - [Contact reviews](/api/contactreviews) — how to reach somebody, for the service that delivers email and letters
 - [Key rotations](/api/keyrotations) — replacing its keys, for whoever runs the deployment
 - [Claims reviews](/api/claimsreviews) — what the id service asks other services

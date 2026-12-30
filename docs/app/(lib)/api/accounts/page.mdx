@@ -23,7 +23,9 @@ Who is signed in, and their details.
 
 `signInUrl` signs in to the account [the same way](/overview/services) as any
 service does. It comes back to the first page; add `?page=` to come back to
-another of the account's, such as `?page=/account/passkeys`.
+another of the account's, such as `?page=/account/passkeys`. It is for a browser to open: a script
+that fetches it is answered `204`, and [no sign-in begins](/overview/signing-in#into-the-account-itself). `signOutUrl` ends the
+session here, after asking.
 
 Signed in, `account` has the `name`, `email`, `emailVerified` and
 `displayName` of whoever it is, which of their details were verified, how many `passkeys` they have for this

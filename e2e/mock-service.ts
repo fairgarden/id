@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import http from 'node:http'
-import { createRemoteJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose'
+import { createRemoteJWKSet, decodeJwt, exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose'
 import * as client from 'openid-client'
 import { receiveEvent, type ClaimValue } from '@fairgarden/policy/signals'
 
@@ -24,6 +24,11 @@ import { receiveEvent, type ClaimValue } from '@fairgarden/policy/signals'
  * that somebody started to join; and "Members" (`members`), at /members, says
  * which roles somebody has, and since when they are a member, who is given
  * both by `POST /roles`. Of somebody whose status is `silent` it says nothing.
+ * `POST /hand-over` has it tell a site who held which position before that was
+ * kept there.
+ *
+ * "Meetings" (`meetings`), at /meetings, keeps the meetings: `POST /elect` has it
+ * tell the id service of a site what a meeting decided.
  *
  * And "Post Room" (`post`), at /post, delivers what the others have for people:
  * `POST /send` has it ask the id service how to reach somebody for one of them.
@@ -74,6 +79,14 @@ const oidc = (as = 'mock') => {
 
 let jwks: ReturnType<typeof createRemoteJWKSet> | undefined
 const idKeys = async () => (jwks ??= createRemoteJWKSet(new URL((await oidc()).serverMetadata().jwks_uri!)))
+/** The id service that asks, as there is one for each site here: what it says it is, and its keys. */
+const issuers = new Map<string, ReturnType<typeof createRemoteJWKSet>>()
+const askerOf = (token: string) => {
+  const issuer = String(decodeJwt(token).iss)
+  if (!/^http:\/\/localhost:\d+$/.test(issuer)) throw new Error('Not one of these tests')
+  if (!issuers.has(issuer)) issuers.set(issuer, createRemoteJWKSet(new URL(`${issuer}/oidc/jwks`)))
+  return { issuer, keys: issuers.get(issuer)! }
+}
 
 const cookie = (req: http.IncomingMessage) =>
   /(?:^|;\s*)mock_sid=([^;]+)/.exec(req.headers.cookie ?? '')?.[1]
@@ -127,6 +140,7 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
   // The same key, as the service at /members publishes it.
   'GET /members/auth/jwks': async (req, res, url) => routes['GET /auth/jwks'](req, res, url),
 
+  'GET /meetings/auth/jwks': async (req, res, url) => routes['GET /auth/jwks'](req, res, url),
   'GET /post/auth/jwks': async (req, res, url) => routes['GET /auth/jwks'](req, res, url),
   'GET /training/auth/jwks': async (req, res, url) => routes['GET /auth/jwks'](req, res, url),
 
@@ -250,6 +264,15 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
     redirect(res, url.href, { 'set-cookie': 'mock_sid=; Path=/; Max-Age=0' })
   },
 
+  // As the site's own services sign out: with no page of theirs to come back to, so that the id service has the last word.
+  'GET /leave': async (req, res) => {
+    const sid = cookie(req) ?? ''
+    const session = sessions.get(sid)
+    sessions.delete(sid)
+    const url = client.buildEndSessionUrl(await oidc(), session ? { id_token_hint: session.idToken } : {})
+    redirect(res, url.href, { 'set-cookie': 'mock_sid=; Path=/; Max-Age=0' })
+  },
+
   'POST /training/api/v1alpha1/claimsreviews': async (req, res) => {
     const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
     let payload
@@ -287,10 +310,10 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
   'POST /members/api/v1alpha1/claimsreviews': async (req, res) => {
     const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]
     const { request, apiVersion } = JSON.parse(await readBody(req)) as { request: { uid: string; subject: string }; apiVersion: string }
-    const payload = await jwtVerify(token ?? '', await idKeys(), { issuer: ID_URL, audience: 'members', typ: 'fg-claims-review+jwt' }).then(
-      ({ payload }) => payload,
-      () => undefined
-    )
+    const payload = await (async () => {
+      const { issuer, keys } = askerOf(token ?? '')
+      return (await jwtVerify(token ?? '', keys, { issuer, audience: 'members', typ: 'fg-claims-review+jwt' })).payload
+    })().catch(() => undefined)
     if (payload?.sub !== request.subject || payload.jti !== request.uid) return json(res, 403, { kind: 'Status', code: 403 })
     const membership = memberships.get(request.subject)
     if (membership?.status === 'silent') return json(res, 500, { kind: 'Status', code: 500 })
@@ -298,8 +321,20 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
   },
 
   'POST /invite': async (req, res) => {
-    const { to, ...spec } = JSON.parse(await readBody(req)) as { to: string; email: string; locale?: string }
-    const answer = await askAs(to, 'invitations', 'fg-invitation+jwt', spec.email, { ...spec, url: BASE })
+    const { to, ...spec } = JSON.parse(await readBody(req)) as { to: string; email: string; locale?: string; url?: string }
+    const answer = await askAs(to, 'invitations', 'fg-invitation+jwt', spec.email, { url: BASE, ...spec })
+    json(res, answer.status, await answer.json())
+  },
+
+  'POST /hand-over': async (req, res) => {
+    const { to, positions } = JSON.parse(await readBody(req)) as { to: string; positions: unknown[] }
+    const answer = await askAs(to, 'foundingpositions', 'fg-founding+jwt', 'members', { positions })
+    json(res, answer.status, await answer.json())
+  },
+
+  'POST /elect': async (req, res) => {
+    const { to, ...spec } = JSON.parse(await readBody(req)) as { to: string; uid: string }
+    const answer = await askAs(to, 'electionresults', 'fg-election+jwt', spec.uid, spec, { as: 'meetings' })
     json(res, answer.status, await answer.json())
   },
 

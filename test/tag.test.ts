@@ -661,11 +661,11 @@ describe('what somebody counts on that card', () => {
 })
 
 describe('where signing in comes back to', () => {
-  it('is a page of the account, name tags that were made and a tray, also from those, and nowhere else', () => {
+  it('is a page of the account, name tags that were made and a tray, also from those, each to print too, and nowhere else', () => {
     const id = '3f0c1a52-7f3b-4d8e-9a41-0c2f5b6d7e8f'
     const batch = `/tags/${id}`
-    for (const page of ['/', '/account', '/tags', batch, '/tags/trays/canon-mp', '/tags/trays/own', `/tags/trays/canon-mp/for/${id}`]) expect(returnPageOf(page), page).toBe(page)
-    for (const page of [null, '', '//evil.test', 'https://evil.test/', '/tags/', '/tags/anything', `${batch}/print`, `${batch}?x`, `${batch}\n`, `/${batch}`, '/tags/../account', '/tags/trays/', '/tags/trays/../../oidc', '/tags/trays/a/b', '/tags/trays/A', '/tags/trays/canon-mp/for/', '/tags/trays/canon-mp/for/anything', `/tags/trays/canon-mp/for/${id}/print`, `/tags/trays/canon-mp/for/${id}/for/${id}`, `/tags/trays/${'a'.repeat(41)}`, '/oidc/auth', '/checks/3f0c1a52-7f3b-4d8e-9a41-0c2f5b6d7e8f']) {
+    for (const page of ['/', '/account', '/tags', batch, '/tags/trays/canon-mp', '/tags/trays/own', `/tags/trays/canon-mp/for/${id}`, `${batch}/print`, '/tags/trays/canon-mp/print', `/tags/trays/canon-mp/for/${id}/print`]) expect(returnPageOf(page), page).toBe(page)
+    for (const page of [null, '', '//evil.test', 'https://evil.test/', '/tags/', '/tags/anything', '/tags/print', `${batch}/print/print`, `${batch}?x`, `${batch}\n`, `/${batch}`, '/tags/../account', '/tags/trays/', '/tags/trays/../../oidc', '/tags/trays/a/b', '/tags/trays/A', '/tags/trays/canon-mp/for/', '/tags/trays/canon-mp/for/anything', `/tags/trays/canon-mp/for/print`, `/tags/trays/canon-mp/for/${id}/for/${id}`, `/tags/trays/${'a'.repeat(41)}`, '/oidc/auth', '/checks/3f0c1a52-7f3b-4d8e-9a41-0c2f5b6d7e8f']) {
       expect(returnPageOf(page), String(page)).toBeUndefined()
     }
   })

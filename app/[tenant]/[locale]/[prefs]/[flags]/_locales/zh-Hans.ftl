@@ -136,6 +136,8 @@ scope-address = 邮寄地址
     .description = 您接收信件和包裹的地址。
 scope-residential-address = 居住地址
     .description = 您居住的地方。
+scope-membership = 会员身份和职务
+    .description = 由 { $source } 保管的会员身份，以及您担任的职务。
 scope-offline-access = 保持连接
     .description = 您没有使用该服务时，它仍然可以查看您的信息，直到您取消授权。
 
@@ -161,6 +163,8 @@ checks = 待核对的资料
 checks-person = 更正他人的资料
 checks-locked = 已锁定的资料
 name-tags = 名牌
+organization = 组织
+positions = 职务
 checks-waiting = { $count ->
    *[other] { $count } 项等待中
 }
@@ -191,10 +195,12 @@ add-failed = 无法添加。
 ## Signing in to the account itself
 
 sign-in = 登录
-sign-in-loading = 登录
-sign-in-title = 登录您的账户
-sign-in-lede = 查看您与每项服务分享了哪些信息，并管理您的通行密钥和个人信息。
-sign-in-note = 您可以使用通行密钥登录，也可以使用发送到您电子邮箱的验证码登录。第一次使用？我们会为您创建账户。
+not-signed-in = 您尚未登录
+not-signed-in-cancelled = 您取消了登录。
+not-signed-in-expired = 登录花的时间太长。
+not-signed-in-not-kept = 您的浏览器没有保留登录状态。请允许此网站使用 Cookie，或用其他浏览器打开。
+not-signed-in-failed = 登录没有成功。
+not-signed-in-since = 打开此页面之后，您已退出登录。
 
 ## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
 

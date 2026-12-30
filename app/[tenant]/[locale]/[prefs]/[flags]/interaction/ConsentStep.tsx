@@ -190,7 +190,7 @@ export function ConsentStep({
               disabled={scope.required || !scope.available || busy !== undefined}
               description={<ScopeDetails scope={scope} client={client} account={account} />}
             >
-              {scope.source ? scope.title : scopeTitle(scope)}
+              {scopeTitle(scope)}
             </Checkbox>
             {isProfile(scope) && scope.available && account ? (
               <PreferredName
@@ -298,7 +298,7 @@ function ScopeDetails({
   const unverified = ['email', 'email_shown'].includes(scope.name) && !scope.source && account && !account.emailVerified
   return (
     <span className={styles.details}>
-      <span>{scope.source ? scope.description : scopeDescription(scope, { client: client.name, usernames: Boolean(account?.username ?? account?.usernameHeld) })}</span>
+      <span>{scopeDescription(scope, { client: client.name, usernames: Boolean(account?.username ?? account?.usernameHeld) })}</span>
       {unverified ? (
         <span className={styles.missing}>
           <LocaleInteraction.ScopeUnverified email={account.email} />

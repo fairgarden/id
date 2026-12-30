@@ -643,6 +643,110 @@ export interface Messages {
   }>
   /**
    * ```ftl
+   * positions = Your positions
+   * ```
+   */
+  Positions: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * positions-note = Services that know you as a member know these too.
+   * ```
+   */
+  PositionsNote: Message<Record<never, never>>
+  /**
+   * Under what it is called.
+   * Variables:
+   *   $from (Date) - From which day.
+   *   $until (Date) - When their term is over.
+   *
+   * ```ftl
+   * position-from = Since { DATETIME($from, dateStyle: "long") }.
+   * ```
+   */
+  PositionFrom: Message<{
+    /**
+     * From which day.
+     */
+    from: Date | DateValue
+  }>
+  /**
+   * ```ftl
+   * position-from-until = Since { DATETIME($from, dateStyle: "long") }, until { DATETIME($until, dateStyle: "long") }.
+   * ```
+   */
+  PositionFromUntil: Message<{
+    from: Date | number | DateValue
+    until: Date | number | DateValue
+  }>
+  /**
+   * ```ftl
+   * position-until = Until { DATETIME($until, dateStyle: "long") }.
+   * ```
+   */
+  PositionUntil: Message<{
+    until: Date | number | DateValue
+  }>
+  /**
+   * One that has yet to begin.
+   *
+   * ```ftl
+   * position-begins = From { DATETIME($from, dateStyle: "long") } on.
+   * ```
+   */
+  PositionBegins: Message<{
+    from: Date | number | DateValue
+  }>
+  /**
+   * ```ftl
+   * position-begins-until = From { DATETIME($from, dateStyle: "long") } on, until { DATETIME($until, dateStyle: "long") }.
+   * ```
+   */
+  PositionBeginsUntil: Message<{
+    from: Date | number | DateValue
+    until: Date | number | DateValue
+  }>
+  /**
+   * The link “Read the Minutes” comes after it.
+   * Variables:
+   *   $meeting (String) - What the meeting was called.
+   *   $on (Date) - Its day.
+   *
+   * ```ftl
+   * position-meeting = Decided at { $meeting }, { DATETIME($on, dateStyle: "long") }.
+   * ```
+   */
+  PositionMeeting: Message<{
+    /**
+     * What the meeting was called.
+     */
+    meeting: string
+    /**
+     * Its day.
+     */
+    on: Date | DateValue
+  }>
+  /**
+   * ```ftl
+   * position-minutes = Read the Minutes
+   * ```
+   */
+  PositionMinutes: Message<Record<never, never>>
+  /**
+   * Where it changes.
+   *
+   * ```ftl
+   * position-by-meetings = It changes at a meeting.
+   * ```
+   */
+  PositionByMeetings: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * position-by-hand = It changes when whoever writes down your organization’s positions changes it.
+   * ```
+   */
+  PositionByHand: Message<Record<never, never>>
+  /**
+   * ```ftl
    * done-lede = What people who check details here did to yours. Only you can see this list.
    * ```
    */

@@ -148,6 +148,30 @@ export const startJoining = async (page: Page) => {
   return (await answer.json()) as { status: { username?: string } }
 }
 
+/**
+ * Open a page as it is on a slow phone, before any script of it has come. What
+ * it gives back lets them come, and is done once every form is theirs.
+ */
+export const early = async (page: Page, path: string) => {
+  let letGo = () => {}
+  const held = new Promise<void>((done) => (letGo = done))
+  await page.route('**/_next/static/**', async (route) => {
+    if (route.request().resourceType() === 'script') await held
+    await route.continue().catch(() => undefined)
+  })
+  // Without what follows a `#`: to go to the same page once more would not load it.
+  await page.goto(path.replace(/#.*/, ''), { waitUntil: 'commit' })
+  await expect(page.getByRole('heading', { level: 1 })).toBeAttached()
+  const taken = () => page.locator('main form').evaluateAll((forms) => forms.map((form) => Object.keys(form).some((key) => key.startsWith('__react'))))
+  expect(await taken()).not.toContain(true)
+  return async () => {
+    letGo()
+    await expect.poll(taken).not.toContain(false)
+    await page.waitForLoadState('networkidle')
+    await page.unrouteAll({ behavior: 'wait' })
+  }
+}
+
 /** A consent screen checkbox, by the scope's title. */
 export const scope = (page: Page, title: string) =>
   page.getByRole('checkbox', { name: new RegExp(`^${title}`) })

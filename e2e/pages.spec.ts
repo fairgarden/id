@@ -41,10 +41,13 @@ test('no page can be framed, says where someone came from, or is for a browser t
   for (const page of [...ACCOUNT_PAGES, '/policy', '/login', '/interaction/any', '/sign-out', '/sign-in-ended', '/verify-email', '/error', '/not-a-page']) {
     for (const locale of ['', '/fr']) {
       const path = `${locale}${page}`.replace(/(.)\/$/, '$1')
-      expect((await request.get(path)).headers(), path).toMatchObject(guarded)
+      // As they are for whoever has a session: anybody else is only sent on to sign in.
+      expect((await request.get(path, { headers: { cookie: 'fg_id_session=some' } })).headers(), path).toMatchObject(guarded)
     }
   }
-  expect((await request.get('/api/v1alpha1/sessions/current')).headers()).toMatchObject(guarded)
+  for (const path of ['/auth/signin', '/api/v1alpha1/sessions/current']) {
+    expect((await request.get(path, { maxRedirects: 0 })).headers(), path).toMatchObject(guarded)
+  }
   // A service's page may frame this, to renew a sign-in.
   for (const path of ['/.well-known/openid-configuration', '/oidc/jwks']) {
     const headers = (await request.get(path)).headers()
@@ -54,7 +57,7 @@ test('no page can be framed, says where someone came from, or is for a browser t
 })
 
 test('each page says which it is, for its tab and for history', async ({ page }) => {
-  await inEnglish(page)
+  await signedUp(page, 'titles')
   const titles = new Map<string, string>()
   for (const path of [...ACCOUNT_PAGES, '/policy']) {
     await page.goto(path)
@@ -69,7 +72,7 @@ test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 800 } })
 
   test('the menu closes as a page is picked from it', async ({ page }) => {
-    await inEnglish(page)
+    await signedUp(page, 'menu')
     await page.goto('/policy')
     const menu = page.getByRole('dialog', { name: 'Menu' })
     const open = async () => {
@@ -403,7 +406,7 @@ test.describe('while a page loads', () => {
   })
 
   test('the account menu does not wait for an address that is not coming', async ({ page }) => {
-    await inEnglish(page)
+    await signedUp(page, 'held')
     let giveUp = () => {}
     const held = new Promise<void>((resolve) => (giveUp = resolve))
     await page.route('**/sessions/current', async (route) => {
@@ -478,7 +481,7 @@ test.describe('the account menu', () => {
     await expect(account).toBeVisible()
     expect((await context.cookies()).find(({ name }) => name === 'theme')?.value).toBe('dark')
 
-    await page.goto('/')
+    await page.goto('/policy')
     await expect(html).toHaveAttribute('data-theme', 'dark')
     await (await openAccount(page)).getByRole('button', { name: 'Auto' }).click()
     await expect(html).not.toHaveAttribute('data-theme')
@@ -524,7 +527,7 @@ test.describe('who is signed in', () => {
     await expect(page.getByRole('main').getByRole('link', { name: 'Mock Service' })).toBeVisible()
     await context.clearCookies({ name: /^fg_id_session/ })
     await sidebar(page).getByRole('link', { name: 'What you share' }).click()
-    await expect(page.getByRole('heading', { name: 'Sign in to your account' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sign in to Test Garden' })).toBeVisible()
   })
 
   test('stays as it was when asking again fails, and what was typed with it', async ({ page }) => {

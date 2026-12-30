@@ -20,6 +20,7 @@ import { ApiError } from './errors.ts'
 import { LIFETIME_DAYS } from './lifetimes.ts'
 import { logError, withoutValuesFrom } from './log.ts'
 import { policies, receivingAt } from './policy-deliveries.ts'
+import { isOfficeByName } from './position-names.ts'
 import { grants, policyDecisions, policyRevisions, type VerifiedDetail } from './schema.ts'
 import type { Site } from './site.ts'
 
@@ -43,6 +44,10 @@ import type { Site } from './site.ts'
  * say as well: `accounts.fairgarden.org/policies/writing`. The service that
  * delivers for all of them is told how to reach a person, who is not asked,
  * and only where that answers yes: see api-contacts.ts.
+ *
+ * Which positions there are, and who may write down who holds one, is theirs
+ * too: `authorities.fairgarden.org/policies/positions` and `position-keeping`.
+ * See position-keeping.ts.
  *
  * Every decision on what is allowed is recorded in `id_policy_decisions` for audits, labelled
  * with the revision that made it, and every revision in
@@ -140,6 +145,14 @@ type IdDecisions = {
     input: Asked<{ 'which-service': string; 'how-it-goes': HowItGoes; 'service-is-ours': boolean }> & { user: { name: string } }
     result: Permission
   }
+  /** Which positions there are, and who sits on what. */
+  positions: { input: Asked<Record<never, never>>; result: { terms?: Record<string, unknown> } }
+  bodies: { input: Asked<Record<never, never>>; result: { terms?: Record<string, unknown> } }
+  /** May somebody with these roles write down who holds this position, where no meeting says so? */
+  'position-keeping': {
+    input: Asked<{ roles: string[]; position: { id: string; title: string }; elected: boolean }> & Pick<AskedOfDetail, 'user' | 'purpose'>
+    result: Permission
+  }
   /** How long what somebody did here is kept. */
   retention: { input: Asked<Record<never, never>>; result: { terms?: Record<string, unknown> } }
 }
@@ -152,6 +165,9 @@ const STANDARDS = {
   'name-tag': 'accounts.fairgarden.org/policies/name-tag',
   writing: 'accounts.fairgarden.org/policies/writing',
   retention: 'accounts.fairgarden.org/policies/retention',
+  positions: 'authorities.fairgarden.org/policies/positions',
+  bodies: 'authorities.fairgarden.org/policies/bodies',
+  'position-keeping': 'authorities.fairgarden.org/policies/position-keeping',
 } as const
 
 export interface Decision {
@@ -200,8 +216,8 @@ const UNSETTLED = 'The organization’s policy asks something of it that this si
 /** Whether a reason is only that there is none: for the record, and for a page to say in the language it is in. */
 export const isUnexplained = (reason: string | undefined): boolean => reason === UNSAID || reason === UNSETTLED
 
-/** Whether somebody's roles say that they are an officer, however it is written. */
-const isOfficer = ({ facts: { roles } }: AskedOfDetail): boolean => roles.some((role) => /^(?:the\s+)?officers?$/i.test(role.trim()))
+/** Whether somebody's roles say that they are an officer, by any of the names there are for one: whoever is given the first position is to be able to do what an officer does. */
+const isOfficer = ({ facts: { roles } }: { facts: { roles: string[] } }): boolean => roles.some(isOfficeByName)
 
 /**
  * This service's own rules. Anyone may ask who they are and read the mock
@@ -253,9 +269,15 @@ const builtIn: PolicyOptions<IdDecisions>['builtIn'] = {
   'name-tag': () => ({ terms: {} }),
   writing: () => ({ allow: true }),
   retention: () => ({ terms: {} }),
+  positions: () => ({ terms: {} }),
+  bodies: () => ({ terms: {} }),
+  'position-keeping': (input) => ({ allow: isOfficer(input) }),
 }
 
 const revisions = drizzleRevisions(db, policyRevisions)
+
+/** What is read, and decided about nobody. */
+const STATEMENTS = ['retention', 'positions', 'bodies']
 
 /**
  * The decision log, with the tenant each decision was made for, which every
@@ -265,7 +287,7 @@ const revisions = drizzleRevisions(db, policyRevisions)
  */
 const decisionLog: DecisionLogger = async (entry) => {
   const { tenant, purpose } = (entry.input ?? {}) as { tenant?: unknown; purpose?: unknown }
-  if ((entry.path.endsWith('/retention/decision') || purpose === 'Show') && entry.error === undefined) return
+  if ((STATEMENTS.some((what) => entry.path.endsWith(`/${what}/decision`)) || purpose === 'Show') && entry.error === undefined) return
   // One for each email there is would bury the rest: when somebody was last written to, and for whom, is kept by itself.
   if (entry.path.endsWith('/writing/decision') && (entry.result as Permission | undefined)?.allow === true) return
   if (typeof tenant !== 'string') throw new Error(`The ${entry.path} decision names no tenant`)
@@ -408,6 +430,59 @@ export const tagColorFor = async (site: Site, roles: string[]): Promise<Colored 
   }
 }
 
+/** A position as the organization's documents have it. */
+export interface SaidPosition {
+  id: string
+  title: string
+  /** Whether somebody is elected to it. */
+  elected: boolean
+  /** What it sits on, by the names that `bodies` has. */
+  on: string[]
+  /** For how many years. */
+  term?: number
+  /** How many there are of it, where they say. */
+  seats?: number
+}
+/** Something people sit on, and what it is called. */
+export interface SaidBody {
+  id: string
+  name: string
+}
+
+const text = (value: unknown): string | undefined => (typeof value === 'string' && value.trim() !== '' && value.length <= 200 ? value.replace(/\s+/g, ' ').trim() : undefined)
+const number = (value: unknown): number | undefined => (typeof value === 'number' && value > 0 ? value : undefined)
+
+/** Every position the documents have, in their order: none where they say nothing of any, or there are none. */
+export const positionsSaid = async (site: Site): Promise<SaidPosition[]> => {
+  const { terms = {} } = await deciding((await policyAt(site)).decide('positions', { tenant: site.tenant, facts: {} }))
+  if (!Array.isArray(terms.positions)) return []
+  return (terms.positions as Record<string, unknown>[]).flatMap((said) => {
+    const [id, title, term, seats] = [text(said?.id), text(said?.title), number(said?.term), number(said?.seats)]
+    if (id === undefined || title === undefined) return []
+    const on = Array.isArray(said.on) ? said.on.filter((body): body is string => typeof body === 'string') : []
+    return [{ id, title, elected: said.elected === true, on, ...(term === undefined ? {} : { term }), ...(seats === undefined ? {} : { seats }) }]
+  })
+}
+
+/** What the documents call everything that people sit on. */
+export const bodiesSaid = async (site: Site): Promise<SaidBody[]> => {
+  const { terms = {} } = await deciding((await policyAt(site)).decide('bodies', { tenant: site.tenant, facts: {} }))
+  if (!Array.isArray(terms.bodies)) return []
+  return (terms.bodies as Record<string, unknown>[]).flatMap((said) => {
+    const [id, name] = [text(said?.id), text(said?.name)]
+    return id === undefined || name === undefined ? [] : [{ id, name }]
+  })
+}
+
+/** Whether somebody with these roles may write down who holds a position, by the documents as they are now. */
+export const mayKeepPosition = async (
+  site: Site,
+  { user, roles, position, elected, purpose }: { user: string; roles: string[]; position: { id: string; title: string }; elected: boolean; purpose: AskedOfDetail['purpose'] }
+): Promise<Decision> => {
+  const { allow, reasons = {} } = await deciding((await policyAt(site)).decide('position-keeping', { tenant: site.tenant, user: { name: user }, purpose, facts: { roles, position: { id: position.id, title: position.title }, elected } }))
+  return allow === true ? { allowed: true } : { allowed: false, reason: Object.values(reasons).join(' ') || UNSAID }
+}
+
 /**
  * Which of what somebody agreed to a service is given now: they may have
  * agreed before the organization's documents said otherwise. Where that
@@ -513,7 +588,7 @@ const BUILT_IN: Disclosure = { revision: 'builtin', organization: {}, layers: []
 export const ABOUT = ['accounts.fairgarden.org/policies/', 'documents.fairgarden.org/policies/personal-information', 'documents.fairgarden.org/policies/membership-list'] as const
 
 /** What it asks of the organization's policy, and the name a policy says it is shown by. */
-export const OURS = ['fairgarden/id', ...Object.values(STANDARDS).map((standard) => `org/fairgarden/accounts/policies/${standard.split('/').pop()}`)]
+export const OURS = ['fairgarden/id', ...Object.values(STANDARDS).map((standard) => `org/fairgarden/${standard.split('.')[0]}/policies/${standard.split('/').pop()}`)]
 
 export interface PolicyState {
   engine: EngineName

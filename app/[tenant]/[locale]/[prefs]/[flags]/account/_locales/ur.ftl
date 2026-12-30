@@ -124,6 +124,20 @@ username-none-of = اس سے صارف نام نہیں بن سکتا۔ ہر لف�
 username-same = اس سے اب بھی ”{ $username }“ بنتا ہے۔ ایک دو حروف اور شامل کریں۔
 username-taken-too = ”{ $username }“ بھی پہلے ہی کسی کا ہے۔ کچھ اور آزمائیں۔
 
+## The positions they hold: Secretary, Tool Shed Keeper. What each is called comes from the organization’s own documents. Say “position”, and not “role” or “office”
+
+positions = آپ کے عہدے
+positions-note = جو سروسز آپ کو ممبر کے طور پر جانتی ہیں، وہ انہیں بھی جانتی ہیں۔
+position-from = { DATETIME($from, dateStyle: "long") } سے۔
+position-from-until = { DATETIME($from, dateStyle: "long") } سے { DATETIME($until, dateStyle: "long") } تک۔
+position-until = { DATETIME($until, dateStyle: "long") } تک۔
+position-begins = { DATETIME($from, dateStyle: "long") } سے شروع ہوگا۔
+position-begins-until = { DATETIME($from, dateStyle: "long") } سے شروع ہوگا، { DATETIME($until, dateStyle: "long") } تک۔
+position-meeting = فیصلہ یہاں ہوا: { $meeting }، { DATETIME($on, dateStyle: "long") }۔
+position-minutes = روداد پڑھیں
+position-by-meetings = یہ اجلاس میں بدلتا ہے۔
+position-by-hand = یہ تب بدلتا ہے جب آپ کی تنظیم کے عہدے لکھنے والا اسے بدلے۔
+
 ## What others did to their details
 
 done-lede = یہاں معلومات کی جانچ کرنے والوں نے آپ کی معلومات کے ساتھ کیا کیا۔ یہ فہرست صرف آپ دیکھ سکتے ہیں۔

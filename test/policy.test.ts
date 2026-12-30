@@ -257,7 +257,9 @@ ${rules}
       // Nor of who checks somebody's details: an officer does, puts right what they were asked about, and nobody locks any.
       const may = (act: Parameters<typeof policy.mayDo>[1], roles: string[], personAsked = false) => policy.mayDo(AT, act, { user: 'q', roles, detail: 'legal_name', purpose: 'Act', personAsked })
       expect([await may('verifying', ['The Officers']), await may('correcting', ['officer'], true), await may('correcting', ['officer']), await may('locking', ['officer'])]).toEqual([true, true, false, false])
-      expect([await may('verifying', ['Secretary']), await may('verifying', []), await may('correcting', ['Office'], true)]).toEqual([false, false, false])
+      // By whichever name an office has.
+      for (const role of ['President', 'Vice President', 'The Secretary', 'treasurer', 'Co-Chair']) expect([await may('verifying', [role]), await may('correcting', [role], true), await may('correcting', [role]), await may('locking', [role])], role).toEqual([true, true, false, false])
+      expect([await may('verifying', ['Tool Shed Keeper']), await may('verifying', []), await may('correcting', ['Office'], true)]).toEqual([false, false, false])
       expect(await policy.retentionAt(AT)).toEqual({ sharedDays: 365, decisionsDays: 400 })
       // Nor of who writes to people: any of the services does, and there is no record of each email.
       expect(await policy.mayWrite(AT, { account: 'w', service: 'events', how: 'mail', ours: false })).toEqual({ allowed: true })

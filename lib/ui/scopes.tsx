@@ -4,7 +4,8 @@ import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_lo
 /**
  * This service's own scopes in the page's language. One another service
  * supplies has the title the API gives it, as nobody here could have
- * translated it.
+ * translated it; but for the membership, which is told with the positions that
+ * are kept here.
  */
 interface Asks {
   /** The service that asks: some let the people who use it see something. */
@@ -31,9 +32,18 @@ const OWN: Record<string, { title: ReactNode; description: ReactNode | ((asks: A
   offline_access: { title: <Locale.ScopeOfflineAccess />, description: <Locale.ScopeOfflineAccess.Description /> },
 }
 
-export const scopeTitle = ({ name, title }: { name: string; title: string }): ReactNode => OWN[name]?.title ?? title
+interface Said {
+  name: string
+  title: string
+  /** The service that supplies it, where that is another. */
+  source?: string | null
+}
+const isMembership = ({ name }: Pick<Said, 'name'>): boolean => name === 'membership'
 
-export const scopeDescription = ({ name, description }: { name: string; description: string }, asks: Asks): ReactNode => {
+export const scopeTitle = ({ name, title, source }: Said): ReactNode => (isMembership({ name }) ? <Locale.ScopeMembership /> : source ? title : (OWN[name]?.title ?? title))
+
+export const scopeDescription = ({ name, description, source }: Omit<Said, 'title'> & { description: string }, asks: Asks): ReactNode => {
+  if (source) return isMembership({ name }) ? <Locale.ScopeMembership.Description source={source} /> : description
   const own = OWN[name]?.description
   return typeof own === 'function' ? own(asks) : (own ?? description)
 }

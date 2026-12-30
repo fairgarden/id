@@ -136,6 +136,8 @@ scope-address = Adrès postal
     .description = Kote ou resevwa lèt ou yo.
 scope-residential-address = Adrès kay
     .description = Kote ou rete.
+scope-membership = Estati manm ak pòs
+    .description = Estati manm ou, ke { $source } kenbe, ak pòs ou genyen yo.
 scope-offline-access = Rete konekte
     .description = Sèvis la ap kenbe aksè a menm lè w p ap sèvi avè l. Ou ka retire aksè a nenpòt ki lè.
 
@@ -161,6 +163,8 @@ checks = Enfòmasyon pou tcheke
 checks-person = Korije yon enfòmasyon
 checks-locked = Enfòmasyon ki bloke
 name-tags = Badj
+organization = Òganizasyon
+positions = Pòs
 checks-waiting = { $count ->
    *[other] { $count } ap tann
 }
@@ -191,10 +195,12 @@ add-failed = Nou pa rive ajoute l.
 ## Signing in to the account itself
 
 sign-in = Konekte
-sign-in-loading = Konekte
-sign-in-title = Konekte sou kont ou
-sign-in-lede = Gade sa w pataje ak chak sèvis, epi jere kle aksè w yo ak enfòmasyon w yo.
-sign-in-note = Sèvi ak yon kle aksè, oswa ak yon kòd n ap voye nan imèl ou. Se premye fwa w vin isit la? N ap kreye yon kont pou ou.
+not-signed-in = Ou pa konekte
+not-signed-in-cancelled = Ou anile koneksyon an.
+not-signed-in-expired = Koneksyon an pran twòp tan.
+not-signed-in-not-kept = Navigatè w la pa kenbe koneksyon an. Aksepte cookies pou sit sa a, oswa louvri l nan yon lòt navigatè.
+not-signed-in-failed = Koneksyon an pa mache.
+not-signed-in-since = Ou dekonekte depi paj sa a louvri.
 
 ## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
 

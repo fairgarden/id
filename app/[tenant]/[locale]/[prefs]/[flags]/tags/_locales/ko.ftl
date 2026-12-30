@@ -123,5 +123,4 @@ open-print-page = 인쇄용 페이지 열기
 print-now = 인쇄
 print-by-menu = 이 페이지를 인쇄하려면 브라우저 메뉴에서 “인쇄”를 선택하세요.
 print-tray = PDF가 더 정확합니다. 브라우저는 크기를 바꾸거나 다른 용지를 고를 수 있습니다. 이 페이지를 인쇄한다면 100%, 여백 없음, { $width } × { $height } 용지를 선택하세요.
-print-signed-out = 먼저 여기서 로그인한 뒤 이 페이지를 다시 여세요.
 print-without = JavaScript 없이 인쇄할 수 있는 페이지가 있습니다.

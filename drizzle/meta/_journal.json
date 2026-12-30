@@ -127,6 +127,34 @@
       "when": 1798416232656,
       "tag": "0017_contact_uses",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798477533676,
+      "tag": "0018_positions",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798496426826,
+      "tag": "0019_positions_one_seat",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798501974387,
+      "tag": "0020_position_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798508110387,
+      "tag": "0021_position_keepers",
+      "breakpoints": true
     }
   ]
 }

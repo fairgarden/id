@@ -124,6 +124,20 @@ username-none-of = Yo pa ka fè yon non itilizatè ak sa. Ekri chak mo nan yon s
 username-same = Sa toujou bay “{ $username }”. Ajoute youn oswa de lèt.
 username-taken-too = Yon moun deja sèvi ak “{ $username }” tou. Eseye yon lòt bagay.
 
+## The positions they hold: Secretary, Tool Shed Keeper. What each is called comes from the organization’s own documents. Say “position”, and not “role” or “office”
+
+positions = Pòs ou yo
+positions-note = Sèvis ki konnen ou se manm konnen pòs sa yo tou.
+position-from = Depi { DATETIME($from, dateStyle: "long") }.
+position-from-until = Depi { DATETIME($from, dateStyle: "long") }, jiska { DATETIME($until, dateStyle: "long") }.
+position-until = Jiska { DATETIME($until, dateStyle: "long") }.
+position-begins = Apati { DATETIME($from, dateStyle: "long") }.
+position-begins-until = Apati { DATETIME($from, dateStyle: "long") }, jiska { DATETIME($until, dateStyle: "long") }.
+position-meeting = Yo deside sa nan: { $meeting }, { DATETIME($on, dateStyle: "long") }.
+position-minutes = Li pwosè vèbal la
+position-by-meetings = Li chanje nan yon reyinyon.
+position-by-hand = Li chanje lè moun ki ekri pòs òganizasyon w lan chanje l.
+
 ## What others did to their details
 
 done-lede = Sa moun ki tcheke enfòmasyon isit la fè sou pa ou yo. Se ou sèl ki ka wè lis sa a.

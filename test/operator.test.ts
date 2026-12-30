@@ -134,4 +134,46 @@ describe('an operation', () => {
     expect((await (await deploy()).rotate({}, { bearer: '' })).status).toBe(401)
     expect((await (await deploy('hunter2')).rotate({})).status).toBe(401)
   })
+
+  /** Somebody given a position, where nobody can say who holds which any more. */
+  const assign = async (spec: unknown, bearer = randomBytes(32).toString('base64url')) => {
+    vi.resetModules()
+    vi.stubEnv('FG_OPERATOR_TOKEN', bearer)
+    const { POST } = await import('@fairgarden/id/app/api/[tenant]/v1alpha1/positionassignments/route')
+    const response = await POST(
+      new Request('https://one.test/api/v1alpha1/positionassignments', {
+        method: 'POST',
+        headers: { host: 'one.test', 'x-forwarded-proto': 'https', 'content-type': 'application/json', authorization: `Bearer ${bearer}` },
+        body: JSON.stringify({ spec }),
+      }),
+      { params: Promise.resolve({ tenant: 'host~one.test' }) }
+    )
+    return { status: response.status, body: await response.json() }
+  }
+  const SECRETARY = { id: 'secretary', title: 'Secretary' }
+  const add = (id: string, email: string, verified: boolean) =>
+    database.pool.query('insert into id_accounts (id, tenant, email, email_verified) values ($1, $2, $3, $4)', [id, 'one.test', email, verified])
+
+  it('gives a position to whoever has proven the address, once for each token', async () => {
+    await saveTenant(await db(), 'one.test')
+    await add('ann', 'ann@one.test', true)
+    await add('ben', 'ben@one.test', false)
+    const bearer = randomBytes(32).toString('base64url')
+    // Neither of these did anything, so the token is still good.
+    expect((await assign({ email: 'ben@one.test', position: SECRETARY }, bearer)).status).toBe(404)
+    expect((await assign({ email: 'ann@one.test' }, bearer)).status).toBe(422)
+    const given = await assign({ email: 'Ann@One.test', position: SECRETARY, until: '2100-01-31' }, bearer)
+    expect(given).toMatchObject({ status: 201, body: { kind: 'PositionAssignment', status: { holders: [{ account: 'ann', until: '2100-01-31', position: SECRETARY }], meetings: false } } })
+    expect((await assign({ email: 'ann@one.test', position: { id: 'treasurer', title: 'Treasurer' } }, bearer)).status).toBe(403)
+    expect((await assign({ email: 'ann@one.test', position: SECRETARY })).status).toBe(409)
+    expect((await performed()).at(-1).operation).toBe('give somebody on one.test the position Secretary')
+  })
+
+  it('says that the organization keeps its meetings in no service any more', async () => {
+    await database.pool.query(`insert into id_position_sites (tenant, meetings_since) values ('one.test', now())`)
+    expect(await assign({ meetings: false })).toMatchObject({ status: 201, body: { status: { holders: [], meetings: false } } })
+    expect((await database.pool.query('select meetings_since from id_position_sites')).rows).toEqual([{ meetings_since: null }])
+    expect((await assign({})).status).toBe(422)
+    expect((await assign({ meetings: true })).status).toBe(422)
+  })
 })

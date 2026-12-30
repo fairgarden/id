@@ -336,8 +336,9 @@ bundle would minify.
 
 ## URLs
 
-`/account` is where people manage their details, passkeys and services;
-`/login` starts signing in to it. `/interaction/<uid>` is where signing in to
+`/account` is where people manage their details, passkeys and services, and opening it
+signed out goes straight to signing in; `/login` says why, where that did not work. `/positions` is
+where whoever may writes down who holds which position. `/interaction/<uid>` is where signing in to
 any service happens, and `/sign-out`, `/signed-out` and `/error` are pages
 oidc-provider sends people to. `/` is a short introduction.
 

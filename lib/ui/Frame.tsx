@@ -39,16 +39,17 @@ const useNavigation = (): SidebarNavItem[] => [
 ]
 
 /** Every page beside the sidebar, whether or not it is offered there. */
-const LISTED: readonly string[] = [...ACCOUNT_PAGES, '/policy', '/checks/request']
+const LISTED: readonly string[] = [...ACCOUNT_PAGES, '/policy', '/checks/request', '/positions']
 
-/** The one it is offered under, where it is itself: one of the name tags that were made, or a tray, is not. */
-const listedAs = (page: string): string => (page === '/checks/request' ? '/checks' : page.startsWith('/tags/') ? '/tags' : page)
+/** The one it is offered under, where it is itself: one of the name tags that were made, a tray, or a position is not. */
+const listedAs = (page: string): string => (page === '/checks/request' ? '/checks' : page.startsWith('/tags/') ? '/tags' : page.startsWith('/positions/') ? '/positions' : page)
 
 const renderLink = (href: string) => <Link href={href} />
 
 /**
  * The sidebar, with the pages for checking other people's details at its end,
- * for whoever may, once that is known: nothing over them moves.
+ * and the one for who holds which position, for whoever may, once that is
+ * known: nothing over them moves.
  */
 function Sidebar({ page }: { page: string }) {
   const may = useChecking()
@@ -56,13 +57,18 @@ function Sidebar({ page }: { page: string }) {
   const title = useText(Locale.CheckingDetails)
   const [checks, person, locked, tags] = [useText(Locale.Checks), useText(Locale.ChecksPerson), useText(Locale.ChecksLocked), useText(Locale.NameTags)]
   const waiting = useText(Locale.ChecksWaiting, { count: may?.waiting ?? 0 })
+  const [organization, positions] = [useText(Locale.Organization), useText(Locale.Positions)]
   const items = [
     ...(may?.verify.length ? [{ title: checks, href: '/checks', count: may.waiting }] : []),
     ...(may?.correct.length ? [{ title: person, href: '/checks/person' }] : []),
     ...(may?.unlock.length ? [{ title: locked, href: '/checks/locked' }] : []),
     ...(may?.nameTags ? [{ title: tags, href: '/tags' }] : []),
   ]
-  const navigation = [...useNavigation(), ...(items.length > 0 ? [{ title, items }] : [])]
+  const navigation = [
+    ...useNavigation(),
+    ...(items.length > 0 ? [{ title, items }] : []),
+    ...(may?.positions ? [{ title: organization, items: [{ title: positions, href: '/positions' }] }] : []),
+  ]
   return <SidebarNav label={account} items={navigation} currentPath={listedAs(page)} countLabel={() => waiting} renderLink={renderLink} />
 }
 

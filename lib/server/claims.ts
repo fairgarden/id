@@ -4,6 +4,9 @@ import { GROUP_VERSION } from '@fairgarden/id/lib/api/group'
 import type { ClaimsReview } from '@fairgarden/id/lib/api/schemas'
 import { suppliedBy, type JsonWebKeyWithKid, type Service } from './config.ts'
 import { withoutValues } from './log.ts'
+import { rolesWith } from './position-titles.ts'
+import type { Position } from './positions.ts'
+import { MEMBERSHIP } from './scopes.ts'
 import type { Site } from './site.ts'
 
 /**
@@ -14,6 +17,9 @@ import type { Site } from './site.ts'
  * — events, perhaps — have that scope, this sends the owner a `ClaimsReview`
  * webhook, much as Kubernetes sends an AdmissionReview, and passes on what it
  * answers. Nothing is copied here, so the owner stays the only source.
+ *
+ * One thing is added on the way: the positions somebody holds are kept here
+ * (`positions.ts`), and are said among the roles in their `membership`.
  *
  * The request carries a bearer JWT signed with this service's current token
  * key, typed `fg-claims-review+jwt` so it can never pass for an ID token.
@@ -118,14 +124,17 @@ export const fetchDelegatedClaims = async (request: ClaimsRequest): Promise<Dele
         : Promise.resolve(NONE)
     })
   )
+  const claims: Record<string, unknown> = Object.assign({}, ...answers.map((answer) => answer.claims))
+  const membership = claims[MEMBERSHIP]
+  if (typeof membership === 'object' && membership !== null) {
+    const { status, roles } = membershipIn(membership)
+    claims[MEMBERSHIP] = { ...membership, roles: await rolesWith(request.site, request.subject, { status, roles }) }
+  }
   return {
-    claims: Object.assign({}, ...answers.map((answer) => answer.claims)),
+    claims,
     reasons: Object.assign({}, ...answers.map((answer) => answer.reasons)),
   }
 }
-
-/** The scope of the service that keeps the membership, and its one claim, which has the roles somebody has been given there. */
-const MEMBERSHIP = 'membership'
 
 /** What the service that keeps the membership says of somebody: nothing, for somebody it does not know. */
 export interface Membership {
@@ -134,24 +143,30 @@ export interface Membership {
   roles: string[]
 }
 
-/**
- * Somebody's membership in the organization, as the service that keeps it has
- * it. Undefined where no service here does, or it cannot be reached: then
- * nobody can say who is a member and who has which role, and nobody is taken
- * to be one, or to have any.
- */
-export const fetchMembership = async (request: Omit<ClaimsRequest, 'scopes' | 'purpose'>): Promise<Membership | undefined> => {
-  const service = request.services.find((one) => Object.hasOwn(suppliedBy(one), MEMBERSHIP))
-  if (!service?.claimsEndpoint) return undefined
-  const answer = await review(service, [MEMBERSHIP], { ...request, scopes: new Set([MEMBERSHIP]), purpose: 'Release' }).catch(unavailable(service))
-  if (!answer) return undefined
-  const { status, since, roles } = (answer.claims[MEMBERSHIP] ?? {}) as { [Said in keyof Membership]?: unknown }
+const membershipIn = (claim: unknown): Membership => {
+  const { status, since, roles } = (claim ?? {}) as { [Said in keyof Membership]?: unknown }
   const from = typeof since === 'string' ? new Date(since) : null
   return {
     status: typeof status === 'string' ? status : null,
     since: from && !Number.isNaN(from.getTime()) ? from : null,
     roles: Array.isArray(roles) ? roles.filter((role) => typeof role === 'string') : [],
   }
+}
+
+/**
+ * Somebody's membership in the organization, as the service that keeps it has
+ * it, with the positions they hold among their roles. Undefined where no
+ * service here does, or it cannot be reached: then nobody can say who is a
+ * member, and nobody is taken to be one, or to have any role. `supposed` is
+ * what positions they are to hold for that, in place of those they do.
+ */
+export const fetchMembership = async (request: Omit<ClaimsRequest, 'scopes' | 'purpose'>, supposed?: readonly Position[]): Promise<Membership | undefined> => {
+  const service = request.services.find((one) => Object.hasOwn(suppliedBy(one), MEMBERSHIP))
+  if (!service?.claimsEndpoint) return undefined
+  const answer = await review(service, [MEMBERSHIP], { ...request, scopes: new Set([MEMBERSHIP]), purpose: 'Release' }).catch(unavailable(service))
+  if (!answer) return undefined
+  const membership = membershipIn(answer.claims[MEMBERSHIP])
+  return { ...membership, roles: await rolesWith(request.site, request.subject, membership, supposed) }
 }
 
 /** The roles somebody has in the organization, and nothing else of it. */

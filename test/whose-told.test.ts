@@ -11,8 +11,8 @@ import { ROOT } from './helpers/database'
  * from has that written down, in the same transaction. This finds what does
  * not, by its source.
  */
-const FROM = new Set(['accounts', 'addresses', 'verifications', 'usernames', 'grants', 'grantScopes', 'sessions', 'sessionClients'])
-const TELL = ['tell', 'withItsUsername', 'takenBack', 'sessionsEnded', 'signInsEnded', 'leave', 'endGrants']
+const FROM = new Set(['accounts', 'addresses', 'verifications', 'usernames', 'grants', 'grantScopes', 'sessions', 'sessionClients', 'positionsHeld', 'positionHolders'])
+const TELL = ['tell', 'withItsUsername', 'takenBack', 'sessionsEnded', 'signInsEnded', 'leave', 'endGrants', 'telling', 'positionsChanged']
 
 /** What changes one of them, and has nothing to say: why. */
 const NEED_NOT: Record<string, string> = {
@@ -27,6 +27,11 @@ const NEED_NOT: Record<string, string> = {
   'adapter.ts signedInTo': 'begins a sign-in at a service, whose ID token tells it',
   'clients.ts saveClient': 'is about a service, and nobody who uses it',
   'policy.ts sweep': 'has grants end sooner, which `sweepExpired` tells of once they have',
+  'positions.ts add': 'is part of what `telling` tells of, whoever is given one',
+  'positions.ts keepWhat': 'keeps what somebody was seen to be let do by it, and nobody holds anything else for that',
+  'positions.ts leave': 'is part of what `telling` tells of, by `end` and `handOver`',
+  'positions.ts markToTell': 'says when, for `tellOfToday`',
+  'positions.ts settlePosition': 'is part of `tellResult`, which tells',
   'usernames.ts countTry': 'counts what was tried',
   'usernames.ts giveUsername': 'is part of `giveUsernameTo`, which tells',
   'usernames.ts keep': 'is part of `settleUsername`, which `withItsUsername` tells of, and of `giveUsername`',

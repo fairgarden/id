@@ -124,6 +124,20 @@ username-none-of = 이것으로는 사용자 이름을 만들 수 없습니다. 
 username-same = 아직도 “{ $username }”이(가) 됩니다. 한두 글자를 더해 주세요.
 username-taken-too = “{ $username }”도 이미 쓰는 사람이 있습니다. 다른 것을 시도해 주세요.
 
+## The positions they hold: Secretary, Tool Shed Keeper. What each is called comes from the organization’s own documents. Say “position”, and not “role” or “office”
+
+positions = 맡은 직책
+positions-note = 회원임을 아는 서비스는 직책도 압니다.
+position-from = { DATETIME($from, dateStyle: "long") }부터.
+position-from-until = { DATETIME($from, dateStyle: "long") }부터 { DATETIME($until, dateStyle: "long") }까지.
+position-until = { DATETIME($until, dateStyle: "long") }까지.
+position-begins = { DATETIME($from, dateStyle: "long") }부터 맡을 예정.
+position-begins-until = { DATETIME($from, dateStyle: "long") }부터 { DATETIME($until, dateStyle: "long") }까지 맡을 예정.
+position-meeting = 결정한 모임: { $meeting }, { DATETIME($on, dateStyle: "long") }.
+position-minutes = 회의록 읽기
+position-by-meetings = 모임에서 바뀝니다.
+position-by-hand = 단체의 직책을 기록하는 사람이 바꾸면 바뀝니다.
+
 ## What others did to their details
 
 done-lede = 여기서 정보를 확인하는 사람들이 회원님의 정보에 한 일입니다. 이 목록은 회원님만 볼 수 있습니다.

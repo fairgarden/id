@@ -124,6 +124,20 @@ username-none-of = Из этого нельзя составить имя пол
 username-same = Получается всё то же «{ $username }». Добавьте одну-две буквы.
 username-taken-too = Имя «{ $username }» тоже уже занято. Попробуйте что-нибудь другое.
 
+## The positions they hold: Secretary, Tool Shed Keeper. What each is called comes from the organization’s own documents. Say “position”, and not “role” or “office”
+
+positions = Ваши должности
+positions-note = Сервисы, которые знают вас как участника, знают и о них.
+position-from = С { DATETIME($from, dateStyle: "long") }
+position-from-until = С { DATETIME($from, dateStyle: "long") } до { DATETIME($until, dateStyle: "long") }
+position-until = До { DATETIME($until, dateStyle: "long") }
+position-begins = Начиная с { DATETIME($from, dateStyle: "long") }
+position-begins-until = Начиная с { DATETIME($from, dateStyle: "long") }, до { DATETIME($until, dateStyle: "long") }
+position-meeting = Решено на: { $meeting }, { DATETIME($on, dateStyle: "long") }
+position-minutes = Прочитать протокол
+position-by-meetings = Она меняется на собрании.
+position-by-hand = Она меняется, когда её меняет тот, кто записывает должности в вашей организации.
+
 ## What others did to their details
 
 done-lede = Что сделали с вашими данными те, кто их здесь проверяет. Этот список видите только вы.

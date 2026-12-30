@@ -38,3 +38,9 @@
   margin-inline-start: calc(var(--size-px-4) + var(--size-px-2-5));
   scroll-margin-block: var(--size-px-2-5);
 }
+
+/* Several things to know of one position, a line each. */
+.lines {
+  display: grid;
+  gap: var(--size-px-1);
+}

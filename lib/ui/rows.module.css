@@ -1,0 +1,4 @@
+/* The words of a row are what has the rule under it. */
+.rows > :last-child > :last-child {
+  border-block-end-width: 0;
+}

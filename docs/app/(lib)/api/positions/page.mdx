@@ -1,0 +1,260 @@
+# Positions
+
+Who holds which position, between id and the services that go by it, and for whoever writes it
+down. [What that is](/overview/positions) comes first.
+
+| | |
+| --- | --- |
+| `POST electionresults` | [What a meeting decided](#what-a-meeting-decided), from the service that keeps the meetings |
+| `POST positionreviews` | [Who holds what](#who-holds-what), for the services that go by it |
+| `POST foundingpositions` | [Who held what before](#who-held-what-before), from the service that keeps the membership |
+| `GET positions`, `POST positionholders` and others | [What the pages do](#writing-it-down-by-hand) |
+| `POST positionassignments` | [For whoever runs the deployment](#for-whoever-runs-the-deployment) |
+
+A position is `{ "id": "secretary", "title": "Secretary" }`: the name that the organization's documents
+have for it, and what it is called. Capitals in an `id` are taken for small letters.
+
+Send the `id` that the documents have. One that they had for it before is still taken for it. One that is
+only the title written as an `id` is taken for the one that they call that, where that is one alone and nobody here
+has or had a position by that very `id`. Any other `id` is a position of its own, [whatever its
+title](/overview/positions#which-is-which). Answers have the `id` that it goes by here.
+
+Days are `2027-01-12`, with no time, and from the year 1 on.
+
+## What a meeting decided
+
+```json
+{
+  "apiVersion": "id.fairgarden.org/v1alpha1",
+  "kind": "ElectionResult",
+  "spec": {
+    "uid": "3f7c2a90-…",
+    "revision": 1,
+    "position": { "id": "secretary", "title": "Secretary" },
+    "meeting": {
+      "body": "membership",
+      "name": "Annual Meeting",
+      "heldOn": "2027-01-12",
+      "url": "https://example.org/meetings/kwfqzvrt/minutes"
+    },
+    "takesOffice": [{ "account": "7e0c…", "how": "Elected", "from": "2027-01-12", "until": "2028-01-11" }],
+    "leavesOffice": [{ "account": "5f0c…", "how": "TermOver" }]
+  }
+}
+```
+
+- `uid` — which decision it is. One for each that a meeting makes about a position.
+- `revision` — counts up with each correction of it, to 2147483647 at most.
+- `meeting.body` — whose meeting it was: `membership`, or a committee's, as `committee:tools`.
+- `meeting.url` — where the minutes are: an address of the service that sends this.
+- `takesOffice` — whoever holds it from then on: `Elected`, or `Filled` for a vacancy. `until` may be
+  left out. Leave it out for whoever still goes on where that day was past before you first send this: with it,
+  what you send is history.
+- `leavesOffice` — whoever holds it no more: `TermOver`, `Resigned` or `Removed`. A term is over as the
+  next one begins, and the other two on the day of the meeting.
+
+It answers `201`, or `200` where that `revision` or a later one is known already and nothing was
+changed. Both say what is true now:
+
+```json
+{ "status": { "revision": 1, "holders": [{ "account": "7e0c…", "from": "2027-01-12", "until": "2028-01-11" }] } }
+```
+
+`holders` are those who hold the position today, whoever gave it to them. Somebody who takes
+office later is not among them yet. Somebody whose `until` was past as the result was first told never is:
+that is [history](/overview/positions#once-the-organization-uses-meetings). Nor is anybody whose account [passed to somebody
+else](/overview/positions#when-an-account-goes) since the meeting: the position is vacant then.
+
+- **Send it again** until it is taken. The same one twice changes nothing.
+- **To correct it**, send the same `uid` with a higher `revision` and everything as it should have been. It
+  takes the place of the one before, also where that was about another position. Empty lists take it
+  back.
+- `422` names each person who has no account here in `details.causes`, with the reason `AccountNotHere` and
+  the field, such as `spec.takesOffice.0.account`. Nothing of it is taken.
+- `403` says that its token is for another `uid`.
+- `503` says that the organization's documents can't be asked about the position right now. Nothing of it was taken. Send it again.
+
+Where the documents have [one seat](/overview/positions#once-the-organization-uses-meetings) for the position, a result that has somebody take
+office also ends what was given by hand by the day of that meeting and has yet to begin, and what has waited for an address since before then.
+
+An account takes office whether or not its address is proven. When somebody else proves it, the
+account is theirs, and the position is [vacant](/overview/positions#when-an-account-goes).
+
+Only the service that signs in as `meetings` may send it. The token's `typ` is `fg-election+jwt`, and its `sub` the
+`spec.uid`.
+
+## Who holds what
+
+```json
+{ "kind": "PositionReview", "spec": { "accounts": ["7e0c…"] } }
+```
+
+`spec` can be empty, for everybody. It answers `200` with whoever holds a position today:
+
+```json
+{
+  "apiVersion": "id.fairgarden.org/v1alpha1",
+  "kind": "PositionReview",
+  "spec": { "accounts": ["7e0c…"] },
+  "status": {
+    "holders": [
+      {
+        "account": "7e0c…",
+        "position": { "id": "secretary", "title": "Secretary" },
+        "from": "2027-01-12",
+        "until": "2028-01-11",
+        "knownSince": "2027-01-12T20:41:07.000Z",
+        "meeting": {
+          "body": "membership",
+          "name": "Annual Meeting",
+          "heldOn": "2027-01-12",
+          "url": "https://example.org/meetings/kwfqzvrt/minutes"
+        }
+      }
+    ]
+  }
+}
+```
+
+`from` and `until` are `null` where nobody said, and `meeting` is `null` for what no meeting decided. Whoever holds
+one is named whether or not they are a member still: that is for the service that keeps the
+membership to know.
+
+`503` says that the organization's documents can't be asked right now what each position goes by. Ask again.
+
+The service that keeps the membership may ask, and those that sign in as `meetings` and `procedure`. The
+token's `typ` is `fg-position+jwt`, and its `sub` is the client ID, as its `iss` is.
+
+## Who held what before
+
+```json
+{
+  "kind": "FoundingPositions",
+  "spec": {
+    "positions": [
+      { "email": "ana@example.org", "position": { "id": "president", "title": "President" }, "from": "2026-03-01", "until": "2027-02-28" },
+      { "account": "7e0c…", "position": { "id": "tool-shed-keeper", "title": "Tool Shed Keeper" } }
+    ]
+  }
+}
+```
+
+Each has an `account` or an `email`, and not both. `from` and `until` may be left out.
+
+It answers `201` with what became of each, in the order they were sent:
+
+```json
+{ "status": { "positions": ["Waiting", "Given"] } }
+```
+
+- `Given` — they have it.
+- `Waiting` — whoever proves that the address is theirs has it from then on.
+- `Kept` — they are not given it, and what is here stays as it is. They had that position here
+  before, or are in the list twice. Or somebody else had it here, and it has one seat. Where the documents don't
+  say how many seats it has, it counts as one if a meeting elected somebody to it.
+
+It is taken once for a site, all of it or nothing: `409` with the reason `AlreadyExists` says that it was
+done before, which is as good. `422` names each account that is not here, as above, and `503` says that the organization's
+documents can't be asked right now. Nothing was taken after both, and it can be sent again.
+
+Send it before the first invitation to a new site, with an empty list where there is nobody. From
+then on, what the service still says of a position among somebody's `roles` [is
+left out](/overview/claims#the-positions-somebody-holds).
+
+The service whose claims include `membership` may send it. The token's `typ` is `fg-founding+jwt`,
+and its `sub` is the client ID, as its `iss` is.
+
+## Who may ask
+
+Each of those three takes a bearer token signed by the key that the service signs in with, as an ES256,
+PS256 or EdDSA JWT:
+
+| | |
+| --- | --- |
+| `typ` | in the header, as above |
+| `iss` | its client ID |
+| `aud` | this site's issuer |
+| `sub` | as above |
+| `iat`, `exp` | within two minutes, and 5 seconds more for clocks that differ |
+| `jti` | a random value: each token works once |
+
+## Writing it down by hand
+
+For whoever is signed in and [may](/overview/positions#who-may). `403` is that somebody else writes it
+down, and `503` that nobody can say now who is a member, or what the documents have.
+
+| | |
+| --- | --- |
+| `GET positions` | The positions there are, those of the documents first: who holds each, and who it waits for |
+| `GET positions/<name>` | One, with everybody who ever held it in `status.history`. By what it is called, however that is written: `metadata.name` says which it is, and `404` with the reason `SeveralPositions` in a cause that several are called that. By what it is to be called, `Tool%20Shed%20Keeper`, one that nobody has here yet |
+| `POST positionsearches` | Look for a member by `spec.name` |
+| `POST positionholders` | Give a member a position |
+| `POST positionholders/<name>/ending` | End what somebody holds, or take back what has yet to begin: `spec.how` is `TermOver`, `Resigned` or `Removed` |
+| `DELETE waitingpositions/<name>` | Have a position wait for an address no longer |
+| `GET heldpositions` | What whoever is signed in holds. Anybody may |
+
+```json
+{
+  "spec": {
+    "position": { "name": "secretary", "resourceVersion": "Yb3…" },
+    "account": "7e0c…",
+    "from": "2027-01-12",
+    "until": "2028-01-11",
+    "inPlaceOf": "0b0c6a52-…"
+  }
+}
+```
+
+- `position.resourceVersion` is of the position as it was read. `position.title` goes with one that nobody has here
+  yet, and has at most 100 letters.
+- `from` is today, unless given, and `until` may be left out.
+- `inPlaceOf` is one of its `status.holders`, by `name`: their term is over on the day that this one begins.
+  Without it they have it as well as whoever holds it.
+
+It answers `201` with the position as it is then. A `409` has changed nothing, and its cause has the
+reason
+
+- `PositionChanged`: somebody else changed it since it was read.
+- `ElectedInMeetings`: somebody is elected to it, and [meetings say](/overview/positions#once-the-organization-uses-meetings) who.
+- `HoldsIt`: they have it already.
+- `SeatsTaken`: every seat is taken on that day.
+- `Ended`: what was to end, or whom they were to follow, is over already.
+- `LastKeeper`: on some day after that, nobody could say who holds what.
+
+A `422` has `NotMember` for somebody who is no member in good standing, `NotThemselves` where whoever `mayOnlyGive` it
+names their own account, `BeforeTheirs` for a first day before
+the first day of whoever they follow, and `AnotherPosition` for a name that is what another position is
+called, or several are.
+
+| In `spec` and `status` | |
+| --- | --- |
+| `noLongerInDocuments` | Whether the documents had it before, and have it no more |
+| `changedIn` | `Meetings` or `Here` |
+| `mayChange` | Whether whoever is signed in may give it and end it here |
+| `mayOnlyGive` | Whether they may give it to somebody else and do nothing besides, [until that one has begun](/overview/positions#when-the-documents-leave-it-to-others) |
+| `mayChangeUntil` | For whoever opened the site: `on` which day somebody else begins who may, and which `person`. `null` for anybody else |
+| `holders[].mayEnd` | Whether they may end this one. What was given by hand and has yet to begin they may also where `changedIn` is `Meetings`, and so they may what is `noLongerInDocuments` |
+| `waiting[].mayEnd` | Whether they may take this one back |
+| `holders[].decidedSince` | For one that was given by hand and has yet to begin: a meeting that elected somebody as well, as was told after that, or `null`. It can have been held before |
+
+## For whoever runs the deployment
+
+```json
+{
+  "kind": "PositionAssignment",
+  "spec": {
+    "email": "ana@example.org",
+    "position": { "id": "secretary", "title": "Secretary" },
+    "meetings": false
+  }
+}
+```
+
+- `email` and `position`, together — whoever proved that address has the position from today on, also where
+  somebody is elected to it. `until` may be given.
+- `meetings`, `false` — the organization keeps its meetings in no service of the site any more. Every
+  position is written down by hand again, until the next result comes.
+
+Either is enough. It takes `FG_OPERATOR_TOKEN` as a bearer token, each value of which works once, as
+for [key rotations](/api/keyrotations#who-may-ask). `404` says that nobody proved that address, and `409` that they hold
+the position already. `503` says that the organization's documents can't be asked about it right now. The token is good still after each of these.

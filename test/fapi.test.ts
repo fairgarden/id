@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { exportJWK, generateKeyPair, SignJWT, type CryptoKey, type JWK } from 'jose'
+import { decodeJwt, exportJWK, generateKeyPair, SignJWT, type CryptoKey, type JWK } from 'jose'
 import * as client from 'openid-client'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { GET as callback } from '@fairgarden/id/app/[tenant]/auth/callback/route'
 import { GET as signin } from '@fairgarden/id/app/[tenant]/auth/signin/route'
+import { indicators } from '@fairgarden/id/lib/indicators'
 import { beginAccountSignIn, finishAccountSignIn } from '@fairgarden/id/lib/server/account-client'
 import { proveEmail } from '@fairgarden/id/lib/server/accounts'
 import { adapterFor } from '@fairgarden/id/lib/server/adapter'
@@ -32,10 +33,11 @@ const listen = async (handler: http.RequestListener) => {
 /** A browser, as far as a sign-in needs one. */
 const browser = () => {
   const jar = new Map<string, string>()
-  return async (url: string | URL) => {
+  const ask = async (url: string | URL, body?: URLSearchParams) => {
     const response = await fetch(url, {
       redirect: 'manual',
       headers: { cookie: [...jar].map(([name, value]) => `${name}=${value}`).join('; ') },
+      ...(body ? { method: 'POST', body } : {}),
     })
     for (const cookie of response.headers.getSetCookie()) {
       const [pair, ...attributes] = cookie.split(';')
@@ -45,6 +47,7 @@ const browser = () => {
     }
     return response
   }
+  return Object.assign((url: string | URL) => ask(url), { jar, post: (url: string, fields: Record<string, string>) => ask(url, new URLSearchParams(fields)) })
 }
 
 describe('FAPI 2.0', () => {
@@ -77,7 +80,7 @@ describe('FAPI 2.0', () => {
       if (path[0] === 'oidc') return handleOidc(req, res, path.slice(1), tenant)
       if (path[0] === '.well-known') return handleOidc(req, res, path, tenant)
       if (path[0] !== 'auth') return res.writeHead(200).end(path.join('/'))
-      const request = new Request(`${id}${req.url}`, { headers: req.headers as Record<string, string> })
+      const request = new Request(`${id}${req.url}`, { headers: { ...(req.headers as Record<string, string>), 'sec-fetch-mode': 'navigate' } })
       const answer = await (path[1] === 'signin' ? signin : callback)(request, { params: Promise.resolve({ tenant }) })
       answer.headers.forEach((value, name) => res.appendHeader(name, value))
       res.writeHead(answer.status).end(await answer.text())
@@ -345,7 +348,7 @@ describe('FAPI 2.0', () => {
     expect(at.href).toBe(issuer('two.test'))
     // A callback nobody here began signs nobody in, and breaks nothing.
     const stray = await browser()(`${issuer('two.test')}/auth/callback?code=x&state=y`)
-    expect(stray.headers.get('location')).toBe(issuer('two.test'))
+    expect(stray.headers.get('location')).toBe(`${issuer('two.test')}/login?error=expired`)
   })
 
   it("needs no way back to itself to sign someone in to their account's pages", async () => {
@@ -366,21 +369,122 @@ describe('FAPI 2.0', () => {
     const refused = await beginAccountSignIn(siteFor('one.test'), new Request('https://one.test/auth/signin'))
     await database.pool.query('alter table elsewhere rename to id_pushed_requests')
     expect(refused.status).toBe(303)
-    expect(refused.headers.get('location')).toBe('https://one.test/error?error=server_error')
-    expect(refused.headers.get('set-cookie')).toBeNull()
+    expect(refused.headers.get('location')).toBe('https://one.test/login?error=sign_in_failed')
+    expect(refused.headers.getSetCookie()).toEqual([expect.stringMatching(/^fg_id_account_again=%2F;/)])
     expect(error).toHaveBeenCalled()
     error.mockRestore()
   })
 
-  it("leaves another tab's sign-in as it was when its own is not the latest", async () => {
-    const site = siteFor('one.test')
-    const begun = await beginAccountSignIn(site, new Request('https://one.test/auth/signin?page=/account/passkeys'))
-    const cookie = begun.headers.get('set-cookie')!.split(';')[0]
-    const first = await finishAccountSignIn(
-      site,
-      new Request('https://one.test/auth/callback?code=x&state=the-first-tabs', { headers: { cookie } })
-    )
-    expect(first.headers.get('location')).toBe('https://one.test')
-    expect(first.headers.get('set-cookie')).toBeNull()
+  describe("on the way to the account's pages and back", () => {
+    const at = (path: string, cookies: string[] = [], headers: Record<string, string> = {}) =>
+      new Request(`https://one.test${path}`, { headers: { cookie: cookies.map((cookie) => cookie.split(';')[0]).join('; '), ...headers } })
+    /** Out to sign in for a page: the cookies of that, and the `state` it comes back with. */
+    const begin = async (page: string, cookies: string[] = []) => {
+      const begun = await beginAccountSignIn(siteFor('one.test'), at(`/auth/signin?page=${encodeURIComponent(page)}`, cookies))
+      const asked = new URL(begun.headers.get('location')!).searchParams.get('request_uri')!
+      const pushed = await adapterFor('one.test')('PushedAuthorizationRequest').find(asked.split(':').at(-1)!)
+      return { set: begun.headers.getSetCookie(), state: decodeJwt<{ state: string }>(String(pushed!.request)).state }
+    }
+    const back = async (query: Record<string, string>, cookies: string[] = []) => {
+      const answer = await finishAccountSignIn(siteFor('one.test'), at(`/auth/callback?${new URLSearchParams(query)}`, cookies))
+      return { to: answer.headers.get('location'), set: answer.headers.getSetCookie() }
+    }
+
+    it('begins only for somebody who opened a page', async () => {
+      const site = siteFor('one.test')
+      const asked = async (headers: Record<string, string>, method = 'GET') =>
+        (await beginAccountSignIn(site, new Request('https://one.test/auth/signin?page=/account', { method, headers }))).status
+      expect(await asked({})).toBe(303)
+      expect(await asked({ 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' })).toBe(303)
+      for (const headers of [{ 'sec-fetch-mode': 'cors' }, { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'iframe' }, { rsc: '1' }, { purpose: 'prefetch' }, { 'sec-purpose': 'prefetch;prerender' }] as Record<string, string>[]) {
+        expect(await asked(headers), JSON.stringify(headers)).toBe(204)
+      }
+      expect(await asked({}, 'HEAD')).toBe(204)
+    })
+
+    it('keeps each tab’s apart, and no more than five', async () => {
+      const first = await begin('/account/passkeys')
+      const second = await begin('/tags', first.set)
+      const names = [first, second].map(({ set }) => set[0].split('=')[0])
+      expect(new Set(names).size).toBe(2)
+      // One that nobody goes on with stays as it was, whatever another comes back with.
+      const wrong = await back({ code: 'x', state: 'the-first-tabs-own.x' }, [...first.set, ...second.set])
+      expect(wrong.set.filter((cookie) => cookie.startsWith('fg_id_account_flow_'))).toEqual([])
+      const cancelled = await back({ error: 'access_denied', state: second.state }, [...first.set, ...second.set])
+      expect(cancelled.to).toBe('https://one.test/login?error=access_denied')
+      expect(cancelled.set).toEqual([
+        expect.stringMatching(new RegExp(`^${names[1]}=; .*Max-Age=0`)),
+        expect.stringMatching(/^fg_id_account_again=%2Ftags;/),
+      ])
+
+      const all = Array.from({ length: 5 }, (_, at) => `fg_id_account_flow_0000000${at}abcd=x`)
+      const { set } = await begin('/account', all.reverse())
+      expect(set.map((cookie) => cookie.split('=')[0])).toEqual(['fg_id_account_flow_00000000abcd', expect.stringMatching(/^fg_id_account_flow_/)])
+      expect(set[0]).toContain('Max-Age=0')
+    })
+
+    it('says that the browser kept nothing, or that it took too long, and for which page', async () => {
+      const { state } = await begin('/account/sharing')
+      const lost = await back({ code: 'x', state })
+      expect(lost.to).toBe('https://one.test/login?error=not_kept')
+      expect(lost.set).toEqual([expect.stringMatching(/^fg_id_account_again=%2Faccount%2Fsharing;/)])
+      const old = `${(Date.now() - 61 * 60 * 1000).toString(36).padStart(8, '0')}${state.slice(8)}`
+      expect((await back({ code: 'x', state: old })).to).toBe('https://one.test/login?error=expired')
+    })
+
+    it('says so where a code is no good, in the language of the browser, and never what the address does', async () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      const { state, set } = await begin('/account')
+      expect((await back({ code: 'x', state }, [...set, `${indicators.config.localeCookie}=fr`])).to).toBe('https://one.test/fr/login?error=sign_in_failed')
+      expect(error).toHaveBeenCalled()
+      error.mockRestore()
+      const again = await begin('/account')
+      expect((await back({ error: 'made_up', state: again.state }, again.set)).to).toBe('https://one.test/login?error=sign_in_failed')
+    })
+  })
+
+  it('does not go round where the browser keeps no session, and goes on to the page where it is signed in all the same', async () => {
+    const go = browser()
+    const there = `${issuer('two.test')}/auth/callback`
+    const back = await follow('two.test', go, `${issuer('two.test')}/auth/signin?page=/account/checks`, there)
+    // The code is good, and the session that it came with is not there.
+    const flow = go.jar.keys().find((name) => name.startsWith('fg_id_account_flow_'))!
+    const without = await fetch(back, { redirect: 'manual', headers: { cookie: `${flow}=${go.jar.get(flow)}` } })
+    expect(without.headers.get('location')).toBe(`${issuer('two.test')}/login?error=not_kept`)
+    // The same one again, from a tab that has the session: the page, and nothing to try again.
+    const used = await go(back)
+    expect(used.headers.get('location')).toBe(`${issuer('two.test')}/account/checks`)
+    // One that was cancelled as well, once somebody signed in from another tab.
+    const second = await next(go, new URL(`${issuer('two.test')}/auth/signin?page=/tags`))
+    expect(second.pathname).toBe('/two.test/oidc/auth')
+    const state = back.searchParams.get('state')!
+    const cancelled = await go(`${there}?${new URLSearchParams({ error: 'access_denied', state })}`)
+    expect(cancelled.headers.get('location')).toBe(`${issuer('two.test')}/account/checks`)
+  })
+
+  it('signs out to its own page, which names the service, and goes back to the service with whoever stays', async () => {
+    const go = browser()
+    await follow('one.test', go, `${issuer('one.test')}/auth/signin?page=/account`, `${issuer('one.test')}/account`)
+    const end = `${issuer('one.test')}/oidc/session/end`
+    /** Asked to sign out, and what they answered: where that ends. */
+    const leave = async (asked: string, logout?: 'yes') => {
+      const question = await next(go, new URL(`${end}${asked}`))
+      const response = await go.post(`${end}/confirm`, { xsrf: question.searchParams.get('xsrf')!, ...(logout ? { logout } : {}) })
+      const success = new URL(response.headers.get('location')!, end)
+      return { question, to: (await next(go, success)).href }
+    }
+    const stayed = await leave('?client_id=events')
+    expect(stayed.question.pathname).toBe('/one.test/sign-out')
+    // By its ID and nothing else, which anybody could write into an address: the page knows its name.
+    expect(stayed.question.searchParams.get('client')).toBe('events')
+    expect(stayed.to).toBe(`${service}/one.test`)
+    expect((await leave('?client_id=fg-id-account')).to).toBe(issuer('one.test'))
+    expect((await leave('')).to).toBe(issuer('one.test'))
+    expect((await leave('?client_id=events', 'yes')).to).toBe(`${issuer('one.test')}/signed-out?client=events`)
+    // The page is only for whoever just signed out.
+    expect((await next(go, new URL(`${end}/success`))).href).toBe(issuer('one.test'))
+
+    await follow('one.test', go, `${issuer('one.test')}/auth/signin?page=/account`, `${issuer('one.test')}/account`)
+    expect((await leave('?client_id=fg-id-account', 'yes')).to).toBe(`${issuer('one.test')}/signed-out`)
   })
 })

@@ -16,7 +16,8 @@ import type { Site } from './site.ts'
  * about one person, and a page for every set there is would have no end.
  */
 
-const cookieIn = (header: string | null | undefined, name: string): string | undefined => {
+/** What a cookie of that name says. */
+export const cookieIn = (header: string | null | undefined, name: string): string | undefined => {
   for (const part of header?.split(';') ?? []) {
     const at = part.indexOf('=')
     if (part.slice(0, at).trim() !== name) continue

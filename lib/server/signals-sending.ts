@@ -9,9 +9,11 @@ import { logError, withoutValues } from './log.ts'
 import { asOneRequest, hasSomethingToTell } from './passing.ts'
 import { decidedFor, decideRelease } from './policy.ts'
 import { currentSigningKey, siteProvider } from './provider.ts'
+import { membersServiceOf } from './organization.ts'
+import { holdersNow, tellOfToday } from './positions.ts'
 import { signals } from './schema.ts'
 import { claimsByScope, isOurs, OWN_CLAIMS } from './scopes.ts'
-import { ADDRESSES, allowedTo, GIVEN_UP_DAYS, NEVER_TOLD } from './signals.ts'
+import { ADDRESSES, allowedTo, GIVEN_UP_DAYS, KEEPER, NEVER_TOLD, POSITIONS } from './signals.ts'
 import { isPreview, type Site } from './site.ts'
 
 /**
@@ -140,11 +142,12 @@ const giveUp = async (tenant: string, services: Service[]): Promise<void> => {
   const old = database.select({ ctid: sql`ctid` }).from(signals).where(and(eq(signals.tenant, tenant), lte(signals.expiresAt, now))).for('update', { skipLocked: true })
   const gone = await database.delete(signals).where(inArray(sql`ctid`, old)).returning({ clientId: signals.clientId })
   for (const [clientId, { length }] of Map.groupBy(gone, (row) => row.clientId)) {
-    if (addressOf(services, clientId)) console.warn(`[id] ${clientId} took none of ${length} events in ${GIVEN_UP_DAYS} days, and is not told of them any more`)
+    if (serviceOf(services, clientId)?.url) console.warn(`[id] ${clientId} took none of ${length} events in ${GIVEN_UP_DAYS} days, and is not told of them any more`)
   }
 }
 
-const addressOf = (services: Service[], clientId: string): string | undefined => services.find(({ id }) => id === clientId)?.url
+/** Which service a row is for: by its client ID, or as the one that keeps the membership, whichever that is. */
+const serviceOf = (services: Service[], clientId: string): Service | undefined => (clientId === KEEPER ? membersServiceOf(services) : services.find(({ id }) => id === clientId))
 
 /** What is so of somebody, all at one moment. */
 interface AsItIs {
@@ -198,6 +201,11 @@ const eventFor = async (site: Site, service: Service, services: Service[], row: 
   const event = { sub: row.accountId, at: row.happenedAt!, jti: row.jti }
   if (row.kind === 'sessions-ended') return { event: { ...event, kind: row.kind } }
   if (row.kind === 'sign-in-ended') return { event: { ...event, kind: row.kind, sid: row.sid } }
+  // How many is all there is room for, and it is told each time: the same number can be of others.
+  if (row.clientId === KEEPER) {
+    const holds = await holdersNow(await db(), site.tenant, { accounts: [row.accountId] })
+    return { event: { ...event, kind: row.kind, claims: { [POSITIONS]: new Set(holds.map(({ position }) => position.id)).size } } }
+  }
   const is = await read(row.accountId)
   if (is.before.has(row.clientId)) return 'later'
   const agreed = [...(is.allowed.get(row.clientId) ?? [])]
@@ -217,7 +225,7 @@ const silent = new Set<string>()
 /** Send a service what was taken on for it, all of it at once. */
 const send = async (site: Site, services: Service[], clientId: string, rows: Row[]): Promise<void> => {
   const database = await db()
-  const service = services.find(({ id }) => id === clientId)
+  const service = serviceOf(services, clientId)
   const key = await currentSigningKey(site)
   const people = new Map<string, Promise<AsItIs>>()
   const read = (accountId: string) => {
@@ -276,6 +284,7 @@ export const tellServices = async (site: Site): Promise<void> => {
   const { tenant } = site
   const { services } = await siteProvider(site)
   await giveUp(tenant, services)
+  await inLane(async () => (await db()).transaction((tx) => tellOfToday(tx, tenant)))
   await Promise.all((await waitingFor(tenant)).map((clientId) => tellService(site, services, clientId)))
 }
 

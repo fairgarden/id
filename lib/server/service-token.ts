@@ -8,10 +8,12 @@ import { replays } from './schema.ts'
 import { deliveryUrl, type Site } from './site.ts'
 
 /**
- * How the service that keeps the membership, or the one that delivers email
- * and letters, says who it is, where it asks something of this one: with a
- * token for that one request, signed by the key it signs in with, as this one
- * signs what it asks of a service (`claims.ts`). Each is good once.
+ * How another service of the site says who it is, where it asks something of
+ * this one: with a token for that one request, signed by the key it signs in
+ * with, as this one signs what it asks of a service (`claims.ts`). Each is good
+ * once. Who may ask what is for each to say: the service that keeps the
+ * membership, the one that delivers email and letters, or the one that keeps
+ * the meetings.
  *
  * And how any of them says that it writes to somebody, for the one that delivers
  * to show: see `writerOf`.
@@ -35,7 +37,7 @@ interface Asked {
   refusal: string
 }
 
-interface Asking {
+export interface Asking {
   request: Request
   site: Site
   services: Service[]
@@ -64,6 +66,31 @@ const signedBy = async (service: Service | undefined, { request, site }: Asking,
 }
 
 export const signedByMembers = (asking: Asking, asked: Asked) => signedBy(membersServiceOf(asking.services), asking, asked)
+
+/** The service that keeps the meetings, by what it signs in as, which whoever enrolled it gave it. */
+const MEETINGS = 'meetings'
+export const signedByMeetings = (asking: Asking, asked: Asked) => signedBy(asking.services.find(({ id }) => id === MEETINGS), asking, asked)
+
+/** Those that go by who holds which position: the one that keeps the membership, the meetings', and procedure's. */
+const GO_BY_POSITIONS: readonly string[] = [MEETINGS, 'procedure']
+export const signedByWhoeverGoesByPositions = (asking: Asking, asked: Asked) => {
+  const members = membersServiceOf(asking.services)
+  let issuer: string | undefined
+  try {
+    issuer = decodeJwt(/^Bearer (\S+)$/i.exec(asking.request.headers.get('authorization') ?? '')?.[1] ?? '').iss
+  } catch {
+    // Nobody's: refused as any other is.
+  }
+  return signedBy(asking.services.find(({ id }) => id === issuer && (id === members?.id || GO_BY_POSITIONS.includes(id))), asking, asked)
+}
+
+/** Whether a link goes to a service itself, which is all it can send anybody to. */
+export const isIts = ({ url }: Service, link: string): boolean => {
+  if (!url || !URL.canParse(link)) return false
+  const [there, own] = [new URL(link), new URL(url)]
+  const base = own.pathname.replace(/\/+$/, '')
+  return there.origin === own.origin && (there.pathname === base || there.pathname.startsWith(`${base}/`))
+}
 
 /** The service that delivers email and letters: whichever signs in from where that is. By its URL and not by what it is called, as any service can be called that. */
 export const deliveryServiceOf = (site: Site, services: readonly Service[]): Service | undefined => {

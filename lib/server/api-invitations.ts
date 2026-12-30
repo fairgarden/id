@@ -3,13 +3,12 @@ import * as api from '@fairgarden/id/lib/api/schemas'
 import { LANGUAGE_TAGS, type LanguageTag } from '@fairgarden/id/lib/languages'
 import { normalizeEmail } from './accounts.ts'
 import { defineRoute, type Route } from './api-route.ts'
-import type { Service } from './config.ts'
 import { db } from './db.ts'
 import { EmailNotConfigured, sendEmail } from './email.ts'
 import { invitationEmail } from './emails.tsx'
 import { ApiError, invalid } from './errors.ts'
 import { setUp, standingOf } from './organization.ts'
-import { signedByMembers } from './service-token.ts'
+import { isIts, signedByMembers } from './service-token.ts'
 import { siteIn } from './site.ts'
 
 /**
@@ -22,14 +21,6 @@ import { siteIn } from './site.ts'
  */
 
 export const INVITATION_JWT_TYPE = 'fg-invitation+jwt'
-
-/** Whether a link goes to the service itself, which is all it can invite anybody to. */
-const isIts = ({ url }: Service, link: string): boolean => {
-  if (!url || !URL.canParse(link)) return false
-  const [there, own] = [new URL(link), new URL(url)]
-  const base = own.pathname.replace(/\/+$/, '')
-  return there.origin === own.origin && (there.pathname === base || there.pathname.startsWith(`${base}/`))
-}
 
 export const createInvitation = defineRoute({
   method: 'POST',

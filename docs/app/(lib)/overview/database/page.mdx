@@ -91,6 +91,21 @@ sign-in there, and of a sign-in that is over not at all.
 Undoing `0016_tag_colors` forgets what color each name tag has, and for which role. Until it is
 applied again, all are white.
 
+Undoing `0018_positions` forgets [who holds which position](/overview/positions), who did before, and
+what meetings decided. Nobody has anything by a position then, but for what the service that keeps the
+membership still says itself. Applied again, it starts empty, and that service can hand over what it has once more.
+
+Undoing `0019_positions_one_seat` forgets [how many seats](/overview/positions#once-the-organization-uses-meetings) a position had as
+each result was told. Who holds what stays as it is, and a result that is taken back later no longer
+brings back what had been written down by hand.
+
+Undoing `0020_position_names` forgets [which positions the documents ever had](/overview/positions#which-is-which). Who
+holds what stays as it is, by the `id` that it has.
+
+Undoing `0021_position_keepers` forgets what whoever holds a position was seen to be let [write
+down](/overview/positions#who-may) by it. Who holds what stays as it is. Where everybody who may write positions down is on
+hold just then, whoever opened the site may again, and nobody goes on whom only earlier documents let.
+
 Where the migrations are, the journal table they are recorded in
 (`id_migrations`) and the lock they run under are declared in `package.json`,
 under `fairgarden.migrations`. That is what lets a monolith migrate this app

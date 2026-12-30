@@ -8,6 +8,7 @@ import { changedIn, followChange, followUsername, locksOf, passDetailsOn, refuse
 import { ApiError } from './errors.ts'
 import { logError } from './log.ts'
 import { passedOnHere, sameHolder } from './passing.ts'
+import { claimWaiting, passPositionsOn, proving } from './positions.ts'
 import { NOT_SENSITIVE } from './scopes.ts'
 import { claimsChanged } from './signals.ts'
 import {
@@ -375,6 +376,7 @@ const settle = async (
   email: string,
   { holder, locale, admit }: { holder?: string; locale?: string; admit?: Admit }
 ): Promise<Proven | undefined> => {
+  await proving(tx, tenant)
   // Refused, the code is used up all the same: whoever sent it has nothing to use it for.
   const admitted = admit && !(await findAccountByEmail(tx, tenant, email)) ? await admit(tx) : undefined
   const [created] = await tx
@@ -384,6 +386,7 @@ const settle = async (
     .returning()
   if (created) {
     await admitted?.(created.id)
+    await claimWaiting(tx, tenant, created.id, email)
     return { account: (await withAddresses(tx, created))!, created: true, passkeysRemoved: false }
   }
 
@@ -425,6 +428,7 @@ const settle = async (
       .where(and(eq(verifications.tenant, tenant), eq(verifications.accountId, found.id)))
     await passDetailsOn(tx, { tenant, id: found.id })
     await passUsernameOn(tx, { tenant, id: found.id })
+    await passPositionsOn(tx, { tenant, id: found.id })
     await tx
       .delete(emailVerifications)
       .where(and(eq(emailVerifications.tenant, tenant), eq(emailVerifications.accountId, found.id)))
@@ -437,7 +441,7 @@ const settle = async (
  * The person signed in to an account proved its address, if it is still the
  * one it has. The address is part of the update: looked at first, it could be
  * changed to somebody else's before this marked it proven. A username that
- * waited for this is made with it. `before` is the account as services last
+ * waited for this is made with it, and a position that did is theirs. `before` is the account as services last
  * knew it, where it is another by now.
  */
 export const verifyEmail = (
@@ -448,6 +452,7 @@ export const verifyEmail = (
   before?: Account
 ): Promise<Account | undefined> =>
   database.transaction(async (tx) => {
+    await proving(tx, tenant)
     const held = await hold(tx, tenant, id)
     const [row] = await tx
       .update(accounts)
@@ -457,6 +462,7 @@ export const verifyEmail = (
       )
       .returning()
     const account = await withAddresses(tx, row)
+    if (row) await claimWaiting(tx, tenant, id, email)
     return held && account && withItsUsername(tx, before ?? held, account)
   })
 

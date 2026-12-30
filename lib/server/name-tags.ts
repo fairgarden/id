@@ -10,6 +10,7 @@ import type { Service } from './config.ts'
 import type { Database, Executor } from './db.ts'
 import { ApiError } from './errors.ts'
 import { sameHolder } from './passing.ts'
+import { isInStanding } from './position-titles.ts'
 import { accounts, nameTagBatches, nameTags, nameTagTrayCards, nameTagTrays, type StoredTagColor, type StoredTagSize, type TagMedium } from './schema.ts'
 import { standing } from './standing.ts'
 import { standingOf, type Named } from './usernames.ts'
@@ -45,9 +46,8 @@ export const taggable = (person: Named): { name: string; username: string } | un
 /** Where somebody's page is, at the service that keeps the membership: as that has it itself. Undefined where it has no address. */
 export const addressOf = ({ url }: Pick<Service, 'url'>, username: string): string | undefined => url && `${url}/${encodeURIComponent(username)}`
 
-/** What that service calls somebody who is a member, new or not: one on hold, or an advisor from outside, is none. */
-const MEMBERS: readonly (string | null)[] = ['active', 'probationary']
-export const isMember = ({ status }: Membership): boolean => MEMBERS.includes(status)
+/** Whether somebody is a member, new or not: one on hold, or an advisor from outside, is none. */
+export const isMember = ({ status }: Membership): boolean => isInStanding(status)
 
 /** The last tag of somebody's, and whether it has another name or address than one would now. Its color is for whoever knows what they are now. */
 export interface LastTag extends Colored {
