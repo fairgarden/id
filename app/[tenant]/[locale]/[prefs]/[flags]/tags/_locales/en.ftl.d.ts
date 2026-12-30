@@ -742,12 +742,6 @@ export interface Messages {
     width: string
   }>
   /**
-   * ```ftl
-   * print-signed-out = Sign in here first, then open this page again.
-   * ```
-   */
-  PrintSignedOut: Message<Record<never, never>>
-  /**
    * For somebody whose browser has no JavaScript.
    *
    * ```ftl

@@ -15,7 +15,7 @@ const HOME = { streetAddress: '1 Garden Way', locality: 'Leafton', country: 'NZ'
 const ELSEWHERE = { streetAddress: '9 Secret Lane', locality: 'Rootville', country: 'NZ' }
 const DETAILS = ['LegalName', 'PreferredName', 'MailingAddress', 'ResidentialAddress'] as const
 const LOCK = { id: expect.any(String), since: expect.any(Date) }
-const NOTHING = { known: true, verify: [], correct: [], unlock: [], waiting: 0, unproven: false, nameTags: false }
+const NOTHING = { known: true, verify: [], correct: [], unlock: [], waiting: 0, unproven: false, nameTags: false, positions: false }
 // Building an organization's documents needs the opa CLI, so what goes by them is skipped where there is none.
 const hasOpa = spawnSync(process.env.OPA ?? 'opa', ['version']).status === 0
 const withDocuments = it.skipIf(!hasOpa)
@@ -156,7 +156,7 @@ describe('checking people’s details', () => {
     by('nothing')
     const [maya, officer, greeter] = [await somebody(), await somebody({ has: ['Officers'] }), await somebody({ has: ['Greeter'] })]
     const access = async (who: Somebody) => (await call(who, 'readDetailAccess', { name: 'current' })).body.status
-    expect(await access(officer)).toEqual({ ...NOTHING, verify: DETAILS, nameTags: true, waiting: expect.any(Number) })
+    expect(await access(officer)).toEqual({ ...NOTHING, verify: DETAILS, nameTags: true, positions: true, waiting: expect.any(Number) })
     expect(await access(greeter)).toEqual(NOTHING)
     const { name } = (await ask(maya, 'MailingAddress')).body.metadata
     const seen = (await open(officer, name)).body
@@ -173,7 +173,7 @@ describe('checking people’s details', () => {
   withDocuments('is what the documents say of each detail, asked again at every act, with nothing of a value on record', async () => {
     by('documents')
     const [maya, checker, greeter] = [await somebody(), await somebody({ has: ['Records Committee'] }), await somebody({ has: ['Greeter'] })]
-    expect((await call(checker, 'readDetailAccess', { name: 'current' })).body.status).toEqual({ known: true, verify: DETAILS, correct: ['LegalName', 'MailingAddress'], unlock: ['LegalName', 'PreferredName', 'MailingAddress'], waiting: expect.any(Number), unproven: false, nameTags: true })
+    expect((await call(checker, 'readDetailAccess', { name: 'current' })).body.status).toEqual({ known: true, verify: DETAILS, correct: ['LegalName', 'MailingAddress'], unlock: ['LegalName', 'PreferredName', 'MailingAddress'], waiting: expect.any(Number), unproven: false, nameTags: true, positions: false })
     for (const detail of DETAILS) {
       const { name } = (await ask(maya, detail)).body.metadata
       const seen = (await open(checker, name)).body

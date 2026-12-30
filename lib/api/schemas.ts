@@ -2,6 +2,7 @@ import * as z from 'zod'
 import { GENDERS, PRONOUN_SET } from '@fairgarden/id/lib/gender'
 import { LANGUAGE_TAGS } from '@fairgarden/id/lib/languages'
 import { NAME_LENGTH } from '@fairgarden/id/lib/preferred-name'
+import { MOST_LETTERS } from '@fairgarden/id/lib/server/position-names'
 import { TAG_COLORS } from '@fairgarden/id/lib/tag/colors'
 import { MOST_AT_A_TIME } from '@fairgarden/id/lib/tag/size'
 import { FURTHEST, MOST_CARDS, PAPER, QUARTERS } from '@fairgarden/id/lib/tag/trays'
@@ -765,6 +766,7 @@ export const DetailAccess = define(
       waiting: z.int().describe('How many requests wait of those they may say were checked: whoever may check a `PreferredName` answers for a `Username` as well'),
       unproven: z.boolean().describe('They may do nothing of it before their own email address is verified, and could then'),
       nameTags: z.boolean().describe('Whether they may make name tags: they may say that a `PreferredName` was checked, and a service keeps the membership'),
+      positions: z.boolean().describe('Whether they may look after who holds which position'),
     }),
   })
 )
@@ -1442,6 +1444,303 @@ export const ContactUseList = define(
   z.object({ apiVersion, kind: z.literal('ContactUseList'), metadata: ListMeta, items: z.array(ContactUse) })
 )
 
+/** A name in small letters with a hyphen between two words, as the documents have for a position. Capitals are taken for small letters: they never make it another one. */
+const positionId = z
+  .string()
+  .toLowerCase()
+  .max(MOST_LETTERS)
+  .regex(/^[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*$/u, 'A position goes by small letters and hyphens, like secretary.')
+const oneLine = (most: number) => z.string().trim().min(1).max(most)
+/** One that the database has as well, where the year before 1 is no year 0. */
+const day = z.iso.date().refine((written) => !written.startsWith('0000'), 'There is no year 0.')
+const accountId = z.string().min(1).max(255)
+
+const position = z
+  .strictObject({
+    id: positionId.describe('Which position, by the name the organization’s documents have for it: `secretary`'),
+    title: oneLine(200).describe('What it is called'),
+  })
+  .describe('A position in the organization')
+
+/** How somebody came to a position. */
+export const TAKES_OFFICE = ['Elected', 'Filled'] as const
+/** How somebody left one. */
+export const LEAVES_OFFICE = ['TermOver', 'Resigned', 'Removed'] as const
+
+const meetingRef = z
+  .strictObject({
+    body: oneLine(120).describe('Whose meeting it was: `membership`, or `committee:tools`'),
+    name: oneLine(200).describe('What it is called'),
+    heldOn: day.describe('Which day it was held'),
+    url: z.url().max(2000).describe('Where its minutes are, on the service that keeps the meetings'),
+  })
+  .describe('A meeting')
+
+const from = day.describe('From which day they hold it')
+const until = day.nullable().describe('When their term is over; null where that is not known. Nobody loses a position by that day alone')
+
+/** As far as the database counts. */
+const MOST_REVISIONS = 2_147_483_647
+const electionResult = z.strictObject({
+  uid: oneLine(200).describe('Which decision it is: also the `sub` of the token this is sent with'),
+  revision: z.int().min(1).max(MOST_REVISIONS).describe('Counts up with each correction. One that is not higher than what is known changes nothing'),
+  position,
+  meeting: meetingRef,
+  takesOffice: z
+    .array(z.strictObject({ account: accountId, how: z.enum(TAKES_OFFICE).describe('`Filled` is a vacancy that was filled until the term is over'), from, until: until.optional() }))
+    .max(200)
+    .describe('Whoever holds it from here on: with none in a correction, nobody was elected after all'),
+  leavesOffice: z.array(z.strictObject({ account: accountId, how: z.enum(LEAVES_OFFICE) })).max(200).describe('Whoever holds it no more. A term is over as the next one begins'),
+})
+
+const holding = z.object({ account: accountId, from: day.nullable().describe('From which day; null where nobody said'), until })
+
+export const ElectionResultCreate = define(
+  'ElectionResultCreate',
+  'Say what a meeting decided of who holds a position, or correct what was said of it before.',
+  z.object({ apiVersion: apiVersion.optional(), kind: z.literal('ElectionResult').optional(), spec: electionResult })
+)
+
+export const ElectionResult = define(
+  'ElectionResult',
+  'What a meeting decided of who holds a position, and who does now.',
+  z.object({
+    apiVersion,
+    kind: z.literal('ElectionResult'),
+    spec: electionResult,
+    status: z.object({
+      revision: z.int().describe('The one that is known now: a later one than was sent, where that is older'),
+      holders: z.array(holding).describe('Whoever holds the position today, by this or by anything else. Somebody who takes office later is not among them yet'),
+    }),
+  })
+)
+
+export const PositionReviewCreate = define(
+  'PositionReviewCreate',
+  'Ask who holds which position.',
+  z.object({
+    apiVersion: apiVersion.optional(),
+    kind: z.literal('PositionReview').optional(),
+    spec: z.strictObject({ accounts: z.array(accountId).max(5000).optional().describe('Only what these people hold; everybody, where it is left out') }),
+  })
+)
+
+export const PositionReview = define(
+  'PositionReview',
+  'Who holds which position today.',
+  z.object({
+    apiVersion,
+    kind: z.literal('PositionReview'),
+    spec: z.object({ accounts: z.array(accountId).optional() }),
+    status: z.object({
+      holders: z.array(
+        holding.extend({
+          position: z.object({ id: z.string(), title: z.string().describe('What the organization’s documents call it now') }),
+          knownSince: timestamp.describe('When it was written down here'),
+          meeting: z.object({ body: z.string(), name: z.string(), heldOn: day, url: z.string() }).nullable().describe('The meeting that decided it; null for what was written down by hand, or was so from the start'),
+        })
+      ),
+    }),
+  })
+)
+
+const founding = z
+  .strictObject({
+    account: accountId.optional(),
+    email: z.string().max(320).optional().describe('For somebody without an account: whoever proves that this address is theirs has the position from then on'),
+    position,
+    from: from.nullable().optional(),
+    until: until.optional(),
+  })
+  .refine(({ account, email }) => (account === undefined) !== (email === undefined), 'Say whom it is about by an account or by an email address, and not by both.')
+
+export const FoundingPositionsCreate = define(
+  'FoundingPositionsCreate',
+  'Hand over who held which position before that was kept here.',
+  z.object({ apiVersion: apiVersion.optional(), kind: z.literal('FoundingPositions').optional(), spec: z.strictObject({ positions: z.array(founding).max(2000) }) })
+)
+
+export const FoundingPositions = define(
+  'FoundingPositions',
+  'Who held which position before that was kept here, and what became of it.',
+  z.object({
+    apiVersion,
+    kind: z.literal('FoundingPositions'),
+    metadata: z.object({ creationTimestamp: timestamp }),
+    status: z.object({
+      positions: z
+        .array(z.enum(['Given', 'Waiting', 'Kept']))
+        .describe('Each in the order it was sent. `Waiting` is for an address nobody has proven yet, and `Kept` a position that was given here already, which stays as it is'),
+    }),
+  })
+)
+
+const heldIn = {
+  person: z.string().nullable().describe('What they go by; null for somebody who has no account here any more, or gave no name'),
+  own: z.boolean().describe('Whether that is the signed-in person'),
+  from: day.nullable().describe('From which day; null where nobody said'),
+  until,
+  how: z.enum(['Elected', 'Filled', 'Given', 'Founding']).describe('By a meeting, by hand, or so from the start'),
+  meeting: meetingRef.nullable().describe('The meeting that decided it'),
+  givenBy: z.string().nullable().describe('Who wrote it down here, by what they go by'),
+  givenTimestamp: timestamp,
+}
+const heldPosition = z.object({ name: z.string().describe('What it is known by here'), ...heldIn })
+
+const pastPosition = heldPosition.extend({
+  left: z
+    .object({
+      on: day,
+      how: z.enum(LEAVES_OFFICE),
+      meeting: meetingRef.nullable(),
+      by: z.string().nullable().describe('Who wrote that down here'),
+      timestamp,
+    })
+    .nullable()
+    .describe('Null for one that goes on'),
+  takenBackTimestamp: timestamp.nullable().describe('When a correction of its minutes said that this never was'),
+})
+
+export const Position = define(
+  'Position',
+  'A position in the organization, and who holds it.',
+  z.object({
+    apiVersion,
+    kind: z.literal('Position'),
+    metadata: ObjectMeta,
+    spec: z.object({
+      title: z.string(),
+      elected: z.boolean().describe('Whether somebody is elected to it, by the organization’s documents, or by what it is called where they don’t have it'),
+      inDocuments: z.boolean().describe('Whether the organization’s documents have it'),
+      noLongerInDocuments: z.boolean().describe('Whether they had it before, and have it no more. What somebody still holds of it is ended by hand, also where it was a meeting’s'),
+      body: z.object({ id: z.string(), name: z.string().nullable() }).nullable().describe('What whoever holds it sits on: `officers`, `board`, `executive` or a committee'),
+      termYears: z.number().nullable(),
+      seats: z.number().nullable().describe('How many hold it at once, where the documents say'),
+    }),
+    status: z.object({
+      changedIn: z.enum(['Meetings', 'Here']).describe('Where it changes: an elected one at a meeting, once the organization uses the service that keeps those'),
+      mayChange: z.boolean().describe('Whether the signed-in person may give it and end it here'),
+      mayOnlyGive: z
+        .boolean()
+        .describe('Whether they may give it to somebody else, as well as whoever holds it, and do nothing besides. So it is for whoever could say who holds every position until the organization’s documents left that to others, until the first of those has begun'),
+      mayChangeUntil: z
+        .object({ on: day.describe('The day on which somebody else begins who may'), person: z.string().nullable().describe('What they go by') })
+        .nullable()
+        .describe('For whoever set the organization up, who may only until somebody holds a position that lets them. Null for anybody else, and where nobody is to begin yet'),
+      holders: z
+        .array(
+          heldPosition.extend({
+            leaves: z.boolean().describe('Whether it is settled that it is over for them on the day `until`'),
+            mayEnd: z.boolean().describe('Whether the signed-in person may end this here. What was given by hand and has yet to begin they may also where the position changes in `Meetings`, and so they may whatever is `noLongerInDocuments`'),
+            decidedSince: meetingRef.nullable().describe('For what was given by hand and has yet to begin: a meeting that elected somebody to the position as well, as was told after that, whenever it was held'),
+          })
+        )
+        .describe('Whoever holds it, and whoever is to from a day that has yet to come'),
+      waiting: z.array(z.object({ name: z.string(), email: z.string(), from: day.nullable(), until, mayEnd: z.boolean().describe('Whether the signed-in person may take this back') })).describe('For whoever proves that an address is theirs'),
+      history: z.array(pastPosition).optional().describe('Whoever ever held it, the last first. Only of one that is read by itself'),
+    }),
+  })
+)
+
+export const PositionList = define('PositionList', 'The positions there are.', z.object({ apiVersion, kind: z.literal('PositionList'), metadata: ListMeta, items: z.array(Position) }))
+
+export const HeldPosition = define(
+  'HeldPosition',
+  'A position the signed-in person holds.',
+  z.object({
+    apiVersion,
+    kind: z.literal('HeldPosition'),
+    metadata: ObjectMeta,
+    spec: z.object({ title: z.string(), ...heldIn }),
+    status: z.object({ changedIn: z.enum(['Meetings', 'Here']) }),
+  })
+)
+export const HeldPositionList = define('HeldPositionList', 'The positions the signed-in person holds.', z.object({ apiVersion, kind: z.literal('HeldPositionList'), metadata: ListMeta, items: z.array(HeldPosition) }))
+
+export const PositionSearchCreate = define(
+  'PositionSearchCreate',
+  'Look for a member to give a position to.',
+  z.object({ apiVersion: apiVersion.optional(), kind: z.literal('PositionSearch').optional(), spec: z.strictObject({ name: z.string().max(200).describe('Some of the name they go by, or of their username') }) })
+)
+export const PositionSearch = define(
+  'PositionSearch',
+  'Members in good standing whose name that is.',
+  z.object({
+    apiVersion,
+    kind: z.literal('PositionSearch'),
+    status: z.object({
+      people: z.array(z.object({ account: z.string(), person: z.string(), username: z.string().nullable() })),
+      more: z.boolean().describe('Whether there are others by more of the name'),
+    }),
+  })
+)
+
+export const PositionHolderCreate = define(
+  'PositionHolderCreate',
+  'Give a member a position.',
+  z.object({
+    apiVersion: apiVersion.optional(),
+    kind: z.literal('PositionHolder').optional(),
+    spec: z.strictObject({
+      position: z.strictObject({
+        name: positionId,
+        title: oneLine(MOST_LETTERS).optional().describe('For one that nobody has here yet: what it is called'),
+        resourceVersion: z.string().max(100).describe('Of the position as it was read. Refused where it is another by now'),
+      }),
+      account: accountId,
+      from: from.optional().describe('Today, unless given'),
+      until: until.optional(),
+      inPlaceOf: z.string().max(200).optional().describe('Whose term is over as this one begins: the `name` of one of its `holders`. All of them go on, unless given'),
+    }),
+  })
+)
+export const PositionEndingCreate = define(
+  'PositionEndingCreate',
+  'End what somebody holds, from today on.',
+  z.object({ apiVersion: apiVersion.optional(), kind: z.literal('PositionEnding').optional(), spec: z.strictObject({ how: z.enum(LEAVES_OFFICE) }) })
+)
+
+export const PositionAssignmentCreate = define(
+  'PositionAssignmentCreate',
+  'Have somebody hold a position, where nobody can give it any more; or say that meetings are not kept in a service of the site.',
+  z.object({
+    apiVersion: apiVersion.optional(),
+    kind: z.literal('PositionAssignment').optional(),
+    // Strict: it is done once, and a field misspelt would change what that is.
+    spec: z
+      .strictObject({
+        email: z.string().max(320).optional().describe('Whose it is to be: the address they sign in with, which they have proven'),
+        position: position.optional().describe('Which. The organization’s documents have the last word on what it is called'),
+        until: day.optional().describe('When their term is over, if that is known'),
+        meetings: z.literal(false).optional().describe('The organization keeps its meetings in no service of the site any more: elected positions are written down here again, until the next result comes'),
+      })
+      .refine(({ email, position }) => (email === undefined) === (position === undefined), 'Say both who, by `email`, and which `position`.')
+      .refine(({ email, meetings }) => email !== undefined || meetings !== undefined, 'There is nothing to do: send an `email` and a `position`, or `meetings: false`.'),
+  })
+)
+export const PositionAssignment = define(
+  'PositionAssignment',
+  'What whoever runs the site had done about its positions.',
+  z.object({
+    apiVersion,
+    kind: z.literal('PositionAssignment'),
+    metadata: z.object({ creationTimestamp: timestamp }),
+    status: z.object({ holders: z.array(holding.extend({ position })).describe('Everything the person holds now'), meetings: z.boolean().describe('Whether meetings say who is elected') }),
+  })
+)
+
+export type Position = z.infer<typeof Position>
+export type PositionList = z.infer<typeof PositionList>
+export type HeldPosition = z.infer<typeof HeldPosition>
+export type HeldPositionList = z.infer<typeof HeldPositionList>
+export type PositionSearch = z.infer<typeof PositionSearch>
+export type PositionAssignment = z.infer<typeof PositionAssignment>
+export type ElectionResult = z.infer<typeof ElectionResult>
+export type ElectionResultCreate = z.infer<typeof ElectionResultCreate>
+export type PositionReview = z.infer<typeof PositionReview>
+export type PositionReviewCreate = z.infer<typeof PositionReviewCreate>
+export type FoundingPositions = z.infer<typeof FoundingPositions>
+export type FoundingPositionsCreate = z.infer<typeof FoundingPositionsCreate>
 export type ContactMethod = z.infer<typeof contactMethod>
 export type ContactReview = z.infer<typeof ContactReview>
 export type ContactReviewCreate = z.infer<typeof ContactReviewCreate>

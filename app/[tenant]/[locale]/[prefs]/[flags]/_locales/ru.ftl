@@ -136,6 +136,8 @@ scope-address = Почтовый адрес
     .description = Куда вам приходят письма и посылки.
 scope-residential-address = Адрес проживания
     .description = Где вы живёте.
+scope-membership = Членство и должности
+    .description = Ваше членство, учёт которого ведёт { $source }, и должности, которые вы занимаете.
 scope-offline-access = Постоянный доступ
     .description = Доступ сохранится, даже когда вы не пользуетесь сервисом, пока вы сами его не закроете.
 
@@ -161,6 +163,8 @@ checks = Данные на проверку
 checks-person = Исправить чьи-то данные
 checks-locked = Заблокированные данные
 name-tags = Бейджи
+organization = Организация
+positions = Должности
 checks-waiting = { $count ->
     [one] { $count } ожидает
     [few] { $count } ожидают
@@ -194,10 +198,12 @@ add-failed = Не удалось добавить.
 ## Signing in to the account itself
 
 sign-in = Войти
-sign-in-loading = Вход
-sign-in-title = Войдите в свой аккаунт
-sign-in-lede = Здесь можно посмотреть, чем вы делитесь с каждым сервисом, и изменить ключи доступа и свои данные.
-sign-in-note = Войдите с ключом доступа или с кодом, который мы пришлём вам на электронную почту. Вы здесь впервые? Мы создадим вам аккаунт.
+not-signed-in = Вы не вошли в аккаунт
+not-signed-in-cancelled = Вы отменили вход.
+not-signed-in-expired = Вход занял слишком много времени.
+not-signed-in-not-kept = Браузер не сохранил вход. Разрешите файлы cookie для этого сайта или откройте его в другом браузере.
+not-signed-in-failed = Не удалось войти.
+not-signed-in-since = Вы вышли из аккаунта после того, как открыли эту страницу.
 
 ## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
 

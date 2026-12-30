@@ -6,7 +6,7 @@ import { accountCallbackUrl, pageUrl } from '@fairgarden/id/lib/pages'
 import { accountClaims, findAccount, withUsername } from './accounts.ts'
 import { adapterFor, endSession, findGrantId } from './adapter.ts'
 import { fetchDelegatedClaims } from './claims.ts'
-import { clientNameIn, servicesFor } from './clients.ts'
+import { servicesFor } from './clients.ts'
 import { ACCOUNT_CLIENT_ID, algorithmOf, SIGNING_ALGORITHMS, type JsonWebKeyWithKid, type Service } from './config.ts'
 import { db } from './db.ts'
 import { loadKeys, type KeySet } from './keys.ts'
@@ -14,7 +14,7 @@ import { LIFETIME_DAYS, seconds } from './lifetimes.ts'
 import { logError } from './log.ts'
 import { organizerClaim } from './organization.ts'
 import { isStillTheirs, sourceRead } from './passing.ts'
-import { chosenLocale, forgetGender, localePath } from './remember.ts'
+import { chosenLocale, cookieIn, forgetGender, localePath } from './remember.ts'
 import { retentionLast, stillReleased } from './policy.ts'
 import { askedIn, claimsByScope, isOursById, requiredBy } from './scopes.ts'
 import type { Site } from './site.ts'
@@ -154,11 +154,10 @@ const accountClient = (site: Site, keys: KeySet): ClientMetadata => ({
   grant_types: ['authorization_code'],
 })
 
-/** What the service someone is leaving is called, in the language chosen. */
-const leaving = (ctx: KoaContextWithOIDC, site: Site, services: Service[]): string | undefined => {
-  const { client } = ctx.oidc
-  return client && clientNameIn({ site, services, locale: chosenLocale(ctx.get('cookie')) }, client.clientId)
-}
+/** That somebody signed out, and of which service, for the page after that: see `end_session.success`. */
+const LEFT_COOKIE = 'fg_id_signed_out'
+const leftCookie = (site: Site, clientId: string, seconds: number): string =>
+  `${LEFT_COOKIE}=${encodeURIComponent(clientId)}; Path=${site.basePath || '/'}; Max-Age=${seconds}; HttpOnly; SameSite=Lax${site.issuer.startsWith('https:') ? '; Secure' : ''}`
 
 /** Pages rendered by the app rather than by oidc-provider, so they share its design, in the language chosen. */
 const page = (ctx: KoaContextWithOIDC, site: Site, path: string, params: Record<string, string | undefined> = {}) => {
@@ -166,7 +165,7 @@ const page = (ctx: KoaContextWithOIDC, site: Site, path: string, params: Record<
   const search = new URLSearchParams(
     Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1]))
   )
-  return `${site.basePath}${localePath(locale, path)}${search.size ? `?${search}` : ''}`
+  return `${`${site.basePath}${localePath(locale, path)}`.replace(/(.)\/$/, '$1')}${search.size ? `?${search}` : ''}`
 }
 
 /**
@@ -273,12 +272,17 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
           ctx.redirect(
             page(ctx, site, '/sign-out', {
               xsrf: ctx.oidc.session?.state?.secret as string | undefined,
-              client: leaving(ctx, site, services),
+              client: ctx.oidc.client?.clientId,
             })
           )
         },
+        // Both answers to “Sign out?” come here, where no service says where to go on to.
         async postLogoutSuccessSource(ctx) {
-          ctx.redirect(page(ctx, site, '/signed-out', { client: leaving(ctx, site, services) }))
+          const left = cookieIn(ctx.get('cookie'), LEFT_COOKIE)
+          // The service is named only for whoever stayed signed in: back to it, where they are in at once.
+          if (ctx.oidc.client || !left) return ctx.redirect(ctx.oidc.client?.clientUri ?? page(ctx, site, '/'))
+          ctx.append('Set-Cookie', leftCookie(site, '', 0))
+          ctx.redirect(page(ctx, site, '/signed-out', { client: left === ACCOUNT_CLIENT_ID ? undefined : left }))
         },
       },
     },
@@ -401,7 +405,8 @@ const build = (site: Site, keys: KeySet, services: Service[]): Provider => {
   provider.proxy = true
   provider.on('end_session.success', (ctx) => {
     // Told of both answers to "Sign out?"; staying signed in changes nothing.
-    if (ctx.oidc.params?.logout) ctx.append('Set-Cookie', forgetGender(site))
+    if (!ctx.oidc.params?.logout) return
+    ctx.append('Set-Cookie', [...forgetGender(site), leftCookie(site, ctx.oidc.client?.clientId ?? ACCOUNT_CLIENT_ID, 60)])
   })
   provider.on('server_error', (_ctx, error) => logError(`[id] oidc-provider error (${tenant})`, error))
   return provider

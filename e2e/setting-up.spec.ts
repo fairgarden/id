@@ -4,11 +4,10 @@ import { giveEmail, inEnglish, introduce, MOCK, skipPasskey } from './fixtures'
 const NEW = 'http://localhost:3112'
 const KEY = 'the-key-to-the-new-garden-gate'
 
-/** The sign-in page of a site's own account pages. */
+/** The sign-in page of a site's own account pages, which each of those leads to at once. */
 const startAtAccount = async (page: Page) => {
   await inEnglish(page)
   await page.goto('/account')
-  await page.getByRole('link', { name: 'Sign In' }).click()
   await expect(page.getByRole('heading', { name: /^Sign in to / })).toBeVisible()
 }
 

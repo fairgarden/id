@@ -11,6 +11,8 @@ import { invitationRoutes } from './api-invitations.ts'
 import { nameTagRoutes } from './api-name-tags.ts'
 import { operatorRoutes } from './api-operator.ts'
 import { policyRoutes } from './api-policy.ts'
+import { positionKeepingRoutes } from './api-position-keeping.ts'
+import { positionRoutes } from './api-positions.ts'
 import type { Route } from './api-route.ts'
 import { siteOf, type Params } from './api-serve.ts'
 import { usernameRoutes } from './api-usernames.ts'
@@ -28,8 +30,8 @@ import type { Site } from './site.ts'
  * Each route file exports `serve(<route>)` for its methods; the routes
  * themselves, and what the OpenAPI document says about them, are in
  * `api-interactions.ts`, `api-account.ts`, `api-details.ts`,
- * `api-name-tags.ts`, `api-policy.ts`, `api-brand.ts`, `api-contacts.ts` and
- * `api-operator.ts`.
+ * `api-name-tags.ts`, `api-policy.ts`, `api-brand.ts`, `api-contacts.ts`,
+ * `api-positions.ts`, `api-position-keeping.ts` and `api-operator.ts`.
  */
 
 export { serve } from './api-serve.ts'
@@ -45,6 +47,8 @@ export const ROUTES: Route[] = [
   ...invitationRoutes,
   ...usernameRoutes,
   ...contactRoutes,
+  ...positionRoutes,
+  ...positionKeepingRoutes,
 ]
 
 /** The kind each resource and subresource is about, for discovery. */
@@ -87,6 +91,16 @@ const KINDS: Record<string, string> = {
   'nametagbatches/chip': 'NameTagChip',
   nametagtrays: 'NameTagTray',
   nametags: 'NameTag',
+  positions: 'Position',
+  heldpositions: 'HeldPosition',
+  positionsearches: 'PositionSearch',
+  positionholders: 'PositionHolder',
+  'positionholders/ending': 'PositionEnding',
+  waitingpositions: 'WaitingPosition',
+  positionassignments: 'PositionAssignment',
+  electionresults: 'ElectionResult',
+  positionreviews: 'PositionReview',
+  foundingpositions: 'FoundingPositions',
 }
 
 /**
@@ -304,7 +318,7 @@ export const describeApi = (site: Pick<Site, 'name' | 'issuer'>) => {
           type: 'http',
           scheme: 'bearer',
           bearerFormat: 'JWT',
-          description: 'Signed by the service it is for, the one that keeps the membership or the one that delivers email and letters, with the key it signs in with, and checked against its keys: `typ` is what each operation says, such as `fg-invitation+jwt`, `iss` its client ID, `aud` this issuer, `sub` whom it is about, with a `jti`. It works once, within two minutes.',
+          description: 'Signed by the service it is for, such as the one that keeps the membership, the one that delivers email and letters, or the one that keeps the meetings, with the key it signs in with, and checked against its keys: `typ` is what each operation says, such as `fg-invitation+jwt`, `iss` its client ID, `aud` this issuer, `sub` whom or what it is about, with a `jti`. It works once, within two minutes.',
         },
         policyDeliveryToken: {
           type: 'http',

@@ -136,6 +136,8 @@ scope-address = العنوان البريدي
     .description = العنوان الذي يصلك عليه البريد.
 scope-residential-address = عنوان السكن
     .description = مكان سكنك.
+scope-membership = العضوية والمناصب
+    .description = عضويتك التي تحتفظ بها خدمة { $source }، والمناصب التي تشغلها.
 scope-offline-access = البقاء على اتصال
     .description = يستمر إذن الوصول حتى في غير أوقات استخدامك للخدمة، إلى أن يتم إلغاؤه من حسابك.
 
@@ -161,6 +163,8 @@ checks = بيانات بانتظار المراجعة
 checks-person = تصحيح بيانات شخص
 checks-locked = بيانات مقفلة
 name-tags = بطاقات الأسماء
+organization = المؤسسة
+positions = المناصب
 checks-waiting = { $count ->
     [zero] لا شيء بانتظار المراجعة
     [one] بانتظار المراجعة: { $count }
@@ -196,10 +200,12 @@ add-failed = تعذّرت الإضافة.
 ## Signing in to the account itself
 
 sign-in = تسجيل الدخول
-sign-in-loading = تسجيل الدخول
-sign-in-title = تسجيل الدخول إلى حسابك
-sign-in-lede = هنا يمكنك معرفة ما شاركته مع كل خدمة، وإدارة مفاتيح المرور وبياناتك.
-sign-in-note = بمفتاح مرور، أو برمز نرسله إلى بريدك الإلكتروني. أول مرة هنا؟ سننشئ لك حسابًا.
+not-signed-in = لم يتم تسجيل دخولك
+not-signed-in-cancelled = لقد ألغيت تسجيل الدخول.
+not-signed-in-expired = استغرق تسجيل الدخول وقتًا أطول من اللازم.
+not-signed-in-not-kept = لم يحتفظ متصفحك بتسجيل الدخول. يرجى السماح بملفات تعريف الارتباط لهذا الموقع، أو فتحه في متصفح آخر.
+not-signed-in-failed = لم ينجح تسجيل الدخول.
+not-signed-in-since = لقد سجّلت الخروج بعد فتح هذه الصفحة.
 
 ## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
 

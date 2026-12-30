@@ -752,8 +752,11 @@ test.describe('who has a name tag', () => {
       await loaded(page)
       await expect(page.getByRole('link', { name: 'Name tags' }), who).toHaveCount(0)
     }
-    await nobody.goto(`/tags/${batch}/print`)
-    await expect(main(nobody)).toContainText('Sign in here first, then open this page again.')
+    // Whoever is not signed in is asked to, whichever it was.
+    for (const path of [`/tags/${batch}/print`, '/tags/trays/canon-mp/print']) {
+      await nobody.goto(path)
+      await expect(nobody.getByRole('heading', { name: /^Sign in to / }), path).toBeVisible()
+    }
     // Tags that are not there, and one with a name that is none.
     for (const path of [`/tags/${randomUUID()}`, '/tags/anything', `/tags/${randomUUID()}/print`]) {
       await olu.page.goto(path)
@@ -797,23 +800,21 @@ test.describe('who has a name tag', () => {
   })
 })
 
-test('signing in on a phone comes back to the name tags whose chips are to be written, or to the tray', async ({ browser }) => {
+test('signing in on a phone comes back to the name tags whose chips are to be written, to the tray, or to what is to be printed', async ({ browser }) => {
   test.setTimeout(120_000)
   const olu = await officer(browser)
   const maya = await somebody(browser, `Maya ${letters()}`)
   const batch = await made(olu.page, [maya])
-  for (const [path, sees] of [[`/tags/${batch}`, `Front of ${maya.name}`], [`/tags/trays/canon-mp/for/${batch}`, undefined]] as const) {
+  for (const [path, sees] of [[`/tags/${batch}`, `Front of ${maya.name}`], [`/tags/trays/canon-mp/for/${batch}`, 'Check the position'], [`/tags/${batch}/print`, 'Name tags']] as const) {
     const phone = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage()
     await inEnglish(phone)
     await phone.goto(path)
-    await phone.getByRole('link', { name: 'Sign In' }).click()
     await expect(phone.getByRole('heading', { name: /^Sign in to / })).toBeVisible()
     await giveEmail(phone, olu.email)
     await giveCode(phone, phone.request, olu.email)
     await skipPasskey(phone)
     await expect(phone).toHaveURL(path)
-    if (sees) await expect(phone.getByRole('img', { name: sees })).toBeVisible()
-    else await expect(phone.getByRole('heading', { name: 'Check the position' })).toBeVisible()
+    await expect(phone.getByRole(sees.startsWith('Front') ? 'img' : 'heading', { name: sees, exact: true })).toBeVisible()
   }
 })
 

@@ -124,6 +124,20 @@ username-none-of = Daraus lässt sich kein Benutzername machen. Schreiben Sie je
 username-same = Das ergibt immer noch „{ $username }“. Fügen Sie ein, zwei Buchstaben hinzu.
 username-taken-too = Auch „{ $username }“ ist schon vergeben. Versuchen Sie etwas anderes.
 
+## The positions they hold: Secretary, Tool Shed Keeper. What each is called comes from the organization’s own documents. Say “position”, and not “role” or “office”
+
+positions = Ihre Ämter
+positions-note = Dienste, die Sie als Mitglied kennen, kennen auch diese.
+position-from = Seit { DATETIME($from, dateStyle: "long") }.
+position-from-until = Seit { DATETIME($from, dateStyle: "long") }, bis { DATETIME($until, dateStyle: "long") }.
+position-until = Bis { DATETIME($until, dateStyle: "long") }.
+position-begins = Ab { DATETIME($from, dateStyle: "long") }.
+position-begins-until = Ab { DATETIME($from, dateStyle: "long") }, bis { DATETIME($until, dateStyle: "long") }.
+position-meeting = Beschlossen: { $meeting }, { DATETIME($on, dateStyle: "long") }.
+position-minutes = Protokoll lesen
+position-by-meetings = Es ändert sich in einer Versammlung.
+position-by-hand = Es ändert sich, wenn es jemand ändert, der die Ämter Ihrer Organisation einträgt.
+
 ## What others did to their details
 
 done-lede = Was diejenigen, die hier Angaben prüfen, mit Ihren gemacht haben. Nur Sie können diese Liste sehen.

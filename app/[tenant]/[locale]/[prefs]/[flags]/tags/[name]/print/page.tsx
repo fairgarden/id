@@ -1,9 +1,9 @@
 import { Link as TextLink } from '@fairgarden/design/actions/link'
 import type { NameTagBatch, NameTagTrayList } from '@fairgarden/id/lib/api/schemas'
 import { Link } from '@fairgarden/id/lib/link'
-import { trayPage } from '@fairgarden/id/lib/pages'
+import { returnPageOf, trayPage } from '@fairgarden/id/lib/pages'
 import { listNameTagTrays, readNameTagBatch } from '@fairgarden/id/lib/server/api-name-tags'
-import { askForPage } from '@fairgarden/id/lib/server/for-page'
+import { askForPage, signInFirst } from '@fairgarden/id/lib/server/for-page'
 import { monthIn } from '@fairgarden/id/lib/tag/month'
 import { lengthIn } from '@fairgarden/id/lib/tag/length'
 import { laidOut } from '@fairgarden/id/lib/tag/page'
@@ -32,6 +32,7 @@ type Params = Promise<{ tenant: string; locale: string; name: string }>
 export default async function PrintPage({ params }: { params: Params }) {
   const asked = await params
   const [{ code, body: batch, reasons }, { body: trays }] = await Promise.all([askForPage<NameTagBatch>(readNameTagBatch, asked), askForPage<NameTagTrayList>(listNameTagTrays, asked)])
+  if (code === 401) return signInFirst(asked.tenant, returnPageOf(`/tags/${asked.name}/print`) ?? '/tags')
   const all = (
     <p>
       <TextLink render={<Link href="/tags" />}>
@@ -42,11 +43,7 @@ export default async function PrintPage({ params }: { params: Params }) {
   if (!batch || !trays) {
     return (
       <Page title={<Locale.NameTags />}>
-        {code === 401 ? (
-          <p>
-            <LocaleTags.PrintSignedOut />
-          </p>
-        ) : code === 404 ? (
+        {code === 404 ? (
           <p>
             <LocaleTags.NoneSuch />
           </p>

@@ -132,5 +132,4 @@ open-print-page = Otwórz stronę do druku
 print-now = Drukuj
 print-by-menu = Aby wydrukować tę stronę, wybierz „Drukuj” w menu przeglądarki.
 print-tray = PDF jest dokładniejszy: przeglądarka może zmienić rozmiar albo wybrać inny papier. Jeśli drukujesz tę stronę, wybierz 100%, brak marginesów i papier { $width } na { $height }.
-print-signed-out = Najpierw zaloguj się tutaj, a potem otwórz tę stronę ponownie.
 print-without = Bez JavaScriptu jest strona do druku.

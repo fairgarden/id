@@ -9,6 +9,7 @@
 - Checking details [New] - ([Outline](#checking-details), [Contents](./checking/page.mdx))
 - Usernames [New] - ([Outline](#usernames), [Contents](./usernames/page.mdx))
 - Name tags [New] - ([Outline](#name-tags), [Contents](./name-tags/page.mdx))
+- Elected positions [New] - ([Outline](#elected-positions), [Contents](./positions/page.mdx))
 - Services - ([Outline](#services), [Contents](./services/page.mdx))
 - Claims from other services - ([Outline](#claims-from-other-services), [Contents](./claims/page.mdx))
 - What services are told [New] - ([Outline](#what-services-are-told), [Contents](./signals/page.mdx))
@@ -51,6 +52,7 @@ only whoever runs the deployment has.
 - Sections:
   - Opening it
   - Until it is set up
+  - Who holds which position
   - Inviting the members
 
 </details>
@@ -66,6 +68,8 @@ A service sends someone to `/oidc/auth`, as with any OpenID Provider.
 <summary>Outline</summary>
 
 - Sections:
+  - Into the account itself
+    - When it did not work
   - Which language
   - An address, and what comes of it
   - Proving the address later
@@ -177,6 +181,36 @@ plastic card with a chip in it, or paper.
 
 [Read more](./name-tags/page.mdx)
 
+## Elected positions
+
+Who is the secretary, who keeps the tool shed, and who did before them: the positions in an
+organization are kept here, whether or not somebody is elected to them.
+
+<details>
+
+<summary>Outline</summary>
+
+- Sections:
+  - How somebody comes to one
+  - Which there are
+    - Which is which
+  - Writing it down by hand
+    - Who may
+      - When the documents leave it to others
+    - Giving one
+    - Ending one
+    - Somebody always may
+  - Once the organization uses Meetings
+  - Before somebody has an account
+  - What the other services see
+  - When an account goes
+  - When nobody may any more
+  - What is kept
+
+</details>
+
+[Read more](./positions/page.mdx)
+
 ## Services
 
 Every service that signs in is a group of environment variables.
@@ -198,7 +232,7 @@ Every service that signs in is a group of environment variables.
 
 ## Claims from other services
 
-The id service keeps who someone is.
+The id service keeps who someone is, and [which positions they hold](/overview/positions).
 
 <details>
 
@@ -207,6 +241,7 @@ The id service keeps who someone is.
 - Sections:
   - Owning a scope
   - A claims review
+  - The positions somebody holds
   - Trusting the request
   - When a service is down
 
@@ -227,6 +262,7 @@ does not wait for the person to sign in there again.
   - An event as it is sent
   - Taking one
   - What is told when
+  - A change of who holds what
   - What is not told
   - How it is sent
   - Signing out everywhere

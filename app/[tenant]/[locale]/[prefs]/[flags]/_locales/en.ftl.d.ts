@@ -788,6 +788,34 @@ export interface Messages {
     Description: Message<Record<never, never>>
   }
   /**
+   * Kept by the service that knows who is a member; which position somebody holds, such as Secretary, is told with it.
+   * Variables:
+   *   $source (String) - What that service is called.
+   *
+   * ```ftl
+   * scope-membership = Membership and positions
+   *     .description = Your membership, which { $source } keeps, and the positions you hold.
+   * ```
+   */
+  ScopeMembership: Message<Record<never, never>> & {
+    /**
+     * Kept by the service that knows who is a member; which position somebody holds, such as Secretary, is told with it.
+     * Variables:
+     *   $source (String) - What that service is called.
+     *
+     * ```ftl
+     * scope-membership = Membership and positions
+     *     .description = Your membership, which { $source } keeps, and the positions you hold.
+     * ```
+     */
+    Description: Message<{
+      /**
+       * What that service is called.
+       */
+      source: string
+    }>
+  }
+  /**
    * ```ftl
    * scope-offline-access = Stay connected
    *     .description = Keep access while you are not using it, until you remove it.
@@ -894,6 +922,20 @@ export interface Messages {
    * ```
    */
   NameTags: Message<Record<never, never>>
+  /**
+   * A group in the sidebar with what is the whole organization's, and its page for whoever writes down who holds which position: Secretary, Treasurer, Tool Shed Keeper.
+   *
+   * ```ftl
+   * organization = Organization
+   * ```
+   */
+  Organization: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * positions = Positions
+   * ```
+   */
+  Positions: Message<Record<never, never>>
   /**
    * Read out after “Details to check”, in place of the number that is seen beside it.
    * Variables:
@@ -1030,29 +1072,46 @@ export interface Messages {
    */
   SignIn: Message<Record<never, never>>
   /**
+   * The page somebody sees who could not be signed in. Under it is one of the lines
+   * that follow, which says why, and the button to try again.
+   *
    * ```ftl
-   * sign-in-loading = Sign in
+   * not-signed-in = You are not signed in
    * ```
    */
-  SignInLoading: Message<Record<never, never>>
+  NotSignedIn: Message<Record<never, never>>
   /**
    * ```ftl
-   * sign-in-title = Sign in to your account
+   * not-signed-in-cancelled = You cancelled signing in.
    * ```
    */
-  SignInTitle: Message<Record<never, never>>
+  NotSignedInCancelled: Message<Record<never, never>>
   /**
    * ```ftl
-   * sign-in-lede = See what you share with each service, and manage your passkeys and details.
+   * not-signed-in-expired = Signing in took too long.
    * ```
    */
-  SignInLede: Message<Record<never, never>>
+  NotSignedInExpired: Message<Record<never, never>>
   /**
    * ```ftl
-   * sign-in-note = With a passkey, or a code sent to your email. New here? We will set up an account for you.
+   * not-signed-in-not-kept = Your browser did not keep the sign-in. Allow cookies for this site, or open it in another browser.
    * ```
    */
-  SignInNote: Message<Record<never, never>>
+  NotSignedInNotKept: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * not-signed-in-failed = Signing in did not work.
+   * ```
+   */
+  NotSignedInFailed: Message<Record<never, never>>
+  /**
+   * In place of a page that was open while they signed out in another tab, over the button to sign in.
+   *
+   * ```ftl
+   * not-signed-in-since = You signed out since this page was opened.
+   * ```
+   */
+  NotSignedInSince: Message<Record<never, never>>
   /**
    * ```ftl
    * sign-in-ended = This sign-in has ended

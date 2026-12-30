@@ -69,7 +69,7 @@ test('signing out everywhere ends every session there is, by choice but this one
   await expect(page).toHaveURL('/account/passkeys')
   for (const there of [page, elsewhere]) await soon(there, () => expect(there.locator('#signed-out')).toBeVisible({ timeout: 100 }))
   await elsewhere.goto('/account/passkeys')
-  await expect(elsewhere.getByRole('heading', { name: 'Sign in to your account' })).toBeVisible()
+  await expect(elsewhere.getByRole('heading', { name: 'Sign in to Test Garden' })).toBeVisible()
   await page.goto('/account/passkeys')
   await expect(main(page).getByRole('button', { name: 'Sign Out Everywhere' })).toBeVisible()
   // Still signed in here, so the service has them back without a word.
@@ -88,7 +88,7 @@ test('signing out everywhere ends every session there is, by choice but this one
   for (const there of [page, elsewhere]) {
     await soon(there, () => expect(there.locator('#signed-out')).toBeVisible({ timeout: 100 }))
     await there.goto('/account/passkeys')
-    await expect(there.getByRole('heading', { name: 'Sign in to your account' })).toBeVisible()
+    await expect(there.getByRole('heading', { name: 'Sign in to Test Garden' })).toBeVisible()
   }
   await elsewhere.context().close()
 })

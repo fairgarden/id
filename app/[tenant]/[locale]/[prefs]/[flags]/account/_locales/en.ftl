@@ -147,6 +147,30 @@ username-none-of = No username can be made of this. Write each word in one alpha
 username-same = This still makes “{ $username }”. Add a letter or two.
 username-taken-too = Somebody already goes by “{ $username }” too. Try something else.
 
+## The positions they hold: Secretary, Tool Shed Keeper. What each is called comes from the organization’s own documents. Say “position”, and not “role” or “office”
+
+positions = Your positions
+positions-note = Services that know you as a member know these too.
+# Under what it is called.
+# Variables:
+#   $from (Date) - From which day.
+#   $until (Date) - When their term is over.
+position-from = Since { DATETIME($from, dateStyle: "long") }.
+position-from-until = Since { DATETIME($from, dateStyle: "long") }, until { DATETIME($until, dateStyle: "long") }.
+position-until = Until { DATETIME($until, dateStyle: "long") }.
+# One that has yet to begin.
+position-begins = From { DATETIME($from, dateStyle: "long") } on.
+position-begins-until = From { DATETIME($from, dateStyle: "long") } on, until { DATETIME($until, dateStyle: "long") }.
+# The link “Read the Minutes” comes after it.
+# Variables:
+#   $meeting (String) - What the meeting was called.
+#   $on (Date) - Its day.
+position-meeting = Decided at { $meeting }, { DATETIME($on, dateStyle: "long") }.
+position-minutes = Read the Minutes
+# Where it changes.
+position-by-meetings = It changes at a meeting.
+position-by-hand = It changes when whoever writes down your organization’s positions changes it.
+
 ## What others did to their details
 
 done-lede = What people who check details here did to yours. Only you can see this list.

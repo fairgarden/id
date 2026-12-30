@@ -1,0 +1,255 @@
+# Elected positions
+
+Who is the secretary, who keeps the tool shed, and who did before them: the positions in an
+organization are kept here, whether or not somebody is elected to them.
+
+Every service goes by this list. So whoever changes it changes who has power in the organization.
+
+| What | Where it is kept |
+| --- | --- |
+| Which positions there are, and which of them somebody is elected to | The organization's [documents](#which-there-are) |
+| Who holds one, since when, and who held it before | Here |
+| Who is a member, and who is on a committee | The service that keeps the membership |
+
+## How somebody comes to one
+
+| `how` | |
+| --- | --- |
+| `Elected`, `Filled` | A meeting decided it, and the service that keeps the meetings [said so](/api/positions#what-a-meeting-decided). `Filled` is a vacancy, filled until the term is over |
+| `Given` | Whoever may [wrote it down](#writing-it-down-by-hand) at `/positions` |
+| `Founding` | They held it before this list began: the service that keeps the membership [handed that over](/api/positions#who-held-what-before) |
+
+Somebody holds a position from its first day until it is over. A term that has run out ends
+nothing by itself: they go on until somebody follows them, or until a meeting or whoever may says
+that it is over.
+
+A day begins as soon as it is that day anywhere on Earth. So whoever is elected at a meeting
+holds the position by the end of it, wherever that is, and somebody who follows another does so
+at the moment that one leaves.
+
+## Which there are
+
+The organization's documents say, by the standard `authorities.fairgarden.org/policies/positions`:
+what each is called, what it sits on, whether somebody is elected to it, how long a term is, and
+how many seats it has. Anybody can be given another by its name, such as Tool Shed Keeper.
+
+Where the documents have none, the page has the four usual ones: President, Vice President,
+Secretary and Treasurer. Whether somebody is elected to one that the documents don't have goes by
+its name: to an officer and to a director, they are. So they are to any that a meeting elected
+somebody to, unless the minutes of that were corrected to nobody.
+
+### Which is which
+
+Each goes by the `id` that the documents have for it, and is called by its `title`. Several can be
+called the same: each committee can have a Chair.
+
+Two names are one where they differ only in capitals, in accents, in spaces or hyphens,
+or in a “the” before them. `TRESORIERE` is `Trésorière`, and `Geschaeftsfuehrer` is `Geschäftsführer`.
+So `Chair of the Board` is the documents' `president`, where that is what they call it and nothing
+else is called so, and nobody makes a second one of it. Where several are, somebody has to choose
+from the list, which has the `id` beside each that is called like another.
+
+| Something is said, or kept, of | It is |
+| --- | --- |
+| an `id` that the documents have | that one, whatever it is called |
+| an `id` that somebody holds a position by here, or did | that one, also where the documents call another the same |
+| an `id` that is only its title written as one, such as `chair-of-the-board` | the one that the documents call that, where that is one alone |
+| an `id` of its own, such as `tool-committee-chair`, that the documents never had | itself, also where they have another Chair |
+
+When the documents have another `id` for a position, everything there is of it goes by the new one. It
+takes all of this, from the documents as they were last read here to what they are now:
+
+- one position is gone from them, and one has come that they never had before;
+- the two have the same title, and no other that is gone or has come has it;
+- nobody holds the new one here, or did.
+
+What another service says later by the old `id` is still of that position. Nobody is signed out for it,
+as nobody holds anything else.
+
+In every other case the two stay two, and the list has the `id` beside each. So they do where a position was
+given by hand before the documents had one of that title: whoever holds the first is given the second, and the
+first is ended.
+
+One that is gone from the documents stays on the page with whoever holds it. The page says that the documents
+no longer have it, and whoever writes positions down can end it there. So they can where a meeting elected
+somebody to it: nobody is elected to it again.
+
+## Writing it down by hand
+
+At `/positions`, for an organization that is being set up, for one that keeps its meetings
+elsewhere, and for every position that nobody is elected to.
+
+### Who may
+
+The documents say, by `authorities.fairgarden.org/policies/position-keeping`. Every act asks them
+again.
+
+| Fact | |
+| --- | --- |
+| `position` | Which one: its `id` and its `title` |
+| `elected` | Whether somebody is elected to it |
+| `roles` | What whoever asks is in the organization right now |
+
+- **Where they say nothing**, an officer may.
+- **Until the first of them holds a position that lets them**, whoever [opened the
+  site](/overview/setting-up) may. It is until the day their term begins, and not until it is written
+  down: the page says which day that is, and who begins. Once the site is set up, that waits until the service that keeps the membership has handed
+  over who held what: there may be officers already.
+- **From that day on**, whoever opened the site has no say by that alone any more, whatever becomes of the
+  others, and whatever the documents say later. It counts once somebody was seen to hold such a position as a
+  member in good standing. One who had lapsed before their first day never began. Nor did one whom a meeting
+  elected by mistake, once its minutes are corrected.
+- **Whoever may has to be a member in good standing**, with an email address that they proved, or
+  still be setting the organization up. Whoever is given a position has to be such a member too. While somebody
+  sets the organization up, they can give themselves one.
+- **Where no service keeps the membership**, there are no members to give one to, and nobody may.
+  While it does not answer, nobody may either, and the page says so.
+
+#### When the documents leave it to others
+
+New documents can leave it to a position that nobody holds yet. So that nobody is locked out, whoever could
+write down who holds every position until then goes on. They can only give the positions that the documents leave it
+to now, and only to somebody else. They change nothing else: they end nothing, hand nothing over, and give
+nothing to themselves. The page says which positions need somebody, and why that is all they can do.
+
+It is over for good on the day that the first of those begins, as a member in good standing: also when they are on hold later.
+
+It goes by the position that let them, for as long as they hold it and are a member in good standing.
+Nobody goes on
+
+- where the documents leave it to nobody, to a committee, or to a position that is not in the list;
+- where a meeting elects whoever they leave it to, once the organization uses Meetings;
+- by a position that let them write down only some of the others, as documents can leave each to somebody else;
+- where the only seat of the position they leave it to is held by somebody who lapsed before they were ever seen;
+- by having opened the site.
+
+Then, and where a group is so small that there is nobody else to give it to, [whoever runs the
+deployment](#when-nobody-may-any-more) has somebody hold it.
+
+Nobody else sees the page. What somebody holds themselves is in their account, with who gave it to
+them and the minutes that say so.
+
+### Giving one
+
+Somebody looks for a member by name, and says from which day, and until when if there is a set
+day. Where the position is held already, they say whose place it is in, or that it is as well as
+them. In somebody's place, the one term is over on the day that the other begins, and both are
+written down at once. The same is how somebody has another term.
+
+Refused, with the reason and with nothing changed:
+
+- more people than there are seats on that day;
+- somebody who holds it already, unless it is in place of the term they have;
+- a first day before the first day of whoever they follow;
+- a name that is what another position is called;
+- anything that would leave [nobody who may](#somebody-always-may);
+- a position that somebody else changed since the page was opened.
+
+### Ending one
+
+There is a question first, which also asks how: the term is over, they resigned, or they were
+removed. It ends that day. It stays on record that they held it.
+
+What has yet to begin is taken back, and never does. That stays on record as well.
+
+### Somebody always may
+
+Nothing is given, handed over or ended that would leave nobody who may write this down, on any day
+from today on. So whoever is the last can't end what lets them, but can hand it on. And once they
+have handed it on from a day to come, that can't be taken back before somebody else may from then
+on. A day on which nobody could anyway stands in the way of nothing.
+
+The documents can leave each position to somebody else. So this is looked at for every one there is,
+whichever changes. It goes by what everybody is today: nobody knows who will still be a member then.
+
+## Once the organization uses Meetings
+
+It does from the first result on that the service that keeps the meetings sends. Then every position that somebody
+is elected to changes at a meeting alone: the page shows it, says so, and links to the minutes,
+and the API refuses the rest. Whoever holds one goes on holding it. Every other position is
+written down here as before.
+
+One thing goes on for elected positions too. What was given by hand and has yet to begin can be
+taken back here until it does, and so can what [waits for an
+address](#before-somebody-has-an-account): the service that keeps the meetings sees neither.
+
+A meeting's result has a `uid`, and a `revision` that counts up. When the secretary corrects the
+minutes, the same `uid` comes again with a higher one and takes the place of what it said before,
+also where somebody else was elected. The history says that the first never was.
+
+Who holds what is worked out from all the results in the order that the meetings were held. So one
+that arrives late, or is corrected after another, leaves things as if it had been right from the
+start. What was ended by hand stays ended.
+
+A term whose last day was past as its result was first told is history. It is on record, with its minutes, and
+gives nobody the position, whether or not anybody has followed them. Whoever goes on after such a term is sent
+[without a last day](/api/positions#what-a-meeting-decided).
+
+Somebody who was given a position by hand and is elected to it is there once. The elected term is the one they
+have, from the day that it begins. Where the result is taken back, they have it by hand again.
+
+What was to happen by hand on a day to come depends on the seats that the documents have for the
+position as the result is told:
+
+| Seats | Somebody is elected, and |
+| --- | --- |
+| One | whoever was given it by hand by the day of the meeting and has yet to begin never does. They are told as whoever leaves is. Whoever they were to follow holds it until the one who was elected begins, or until the minutes have them leave |
+| More, or the documents don't say | they begin as was written down. The page says beside it that a meeting elected somebody as well |
+
+A term that was written down after the day of the meeting, and begins after it, stays, whosever it is and however many
+seats there are: minutes can be told long after, and that meeting knew nothing of it. Where it is yet to come, the page says beside
+it which meeting elected somebody as well.
+
+Where the result is taken back, all of that is as it was written down.
+
+Nothing of a result is taken where it names somebody who has no account here.
+
+## Before somebody has an account
+
+Whoever sets an organization up says in the service that keeps the membership who the officers are.
+It hands that over before it invites anybody, once. A position for an email address waits until
+somebody proves that the address is theirs, by signing in with a code or with the link that
+verifies it. The page lists those that wait, and whoever may can take one back.
+
+It waits no longer once a meeting that was held since elects somebody to a position with one seat. Where the documents
+have more seats, or don't say, it goes on waiting beside whoever was elected: a meeting can't name
+somebody who has no account. The page shows it, and whoever may can take it back, also where the
+position changes at a meeting.
+
+## What the other services see
+
+What somebody holds is among the `roles` in their [`membership`](/overview/claims#the-positions-somebody-holds), by its title. Services
+hear of a change [at once](/overview/signals#a-change-of-who-holds-what). Those that keep the membership and
+the meetings, and procedure, can also [ask who holds what](/api/positions#who-holds-what).
+
+## When an account goes
+
+- **Deleted**, the position is vacant. It stays on record that somebody held it, and no longer who.
+- **Passed to whoever [proves its address](/overview/signing-in#proving-the-address-later)**, the
+  same. Nobody has a position by reading somebody else's email. A result that is told or corrected
+  after that gives them nothing either: the meeting meant whoever had the account before.
+- **No member any more, or on hold**: what is written down stays, and gives them nothing. They
+  have it again once they are in good standing, unless it ended meanwhile.
+
+## When nobody may any more
+
+Whoever could may all be gone. While the only one who may is on hold, or has lapsed, nobody may: not whoever
+opened the site either. New documents can leave it to nobody, or to somebody that [nobody here can give a
+position](#when-the-documents-leave-it-to-others). Or an organization may stop using Meetings and be left with
+positions that only a meeting changes. Whoever runs the deployment can then [give somebody a
+position](/api/positions#for-whoever-runs-the-deployment), or have the elected ones written down
+by hand again.
+
+## What is kept
+
+| Table | |
+| --- | --- |
+| `id_positions_held` | Each time that somebody had a position: which, since when, until when, how they came to it and left it, who wrote that down, and what they were seen to be let write down by it in good standing: who holds every position, or some |
+| `id_position_holders` | Whose each of those is. This goes with the account |
+| `id_election_results`, `id_election_leavers` | What meetings said, the last of each `uid`, and whether the position had one seat then |
+| `id_positions_waiting` | What waits for an address |
+| `id_position_names` | Every position that the documents ever had, what it was called, whether they had it the last time, and what it goes by now |
+| `id_position_sites` | Whether what was before was handed over, and since when meetings say |
+
+Every decision on who may write something down is [recorded](/overview/policy#every-decision-is-recorded).
+Whether to show somebody the page is not.

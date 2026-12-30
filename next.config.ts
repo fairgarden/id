@@ -6,6 +6,7 @@ import { withLocalization } from '@fairgarden/localization/next'
 // With the extension: a monolith loads this file with Node itself, which
 // resolves a relative import only when it has one.
 import { indicators } from './lib/indicators.ts'
+import { ACCOUNT_PAGES } from './lib/pages.ts'
 
 /**
  * The tenant segment as the indicators rewrites leave it, marked: `host~acme.org`
@@ -19,6 +20,34 @@ const tenant = `:tenant((?:${Object.values(TENANT_MARKERS).join('|')})[^/]+)`
  * renew a sign-in, and files. On a preview the tenant comes before them.
  */
 const UNGUARDED = '(?:[^/]+/)?(?:oidc|brand|_next|\\.well-known)(?:/|$)'
+
+/**
+ * Whoever opens a page of somebody's account with no session goes to sign in
+ * for it at once: before the page, which is the same for everybody and made
+ * ahead, is anything to look at. A session that is over still has its cookie,
+ * and the page finds that out itself: see `lib/ui/SignedIn.tsx`. Those for who
+ * holds which position are made for whoever asks, and send them themselves.
+ */
+const signInFirst = () => {
+  const locale = `/:locale(${indicators.config.locales.filter((one) => one !== indicators.config.defaultLocale).join('|')})`
+  // On a preview the tenant comes first: a hostname, as nothing else there has a dot.
+  const tenant = '/:tenant([^/]+\\.[^/]+|localhost)'
+  const pages = [
+    ...ACCOUNT_PAGES.map((page) => ({ path: page === '/' ? '' : page, page })),
+    // Each request to check a detail, which signing in does not come back to, and the pages of name tags, which it does. Where one
+    // of those sends a form is no page: that answers for itself, and a form is never sent on.
+    { path: '/checks/:name([0-9a-f]{8}-[0-9a-f-]{27})', page: '/checks' },
+    { path: '/tags/:which((?!.*/count$).+)', page: '/tags/:which' },
+  ]
+  return pages.flatMap(({ path, page }) =>
+    ['', locale, tenant, `${tenant}${locale}`].map((before) => ({
+      source: `${before}${path}` || '/',
+      missing: [{ type: 'cookie' as const, key: 'fg_id_session' }],
+      destination: `${before.startsWith(tenant) ? '/:tenant' : ''}/auth/signin?page=${page}`,
+      permanent: false,
+    }))
+  )
+}
 
 const nextConfig: NextConfig = {
   // oidc-provider names its models by their class names, which a production
@@ -47,6 +76,7 @@ const nextConfig: NextConfig = {
         destination: '/.well-known/openid-configuration',
         permanent: true,
       },
+      ...signInFirst(),
     ]
   },
   headers: async () => {

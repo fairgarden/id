@@ -136,6 +136,8 @@ scope-address = Dirección postal
     .description = Donde recibe su correspondencia.
 scope-residential-address = Dirección residencial
     .description = Donde vive.
+scope-membership = Membresía y cargos
+    .description = Su membresía, que lleva { $source }, y los cargos que usted ocupa.
 scope-offline-access = Mantener la conexión
     .description = El servicio conserva el acceso aunque usted no lo esté usando. Puede quitarle el acceso cuando quiera.
 
@@ -161,6 +163,8 @@ checks = Datos por comprobar
 checks-person = Corregir un dato
 checks-locked = Datos bloqueados
 name-tags = Credenciales con nombre
+organization = Organización
+positions = Cargos
 checks-waiting = { $count ->
     [one] { $count } en espera
    *[other] { $count } en espera
@@ -192,10 +196,12 @@ add-failed = No se pudo agregar.
 ## Signing in to the account itself
 
 sign-in = Iniciar sesión
-sign-in-loading = Iniciar sesión
-sign-in-title = Inicie sesión en su cuenta
-sign-in-lede = Vea qué comparte con cada servicio y administre sus llaves de acceso y sus datos.
-sign-in-note = Use una llave de acceso o un código que enviaremos a su correo. ¿Es su primera vez aquí? Le crearemos una cuenta.
+not-signed-in = No ha iniciado sesión
+not-signed-in-cancelled = Usted canceló el inicio de sesión.
+not-signed-in-expired = El inicio de sesión tardó demasiado.
+not-signed-in-not-kept = Su navegador no conservó el inicio de sesión. Permita las cookies de este sitio, o ábralo en otro navegador.
+not-signed-in-failed = El inicio de sesión no funcionó.
+not-signed-in-since = Se cerró su sesión después de abrir esta página.
 
 ## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
 

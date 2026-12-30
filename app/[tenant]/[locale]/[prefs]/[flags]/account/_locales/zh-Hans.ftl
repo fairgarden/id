@@ -124,6 +124,20 @@ username-none-of = 无法用它生成用户名。每个词请只用一种文字�
 username-same = 结果仍是“{ $username }”。请再加一两个字母。
 username-taken-too = “{ $username }”也已有人使用。请换一个试试。
 
+## The positions they hold: Secretary, Tool Shed Keeper. What each is called comes from the organization’s own documents. Say “position”, and not “role” or “office”
+
+positions = 您的职务
+positions-note = 知道您是会员的服务也知道这些职务。
+position-from = 自 { DATETIME($from, dateStyle: "long") } 起。
+position-from-until = 自 { DATETIME($from, dateStyle: "long") } 至 { DATETIME($until, dateStyle: "long") }。
+position-until = 至 { DATETIME($until, dateStyle: "long") }。
+position-begins = 将从 { DATETIME($from, dateStyle: "long") } 开始。
+position-begins-until = 将从 { DATETIME($from, dateStyle: "long") } 开始，至 { DATETIME($until, dateStyle: "long") }。
+position-meeting = 决定于：{ $meeting }，{ DATETIME($on, dateStyle: "long") }。
+position-minutes = 阅读会议记录
+position-by-meetings = 在会议上变更。
+position-by-hand = 由登记您组织职务的人变更。
+
 ## What others did to their details
 
 done-lede = 这里负责核对资料的人对您的资料做了什么。只有您能看到这份列表。

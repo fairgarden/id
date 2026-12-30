@@ -2,7 +2,7 @@ import { API_GROUP, API_VERSION } from '@fairgarden/id/lib/api/group'
 import { findAccount, type Account } from './accounts.ts'
 import type { RouteContext } from './api-route.ts'
 import type { Actor } from './checks.ts'
-import { fetchRoles } from './claims.ts'
+import { fetchMembership, type Membership } from './claims.ts'
 import { ACCOUNT_CLIENT_ID } from './config.ts'
 import { db } from './db.ts'
 import { ApiError } from './errors.ts'
@@ -13,7 +13,7 @@ import type { VerifiedDetail } from './schema.ts'
 
 /** Who is asking something of the API, and what they may: of their own account, and of other people's details. */
 
-export const sessionOf = async ({ oidc, provider }: RouteContext) => {
+export const sessionOf = async ({ oidc, provider }: Pick<RouteContext, 'oidc' | 'provider'>) => {
   const session = await provider.Session.get(provider.createContext(oidc.req, oidc.res))
   return session.accountId ? session : undefined
 }
@@ -56,16 +56,18 @@ export const authorized = async (
   return { account, sessionUid: session!.uid }
 }
 
-const asked = new WeakMap<Request, Promise<string[] | undefined>>()
-/** The roles of whoever is signed in, fetched once for a request, by this service as itself. */
-export const rolesIn = ({ request, site, services }: RouteContext, { account }: Actor): Promise<string[] | undefined> => {
+const asked = new WeakMap<Request, Promise<Membership | undefined>>()
+/** What whoever is signed in is to the organization, fetched once for a request, by this service as itself. */
+export const membershipIn = ({ request, site, services }: RouteContext, { account }: Actor): Promise<Membership | undefined> => {
   const known = asked.get(request)
   if (known) return known
   const fetching = (async () =>
-    fetchRoles({ site, services, subject: account.id, client: { id: ACCOUNT_CLIENT_ID, name: site.name }, signingJwk: await currentSigningKey(site) }))()
+    fetchMembership({ site, services, subject: account.id, client: { id: ACCOUNT_CLIENT_ID, name: site.name }, signingJwk: await currentSigningKey(site) }))()
   asked.set(request, fetching)
   return fetching
 }
+/** Their roles, and nothing else of it. */
+export const rolesIn = async (context: RouteContext, actor: Actor): Promise<string[] | undefined> => (await membershipIn(context, actor))?.roles
 
 export type May = (act: Parameters<typeof mayDo>[1], detail: VerifiedDetail, purpose: DetailQuestion['purpose'], personAsked?: boolean) => Promise<boolean>
 

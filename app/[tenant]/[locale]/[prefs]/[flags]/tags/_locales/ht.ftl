@@ -123,5 +123,4 @@ open-print-page = Louvri paj pou enprime a
 print-now = Enprime
 print-by-menu = Pou enprime paj sa a, chwazi “Enprime” nan meni navigatè w la.
 print-tray = PDF la pi egzak: yon navigatè ka chanje gwosè a, oswa chwazi yon lòt papye. Si w enprime paj sa a, chwazi 100%, san maj, ak papye { $width } pa { $height }.
-print-signed-out = Konekte isit la anvan, epi louvri paj sa a ankò.
 print-without = San JavaScript, gen yon paj pou enprime.

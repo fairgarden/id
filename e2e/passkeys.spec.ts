@@ -253,10 +253,10 @@ test.describe('passkeys', () => {
     // The other is signed out, here and at the service, and has no way back.
     expect(await (await squatter.request.get(`${MOCK}/userinfo`)).json()).toMatchObject({ status: 401 })
     await squatter.goto('/account')
-    await expect(squatter.getByRole('heading', { name: 'Sign in to your account' })).toBeVisible()
-    await startSignIn(squatter)
+    await expect(squatter.getByRole('heading', { name: 'Sign in to Test Garden' })).toBeVisible()
     await refusedPasskey(squatter)
-    await expect(squatter).not.toHaveURL(new RegExp(`^${MOCK}`))
+    await startSignIn(squatter)
+    await expect(squatter.getByRole('heading', { name: 'Sign in to Mock Service' })).toBeVisible()
     await elsewhere.close()
   })
 

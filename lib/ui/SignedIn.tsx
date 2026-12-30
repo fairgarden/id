@@ -6,19 +6,21 @@ import { Skeleton } from '@fairgarden/design/feedback/skeleton'
 import type { Account, Session } from '@fairgarden/id/lib/api/schemas'
 import { ApiFailure, useApi, useMessageOf, type Call } from '@fairgarden/id/lib/client/api'
 import { useFollowChosenLocale } from '@fairgarden/id/lib/client/language'
-import { useSession } from '@fairgarden/id/lib/client/session'
+import { signInUrl, useSession } from '@fairgarden/id/lib/client/session'
 import { returnPageOf, type AccountPage } from '@fairgarden/id/lib/pages'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { EmailStanding } from './EmailStanding'
+import { NotSignedIn } from './NotSignedIn'
 import { Page } from './Page'
-import { SignIn } from './SignIn'
 
 type SessionAccount = NonNullable<Session['status']['account']>
 
 /**
- * A page of someone's account: what `load` fetches, once they are signed in,
- * or the way to sign in and come back to it. Its title is there from the
- * start, and the room for the rest of it.
+ * A page of someone's account: what `load` fetches, once they are signed in.
+ * Whoever is not goes to sign in at once, and comes back to it: the server
+ * sends them where it can tell (see `next.config.ts`), and this where only the
+ * API could. Its title is there from the start, and the room for the rest of
+ * it.
  */
 export function SignedIn<T>({
   page,
@@ -79,7 +81,7 @@ export function SignedIn<T>({
     load(call, refresh).then(
       (loaded) => active && setAnswer(loaded),
       async (error: unknown) => {
-        // Signed out since it was asked, in another tab say: then this is the way back in.
+        // Signed out since it was asked, in another tab say: then this says so.
         if (error instanceof ApiFailure && error.code === 401) await refresh()
         if (active) setFailure(messageOf(error))
       }
@@ -89,8 +91,21 @@ export function SignedIn<T>({
     }
   }, [authenticated, load, call, messageOf, refresh])
 
-  if (authenticated === false) return <SignIn page={returnPageOf(at) ?? page} />
-  const error = unknown ?? failure
+  // Nothing of theirs is on the page yet, so nothing is lost by leaving it.
+  const [isOut, isEmpty] = [authenticated === false, answer === undefined]
+  const signIn = session && signInUrl(session, returnPageOf(at) ?? page)
+  useEffect(() => {
+    if (isOut && isEmpty && signIn) window.location.replace(signIn)
+  }, [isOut, isEmpty, signIn])
+
+  if (isOut && !isEmpty) {
+    return (
+      <NotSignedIn why={<Locale.NotSignedInSince />} href={signIn!}>
+        <Locale.SignIn />
+      </NotSignedIn>
+    )
+  }
+  const error = isOut ? undefined : (unknown ?? failure)
   const account = session?.status.account
   const said = typeof lede !== 'function' ? lede : account ? lede(account) : error ? null : <Skeleton width="22ch" />
   return (

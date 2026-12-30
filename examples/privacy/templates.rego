@@ -16,7 +16,8 @@
 #           - title: "President"
 #             duties: "Runs the meetings, and speaks for the group."
 #           - title: "Vice President"
-#             duties: "Runs the meetings when the president is away,
+#             duties: "Books the place for meetings,
+#               runs the meetings when the president is away,
 #               and becomes president if that office empties."
 #           - title: "Secretary"
 #             duties: "Keeps the list of members and the minutes,
@@ -71,9 +72,9 @@
 #         wrote:
 #           "policies/kind-of-organization.json": "31c8bbf39e58d0d167d98d2d9741c3f07dc24931"
 #       "basic:officers":
-#         of: "1ba41aa71962392384647409b62777fb9139a886"
+#         of: "bae84680ef6a2e1f941c227296a60e4c49a59a1f"
 #         wrote:
-#           "policies/the-officers.json": "55353399275058d51e7e0fe52fc68a5725b72508"
+#           "policies/the-officers.json": "103b5bca9c436cddb37a9cb1de76582723fed6a8"
 #           "policies/who-may-serve.json": "d9fc7871fd5f7613a0e4600beebc42674ef82422"
 #           "policies/removing-an-officer.json": "7d5f77bec6ab5bb2860f11ada08ff528715dc961"
 #       "starter:accounts-on-our-site":

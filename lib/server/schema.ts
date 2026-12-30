@@ -12,6 +12,7 @@ import {
   bigserial,
   boolean,
   check,
+  date,
   foreignKey,
   index,
   integer,
@@ -487,6 +488,224 @@ export const detailEvents = pgTable(
     check('id_detail_events_act', oneOf(table.act, DETAIL_ACTS)),
     check('id_detail_events_reason', sql`${table.reason} is null or ${table.act} in ('turned_down', 'refused', 'unlocked')`),
   ]
+)
+
+/** How somebody came to a position: elected or put in a vacancy by a meeting, written down here by hand, or from the start. */
+export const TOOK_OFFICE = ['elected', 'filled', 'given', 'founding'] as const
+export type TookOffice = (typeof TOOK_OFFICE)[number]
+/** How they came to hold it no more. */
+export const LEFT_OFFICE = ['term_over', 'resigned', 'removed'] as const
+export type LeftOffice = (typeof LEFT_OFFICE)[number]
+
+/**
+ * What a site's positions go by, besides who holds them: see positions.ts. A
+ * site has none until the first of these.
+ */
+export const positionSites = pgTable('id_position_sites', {
+  tenant: tenant().primaryKey(),
+  /** When the service that keeps the membership handed over who held what before there was any of this: once, ever. */
+  foundedAt: at('founded_at'),
+  /** When a meeting's first result came, from which on an elected position is not changed by hand. Null as well where whoever runs the site said that it holds its meetings otherwise. */
+  meetingsSince: at('meetings_since'),
+})
+
+/**
+ * Every position that the organization's documents ever had, by the name each
+ * went by there: two that they had at once are two, whatever they are called.
+ * So one that goes by another name in them by now is told from one that they
+ * have no more.
+ */
+export const positionNames = pgTable(
+  'id_position_names',
+  {
+    tenant: tenant(),
+    id: text('id').notNull(),
+    /** What it was called as it was last read. */
+    title: text('title').notNull(),
+    /** Whether they had it then. */
+    isSaid: boolean('is_said').notNull(),
+    /** The name it goes by now, where that is another. */
+    goesBy: text('goes_by'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    check('id_position_names_goes_by', sql`${table.goesBy} is null or (not ${table.isSaid} and ${table.goesBy} <> ${table.id})`),
+  ]
+)
+
+/** What meetings decided of who holds which position, as the service that keeps those told it last: each with whatever corrected it. */
+export const electionResults = pgTable(
+  'id_election_results',
+  {
+    tenant: tenant(),
+    /** Which decision it was, as that service has it. */
+    uid: text('uid').notNull(),
+    /** Counts up with each correction. */
+    revision: integer('revision').notNull(),
+    position: text('position').notNull(),
+    /** What it was called then. */
+    title: text('title').notNull(),
+    /** Whose meeting it was: `membership`, or `committee:tools`. */
+    body: text('body').notNull(),
+    meeting: text('meeting').notNull(),
+    heldOn: date('held_on').notNull(),
+    /** Where its minutes are. */
+    url: text('url').notNull(),
+    /** Whether the organization's documents had one hold it at a time as this was told, whatever they say by now. Not where they didn't say. */
+    oneSeat: boolean('one_seat').notNull().default(false),
+    /** When it was first told, and when last. */
+    toldAt: at('told_at').notNull().defaultNow(),
+    correctedAt: at('corrected_at'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.uid] }),
+    index('id_election_results_position').on(table.tenant, table.position, table.heldOn),
+    check('id_election_results_revision', sql`${table.revision} > 0`),
+  ]
+)
+
+/** Whom such a decision had leave a position. */
+export const electionLeavers = pgTable(
+  'id_election_leavers',
+  {
+    tenant: tenant(),
+    uid: text('uid').notNull(),
+    accountId: text('account_id').notNull(),
+    how: text('how').$type<LeftOffice>().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.uid, table.accountId] }),
+    foreignKey({
+      name: 'id_election_leavers_result_fk',
+      columns: [table.tenant, table.uid],
+      foreignColumns: [electionResults.tenant, electionResults.uid],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'id_election_leavers_account_fk',
+      columns: [table.tenant, table.accountId],
+      foreignColumns: [accounts.tenant, accounts.id],
+    }).onDelete('cascade'),
+    check('id_election_leavers_how', oneOf(table.how, LEFT_OFFICE)),
+  ]
+)
+
+/**
+ * Who holds what is written down by whoever holds certain positions, as the
+ * organization's documents say. `all` is that somebody was let write down who
+ * holds every position there was, by what they held, and `some` that it was
+ * some of them. `before` is every one as well, until somebody else was by
+ * other documents. The documents say another thing tomorrow, and this is what
+ * is left of what they said.
+ */
+export const KEEPS = ['all', 'some', 'before'] as const
+export type Keeps = (typeof KEEPS)[number]
+
+/**
+ * Each time a position was held: from when until when, how that began and how
+ * it ended. Kept for good, since it is the organization's history. Who it was
+ * is in `positionHolders`, and is gone with their account.
+ */
+export const positionsHeld = pgTable(
+  'id_positions_held',
+  {
+    tenant: tenant(),
+    id: text('id').notNull(),
+    /** Which, by the name the organization's documents have for it: `secretary`. */
+    position: text('position').notNull(),
+    /** What it was called as they came to it. */
+    title: text('title').notNull(),
+    /** From which day. Null where nobody said. */
+    startsOn: date('starts_on'),
+    /** When their term is over, as far as that is known. Nobody loses it by that day alone. */
+    endsOn: date('ends_on'),
+    how: text('how').$type<TookOffice>().notNull(),
+    /** By which result. */
+    resultUid: text('result_uid'),
+    /** The account of whoever wrote it down here, which may be gone by now. Null too where whoever runs the site did. */
+    givenBy: text('given_by'),
+    givenAt: at('given_at').notNull().defaultNow(),
+    /** From which day they hold it no more. */
+    leftOn: date('left_on'),
+    leftHow: text('left_how').$type<LeftOffice>(),
+    leftResultUid: text('left_result_uid'),
+    endedBy: text('ended_by'),
+    endedAt: at('ended_at'),
+    /** From which day it was to be over by what somebody wrote down here, how, and who did and when: for where a result then had it over sooner, and is taken back. */
+    settledOn: date('settled_on'),
+    settledHow: text('settled_how').$type<LeftOffice>(),
+    settledBy: text('settled_by'),
+    settledAt: at('settled_at'),
+    /** What whoever has it was seen to be let do by it, as a member in good standing. Null where nobody ever saw that they were let do anything. */
+    keeps: text('keeps').$type<Keeps>(),
+    /** When a correction said that this never was. */
+    takenBackAt: at('taken_back_at'),
+    /** The next day on which somebody holds it, or no more, that the services are yet to be told of. */
+    tellOn: date('tell_on'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.id] }),
+    foreignKey({
+      name: 'id_positions_held_result_fk',
+      columns: [table.tenant, table.resultUid],
+      foreignColumns: [electionResults.tenant, electionResults.uid],
+    }),
+    foreignKey({
+      name: 'id_positions_held_left_fk',
+      columns: [table.tenant, table.leftResultUid],
+      foreignColumns: [electionResults.tenant, electionResults.uid],
+    }),
+    index('id_positions_held_position').on(table.tenant, table.position),
+    index('id_positions_held_tell').on(table.tenant, table.tellOn).where(sql`${table.tellOn} is not null`),
+    check('id_positions_held_how', oneOf(table.how, TOOK_OFFICE)),
+    check('id_positions_held_left_how', oneOf(table.leftHow, LEFT_OFFICE)),
+    // A meeting's are by its result, and no other is.
+    check('id_positions_held_result', sql`(${table.how} in ('elected', 'filled')) = (${table.resultUid} is not null)`),
+    check('id_positions_held_left', sql`num_nonnulls(${table.leftOn}, ${table.leftHow}, ${table.endedAt}) in (0, 3)`),
+    check('id_positions_held_keeps', oneOf(table.keeps, KEEPS)),
+    check('id_positions_held_settled_how', oneOf(table.settledHow, LEFT_OFFICE)),
+    check('id_positions_held_settled', sql`num_nonnulls(${table.settledOn}, ${table.settledHow}, ${table.settledAt}) in (0, 3)`),
+  ]
+)
+
+/** Whose each of those is or was, as long as their account is there and theirs. */
+export const positionHolders = pgTable(
+  'id_position_holders',
+  {
+    tenant: tenant(),
+    heldId: text('held_id').notNull(),
+    accountId: text('account_id').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenant, table.heldId] }),
+    foreignKey({
+      name: 'id_position_holders_held_fk',
+      columns: [table.tenant, table.heldId],
+      foreignColumns: [positionsHeld.tenant, positionsHeld.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'id_position_holders_account_fk',
+      columns: [table.tenant, table.accountId],
+      foreignColumns: [accounts.tenant, accounts.id],
+    }).onDelete('cascade'),
+    index('id_position_holders_account').on(table.tenant, table.accountId),
+  ]
+)
+
+/** Positions from the start that are for whoever has an address, until somebody proves that it is theirs. */
+export const positionsWaiting = pgTable(
+  'id_positions_waiting',
+  {
+    tenant: tenant(),
+    id: text('id').notNull(),
+    /** As `normalizeEmail` has it. */
+    email: text('email').notNull(),
+    position: text('position').notNull(),
+    title: text('title').notNull(),
+    startsOn: date('starts_on'),
+    endsOn: date('ends_on'),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.tenant, table.id] }), uniqueIndex('id_positions_waiting_email').on(table.tenant, sql`lower(${table.email})`, table.position)]
 )
 
 /** What name tags are made for: plastic cards in a printer's tray, pictures of their sides for another program, or paper, to fold or on sheets. */

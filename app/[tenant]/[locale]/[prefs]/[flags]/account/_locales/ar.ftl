@@ -124,6 +124,20 @@ username-none-of = لا يمكن تكوين اسم مستخدم من هذا. ي�
 username-same = ما زال هذا يعطي «{ $username }». يرجى إضافة حرف أو حرفين.
 username-taken-too = هناك أيضًا من يُعرف باسم «{ $username }». يرجى تجربة شيء آخر.
 
+## The positions they hold: Secretary, Tool Shed Keeper. What each is called comes from the organization’s own documents. Say “position”, and not “role” or “office”
+
+positions = مناصبك
+positions-note = الخدمات التي تعرف أنك عضو تعرف هذه المناصب أيضًا.
+position-from = منذ { DATETIME($from, dateStyle: "long") }.
+position-from-until = منذ { DATETIME($from, dateStyle: "long") }، حتى { DATETIME($until, dateStyle: "long") }.
+position-until = حتى { DATETIME($until, dateStyle: "long") }.
+position-begins = ابتداءً من { DATETIME($from, dateStyle: "long") }.
+position-begins-until = ابتداءً من { DATETIME($from, dateStyle: "long") }، حتى { DATETIME($until, dateStyle: "long") }.
+position-meeting = تقرر ذلك في: { $meeting }، { DATETIME($on, dateStyle: "long") }.
+position-minutes = قراءة المحضر
+position-by-meetings = يتغير في اجتماع.
+position-by-hand = يتغير عندما يغيّره من يدوّن مناصب مؤسستك.
+
 ## What others did to their details
 
 done-lede = ما فعله من يراجعون البيانات هنا ببياناتك. لا أحد غيرك يرى هذه القائمة.

@@ -56,11 +56,8 @@ import { countTry, MOST_TRIES, standingOf, waitsUntil } from './usernames.ts'
 const accountName = (name: string, account: Account) => (name === 'me' ? account.id : name)
 
 const signOutUrl = ({ issuer }: Site) => {
-  const params = new URLSearchParams({
-    client_id: ACCOUNT_CLIENT_ID,
-    post_logout_redirect_uri: pageUrl(issuer, '/'),
-  })
-  return `${issuer}/oidc/session/end?${params}`
+  // No page to go on to: those of the account would only ask them to sign in again.
+  return `${issuer}/oidc/session/end?${new URLSearchParams({ client_id: ACCOUNT_CLIENT_ID })}`
 }
 
 const toApiGrant = async (

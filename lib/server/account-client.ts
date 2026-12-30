@@ -1,11 +1,17 @@
 import { importJWK } from 'jose'
 import * as client from 'openid-client'
 import { accountCallbackUrl, returnPageOf, type ReturnPage } from '@fairgarden/id/lib/pages'
+import { AGAIN_COOKIE, beganJustNow, FLOW_SECONDS, flowCookieFor, flowsTooMany, isOpened, pageIn, stateFor, whyIn, type NotSignedInWhy } from './account-flow.ts'
+import { findAccount } from './accounts.ts'
+import { sessionOf } from './api-access.ts'
+import { forOidcProvider } from './api-http.ts'
 import { ACCOUNT_CLIENT_ID } from './config.ts'
+import { db } from './db.ts'
+import { backTo } from './form.ts'
 import { sealingSecrets } from './keys.ts'
 import { fetchFromProvider } from './oidc.ts'
-import { currentClientKey } from './provider.ts'
-import { chosenLocale, localePath } from './remember.ts'
+import { currentClientKey, getProvider } from './provider.ts'
+import { chosenLocale, cookieIn, localePath } from './remember.ts'
 import { seal, unseal } from './sealing.ts'
 import { logError } from './log.ts'
 import type { Site } from './site.ts'
@@ -26,20 +32,12 @@ import type { Site } from './site.ts'
  * Its key is the tenant's, as every other is. See `keys.ts`.
  */
 
-const FLOW_COOKIE = 'fg_id_account_flow'
-/** As long as the sign-in it is for may take. */
-const FLOW_SECONDS = 60 * 60
-
 interface Flow {
   verifier: string
   state: string
   nonce: string
-  page: ReturnPage
   expires: number
 }
-
-/** One of the account's pages, or its first for anything else. */
-const pageOf = (asked: string | null): ReturnPage => returnPageOf(asked) ?? '/'
 
 const discovered = new Map<string, Promise<client.ServerMetadata>>()
 
@@ -80,9 +78,9 @@ const configurationFor = async (site: Site): Promise<client.Configuration> => {
   return configuration
 }
 
-const flowCookie = (site: Site, value: string, maxAge: number): string =>
+const cookieOf = (site: Site, name: string, value: string, maxAge: number): string =>
   [
-    `${FLOW_COOKIE}=${value}`,
+    `${name}=${value}`,
     `Path=${site.basePath || '/'}`,
     `Max-Age=${maxAge}`,
     'HttpOnly',
@@ -90,52 +88,62 @@ const flowCookie = (site: Site, value: string, maxAge: number): string =>
     ...(site.issuer.startsWith('https:') ? ['Secure'] : []),
   ].join('; ')
 
-const readFlow = async (site: Site, cookies: string | null): Promise<Flow | undefined> => {
-  const value = new RegExp(`(?:^|;\\s*)${FLOW_COOKIE}=([^;]+)`).exec(cookies ?? '')?.[1]
+const readFlow = async (site: Site, cookies: string | null, name: string, state: string): Promise<Flow | undefined> => {
+  const value = cookieIn(cookies, name)
   if (!value) return undefined
   try {
     const opened = await unseal(sealingSecrets(), 'flow', site.tenant, value)
     const flow = opened === undefined ? undefined : (JSON.parse(opened) as Flow)
-    return flow && flow.expires > Date.now() ? flow : undefined
+    return flow && flow.state === state && flow.expires > Date.now() ? flow : undefined
   } catch {
     // not one of ours
     return undefined
   }
 }
 
-const redirect = (location: string, cookie?: string): Response =>
-  new Response(null, {
-    status: 303,
-    headers: { location, 'cache-control': 'no-store', ...(cookie === undefined ? {} : { 'set-cookie': cookie }) },
-  })
-
 /** One of this service's pages, in the language the browser goes by. */
 const pageAt = (site: Site, request: Request, path: string): string =>
   `${site.issuer}${localePath(chosenLocale(request.headers.get('cookie')), path).replace(/\/$/, '')}`
 
-/** The page that says signing in went wrong. */
-const failed = (site: Site, request: Request, error: unknown, code = 'server_error'): string => {
-  logError('[id] signing in to the account failed', error)
-  return pageAt(site, request, `/error?${new URLSearchParams({ error: code })}`)
+/** As long as somebody may take to try again. */
+const AGAIN_SECONDS = 60 * 60
+/**
+ * To the page that says why nobody is signed in, whichever they were on the
+ * way to: that one would send them to sign in again, and so round and round.
+ */
+const failed = (site: Site, request: Request, why: NotSignedInWhy, page: ReturnPage, cookies: string[] = []): Response =>
+  backTo(pageAt(site, request, `/login?${new URLSearchParams({ error: why })}`), [...cookies, cookieOf(site, AGAIN_COOKIE, encodeURIComponent(page), AGAIN_SECONDS)])
+
+/** Whether whoever asks is signed in here, by the cookie that says so. */
+export const isSignedIn = async (site: Site, request: Request): Promise<boolean> => {
+  const session = await sessionOf({ provider: await getProvider(site), oidc: forOidcProvider(request) })
+  return session !== undefined && (await findAccount(await db(), site.tenant, session.accountId!)) !== undefined
 }
 
-/** Send the request ahead, and the browser after it. */
-export const beginAccountSignIn = async (site: Site, request: Request): Promise<Response> => {
+/**
+ * Send the request ahead, and the browser after it. Each of the account's
+ * pages sends whoever is not signed in here by itself, so this is what sees
+ * that it begins only for somebody who opened one.
+ */
+export const beginAccountSignIn = async (site: Site, request: Request, asked: string | null = new URL(request.url).searchParams.get('page')): Promise<Response> => {
+  // A script that asked for a page is told nothing, so that the browser opens it instead.
+  if (!isOpened(request)) return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } })
+  const page = returnPageOf(asked) ?? '/'
   try {
-    return await begin(site, request)
+    return await begin(site, request, page)
   } catch (error) {
-    return redirect(failed(site, request, error))
+    logError('[id] signing in to the account could not begin', error)
+    return failed(site, request, 'sign_in_failed', page)
   }
 }
 
-const begin = async (site: Site, request: Request): Promise<Response> => {
+const begin = async (site: Site, request: Request, page: ReturnPage): Promise<Response> => {
   const configuration = await configurationFor(site)
   const verifier = client.randomPKCECodeVerifier()
   const flow: Flow = {
     verifier,
-    state: client.randomState(),
+    state: stateFor(page, client.randomState()),
     nonce: client.randomNonce(),
-    page: pageOf(new URL(request.url).searchParams.get('page')),
     expires: Date.now() + FLOW_SECONDS * 1000,
   }
   const url = await client.buildAuthorizationUrlWithPAR(configuration, {
@@ -147,21 +155,27 @@ const begin = async (site: Site, request: Request): Promise<Response> => {
     code_challenge_method: 'S256',
   })
   const sealed = await seal(sealingSecrets(), 'flow', site.tenant, JSON.stringify(flow))
-  return redirect(url.href, flowCookie(site, sealed, FLOW_SECONDS))
+  const tooMany = flowsTooMany(request.headers.get('cookie')).map((name) => cookieOf(site, name, '', 0))
+  return backTo(url.href, [...tooMany, cookieOf(site, flowCookieFor(flow.state)!, sealed, FLOW_SECONDS)])
 }
 
-/** Back from signing in: see that the answer is good, and on to the page. */
+/**
+ * Back from signing in: see that the answer is good, and on to the page. Where
+ * it is not, whoever is signed in all the same, as from another tab, goes on
+ * to it too.
+ */
 export const finishAccountSignIn = async (site: Site, request: Request): Promise<Response> => {
-  const done = flowCookie(site, '', 0)
-  const to = (path: string) => redirect(pageAt(site, request, path), done)
   const { search, searchParams } = new URL(request.url)
-  const flow = await readFlow(site, request.headers.get('cookie'))
-  // Two tabs signing in at once, where this one's flow was written over by the
-  // other's, which is still to come back to it, so is left. The page shows
-  // whoever is signed in, if anyone is.
-  if (!flow || searchParams.get('state') !== flow.state) return redirect(pageAt(site, request, '/'))
-  // They cancelled, most often, so are where they were.
-  if (searchParams.get('error') === 'access_denied') return to(flow.page)
+  const [state, error] = [searchParams.get('state') ?? '', searchParams.get('error')]
+  const [page, name] = [pageIn(state), flowCookieFor(state)]
+  const flow = name && (await readFlow(site, request.headers.get('cookie'), name, state))
+  const done = name && flow ? [cookieOf(site, name, '', 0)] : []
+  const to = () => backTo(pageAt(site, request, page), done)
+  const without = async (why: NotSignedInWhy) => ((await isSignedIn(site, request)) ? to() : failed(site, request, why, page, done))
+
+  if (!flow) return without(beganJustNow(state) ? 'not_kept' : 'expired')
+  // They cancelled, most often.
+  if (error !== null) return without(whyIn(error))
   try {
     const configuration = await configurationFor(site)
     await client.authorizationCodeGrant(
@@ -173,8 +187,9 @@ export const finishAccountSignIn = async (site: Site, request: Request): Promise
       { DPoP: client.getDPoPHandle(configuration, await client.randomDPoPKeyPair('ES256')) }
     )
   } catch (error) {
-    return redirect(failed(site, request, error, searchParams.get('error') ?? undefined), done)
+    logError('[id] signing in to the account failed', error)
+    return without('sign_in_failed')
   }
-  return to(flow.page)
+  // The page goes by the session's own cookie, which is with this already where the browser keeps it. Without it, that would send them here again.
+  return without('not_kept')
 }
-

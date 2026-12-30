@@ -8,10 +8,13 @@ import styles from './page.module.css'
  * frame's: see `Frame.tsx`.
  */
 export function Page({
+  trail,
   title,
   lede,
   children,
 }: {
+  /** The page that this one is under, where there is one: a Breadcrumb. */
+  trail?: ReactNode
   title: ReactNode
   lede?: ReactNode
   children?: ReactNode
@@ -19,6 +22,7 @@ export function Page({
   return (
     <div className={styles.page}>
       <header className={styles.header}>
+        {trail}
         <h1 className={type.typeH2}>{title}</h1>
         {lede ? <p className={type.typeLead}>{lede}</p> : null}
       </header>

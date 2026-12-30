@@ -11,6 +11,8 @@ const ID = 'http://localhost:3110'
 const MOCK = 'http://localhost:3111'
 /** The same build, on a site nobody has opened yet. */
 const NEW = 'http://localhost:3112'
+/** And another, whose organization has no documents: where who holds what is written down, until a meeting says it. */
+const POSITIONS = 'http://localhost:3113'
 
 export default defineConfig({
   testDir: 'e2e',
@@ -91,6 +93,29 @@ export default defineConfig({
         FG_SETUP_KEY: 'the-key-to-the-new-garden-gate',
         FG_ID_SERVICE_MEMBERS_URL: MOCK,
         FG_ID_SERVICE_MEMBERS_CLAIMS: 'membership',
+        E2E_SKIP_BUILD: '1',
+      },
+    },
+    {
+      command: 'node e2e/serve.ts',
+      url: `${POSITIONS}/.well-known/openid-configuration`,
+      timeout: 120_000,
+      reuseExistingServer: !process.env.CI,
+      env: {
+        ID_PORT: '3113',
+        FG_TENANT: 'localhost',
+        FG_ID_URL: POSITIONS,
+        FG_ID_NAME: 'Elm Street Garden',
+        FG_ID_DATA_DIR: 'e2e/.positions',
+        FG_ID_EMBEDDED_DATABASE_PORT: '54414',
+        FG_ID_EMBEDDED_S3_PORT: '54415',
+        FG_SETUP_KEY: 'the-key-to-elm-street-garden',
+        FG_ID_SERVICE_MEMBERS_URL: `${MOCK}/members`,
+        FG_ID_SERVICE_MEMBERS_NAME: 'Members',
+        FG_ID_SERVICE_MEMBERS_CLAIMS: 'membership',
+        // It keeps the meetings, and says who was elected.
+        FG_ID_SERVICE_MEETINGS_URL: `${MOCK}/meetings`,
+        FG_ID_SERVICE_MEETINGS_NAME: 'Meetings',
         E2E_SKIP_BUILD: '1',
       },
     },

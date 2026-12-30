@@ -1,6 +1,6 @@
 # Claims from other services
 
-The id service keeps who someone is.
+The id service keeps who someone is, and [which positions they hold](/overview/positions).
 
 Other services keep the rest, and can
 hand it to each other through the id service — with the person's say-so, and
@@ -63,6 +63,29 @@ The id service asks for itself as well, with `Release` and its own `client`: wha
 somebody has, for whoever [checks details](/overview/checking#who-may), and whether people are
 members, for their [name tags](/overview/name-tags#who-can-have-one). That is up to 25
 reviews at once, one for each, and up to 100 for one search.
+
+## The positions somebody holds
+
+`membership` is the one claim that id adds something to. The service that keeps the membership says who
+is a member and on which committees, and id who holds which [position](/overview/positions). So the titles of the positions
+that somebody holds today are put before the rest of its `roles`, each once, wherever that claim goes:
+
+```json
+{ "membership": { "status": "active", "since": "2023-04-01", "roles": ["Secretary", "Compost Committee"] } }
+```
+
+- Only for somebody whose `status` is `active` or `probationary`. Whoever is on hold, or no member any more,
+  has nothing by a position either.
+- A title is the one that the organization's documents have now, or the one that it was given by.
+- Once that service has [handed over who held what](/api/positions#who-held-what-before), what it still
+  says of a position is left out, by its title. So are `Officer`, `Board Member`, `Director` and `Trustee`: they say no more
+  than that somebody holds one. Its committees are passed on as they are, and so is everything it says of
+  whoever is setting the organization up. Until then, everything it says is passed on, as before.
+- Where the service doesn't answer, nothing is said of positions either, as nobody knows whether
+  somebody is a member.
+
+Its [review](#a-claims-review) needs nothing for this, and it is not told: it can [ask who holds what](/api/positions#who-holds-what)
+itself.
 
 ## Trusting the request
 

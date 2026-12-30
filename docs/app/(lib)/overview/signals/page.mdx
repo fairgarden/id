@@ -121,8 +121,39 @@ away says so, of the services on the organization's own domain alone.
 | They sign out everywhere | Their sessions are over |
 | Somebody else proves that the address is theirs, and [has the account](/overview/signing-in#whose-sign-in-it-is) | Their sessions are over. That comes before anything about whoever has it now |
 
+| Somebody comes to [a position](/overview/positions), or leaves it | Their sessions are over, at each service that may know their `membership`. The service that keeps the membership is told [how many they hold](#a-change-of-who-holds-what) |
+
 Several changes of the same claims are one event, with how things are as it is sent. A service that was
 down is told how it is, and not how it got there.
+
+## A change of who holds what
+
+What somebody holds is among the `roles` in their `membership`, which no event has the value of: there it
+is only ever `null`, and that says that it is shared no more. So each service that may know it is told that
+their sessions are over. Whoever is signed in there goes to id with the next page they open and comes
+straight back, with the roles that are true now. It is sent only where they hold other positions than before, and
+not for one result told twice, or a term that is another day longer.
+
+The service that keeps the membership has no such claim of its own. It has a `token-claims-change` instead,
+for every change about somebody's positions, their days as well:
+
+```json
+{
+  "sub_id": { "format": "iss_sub", "iss": "https://id.example.org", "sub": "7e0c…" },
+  "events": {
+    "https://schemas.openid.net/secevent/caep/event-type/token-claims-change": {
+      "event_timestamp": 1799786467.031,
+      "claims": { "positions": 2 }
+    }
+  }
+}
+```
+
+`positions` is how many they hold today, and `0` for none. Whatever the number, also the same one as before,
+what is known of them there is out of date, and [who holds what](/api/positions#who-holds-what) is there to ask.
+A service that knows no such claim passes over it.
+
+One that begins or ends on a day that has yet to come is told of on that day, once anybody uses the site.
 
 ## What is not told
 
@@ -132,7 +163,8 @@ down is told how it is, and not how it got there.
 - **An address.** An event holds no objects, so `address` and `residential_address` are only ever told
   as `null`. A new address is in the next ID token.
 - **What another service supplies.** `membership` is for the members service to tell. From here it is only
-  ever `null`, once it is not shared any more.
+  ever `null`, once it is not shared any more. That somebody holds another position ends their
+  sessions, and says no more than that.
 - **A change of the documents.** What [policy](/overview/policy) withholds counts as not shared.
   Where the documents change what a service may have, nothing is sent about everybody at once: each
   service is told of a person with their next change, or when they next sign in.

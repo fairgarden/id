@@ -1,0 +1,37 @@
+.notes,
+.holders,
+.found {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-px-2-5);
+}
+
+.notes > * {
+  margin: 0;
+}
+
+/* With nothing to say it takes no room, nor any before the next thing. */
+.notes:empty {
+  display: none;
+}
+
+.holders {
+  gap: var(--size-px-1);
+}
+
+/* Under what they are about, whichever way the row runs. */
+.under {
+  margin-block-start: var(--size-px-2-5);
+}
+
+/* Three things that somebody chooses one of, each as wide as the longest. */
+.choices {
+  display: grid;
+  gap: var(--size-px-3);
+  max-inline-size: max-content;
+}
+
+/* An address has nowhere of its own to break. */
+.address {
+  overflow-wrap: anywhere;
+}

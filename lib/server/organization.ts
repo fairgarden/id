@@ -77,6 +77,10 @@ export const standingOf = async (database: Executor, tenant: string): Promise<St
   return { stage: anyone ? 'SetUp' : 'Unopened' }
 }
 
+/** Whoever opened a site, whether or not they are done setting it up: nobody, where it had accounts before it was opened by anybody. */
+export const openerOf = async (database: Executor, tenant: string): Promise<string | undefined> =>
+  (await database.select({ openedBy: organizations.openedBy }).from(organizations).where(eq(organizations.tenant, tenant)))[0]?.openedBy
+
 /** Whether whoever opened a site could have no way back to their account: the address they gave has never been proven theirs. */
 export const isOpenedUnproven = async (database: Executor, tenant: string, { stage, openedBy }: Standing): Promise<boolean> => {
   if (stage !== 'Opening' || !openedBy) return false

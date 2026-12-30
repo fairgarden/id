@@ -126,5 +126,4 @@ open-print-page = Ouvrir la page à imprimer
 print-now = Imprimer
 print-by-menu = Pour imprimer cette page, choisissez « Imprimer » dans le menu de votre navigateur.
 print-tray = Le PDF est plus exact : un navigateur peut changer la taille ou choisir un autre papier. Si vous imprimez cette page, choisissez 100 %, aucune marge et du papier de { $width } sur { $height }.
-print-signed-out = Connectez-vous d’abord ici, puis ouvrez à nouveau cette page.
 print-without = Sans JavaScript, il y a une page à imprimer.

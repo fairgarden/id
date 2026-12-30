@@ -193,6 +193,11 @@ scope-address = Mailing address
     .description = Where you receive post.
 scope-residential-address = Residential address
     .description = Where you live.
+# Kept by the service that knows who is a member; which position somebody holds, such as Secretary, is told with it.
+# Variables:
+#   $source (String) - What that service is called.
+scope-membership = Membership and positions
+    .description = Your membership, which { $source } keeps, and the positions you hold.
 scope-offline-access = Stay connected
     .description = Keep access while you are not using it, until you remove it.
 
@@ -219,6 +224,9 @@ checks = Details to check
 checks-person = Put a detail right
 checks-locked = Locked details
 name-tags = Name tags
+# A group in the sidebar with what is the whole organization's, and its page for whoever writes down who holds which position: Secretary, Treasurer, Tool Shed Keeper.
+organization = Organization
+positions = Positions
 # Read out after “Details to check”, in place of the number that is seen beside it.
 # Variables:
 #   $count (Number) - How many wait.
@@ -259,10 +267,15 @@ add-failed = Couldn't add it.
 ## Signing in to the account itself
 
 sign-in = Sign In
-sign-in-loading = Sign in
-sign-in-title = Sign in to your account
-sign-in-lede = See what you share with each service, and manage your passkeys and details.
-sign-in-note = With a passkey, or a code sent to your email. New here? We will set up an account for you.
+# The page somebody sees who could not be signed in. Under it is one of the lines
+# that follow, which says why, and the button to try again.
+not-signed-in = You are not signed in
+not-signed-in-cancelled = You cancelled signing in.
+not-signed-in-expired = Signing in took too long.
+not-signed-in-not-kept = Your browser did not keep the sign-in. Allow cookies for this site, or open it in another browser.
+not-signed-in-failed = Signing in did not work.
+# In place of a page that was open while they signed out in another tab, over the button to sign in.
+not-signed-in-since = You signed out since this page was opened.
 
 ## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
 

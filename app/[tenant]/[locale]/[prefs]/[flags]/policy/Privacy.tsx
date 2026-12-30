@@ -9,6 +9,7 @@ import { Link, useLocale } from '@fairgarden/id/lib/link'
 import { Section } from '@fairgarden/id/lib/ui/Page'
 import { Locale as LocaleDetails } from '@fairgarden/id/app/_locales'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
+import { formattingLocale } from '@fairgarden/localization/locale'
 import { LocalePolicy } from './_locales'
 import styles from './policy.module.css'
 
@@ -37,7 +38,7 @@ const USUAL = { signedInDays: 14, sharedDays: 365, decisionsDays: 400 }
 /** So many days, as the page's language says it. */
 const useDays = () => {
   const locale = useLocale()
-  return (days: number) => new Intl.NumberFormat(locale, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(days)
+  return (days: number) => new Intl.NumberFormat(formattingLocale(locale), { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(days)
 }
 
 /**

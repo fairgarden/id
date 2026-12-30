@@ -136,6 +136,8 @@ scope-address = চিঠিপত্রের ঠিকানা
     .description = যে ঠিকানায় আপনি চিঠিপত্র পান।
 scope-residential-address = বাসার ঠিকানা
     .description = আপনি যেখানে থাকেন।
+scope-membership = সদস্যপদ ও পদ
+    .description = আপনার সদস্যপদ, যা { $source } রাখে, আর আপনি যেসব পদে আছেন।
 scope-offline-access = যুক্ত থাকা
     .description = আপনি ব্যবহার না করলেও সেবাটির অনুমতি থাকবে, যত দিন না আপনি তা তুলে নেন।
 
@@ -161,6 +163,8 @@ checks = পরীক্ষার অপেক্ষায় থাকা ত�
 checks-person = কারও তথ্য ঠিক করুন
 checks-locked = লক করা তথ্য
 name-tags = নামের ব্যাজ
+organization = সংগঠন
+positions = পদ
 checks-waiting = { $count ->
     [one] { $count }টি অপেক্ষায়
    *[other] { $count }টি অপেক্ষায়
@@ -192,10 +196,12 @@ add-failed = যোগ করা যায়নি।
 ## Signing in to the account itself
 
 sign-in = সাইন ইন করুন
-sign-in-loading = সাইন ইন
-sign-in-title = আপনার অ্যাকাউন্টে সাইন ইন করুন
-sign-in-lede = কোন সেবার সঙ্গে কী শেয়ার করছেন তা দেখুন, আর আপনার পাসকি ও তথ্য পরিচালনা করুন।
-sign-in-note = পাসকি দিয়ে, অথবা আপনার ইমেইলে পাঠানো কোড দিয়ে সাইন ইন করুন। এখানে নতুন? আমরা আপনার জন্য একটি অ্যাকাউন্ট খুলে দেব।
+not-signed-in = আপনি সাইন ইন করা নেই
+not-signed-in-cancelled = আপনি সাইন ইন বাতিল করেছেন।
+not-signed-in-expired = সাইন ইন করতে অনেক বেশি সময় লেগেছে।
+not-signed-in-not-kept = আপনার ব্রাউজার সাইন ইন ধরে রাখেনি। এই সাইটের জন্য কুকি চালু করুন, অথবা অন্য ব্রাউজারে খুলুন।
+not-signed-in-failed = সাইন ইন করা যায়নি।
+not-signed-in-since = এই পৃষ্ঠা খোলার পরে আপনি সাইন আউট করেছেন।
 
 ## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
 

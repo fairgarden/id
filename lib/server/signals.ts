@@ -6,7 +6,7 @@ import { ACCOUNT_CLIENT_ID } from './config.ts'
 import type { Executor, Transaction } from './db.ts'
 import { somethingToTell } from './passing.ts'
 import { grants, grantScopes, signals } from './schema.ts'
-import { OWN_CLAIMS } from './scopes.ts'
+import { MEMBERSHIP, OWN_CLAIMS } from './scopes.ts'
 
 /**
  * What the services of a site have yet to be told of somebody: that something
@@ -28,6 +28,16 @@ export const ADDRESSES: readonly string[] = ['address', 'residential_address']
 
 /** This changes with anything of theirs, so by it a service would hear of what it may not know: no event has it. */
 export const NEVER_TOLD = 'updated_at'
+
+/**
+ * The service that keeps the membership, as a row here names it, whatever its
+ * client ID is on that site. It is told that somebody's positions are others
+ * now, or that anything about them is, and then asks which: see
+ * `api-positions.ts`. No service can be enrolled under this.
+ */
+export const KEEPER = '(membership)'
+/** What it is told, and nobody else: how many somebody holds now, since an event has room for no more. It says so each time, whether it is another number or not. */
+export const POSITIONS = 'positions'
 
 /** How long a service is asked to take something. */
 export const GIVEN_UP_DAYS = 3
@@ -141,5 +151,28 @@ export const claimsChanged = async (tx: Transaction, { tenant, id }: { tenant: s
     const claims = [...new Set(changed)].filter((claim) => known.includes(claim))
     return claims.length ? [{ tenant, accountId: id, clientId, kind: 'claims-changed', claims }] : []
   })
+  await write(tx, rows)
+}
+
+/** Somebody whose positions are not as they were. */
+export interface PositionsChanged {
+  id: string
+  /** Whether they hold others than before: not where it is only until when, say. */
+  holdsOthers: boolean
+}
+
+/**
+ * The titles of somebody's positions are part of what the services that may
+ * know their membership are told, as they sign in. No event has room for them,
+ * so somebody who holds others now signs in again there: they are sent here and
+ * straight back, with what is true by then. Their accounts have to be held.
+ */
+export const positionsChanged = async (tx: Transaction, tenant: string, changed: readonly PositionsChanged[]): Promise<void> => {
+  const rows: Row[] = []
+  for (const { id: accountId, holdsOthers } of changed) {
+    rows.push({ tenant, accountId, clientId: KEEPER, kind: 'claims-changed', claims: [POSITIONS] })
+    if (!holdsOthers) continue
+    for (const [clientId, scopes] of await allowedTo(tx, tenant, accountId)) if (scopes.has(MEMBERSHIP)) rows.push({ tenant, accountId, clientId, kind: 'sessions-ended' })
+  }
   await write(tx, rows)
 }

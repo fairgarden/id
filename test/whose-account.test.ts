@@ -42,10 +42,21 @@ const NEED_NOT: Record<string, string> = {
   'details.ts locksOf': 'is only of the account it was given, by `withAddresses`',
   'name-tags.ts batchesIn': 'says who made them by `displayNamesOf`, and whose they are by `tagsIn`',
   'organization.ts isOpenedUnproven': 'says whether an address was proven, and not whose',
+  'organization.ts openerOf': 'says who opened the site, which is only compared with whoever asks, as `organizerClaim` does',
   'organization.ts standingOf': 'says whether there is any account; who opened the site is only compared',
   'passkeys.ts anyPasskeyHere': 'says whether there is any passkey',
   'passkeys.ts passkeyStands': 'says whether a passkey is still there',
   'policy.ts hasDecidedBy': 'says whether some rules decided anything here, and not of whom',
+  'position-keeping.ts findMembers': 'is only of accounts whose address is proven, which pass to nobody any more',
+  'positions.ts hold': 'only holds the accounts it was given, and says which there are',
+  'positions.ts holdsNow': 'holds the account it was given, and leaves what it has to `holdersNow`',
+  'positions.ts leave': 'ends what it was given, which `openBy` read with whose it is',
+  'positions.ts passPositionsOn': 'is part of what passes an account on',
+  'positions.ts passedSince': 'says which have passed on since a meeting decided something, so that they have nothing by it',
+  'positions.ts settlePosition': 'only compares who left with who holds, and leaves out what is nobody’s any more',
+  'positions.ts takeFounding': 'is of whoever has the account that the service that keeps the membership names, as that has them be already, or who has proven the address',
+  'positions.ts tellOfToday': 'has services told that whoever holds something does, and gives nobody anything',
+  'positions.ts tellResult': 'leaves out who has an account from somebody else since, by `passedSince`',
   'sign-in.ts finishEmailVerification': 'compares the account with the one it was given, and changes it by `verifyEmail`',
   'sign-in.ts verificationSent': 'counts, for the account it was given',
   'signals-sending.ts giveUp': 'counts, for each service',
@@ -144,8 +155,8 @@ describe('whatever reads something that leads to an account', () => {
 
   it('is found: by any name a file has for a table, joined, changed, or in a method', () => {
     expect([...leading].sort()).toEqual([
-      'accessTokens', 'accounts', 'addresses', 'authorizationCodes', 'contactUses', 'detailEvents', 'detailLocks', 'detailRequests', 'emailVerifications', 'grantScopes', 'grants',
-      'interactions', 'nameTagBatches', 'nameTags', 'oldOidc', 'organizations', 'passkeys', 'policyDecisions', 'refreshTokens', 'sessionClients', 'sessions', 'signals', 'usernames', 'verifications',
+      'accessTokens', 'accounts', 'addresses', 'authorizationCodes', 'contactUses', 'detailEvents', 'detailLocks', 'detailRequests', 'electionLeavers', 'emailVerifications', 'grantScopes', 'grants',
+      'interactions', 'nameTagBatches', 'nameTags', 'oldOidc', 'organizations', 'passkeys', 'policyDecisions', 'positionHolders', 'refreshTokens', 'sessionClients', 'sessions', 'signals', 'usernames', 'verifications',
     ])
     const text = `
       import { accounts, passkeys as keys, tenants } from './schema.ts'

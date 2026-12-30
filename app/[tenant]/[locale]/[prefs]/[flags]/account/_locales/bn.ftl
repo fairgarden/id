@@ -124,6 +124,20 @@ username-none-of = এটি থেকে ব্যবহারকারীর �
 username-same = এতে এখনও “{ $username }” হয়। আরও এক-দুটি অক্ষর যোগ করুন।
 username-taken-too = “{ $username }” নামেও আগে থেকেই একজন আছেন। অন্য কিছু চেষ্টা করুন।
 
+## The positions they hold: Secretary, Tool Shed Keeper. What each is called comes from the organization’s own documents. Say “position”, and not “role” or “office”
+
+positions = আপনার পদ
+positions-note = যেসব সেবা আপনাকে সদস্য হিসেবে জানে, তারা এগুলোও জানে।
+position-from = { DATETIME($from, dateStyle: "long") } থেকে।
+position-from-until = { DATETIME($from, dateStyle: "long") } থেকে { DATETIME($until, dateStyle: "long") } পর্যন্ত।
+position-until = { DATETIME($until, dateStyle: "long") } পর্যন্ত।
+position-begins = { DATETIME($from, dateStyle: "long") } থেকে শুরু হবে।
+position-begins-until = { DATETIME($from, dateStyle: "long") } থেকে শুরু হবে, { DATETIME($until, dateStyle: "long") } পর্যন্ত।
+position-meeting = যেখানে সিদ্ধান্ত হয়েছে: { $meeting }, { DATETIME($on, dateStyle: "long") }।
+position-minutes = কার্যবিবরণী পড়ুন
+position-by-meetings = এটি সভায় বদলায়।
+position-by-hand = আপনার সংগঠনের পদ যিনি লিখে রাখেন, তিনি বদলালে এটি বদলায়।
+
 ## What others did to their details
 
 done-lede = এখানে যাঁরা তথ্য পরীক্ষা করেন, তাঁরা আপনার তথ্য নিয়ে কী করেছেন। এই তালিকা শুধু আপনিই দেখতে পান।

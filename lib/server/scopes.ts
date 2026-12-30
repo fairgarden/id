@@ -113,6 +113,9 @@ const OWN: Array<Omit<ScopeInfo, 'source'>> = [
   },
 ]
 
+/** The scope of the service that keeps the membership, and its one claim: the positions somebody holds are said in it, which are kept here. */
+export const MEMBERSHIP = 'membership'
+
 /** What each scope lets a service know that this one keeps of somebody: beside who they are, and what another service says of them. */
 export const OWN_CLAIMS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
   OWN.filter(({ name, claims }) => name !== 'openid' && claims.length > 0).map(({ name, claims }) => [name, claims])
@@ -148,8 +151,9 @@ export const scopeCatalog = (services: Service[]): ScopeInfo[] => {
     Object.entries(suppliedBy(service)).map(
       ([name, claims]): ScopeInfo => ({
         name,
-        title: titleCase(name),
-        description: `Details ${service.name} keeps about you.`,
+        // The positions somebody holds are kept here, and told with it.
+        title: name === MEMBERSHIP ? 'Membership and positions' : titleCase(name),
+        description: name === MEMBERSHIP ? `Your membership, which ${service.name} keeps, and the positions you hold.` : `Details ${service.name} keeps about you.`,
         claims,
         sensitive: true,
         required: false,

@@ -2,6 +2,16 @@
 
 ## 0.1.0-alpha.8
 
+- Who holds which position in the organization is kept here, at `/positions`: since when, until when, how they came to it, and who held it before. The organization's documents say which positions there are and who may write them down, an officer where they say nothing. What somebody holds is among the `roles` in their `membership`, their account shows it, and services hear of a change at once ([#38](https://github.com/fairgarden/id/pull/38))
+- The Meetings service tells who was elected, and corrects it with the minutes (`POST /api/v1alpha1/electionresults`). From the first result on, elected positions change at a meeting alone. An organization that doesn't use Meetings goes on writing them down by hand ([#38](https://github.com/fairgarden/id/pull/38))
+- The service that keeps the membership hands over who held what before, once (`POST /api/v1alpha1/foundingpositions`). It, Meetings, and Procedure can ask who holds what (`POST /api/v1alpha1/positionreviews`). Until it is handed over, that service's own `roles` count as before ([#38](https://github.com/fairgarden/id/pull/38))
+- Where nobody is left who may write positions down, whoever runs the deployment has somebody hold one (`POST /api/v1alpha1/positionassignments`, with `FG_OPERATOR_TOKEN`) ([#38](https://github.com/fairgarden/id/pull/38))
+- Where an organization's documents don't say who checks somebody's details or makes name tags, the president or chair, the vice president, the secretary, and the treasurer may ([#38](https://github.com/fairgarden/id/pull/38))
+- There is no sign-in page for an account any more. Whoever isn't signed in and opens one of its pages goes on to sign in at once, and comes back to that page. Only where that didn't work does `/login` say why ([#38](https://github.com/fairgarden/id/pull/38))
+- Signed out, somebody is left on a page that says so, with a button back to the service they came from. A `post_logout_redirect_uri` is gone on to as before ([#38](https://github.com/fairgarden/id/pull/38))
+- Fixed: with the embedded database, two requests at once could get each other's answers ([#38](https://github.com/fairgarden/id/pull/38))
+- For running it: the migrations `0018_positions`, `0019_positions_one_seat`, `0020_position_names`, and `0021_position_keepers`. Rolled back, it is forgotten who holds what, and the service that keeps the membership can hand it over once more ([#38](https://github.com/fairgarden/id/pull/38))
+
 ## 0.1.0-alpha.7
 
 - Where a site has the [delivery service](https://github.com/fairgarden/delivery), sign-in emails go through it, and this service needs no mail server. The codes and links in them are named as secrets, so whoever looks at what was sent sees them blacked out ([#35](https://github.com/fairgarden/id/pull/35))

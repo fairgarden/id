@@ -136,6 +136,8 @@ scope-address = 우편 주소
     .description = 우편물을 받으시는 곳입니다.
 scope-residential-address = 거주지 주소
     .description = 살고 계신 곳입니다.
+scope-membership = 회원 자격과 직책
+    .description = { $source }에서 관리하는 회원 자격과 맡고 있는 직책입니다.
 scope-offline-access = 연결 유지
     .description = 사용하지 않으실 때에도 연결을 끊으실 때까지 계속 정보를 볼 수 있습니다.
 
@@ -161,6 +163,8 @@ checks = 확인할 정보
 checks-person = 정보 바로잡기
 checks-locked = 잠긴 정보
 name-tags = 이름표
+organization = 단체
+positions = 직책
 checks-waiting = { $count ->
    *[other] { $count }개 대기 중
 }
@@ -191,10 +195,12 @@ add-failed = 추가하지 못했습니다.
 ## Signing in to the account itself
 
 sign-in = 로그인
-sign-in-loading = 로그인
-sign-in-title = 내 계정에 로그인
-sign-in-lede = 각 서비스와 공유하는 정보를 확인하고, 패스키와 개인 정보를 관리하세요.
-sign-in-note = 패스키나 이메일로 받은 인증번호로 로그인하실 수 있습니다. 처음이신가요? 계정을 만들어 드리겠습니다.
+not-signed-in = 로그인되어 있지 않습니다
+not-signed-in-cancelled = 로그인을 취소하셨습니다.
+not-signed-in-expired = 로그인하는 데 시간이 너무 오래 걸렸습니다.
+not-signed-in-not-kept = 브라우저가 로그인을 유지하지 못했습니다. 이 사이트의 쿠키를 허용하시거나 다른 브라우저에서 열어 주세요.
+not-signed-in-failed = 로그인하지 못했습니다.
+not-signed-in-since = 이 페이지를 연 뒤에 로그아웃하셨습니다.
 
 ## A sign-in that is over: on its own page, and on the one that a tab left open is sent to
 
