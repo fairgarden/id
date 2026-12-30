@@ -17,7 +17,7 @@ import { seal, unseal } from './sealing.ts'
 
 /** `-later` is of what begins on a day that has yet to come, and `withdrawn` of what never does. */
 const TOLDS = ['given', 'given-later', 'handed', 'handed-later', 'ended', 'withdrawn', 'stopped'] as const
-const WHYS = ['changed', 'elected', 'holds', 'seats', 'not-member', 'not-themselves', 'over', 'last', 'until', 'before', 'too-long', 'another', 'several', 'missing', 'refused', 'signed-out', 'unknown', 'failed'] as const
+const WHYS = ['changed', 'elected', 'holds', 'seats', 'not-member', 'not-themselves', 'over', 'last', 'until', 'before', 'too-long', 'another', 'several', 'missing', 'refused', 'signed-out', 'unknown', 'documents', 'failed'] as const
 /** What became of what somebody sent: that it was done, or why it was not. */
 export type Told = { done: (typeof TOLDS)[number] } | { why: (typeof WHYS)[number] }
 
@@ -77,6 +77,7 @@ const BY_REASON: Partial<Record<string, (typeof WHYS)[number]>> = {
   Ended: 'over',
   LastKeeper: 'last',
   MembershipUnknown: 'unknown',
+  DocumentsUnknown: 'documents',
 }
 const whyOf = ({ code, causes }: Answered<unknown>): Told => {
   const known = causes.flatMap(({ reason }) => (reason && BY_REASON[reason]) || [])[0]

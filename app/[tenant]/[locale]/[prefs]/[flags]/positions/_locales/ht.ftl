@@ -58,6 +58,7 @@ another-open = Kontinye
 
 not-yours-title = Se yon lòt moun ki ekri pòs yo
 not-yours-note = Pwòp pòs pa w yo nan enfòmasyon w. Se dokiman òganizasyon w lan ki deside ki moun ki ka ekri pòs yo.
+prove-first = Fòk ou konfime adrès imèl ou anvan ou ka wè oswa chanje ki moun ki gen chak pòs. Se apre sa n ap konnen si ou gen dwa fè l.
 none-such = Pa gen pòs konsa.
 unknown-title = Nou pa t ka konnen sa ou gen dwa chanje
-unknown-note = Sèvis ki konnen ki moun ki manm nan pa reponn. Eseye ankò pita.
+unknown-note = Yon sèvis ki nesesè pou sa pa reponn. Eseye ankò pita.

@@ -23,7 +23,8 @@ import { receiveEvent, type ClaimValue } from '@fairgarden/policy/signals'
  * service of a site being set up invite somebody, and `POST /join` tells it
  * that somebody started to join; and "Members" (`members`), at /members, says
  * which roles somebody has, and since when they are a member, who is given
- * both by `POST /roles`. Of somebody whose status is `silent` it says nothing.
+ * both by `POST /roles`. Of somebody whose status is `silent` neither it nor
+ * "Training" answers.
  * `POST /hand-over` has it tell a site who held which position before that was
  * kept there.
  *
@@ -290,6 +291,7 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
       return json(res, 403, { kind: 'Status', code: 403 })
     }
     reviews.push(review.request)
+    if (memberships.get(review.request.subject)?.status === 'silent') return json(res, 500, { kind: 'Status', code: 500 })
     json(res, 200, {
       apiVersion: review.apiVersion,
       kind: 'ClaimsReview',
@@ -302,8 +304,8 @@ const routes: Record<string, (req: http.IncomingMessage, res: http.ServerRespons
   },
 
   'POST /roles': async (req, res) => {
-    const { subject, status = 'active', since = '2019-03-04T12:00:00.000Z', roles } = JSON.parse(await readBody(req)) as { subject: string; status?: string; since?: string; roles: string[] }
-    memberships.set(subject, { status, since, roles })
+    const { subject, status = 'active', since = '2019-03-04T12:00:00.000Z', roles, ...more } = JSON.parse(await readBody(req)) as { subject: string; status?: string; since?: string; roles: string[] }
+    memberships.set(subject, { status, since, roles, ...more })
     json(res, 200, { ok: true })
   },
 

@@ -92,6 +92,8 @@ another-open = Continue
 
 not-yours-title = Positions are written down by somebody else
 not-yours-note = Your own positions are in your details. What your organization’s documents say decides who may write them down.
+# Under the title, in place of all of it, to somebody who has yet to prove that their own address is theirs. How to do that comes after it.
+prove-first = Your email address has to be verified before you can see or change who holds a position. Whether you may is found out after that.
 none-such = There is no such position.
 unknown-title = We could not find out what you may change
-unknown-note = The service that knows who is a member did not answer. Try again in a while.
+unknown-note = A service that this needs did not answer. Try again in a while.

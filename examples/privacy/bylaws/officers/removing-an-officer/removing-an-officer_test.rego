@@ -3,6 +3,7 @@
 package handbook["maple-street-community-garden"].tests["removing-an-officer_test"]
 
 import data.handbook["maple-street-community-garden"].policies["removing-an-officer"] as policy
+import data.org.fairgarden.membership.policies["officer-removal"] as standard
 import rego.v1
 
 # Example: A treasurer who stopped keeping the accounts;
@@ -165,3 +166,66 @@ test_members_split if {
 	answer.missing == []
 	object.keys(answer.reasons) == {"majority"}
 }
+
+# What it allows in "A treasurer who stopped keeping the accounts;
+# everyone was told, and it is seven votes to five",
+# nothing these documents follow refuses outright in the standard it answers.
+test_accounts_not_kept_nothing_beneath_refuses if {
+	answers := [answer | answer := standard.decision with input as {"facts": {
+		"members-told": true,
+		"voting-members": 20,
+		"votes-for": 7,
+		"votes-against": 5,
+		"votes-cast": 12,
+	}}]
+	every answer in answers {
+		not refused_beneath(answer)
+	}
+}
+
+# What it allows in "Nobody was told, and it is eight votes to four",
+# nothing these documents follow refuses outright in the standard it answers.
+test_untold_two_thirds_nothing_beneath_refuses if {
+	answers := [answer | answer := standard.decision with input as {"facts": {
+		"members-told": false,
+		"voting-members": 20,
+		"votes-for": 8,
+		"votes-against": 4,
+		"votes-cast": 12,
+	}}]
+	every answer in answers {
+		not refused_beneath(answer)
+	}
+}
+
+# What it allows in "Nobody was told, and 11 of all 20 members vote for it",
+# nothing these documents follow refuses outright in the standard it answers.
+test_untold_most_of_all_nothing_beneath_refuses if {
+	answers := [answer | answer := standard.decision with input as {"facts": {
+		"members-told": false,
+		"voting-members": 20,
+		"votes-for": 11,
+		"votes-against": 7,
+		"votes-cast": 18,
+	}}]
+	every answer in answers {
+		not refused_beneath(answer)
+	}
+}
+
+# This policy’s own answer, among those the standard puts together.
+own := `handbook["maple-street-community-garden"].policies["removing-an-officer"].decision`
+
+# Whether an answer beneath this one, of an organization these documents follow,
+# refuses outright: for what it was told, and not for what it was not.
+refused_beneath(answer) if {
+	some mine in answer.by
+	mine.by == own
+	some other in answer.by
+	other.layer < mine.layer
+	other.decision.allow == false
+	not lacking(other)
+}
+
+# Whether an answer wants facts it was not told.
+lacking(other) if count(other.decision.missing) > 0

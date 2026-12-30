@@ -11,7 +11,7 @@ import { ApiError } from './errors.ts'
 import { membersServiceOf, openerOf, standingOf } from './organization.ts'
 import { bodiesSaid, mayKeepPosition } from './policy.ts'
 import { isElectedByName, isOfficeByName, MOST_LETTERS, namedSo, nameOf, plainOf } from './position-names.ts'
-import { isInStanding, positionsHere, titleIn, type PositionHere } from './position-titles.ts'
+import { isInStanding, positionsHere, refuseUntilKnown, titleIn, type PositionHere } from './position-titles.ts'
 import {
   changing,
   end,
@@ -358,11 +358,13 @@ const TIMES = 3
 /**
  * Change something about who holds what, for whoever may. `decide` works out
  * whether they do from how things are, which takes other services and the
- * documents; and what it returns is done only while they are still so.
+ * documents; and what it returns is done only while they are still so. Nothing
+ * is while the documents can't be asked: whoever they leave it to is who may.
  */
 const keeping = async <T>(context: RouteContext, actor: Actor, decide: (keeper: Keeper) => Promise<{ also: string[]; act: (tx: Transaction) => Promise<T> }>): Promise<T> => {
   const { account, sessionUid } = actor
   const { tenant } = context.site
+  refuseUntilKnown(await positionsHere(context.site))
   const database = await db()
   for (let time = 0; time < TIMES; time += 1) {
     const seen = await versionOf(database, tenant)

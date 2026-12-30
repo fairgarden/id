@@ -17,6 +17,9 @@ site-description = Sign in to { $name }, and choose what each service can see.
 status-error = Error
 status-information = Information
 load-failed = Couldn't load.
+# In place of a page that is made in the browser, where the browser has JavaScript turned off. The note is under it.
+no-scripts-title = This page needs JavaScript
+no-scripts-note = JavaScript is turned off in this browser. Turn it on in the browser’s settings, then load this page again.
 save-failed = Couldn't save.
 saving = Saving…
 # On the button that sends a request to somebody, until there is an answer.
@@ -198,6 +201,9 @@ scope-residential-address = Residential address
 #   $source (String) - What that service is called.
 scope-membership = Membership and positions
     .description = Your membership, which { $source } keeps, and the positions you hold.
+# Variables:
+#   $source (String) - The service that keeps it.
+scope-supplied = What { $source } keeps about you.
 scope-offline-access = Stay connected
     .description = Keep access while you are not using it, until you remove it.
 

@@ -5,6 +5,8 @@ site-description = Melden Sie sich bei { $name } an und wählen Sie, was jeder D
 status-error = Fehler
 status-information = Hinweis
 load-failed = Das Laden hat nicht geklappt.
+no-scripts-title = Diese Seite braucht JavaScript
+no-scripts-note = JavaScript ist in diesem Browser ausgeschaltet. Schalten Sie es in den Einstellungen des Browsers ein und laden Sie diese Seite dann neu.
 save-failed = Das Speichern hat nicht geklappt.
 saving = Wird gespeichert …
 sending = Wird gesendet …
@@ -138,6 +140,7 @@ scope-residential-address = Wohnanschrift
     .description = Wo Sie wohnen.
 scope-membership = Mitgliedschaft und Ämter
     .description = Ihre Mitgliedschaft, die { $source } führt, und die Ämter, die Sie haben.
+scope-supplied = Was { $source } über Sie führt.
 scope-offline-access = Verbunden bleiben
     .description = Der Dienst behält den Zugriff, auch wenn Sie ihn gerade nicht benutzen. Das gilt, bis Sie den Zugriff entfernen.
 

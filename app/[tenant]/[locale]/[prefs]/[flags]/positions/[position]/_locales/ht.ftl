@@ -115,4 +115,5 @@ why-several = Gen plis pase yon pòs ki rele konsa. Chwazi l nan lis pòs yo.
 all-positions = Tout pòs yo
 why-missing = Gen yon bagay ki rete vid, oswa ki pa yon dat. Eseye ankò.
 why-refused = Se yon lòt moun ki ekri sa.
+why-documents = Dokiman òganizasyon w lan poko rive soti nan sèvis ki kenbe yo a. Eseye ankò pita.
 why-signed-out = Ou te dekonekte. Konekte, epi eseye ankò.

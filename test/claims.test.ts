@@ -18,6 +18,8 @@ const received: Array<{
   token: { payload: JWTPayload; protectedHeader: JWTHeaderParameters }
 }> = []
 let behaviour: 'answer' | 'wrong-uid' | 'fail' = 'answer'
+/** What it says instead of any claims, where a test has it say something that is none. */
+let nonsense: unknown
 
 const server = http.createServer(async (req, res) => {
   let body = ''
@@ -41,7 +43,7 @@ const server = http.createServer(async (req, res) => {
       response: {
         uid: behaviour === 'wrong-uid' ? 'someone-else' : review.request!.uid,
         // `email` is not that service's to give, and must be dropped.
-        claims: { training: { level: 'gold' }, email: 'forged@example.com' },
+        claims: nonsense ?? { training: { level: 'gold' }, email: 'forged@example.com' },
         reasons: { 'training.score': 'Scores stay with whoever taught them.' },
       },
     })
@@ -74,7 +76,7 @@ describe('claims from another service', () => {
     })
 
   it('asks only when one of its scopes is wanted', async () => {
-    expect(await ask(['openid', 'email'])).toEqual({ claims: {}, reasons: {} })
+    expect(await ask(['openid', 'email'])).toEqual({ claims: {}, reasons: {}, unanswered: [] })
     expect(received).toHaveLength(0)
   })
 
@@ -82,6 +84,7 @@ describe('claims from another service', () => {
     expect(await ask(['openid', 'training'], 'Preview')).toEqual({
       claims: { training: { level: 'gold' } },
       reasons: { 'training.score': 'Scores stay with whoever taught them.' },
+      unanswered: [],
     })
     const [{ review, token }] = received
     expect(review.request).toMatchObject({
@@ -102,12 +105,14 @@ describe('claims from another service', () => {
     expect(received.map(({ review }) => review.request)).toMatchObject([{ scopes: ['training'], claims: ['training'] }])
   })
 
-  it('leaves the claims out, rather than failing, when the service does not answer properly', async () => {
+  it('leaves the claims out, rather than failing, when the service does not answer properly, and says of which scopes', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     behaviour = 'wrong-uid'
-    expect(await ask(['training'])).toEqual({ claims: {}, reasons: {} })
+    expect(await ask(['openid', 'training'])).toEqual({ claims: {}, reasons: {}, unanswered: ['training'] })
     behaviour = 'fail'
-    expect(await ask(['training'])).toEqual({ claims: {}, reasons: {} })
+    expect(await ask(['openid', 'training'])).toEqual({ claims: {}, reasons: {}, unanswered: ['training'] })
     behaviour = 'answer'
+    for (nonsense of ['gold', ['gold'], 7]) expect(await ask(['openid', 'training'])).toEqual({ claims: {}, reasons: {}, unanswered: ['training'] })
+    nonsense = undefined
   })
 })

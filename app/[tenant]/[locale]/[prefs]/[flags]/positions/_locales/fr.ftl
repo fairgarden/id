@@ -61,6 +61,7 @@ another-open = Continuer
 
 not-yours-title = Quelqu’un d’autre note les fonctions
 not-yours-note = Vos propres fonctions sont avec vos informations. Les documents de votre organisation décident qui peut noter les fonctions.
+prove-first = Vous devez confirmer votre adresse e-mail avant de pouvoir voir ou changer qui occupe quelle fonction. C’est seulement ensuite que nous saurons si vous en avez le droit.
 none-such = Cette fonction n’existe pas.
 unknown-title = Nous n’avons pas pu savoir ce que vous pouvez modifier
-unknown-note = Le service qui sait qui est membre n’a pas répondu. Réessayez dans un moment.
+unknown-note = Un service nécessaire pour cela n’a pas répondu. Réessayez dans un moment.

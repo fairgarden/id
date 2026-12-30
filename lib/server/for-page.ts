@@ -4,6 +4,7 @@ import type { Status } from '@fairgarden/id/lib/api/schemas'
 import type { LanguageTag } from '@fairgarden/id/lib/languages'
 import { nameIn } from '@fairgarden/id/lib/names'
 import { accountSignInUrl, type ReturnPage } from '@fairgarden/id/lib/pages'
+import { signedInAs } from './account-client.ts'
 import type { Route } from './api-route.ts'
 import { serve } from './api-serve.ts'
 import { siteProvider } from './provider.ts'
@@ -31,6 +32,13 @@ export const askForPage = async <T>(route: Route, { locale, ...params }: { tenan
   if (answer.ok) return { code: answer.status, body: (await answer.json()) as T }
   const { details } = (await answer.json()) as Status
   return { code: answer.status, reasons: details?.causes?.map(({ reason }) => reason) }
+}
+
+/** Whoever asked for a page, where they have yet to prove that their own address is theirs: that keeps them from much, and the API says of a refusal only that it is one. */
+export const unprovenHere = async (segment: string): Promise<{ account: string; address: string } | undefined> => {
+  const asked = await headers()
+  const account = await signedInAs(await requireSite(segment, asked), new Request('https://localhost/', { headers: asked }))
+  return account && !account.emailVerified ? { account: account.id, address: account.email } : undefined
 }
 
 /** A service of the site by its client ID, for a page to name it and lead there: nothing where it has none by that. */

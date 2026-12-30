@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockClaims, MOCK, refusedBefore, scope, signUp, uniqueEmail } from './fixtures'
+import { giveRoles, mockClaims, MOCK, refusedBefore, scope, signUp, uniqueEmail } from './fixtures'
 
 interface Review {
   purpose: string
@@ -85,6 +85,55 @@ test.describe('claims another service keeps', () => {
     expect(claims).not.toHaveProperty('email')
   })
 
+  test('are not said to be nothing where that service does not answer, as they are shared all the same', async ({ page }) => {
+    await signUp(page, { email: uniqueEmail('silent'), scope: 'openid' })
+    await page.getByRole('button', { name: 'Allow' }).click()
+    await mockClaims(page)
+    await giveRoles(page, [], 'silent')
+    await page.goto(`${MOCK}/login?scope=${encodeURIComponent('openid membership phone')}`)
+    await expect(page.getByText('Members did not answer, so this page can\'t show what it has about you. That is shared all the same if you allow it.')).toBeVisible()
+    // Said of the phone number alone, which is known not to be there.
+    await expect(page.getByText('Nothing added yet.')).toHaveCount(1)
+    await scope(page, 'Membership').check()
+    await giveRoles(page, ['Compost'], 'suspended', { dues: { owed: 120 } })
+    await page.getByRole('button', { name: 'Allow' }).click()
+    expect((await mockClaims(page)).membership).toMatchObject({ status: 'suspended', roles: ['Compost'], dues: { owed: 120 } })
+  })
+
+  for (const as of ['mock', 'gate'] as const) {
+    test(`can be asked for again where that service did not answer, with all that was selected kept, ${as === 'gate' ? 'and where they are always shared' : 'and where they are not'}`, async ({ page }) => {
+      await signUp(page, { email: uniqueEmail(`silent-${as}`), scope: 'openid' })
+      await page.getByRole('button', { name: 'Allow' }).click()
+      await mockClaims(page)
+      await giveRoles(page, [], 'silent')
+      await page.goto(`${MOCK}/login?as=${as}&prompt=consent&scope=${encodeURIComponent('openid email phone training')}`)
+      const again = page.getByRole('button', { name: 'Ask Training Again' })
+      await expect(page.getByText('Training did not answer', { exact: false })).toBeVisible()
+      await scope(page, 'Email address').uncheck()
+      await scope(page, 'Phone number').check()
+      await again.press('Enter')
+      await expect(page.getByText('Training still does not answer. Try again in a while.')).toBeVisible()
+      await expect(again).toBeFocused()
+      await expect(again).toBeEnabled()
+
+      await giveRoles(page, [])
+      await again.press('Enter')
+      await expect(page.getByText('level: gold')).toBeVisible()
+      await expect(page.getByText('Training did not answer', { exact: false })).toHaveCount(0)
+      await expect(page.getByText('Training still does not answer', { exact: false })).toHaveCount(0)
+      await expect(again).toHaveCount(0)
+      // The button is gone, and what it was for is where they go on from.
+      await expect(scope(page, 'Training')).toBeFocused()
+      await expect(scope(page, 'Email address')).not.toBeChecked()
+      await expect(scope(page, 'Phone number')).toBeChecked()
+      await expect(scope(page, 'Training')).toBeChecked({ checked: as === 'gate' })
+      await page.getByRole('button', { name: 'Allow' }).click()
+      const claims = await mockClaims(page)
+      expect(claims).not.toHaveProperty('email')
+      expect(claims.training).toEqual(as === 'gate' ? { level: 'gold', since: '2020-01-01' } : undefined)
+    })
+  }
+
   test('a sensitive scope ticked is shared, with what was on file', async ({ page, request }) => {
     await signUp(page, { email: uniqueEmail('phone'), scope: 'openid phone address' })
     await expect(scope(page, 'Mailing address')).not.toBeChecked()
@@ -116,5 +165,57 @@ test.describe('claims another service keeps', () => {
     const service = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Mock Service' })
     await expect(service.getByText('Phone number')).toBeVisible()
     await expect(service.getByText(/You declined/)).toHaveCount(0)
+  })
+})
+
+test.describe('a membership another service keeps', () => {
+  // Where it is still the day before by the clock that the service writes.
+  test.use({ timezoneId: 'America/Los_Angeles' })
+  const since = '2026-03-02T02:30:00.000Z'
+  const again = `${MOCK}/login?scope=${encodeURIComponent('openid membership')}`
+  const member = async (page: import('@playwright/test').Page, more: Record<string, unknown> = {}) => {
+    await signUp(page, { email: uniqueEmail('member'), scope: 'openid' })
+    await page.getByRole('button', { name: 'Allow' }).click()
+    await mockClaims(page)
+    await giveRoles(page, ['Tool Committee', 'Compost'], 'active', { since, ...more })
+  }
+
+  test('is said as a person would, in their language and on the day it was where they are', async ({ page }) => {
+    await member(page)
+    const SAID = {
+      en: ['Member since March 1, 2026', 'Positions and committees: Tool Committee, Compost'],
+      es: ['Miembro desde el 1 de marzo de 2026', 'Cargos y comités: Tool Committee, Compost'],
+      ar: ['عضوية منذ 1 مارس 2026', 'المناصب واللجان: Tool Committee، Compost'],
+    }
+    for (const [language, lines] of Object.entries(SAID)) {
+      await page.context().addCookies([{ name: 'locale', value: language, domain: 'localhost', path: '/' }])
+      await page.goto(again)
+      await expect(page.getByRole('checkbox')).toHaveCount(1)
+      await expect(page.locator('html')).toHaveAttribute('dir', language === 'ar' ? 'rtl' : 'ltr')
+      // Without the marks that keep each part in its own direction.
+      const words = async () => (await page.getByRole('main').innerText()).replace(/[\u2066-\u2069]/g, '')
+      for (const line of lines) await expect.poll(words).toContain(line)
+      expect(await words()).not.toMatch(/status|since:|roles|T02:30|active/)
+      await expect(page.getByText('Tool Committee', { exact: true })).toHaveAttribute('lang', '')
+    }
+  })
+
+  test('has all that is said of it, where that is much, under what there is to select', async ({ page }) => {
+    await member(page, { courses: Object.fromEntries(Array.from({ length: 30 }, (_, index) => [`course ${index + 1}`, 'passed'])) })
+    await page.goto(again)
+    const box = page.getByRole('checkbox')
+    await expect(box).not.toBeChecked()
+    await expect(page.getByText('And 24 more')).toBeVisible()
+    await expect(page.getByText('courses: course 30: passed')).toBeHidden()
+
+    await page.getByRole('button', { name: 'Show everything from Members' }).click()
+    await expect(page.getByRole('region', { name: 'From Members' })).toBeVisible()
+    await page.getByText('courses: course 30: passed').scrollIntoViewIfNeeded()
+    await expect(page.getByText('courses: course 30: passed')).toBeInViewport()
+    // It is to be read, and is no yes to anything.
+    await expect(box).not.toBeChecked()
+    await expect(box).toHaveAccessibleDescription(/Member since March 1, 2026.*And 24 more/)
+    await page.getByRole('button', { name: 'Show less from Members' }).click()
+    await expect(page.getByText('courses: course 30: passed')).toBeHidden()
   })
 })

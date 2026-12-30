@@ -37,6 +37,20 @@ export interface Messages {
    */
   LoadFailed: Message<Record<never, never>>
   /**
+   * In place of a page that is made in the browser, where the browser has JavaScript turned off. The note is under it.
+   *
+   * ```ftl
+   * no-scripts-title = This page needs JavaScript
+   * ```
+   */
+  NoScriptsTitle: Message<Record<never, never>>
+  /**
+   * ```ftl
+   * no-scripts-note = JavaScript is turned off in this browser. Turn it on in the browser’s settings, then load this page again.
+   * ```
+   */
+  NoScriptsNote: Message<Record<never, never>>
+  /**
    * ```ftl
    * save-failed = Couldn't save.
    * ```
@@ -815,6 +829,20 @@ export interface Messages {
       source: string
     }>
   }
+  /**
+   * Variables:
+   *   $source (String) - The service that keeps it.
+   *
+   * ```ftl
+   * scope-supplied = What { $source } keeps about you.
+   * ```
+   */
+  ScopeSupplied: Message<{
+    /**
+     * The service that keeps it.
+     */
+    source: string
+  }>
   /**
    * ```ftl
    * scope-offline-access = Stay connected

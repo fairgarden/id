@@ -12,6 +12,7 @@ import { genderOf } from '@fairgarden/id/lib/gender'
 import type { LanguageTag } from '@fairgarden/id/lib/languages'
 import { useChosenLocale } from '@fairgarden/id/lib/link'
 import { Failure } from '@fairgarden/id/lib/ui/Failure'
+import { Waiting } from '@fairgarden/id/lib/ui/NoScripts'
 import { Page, Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleInteraction } from './_locales'
@@ -139,7 +140,7 @@ function InteractionFlow() {
   }, [leaving, interaction])
 
   if (failure) return <Failed failure={failure} here={interaction !== undefined} onAgain={() => (setFailure(undefined), void open())} />
-  if (!interaction || chosenLocale === undefined) return <Page title={<LocaleInteraction.SigningIn />} />
+  if (!interaction || chosenLocale === undefined) return <Waiting title={<LocaleInteraction.SigningIn />} />
 
   const client = interaction.spec.client.name
   const issuer = interaction.spec.issuer.name
@@ -161,6 +162,11 @@ function InteractionFlow() {
     update(next)
   }
   const reload = async (email?: string) => take(await call<Interaction>(path()), email)
+  const again = async () => {
+    const now = await call<Interaction>(path())
+    update(now)
+    return now
+  }
   /** They went on from a page that says whose it is. */
   const told = () => setDoubt(undefined)
   /** Their account says something else now: the rest of the sign-in, and what they have chosen in it, is as it was. */
@@ -216,7 +222,7 @@ function InteractionFlow() {
   }
 
   // To the same question, asked anew.
-  if (phase === 'Restarted') return <Page title={<LocaleInteraction.SigningIn />} />
+  if (phase === 'Restarted') return <Waiting title={<LocaleInteraction.SigningIn />} />
   if (leaving) {
     return (
       <Page
@@ -330,9 +336,9 @@ function InteractionFlow() {
         />
       )
     case 'ConsentRequired':
-      return <ConsentStep interaction={interaction} path={path} onDecided={update} onChanged={changed} goOn={goOn} />
+      return <ConsentStep interaction={interaction} path={path} onDecided={update} onChanged={changed} onAsk={again} goOn={goOn} />
     default:
-      return <Page title={<LocaleInteraction.SigningIn />} />
+      return <Waiting title={<LocaleInteraction.SigningIn />} />
   }
 }
 
@@ -379,7 +385,7 @@ function Failed({
 export default function InteractionPage() {
   return (
     // Until the browser has read the address: what is the same whatever it says.
-    <Suspense fallback={<Page title={<LocaleInteraction.SigningIn />} />}>
+    <Suspense fallback={<Waiting title={<LocaleInteraction.SigningIn />} />}>
       <InteractionFlow />
     </Suspense>
   )

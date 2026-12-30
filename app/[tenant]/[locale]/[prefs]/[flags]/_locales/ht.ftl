@@ -5,6 +5,8 @@ site-description = Konekte sou { $name }, epi chwazi sa chak sèvis ka wè.
 status-error = Erè
 status-information = Enfòmasyon
 load-failed = Nou pa rive chaje l.
+no-scripts-title = Paj sa a bezwen JavaScript
+no-scripts-note = JavaScript fèmen nan navigatè sa a. Limen l nan paramèt navigatè a, epi chaje paj sa a ankò.
 save-failed = Nou pa rive anrejistre l.
 saving = N ap anrejistre…
 sending = N ap voye l…
@@ -138,6 +140,7 @@ scope-residential-address = Adrès kay
     .description = Kote ou rete.
 scope-membership = Estati manm ak pòs
     .description = Estati manm ou, ke { $source } kenbe, ak pòs ou genyen yo.
+scope-supplied = Sa { $source } kenbe sou ou.
 scope-offline-access = Rete konekte
     .description = Sèvis la ap kenbe aksè a menm lè w p ap sèvi avè l. Ou ka retire aksè a nenpòt ki lè.
 

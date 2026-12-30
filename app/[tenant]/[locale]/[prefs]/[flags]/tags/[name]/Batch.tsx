@@ -27,6 +27,7 @@ import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_lo
 import { LocaleTags } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/_locales'
 import { Download } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/Download'
 import { ColorOf } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/ColorOf'
+import { PrintWithout } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/PrintWithout'
 import { Names, NamesOrCount } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/Names'
 import { notKnown } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/People'
 import { useSides, useSince } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/Organization'
@@ -428,6 +429,7 @@ export function BatchPage({ name }: { name: string }) {
       page="/tags"
       at={`/tags/${name}`}
       title={<Locale.NameTags />}
+      without={<PrintWithout to={`/tags/${name}/print`} />}
       load={load}
       loading={() => (
         <Loading>

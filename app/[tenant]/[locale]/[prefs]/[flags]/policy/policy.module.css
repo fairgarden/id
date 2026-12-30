@@ -64,6 +64,13 @@
   overflow-wrap: anywhere;
 }
 
+/* What only scripts would put there: `NoScripts` says so in its place. */
+@media (scripting: none) {
+  .waits {
+    display: none;
+  }
+}
+
 .source {
   display: flex;
   flex-direction: column;

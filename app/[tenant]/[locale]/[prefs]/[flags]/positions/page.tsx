@@ -86,7 +86,7 @@ export default async function PositionsPage({ params }: { params: Promise<{ tena
   const [{ code, body: all }, service] = [await askForPage<PositionList>(listPositions, { tenant, locale }), await serviceOf(tenant, locale, 'meetings')]
   const meetings = service?.url
   if (code === 401) return signInFirst(tenant, '/positions')
-  if (!all) return <Without code={code} />
+  if (!all) return <Without code={code} tenant={tenant} />
   const onlyGives = all.items.some(({ status }) => status.mayOnlyGive)
   const isByMeetings = all.items.some(({ status }) => status.changedIn === 'Meetings')
   const groups = byBody(all.items)

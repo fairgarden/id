@@ -118,4 +118,5 @@ why-several = Più di una carica si chiama così. La scelga dall’elenco delle 
 all-positions = Tutte le cariche
 why-missing = Qualcosa è rimasto vuoto o non è una data. Riprovi.
 why-refused = Questo lo annota qualcun altro.
+why-documents = I documenti della sua organizzazione non sono ancora arrivati dal servizio che li conserva. Riprovi tra un po’.
 why-signed-out = Non c’era più accesso al suo account. Acceda e poi riprovi.

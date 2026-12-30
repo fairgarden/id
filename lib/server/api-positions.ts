@@ -5,7 +5,7 @@ import { normalizeEmail } from './accounts.ts'
 import { defineRoute, type Route } from './api-route.ts'
 import { db } from './db.ts'
 import { ApiError, invalid } from './errors.ts'
-import { positionsHere, titleIn } from './position-titles.ts'
+import { positionsHere, refuseUntilKnown, titleIn } from './position-titles.ts'
 import { holdersNow, takeFounding, tellResult, untilOf, type Founded, type Founding, type HeldBy } from './positions.ts'
 import { electionResults } from './schema.ts'
 import { isIts, signedByMeetings, signedByMembers, signedByWhoeverGoesByPositions } from './service-token.ts'
@@ -78,7 +78,9 @@ export const createElectionResult = defineRoute({
     eachOnce(spec.leavesOffice.map(({ account }) => account), 'spec.leavesOffice')
     inOrder(spec.takesOffice, 'spec.takesOffice')
     const { tenant } = site
-    const { said, called } = await positionsHere(site)
+    const here = await positionsHere(site)
+    refuseUntilKnown(here)
+    const { said, called } = here
     const position = { ...spec.position, id: called(spec.position) }
     const { isTaken, revision, holders } = await (await db()).transaction(async (tx) => ({
       isTaken: await tellResult(tx, tenant, {
@@ -168,7 +170,10 @@ export const createFoundingPositions = defineRoute({
       refusal: 'Only the service that keeps the membership hands this over, with a token signed by its own key.',
     })
     inOrder(spec.positions, 'spec.positions')
-    const { said, called } = await positionsHere(context.site)
+    const here = await positionsHere(context.site)
+    // Once for a site, ever: not by what the documents only seem to say.
+    refuseUntilKnown(here)
+    const { said, called } = here
     const all = spec.positions.map(({ account, email: written, position, from = null, until = null }, at): Founding => {
       const email = written === undefined ? undefined : normalizeEmail(written)
       if (written !== undefined && !email) throw invalid(`spec.positions.${at}.email`, 'That is not an email address.')

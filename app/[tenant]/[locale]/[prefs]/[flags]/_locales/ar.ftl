@@ -5,6 +5,8 @@ site-description = تسجيل الدخول إلى { $name }، واختيار م�
 status-error = خطأ
 status-information = معلومات
 load-failed = تعذّر التحميل.
+no-scripts-title = تحتاج هذه الصفحة إلى JavaScript
+no-scripts-note = تم إيقاف JavaScript في هذا المتصفح. يرجى تفعيله من إعدادات المتصفح، ثم إعادة تحميل هذه الصفحة.
 save-failed = تعذّر الحفظ.
 saving = جارٍ الحفظ…
 sending = جارٍ الإرسال…
@@ -138,6 +140,7 @@ scope-residential-address = عنوان السكن
     .description = مكان سكنك.
 scope-membership = العضوية والمناصب
     .description = عضويتك التي تحتفظ بها خدمة { $source }، والمناصب التي تشغلها.
+scope-supplied = ما تحتفظ به خدمة { $source } عنك.
 scope-offline-access = البقاء على اتصال
     .description = يستمر إذن الوصول حتى في غير أوقات استخدامك للخدمة، إلى أن يتم إلغاؤه من حسابك.
 

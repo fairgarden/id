@@ -23,6 +23,7 @@ import { policies, receivingAt } from './policy-deliveries.ts'
 import { isOfficeByName } from './position-names.ts'
 import { grants, policyDecisions, policyRevisions, type VerifiedDetail } from './schema.ts'
 import type { Site } from './site.ts'
+import { PACKAGES, STANDARDS } from './standards.ts'
 
 /**
  * Every authorization decision this service makes, through
@@ -156,19 +157,6 @@ type IdDecisions = {
   /** How long what somebody did here is kept. */
   retention: { input: Asked<Record<never, never>>; result: { terms?: Record<string, unknown> } }
 }
-
-const STANDARDS = {
-  sharing: 'accounts.fairgarden.org/policies/sharing',
-  verifying: 'accounts.fairgarden.org/policies/verifying',
-  correcting: 'accounts.fairgarden.org/policies/correcting',
-  locking: 'accounts.fairgarden.org/policies/locking',
-  'name-tag': 'accounts.fairgarden.org/policies/name-tag',
-  writing: 'accounts.fairgarden.org/policies/writing',
-  retention: 'accounts.fairgarden.org/policies/retention',
-  positions: 'authorities.fairgarden.org/policies/positions',
-  bodies: 'authorities.fairgarden.org/policies/bodies',
-  'position-keeping': 'authorities.fairgarden.org/policies/position-keeping',
-} as const
 
 export interface Decision {
   allowed: boolean
@@ -333,7 +321,8 @@ const policyFrom = (source: PolicySource | undefined): Policy<IdDecisions> => {
   const { policyLog } = getConfig()
   return createPolicy<IdDecisions>({
     name: 'fairgarden/id',
-    standards: STANDARDS,
+    // A decision that isn't on that list doesn't compile: it would be asked by a name that no delivered policy has.
+    standards: STANDARDS satisfies Record<Exclude<keyof IdDecisions, 'authz' | 'release'>, string>,
     source,
     builtIn,
     loggers: [withoutValuesFrom(decisionLog), ...(policyLog.stdout ? [jsonLinesLogger()] : [])]
@@ -588,7 +577,7 @@ const BUILT_IN: Disclosure = { revision: 'builtin', organization: {}, layers: []
 export const ABOUT = ['accounts.fairgarden.org/policies/', 'documents.fairgarden.org/policies/personal-information', 'documents.fairgarden.org/policies/membership-list'] as const
 
 /** What it asks of the organization's policy, and the name a policy says it is shown by. */
-export const OURS = ['fairgarden/id', ...Object.values(STANDARDS).map((standard) => `org/fairgarden/${standard.split('.')[0]}/policies/${standard.split('/').pop()}`)]
+export const OURS = ['fairgarden/id', ...PACKAGES]
 
 export interface PolicyState {
   engine: EngineName

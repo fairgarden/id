@@ -5,6 +5,8 @@ site-description = 登录 { $name }，并选择每项服务可以看到哪些信
 status-error = 错误
 status-information = 提示
 load-failed = 无法加载。
+no-scripts-title = 此页面需要 JavaScript
+no-scripts-note = 此浏览器已关闭 JavaScript。请在浏览器设置中将其开启，然后重新加载此页面。
 save-failed = 无法保存。
 saving = 正在保存……
 sending = 正在发送……
@@ -138,6 +140,7 @@ scope-residential-address = 居住地址
     .description = 您居住的地方。
 scope-membership = 会员身份和职务
     .description = 由 { $source } 保管的会员身份，以及您担任的职务。
+scope-supplied = { $source } 保管的有关您的信息。
 scope-offline-access = 保持连接
     .description = 您没有使用该服务时，它仍然可以查看您的信息，直到您取消授权。
 

@@ -118,4 +118,5 @@ why-several = Mehrere Ämter heißen so. Wählen Sie es in der Liste der Ämter 
 all-positions = Alle Ämter
 why-missing = Etwas blieb leer oder ist kein Datum. Versuchen Sie es noch einmal.
 why-refused = Das trägt hier jemand anderes ein.
+why-documents = Die Dokumente Ihrer Organisation sind von dem Dienst, der sie führt, noch nicht angekommen. Versuchen Sie es später noch einmal.
 why-signed-out = Sie waren abgemeldet. Melden Sie sich an und versuchen Sie es dann noch einmal.

@@ -29,7 +29,7 @@ export default async function EndPage({ params }: { params: Promise<{ tenant: st
   const at = `/positions/${encodeURIComponent(name)}`
   const { code, body: position } = await askForPage<Position>(readOnePosition, { tenant, locale, name })
   if (code === 401) return signInFirst(tenant, returnPageOf(at) ?? '/positions')
-  if (!position) return <Without code={code} />
+  if (!position) return <Without code={code} tenant={tenant} />
   const { spec, status } = position
   const [held, waiting] = [status.holders.find((one) => one.name === id && one.mayEnd), status.waiting.find((one) => one.name === id && one.mayEnd)]
   const back = (words: ReactNode) => (

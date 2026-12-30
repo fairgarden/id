@@ -5,6 +5,8 @@ site-description = { $name }에 로그인하고, 각 서비스에서 볼 수 있
 status-error = 오류
 status-information = 안내
 load-failed = 불러오지 못했습니다.
+no-scripts-title = 이 페이지에는 JavaScript가 필요합니다
+no-scripts-note = 이 브라우저에서 JavaScript가 꺼져 있습니다. 브라우저 설정에서 켠 다음 이 페이지를 다시 불러와 주세요.
 save-failed = 저장하지 못했습니다.
 saving = 저장 중…
 sending = 보내는 중…
@@ -138,6 +140,7 @@ scope-residential-address = 거주지 주소
     .description = 살고 계신 곳입니다.
 scope-membership = 회원 자격과 직책
     .description = { $source }에서 관리하는 회원 자격과 맡고 있는 직책입니다.
+scope-supplied = { $source }에서 관리하는 회원님에 관한 정보입니다.
 scope-offline-access = 연결 유지
     .description = 사용하지 않으실 때에도 연결을 끊으실 때까지 계속 정보를 볼 수 있습니다.
 

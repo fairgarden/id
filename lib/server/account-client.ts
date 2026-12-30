@@ -2,7 +2,7 @@ import { importJWK } from 'jose'
 import * as client from 'openid-client'
 import { accountCallbackUrl, returnPageOf, type ReturnPage } from '@fairgarden/id/lib/pages'
 import { AGAIN_COOKIE, beganJustNow, FLOW_SECONDS, flowCookieFor, flowsTooMany, isOpened, pageIn, stateFor, whyIn, type NotSignedInWhy } from './account-flow.ts'
-import { findAccount } from './accounts.ts'
+import { findAccount, type Account } from './accounts.ts'
 import { sessionOf } from './api-access.ts'
 import { forOidcProvider } from './api-http.ts'
 import { ACCOUNT_CLIENT_ID } from './config.ts'
@@ -114,11 +114,12 @@ const AGAIN_SECONDS = 60 * 60
 const failed = (site: Site, request: Request, why: NotSignedInWhy, page: ReturnPage, cookies: string[] = []): Response =>
   backTo(pageAt(site, request, `/login?${new URLSearchParams({ error: why })}`), [...cookies, cookieOf(site, AGAIN_COOKIE, encodeURIComponent(page), AGAIN_SECONDS)])
 
-/** Whether whoever asks is signed in here, by the cookie that says so. */
-export const isSignedIn = async (site: Site, request: Request): Promise<boolean> => {
+/** The account that whoever asks is signed in to here, by the cookie that says so. */
+export const signedInAs = async (site: Site, request: Request): Promise<Account | undefined> => {
   const session = await sessionOf({ provider: await getProvider(site), oidc: forOidcProvider(request) })
-  return session !== undefined && (await findAccount(await db(), site.tenant, session.accountId!)) !== undefined
+  return session && findAccount(await db(), site.tenant, session.accountId!)
 }
+export const isSignedIn = async (site: Site, request: Request): Promise<boolean> => (await signedInAs(site, request)) !== undefined
 
 /**
  * Send the request ahead, and the browser after it. Each of the account's

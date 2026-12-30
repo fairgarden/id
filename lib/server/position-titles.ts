@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { db, type Executor } from './db.ts'
 import { ApiError } from './errors.ts'
+import { isWithoutNewer } from './policy-deliveries.ts'
 import { mayKeepPosition, positionsSaid, type SaidPosition } from './policy.ts'
 import { isElectedByName, isOfNoName, nameOf, plainOf, sameIn } from './position-names.ts'
 import { changing, electedTo, goByName, holdsNow, keepWhat, positionsKept, termsIn, waitingAt, positionSiteOf, type HeldBy, type Position } from './positions.ts'
@@ -34,6 +35,19 @@ export interface PositionsHere {
   all: PositionHere[]
   /** What a position goes by here that somebody says something of. */
   called: (position: Position) => string
+  /** Whether that is all the documents have. Not where they seem to have none and can't be asked yet: see `isWithoutNewer`. */
+  isKnown: boolean
+}
+
+/**
+ * Refuse to write anything down of a position while nobody can say which ones
+ * the documents have. It would be kept by whatever name it was sent with,
+ * beside the documents' own, and who may write it down is theirs to say, too.
+ */
+export const refuseUntilKnown = ({ isKnown }: PositionsHere): void => {
+  if (isKnown) return
+  const message = 'What the organization’s documents say of its positions can’t be found out right now. Try again shortly.'
+  throw new ApiError(503, 'ServiceUnavailable', message, { causes: [{ reason: 'DocumentsUnknown', message }] })
 }
 
 type Name = Omit<typeof positionNames.$inferSelect, 'tenant'>
@@ -73,6 +87,8 @@ const USUAL: readonly Position[] = [
  */
 export const positionsHere = async (site: Site): Promise<PositionsHere> => {
   const { tenant } = site
+  // First, as what they say can come in between: then it is asked for once more, rather than taken for nothing.
+  const isWithout = await isWithoutNewer(site)
   // Two documents can each have one by the same name: the first says what it is.
   const said = (await positionsSaid(site)).filter(({ id }, at, all) => all.findIndex((one) => one.id === id) === at)
   const database = await db()
@@ -100,6 +116,7 @@ export const positionsHere = async (site: Site): Promise<PositionsHere> => {
   const isElected = ({ id, title }: Position) => elected.has(id) || isElectedByName(title) || said.some((one) => one.elected && plainOf(one.title) === plainOf(title))
   return {
     said,
+    isKnown: said.length > 0 || !isWithout,
     all: [
       ...said.map((one) => ({ id: one.id, title: one.title, elected: one.elected, said: one, isGone: false })),
       ...[...others.values()].map((one) => ({ ...one, elected: isElected(one), isGone: gone.some(({ id }) => id === one.id) })),
@@ -139,7 +156,9 @@ const keepsBy = async (site: Site, user: string, besides: readonly string[], tit
  * other documents before is no longer the last one who was.
  */
 const see = async (site: Site, account: string, besides: readonly string[], holds: readonly HeldBy[]): Promise<void> => {
-  const [{ said, all }, database] = [await positionsHere(site), await db()]
+  const [{ said, all, isKnown }, database] = [await positionsHere(site), await db()]
+  // By their rule, and not by this service's own: it is for good.
+  if (!isKnown) return
   const seen: Record<'all' | 'some', string[]> = { all: [], some: [] }
   for (const { id, position, keeps: known } of holds) {
     const keeps = known === 'all' ? null : await keepsBy(site, account, besides, titleIn(said, position), all)

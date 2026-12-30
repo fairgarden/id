@@ -86,6 +86,7 @@ import rego.v1
 #     - "votes-for"
 #     - "votes-against"
 #     - "votes-cast"
+#   standard: "membership.fairgarden.org/policies/officer-removal"
 decision := {"allow": allow, "reasons": reasons, "missing": missing}
 
 # What it was told, each fact only in a form it can use:

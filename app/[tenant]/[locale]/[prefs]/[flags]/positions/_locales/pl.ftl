@@ -67,6 +67,7 @@ another-open = Dalej
 
 not-yours-title = Funkcje zapisuje ktoś inny
 not-yours-note = Twoje własne funkcje są przy Twoich danych. O tym, kto może zapisywać funkcje, decydują dokumenty Twojej organizacji.
+prove-first = Zanim zobaczysz lub zmienisz, kto pełni którą funkcję, potwierdź swój adres e-mail. Dopiero potem okaże się, czy możesz to robić.
 none-such = Nie ma takiej funkcji.
 unknown-title = Nie udało się ustalić, co możesz zmieniać
-unknown-note = Usługa, która wie, kto jest członkiem, nie odpowiedziała. Spróbuj ponownie za jakiś czas.
+unknown-note = Usługa, która jest do tego potrzebna, nie odpowiedziała. Spróbuj ponownie za jakiś czas.

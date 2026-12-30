@@ -5,6 +5,8 @@ site-description = Zaloguj się do { $name } i wybierz, co może widzieć każda
 status-error = Błąd
 status-information = Informacja
 load-failed = Nie udało się wczytać.
+no-scripts-title = Ta strona wymaga JavaScriptu
+no-scripts-note = JavaScript jest wyłączony w tej przeglądarce. Włącz go w ustawieniach przeglądarki, a potem wczytaj tę stronę ponownie.
 save-failed = Nie udało się zapisać.
 saving = Zapisywanie…
 sending = Wysyłanie…
@@ -138,6 +140,7 @@ scope-residential-address = Adres zamieszkania
     .description = Gdzie mieszkasz.
 scope-membership = Członkostwo i funkcje
     .description = Twoje członkostwo, które prowadzi { $source }, i funkcje, które pełnisz.
+scope-supplied = To, co { $source } przechowuje na Twój temat.
 scope-offline-access = Stały dostęp
     .description = Usługa zachowa dostęp także wtedy, gdy z niej nie korzystasz, dopóki go nie cofniesz.
 

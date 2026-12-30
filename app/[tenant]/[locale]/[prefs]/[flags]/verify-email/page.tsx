@@ -9,6 +9,7 @@ import { signInUrl, useSession } from '@fairgarden/id/lib/client/session'
 import { dropToken, keepToken, keptToken } from '@fairgarden/id/lib/client/verification'
 import { Link } from '@fairgarden/id/lib/link'
 import { Failure } from '@fairgarden/id/lib/ui/Failure'
+import { Waiting } from '@fairgarden/id/lib/ui/NoScripts'
 import { Note, Page, Stack } from '@fairgarden/id/lib/ui/Page'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { LocaleVerifyEmail } from './_locales'
@@ -165,14 +166,14 @@ function Verify() {
         </Page>
       )
     default:
-      return <Page title={<LocaleVerifyEmail.Verifying />} />
+      return <Waiting title={<LocaleVerifyEmail.Verifying />} />
   }
 }
 
 export default function VerifyEmail() {
   return (
     // Until the browser has read the address: what is the same whatever it says.
-    <Suspense fallback={<Page title={<LocaleVerifyEmail.Verifying />} />}>
+    <Suspense fallback={<Waiting title={<LocaleVerifyEmail.Verifying />} />}>
       <Verify />
     </Suspense>
   )

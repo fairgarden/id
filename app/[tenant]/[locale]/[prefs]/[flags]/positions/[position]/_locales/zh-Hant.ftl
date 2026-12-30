@@ -115,4 +115,5 @@ why-several = 有多個職務叫這個名稱。請在職務清單中選擇。
 all-positions = 所有職務
 why-missing = 有內容留空，或不是日期。請再試一次。
 why-refused = 此事由其他人登記。
+why-documents = 保管您組織文件的服務尚未將文件傳送過來。請過一會兒再試。
 why-signed-out = 您當時已登出。請登入後再試一次。

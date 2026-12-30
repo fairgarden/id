@@ -76,7 +76,7 @@ const namedIn = (name: string): { id: string; title?: string } => {
 const wholeOf = async ({ position, history, version, meetingsSince }: SeenWhole, { tenant, id: me }: { tenant: string; id: string }): Promise<api.Position> =>
   toApi(await namesIn(tenant, [...position.holders, ...history], [position.mayChangeUntil?.account]), me, position, meetingsSince, { version, history })
 
-const MAY = { 403: { description: 'Who holds which position is written down by somebody else', schema: api.Status }, 503: { description: 'Who is a member can’t be found out right now, so nobody may', schema: api.Status } }
+const MAY = { 403: { description: 'Who holds which position is written down by somebody else', schema: api.Status }, 503: { description: 'Nobody can say right now who is a member, or which positions the documents have, so nobody may. A cause has the reason `MembershipUnknown` or `DocumentsUnknown`', schema: api.Status } }
 
 export const listPositions = defineRoute({
   method: 'GET',

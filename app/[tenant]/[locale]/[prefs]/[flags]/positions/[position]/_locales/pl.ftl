@@ -124,4 +124,5 @@ why-several = Więcej niż jedna funkcja tak się nazywa. Wybierz ją z listy fu
 all-positions = Wszystkie funkcje
 why-missing = Coś zostało puste albo nie jest datą. Spróbuj ponownie.
 why-refused = To zapisuje ktoś inny.
+why-documents = Dokumenty Twojej organizacji jeszcze nie dotarły z usługi, która je przechowuje. Spróbuj ponownie za jakiś czas.
 why-signed-out = Sesja była zakończona. Zaloguj się i spróbuj ponownie.

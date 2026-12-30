@@ -19,6 +19,12 @@
 
 .preview {
   color: var(--role-heading);
+  /* What another service says is as long as it says it is, with a space in it or none. */
+  overflow-wrap: anywhere;
+}
+
+/* What is kept, as it is kept: not the page's own words about it. */
+.data {
   font-family: var(--fgd-font-mono);
 }
 

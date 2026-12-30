@@ -5,6 +5,8 @@ site-description = Inicie sesión en { $name } y elija qué puede ver cada servi
 status-error = Error
 status-information = Información
 load-failed = No se pudo cargar.
+no-scripts-title = Esta página necesita JavaScript
+no-scripts-note = JavaScript está desactivado en este navegador. Actívelo en la configuración del navegador y vuelva a cargar esta página.
 save-failed = No se pudo guardar.
 saving = Guardando…
 sending = Enviando…
@@ -138,6 +140,7 @@ scope-residential-address = Dirección residencial
     .description = Donde vive.
 scope-membership = Membresía y cargos
     .description = Su membresía, que lleva { $source }, y los cargos que usted ocupa.
+scope-supplied = Lo que { $source } guarda sobre usted.
 scope-offline-access = Mantener la conexión
     .description = El servicio conserva el acceso aunque usted no lo esté usando. Puede quitarle el acceso cuando quiera.
 
