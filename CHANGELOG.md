@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.1.0-alpha.9
+
 ## 0.1.0-alpha.8
 
 - Who holds which position in the organization is kept here, at `/positions`: since when, until when, how they came to it, and who held it before. The organization's documents say which positions there are and who may write them down, an officer where they say nothing. What somebody holds is among the `roles` in their `membership`, their account shows it, and services hear of a change at once ([#38](https://github.com/fairgarden/id/pull/38))
