@@ -183,4 +183,5 @@ why-several = More than one position is called that. Choose it from the list of 
 all-positions = All Positions
 why-missing = Something was left empty, or is no date. Try again.
 why-refused = You are not the one who writes this down.
+why-documents = Your organization’s documents have not come yet from the service that keeps them. Try again in a while.
 why-signed-out = You had been signed out. Sign in, then try again.

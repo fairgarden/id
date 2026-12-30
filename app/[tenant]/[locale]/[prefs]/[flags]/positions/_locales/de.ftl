@@ -61,6 +61,7 @@ another-open = Weiter
 
 not-yours-title = Ämter trägt jemand anderes ein
 not-yours-note = Ihre eigenen Ämter stehen bei Ihren Angaben. Wer Ämter eintragen darf, ergibt sich aus den Dokumenten Ihrer Organisation.
+prove-first = Ihre E-Mail-Adresse muss bestätigt sein, bevor Sie sehen oder ändern können, wer welches Amt hat. Ob Sie das dürfen, stellt sich erst danach heraus.
 none-such = Dieses Amt gibt es nicht.
 unknown-title = Wir konnten nicht feststellen, was Sie ändern dürfen
-unknown-note = Der Dienst, der weiß, wer Mitglied ist, hat nicht geantwortet. Versuchen Sie es später noch einmal.
+unknown-note = Ein Dienst, der dafür gebraucht wird, hat nicht geantwortet. Versuchen Sie es später noch einmal.

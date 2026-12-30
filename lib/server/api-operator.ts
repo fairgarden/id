@@ -6,7 +6,7 @@ import { db } from './db.ts'
 import { ApiError } from './errors.ts'
 import { replaceKeys } from './keys.ts'
 import { operate } from './operator.ts'
-import { positionsHere, titleIn } from './position-titles.ts'
+import { positionsHere, refuseUntilKnown, titleIn } from './position-titles.ts'
 import { changing, give, holdersNow, holdersToCome, positionSiteOf, untilOf, withoutMeetings, type Position } from './positions.ts'
 import { KEY_USES } from './schema.ts'
 import type { Site } from './site.ts'
@@ -57,7 +57,9 @@ export const createKeyRotation = defineRoute({
 
 /** A position by the name that the documents have for it, and called as they call it. */
 const asSaid = async (site: Site, named: Position): Promise<Position> => {
-  const { said, called } = await positionsHere(site)
+  const here = await positionsHere(site)
+  refuseUntilKnown(here)
+  const { said, called } = here
   const id = called(named)
   return { id, title: titleIn(said, { ...named, id }) }
 }

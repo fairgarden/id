@@ -61,6 +61,7 @@ another-open = Continuar
 
 not-yours-title = Otra persona anota los cargos
 not-yours-note = Sus propios cargos están con sus datos. Los documentos de su organización deciden quién puede anotar los cargos.
+prove-first = Debe confirmar su dirección de correo electrónico antes de poder ver o cambiar quién ocupa cada cargo. Solo después se sabrá si le corresponde hacerlo.
 none-such = Ese cargo no existe.
 unknown-title = No pudimos saber qué puede cambiar
-unknown-note = El servicio que sabe quién es miembro no respondió. Inténtelo de nuevo en un rato.
+unknown-note = Un servicio necesario para esto no respondió. Inténtelo de nuevo en un rato.

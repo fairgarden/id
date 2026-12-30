@@ -118,4 +118,5 @@ why-several = Plusieurs fonctions portent ce nom. Choisissez la bonne dans la li
 all-positions = Toutes les fonctions
 why-missing = Quelque chose est resté vide ou n’est pas une date. Réessayez.
 why-refused = Quelqu’un d’autre s’occupe de noter cela.
+why-documents = Les documents de votre organisation ne sont pas encore arrivés du service qui les conserve. Réessayez dans un moment.
 why-signed-out = Votre session était fermée. Connectez-vous, puis réessayez.

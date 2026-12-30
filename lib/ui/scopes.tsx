@@ -43,7 +43,7 @@ const isMembership = ({ name }: Pick<Said, 'name'>): boolean => name === 'member
 export const scopeTitle = ({ name, title, source }: Said): ReactNode => (isMembership({ name }) ? <Locale.ScopeMembership /> : source ? title : (OWN[name]?.title ?? title))
 
 export const scopeDescription = ({ name, description, source }: Omit<Said, 'title'> & { description: string }, asks: Asks): ReactNode => {
-  if (source) return isMembership({ name }) ? <Locale.ScopeMembership.Description source={source} /> : description
+  if (source) return isMembership({ name }) ? <Locale.ScopeMembership.Description source={source} /> : <Locale.ScopeSupplied source={source} />
   const own = OWN[name]?.description
   return typeof own === 'function' ? own(asks) : (own ?? description)
 }

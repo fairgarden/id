@@ -788,6 +788,12 @@ export interface Messages {
   WhyRefused: Message<Record<never, never>>
   /**
    * ```ftl
+   * why-documents = Your organization’s documents have not come yet from the service that keeps them. Try again in a while.
+   * ```
+   */
+  WhyDocuments: Message<Record<never, never>>
+  /**
+   * ```ftl
    * why-signed-out = You had been signed out. Sign in, then try again.
    * ```
    */

@@ -146,8 +146,8 @@ test.describe('while a page loads', () => {
       .evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().top)))
 
   const parts: Record<(typeof ACCOUNT_PAGES)[number], string> = {
-    '/': 'h1, h1 + p, header + div > :first-child, li:first-child, li:first-child h2',
-    '/account': 'h1, header + div > *, label, legend, input:not([type=radio], [aria-hidden=true]), textarea',
+    '/': 'h1, h1 + p, noscript + div > :first-child, li:first-child, li:first-child h2',
+    '/account': 'h1, noscript + div > *, label, legend, input:not([type=radio], [aria-hidden=true]), textarea',
     '/account/checks': 'h1, h1 + p',
     '/checks': 'h1, h1 + p',
     '/checks/person': 'h1, h1 + p',

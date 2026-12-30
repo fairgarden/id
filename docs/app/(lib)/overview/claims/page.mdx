@@ -64,6 +64,28 @@ somebody has, for whoever [checks details](/overview/checking#who-may), and whet
 members, for their [name tags](/overview/name-tags#who-can-have-one). That is up to 25
 reviews at once, one for each, and up to 100 for one search.
 
+## What the person sees
+
+The consent screen says a `membership` in the language of the page: that somebody is a member, since
+which day, and what they hold. It knows the `status` of a member (`active`, `probationary`, `lapsed`, `suspended`), of
+an `advisor` and of an `organizer`, who sets the organization up.
+
+- `since` is a day (`2023-04-01`) or a moment. A day is the same one everywhere, and so is a moment at the very start of
+  one in UTC. Any other moment is on the day it was where the reader is, by the time zone of their browser.
+- Whatever it has no words for is shown by its plain name and value: `level: gold`. That goes for another claim, for
+  something else in a `membership`, and for a `status` or `since` of another kind. Nothing is left out, so give
+  things names that people can read.
+- The first eight lines are beside what there is to select, and up to 300 characters of each. The rest is under a button,
+  up to 200 lines of 2,000 characters. Past that, the page says that there is more.
+- Where the service does not answer in time, the page says that it can't show what would be shared, and that it is shared
+  all the same if they allow it. A button asks the service again, and leaves what they selected as it is.
+- What is kept back without a reason is said to be, but not what it is.
+- A reason is shown as it is written. Nothing in an answer or in the organization’s documents says in which language it
+  is, so the page marks it as of no known language (`lang=""`), and sets it in the direction of its own letters.
+  The same goes for the names and values of the service.
+
+[The API](/api/interactions#what-would-be-shared) has all of it as the service sent it.
+
 ## The positions somebody holds
 
 `membership` is the one claim that id adds something to. The service that keeps the membership says who

@@ -17,6 +17,7 @@ import { useSession } from '@fairgarden/id/lib/client/session'
 import { localTime } from '@fairgarden/id/lib/client/time'
 import { Link, useHref } from '@fairgarden/id/lib/link'
 import { Loading } from '@fairgarden/id/lib/ui/Loading'
+import { NoScripts } from '@fairgarden/id/lib/ui/NoScripts'
 import { Note, Page, Section, Stack } from '@fairgarden/id/lib/ui/Page'
 import { Words } from '@fairgarden/id/lib/ui/Words'
 import { useText } from '@fairgarden/localization/locale'
@@ -183,17 +184,20 @@ function PackageSection({ policy, pkg }: { policy: Policy; pkg: Package }) {
 function PolicySkeleton() {
   return (
     <Page title={<Locale.Policy />} lede={<LocalePolicy.PrivacyLede />}>
+      <NoScripts />
       <PrivacySections privacy={undefined} />
-      <Loading>
-        {/* Which version it is, what it was built from and where it is kept, as `fg-dist policy build` says of each, and the whole of it. */}
-        <SpecList>
-          {['9ch', '10ch', '7ch', '11ch'].map((width) => (
-            <SpecListItem key={width} label={<Skeleton width={width} />}>
-              <Skeleton width="24ch" />
-            </SpecListItem>
-          ))}
-        </SpecList>
-      </Loading>
+      <div className={styles.waits}>
+        <Loading>
+          {/* Which version it is, what it was built from and where it is kept, as `fg-dist policy build` says of each, and the whole of it. */}
+          <SpecList>
+            {['9ch', '10ch', '7ch', '11ch'].map((width) => (
+              <SpecListItem key={width} label={<Skeleton width={width} />}>
+                <Skeleton width="24ch" />
+              </SpecListItem>
+            ))}
+          </SpecList>
+        </Loading>
+      </div>
     </Page>
   )
 }

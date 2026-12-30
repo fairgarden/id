@@ -208,6 +208,17 @@ adopted, at `/api/v1alpha1/policydeliveries`, and id fetches its part of the
 policy and keeps it in `id_delivered_policies`. It decides by that from then on,
 with procedure down too.
 
+Its part is all that id asks of the documents. A release that asks more than the one
+before asks procedure for its part again once it runs, with nothing adopted. Until that
+is here, it decides by the whole of what the site was given last.
+
+What was adopted last is what counts, whichever release or deployment it was given to. So a site
+goes by the same documents after going back to the release before, and here again.
+
+What an older deployment was given has only the rules there were for that one. Where it has none
+for [positions](/overview/positions#which-there-are), nobody can tell whether the documents have
+any. Then nothing is written down of a position until procedure has delivered them again.
+
 Mounted beside procedure in a monolith, it works out where that is. Elsewhere,
 `FG_ID_PROCEDURE_URL` says, and it takes a delivery from nobody else: each is
 signed with a key procedure publishes at its `/auth/jwks`. How it works is in the

@@ -1,4 +1,3 @@
-import { NoScript } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/NoScript'
 import { BatchPage } from './Batch'
 
 /**
@@ -8,10 +7,5 @@ import { BatchPage } from './Batch'
  */
 export default async function Page({ params }: { params: Promise<{ name: string }> }) {
   const { name } = await params
-  return (
-    <>
-      <NoScript to={`/tags/${name}/print`} />
-      <BatchPage name={name} />
-    </>
-  )
+  return <BatchPage name={name} />
 }

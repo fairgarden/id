@@ -116,7 +116,7 @@ const accountOf = async (database: Database, tenant: string, interaction: OidcIn
   return account && withUsername(database, account)
 }
 
-/** A delegated claim, as lines of text a person can read. */
+/** A delegated claim, as lines of text: for `preview`. The page says it in the reader’s own language, from `supplied`: see `lib/supplied.ts`. */
 const describe = (value: unknown): string[] => {
   if (value === null || value === undefined) return []
   if (Array.isArray(value)) return [value.length ? value.map(String).join(', ') : 'none']
@@ -192,18 +192,15 @@ const consentOf = async (
         purpose: 'Preview',
         signingJwk: await currentSigningKey(site),
       })
-    : { claims: {}, reasons: {} }
+    : { claims: {}, reasons: {}, unanswered: [] }
 
   const scopes = missing.map((name): api.ScopeRequest => {
     const info = scopeInfo(services, name)
     // What another service would share, and what its own policy keeps back.
-    const withheld = info.source
-      ? Object.entries(delegated.reasons)
-          .filter(([what]) => info.claims.some((claim) => what === claim || what.startsWith(`${claim}.`)))
-          .map(([, reason]) => `Not shared: ${reason}`)
-      : []
-    const preview = info.source
-      ? [...info.claims.flatMap((claim) => describe(delegated.claims[claim])), ...withheld]
+    const supplied = info.source ? Object.fromEntries(info.claims.filter((claim) => Object.hasOwn(delegated.claims, claim)).map((claim) => [claim, delegated.claims[claim]])) : null
+    const reasons = info.source ? Object.entries(delegated.reasons).filter(([what]) => info.claims.some((claim) => what === claim || what.startsWith(`${claim}.`))) : []
+    const preview = supplied
+      ? [...Object.values(supplied).flatMap(describe), ...reasons.map(([, reason]) => `Not shared: ${reason}`)]
       : (previewOwnScope(name, account) ?? null)
     return {
       name,
@@ -217,6 +214,10 @@ const consentOf = async (
       // Where the policy gives none, the page says so in its own language.
       reason: available.has(name) || isUnexplained(release.reasons[name]) ? null : (release.reasons[name] ?? null),
       preview,
+      supplied,
+      // Said by that service, so it is whatever that service sent. What it gives no words for is kept back all the same.
+      withheld: reasons.map(([claim, reason]) => ({ claim, reason: typeof reason === 'string' && reason.trim() !== '' ? reason : null })),
+      ...(info.source ? { unanswered: delegated.unanswered.includes(name) } : {}),
       previously: previously.get(name) ?? null,
     }
   })

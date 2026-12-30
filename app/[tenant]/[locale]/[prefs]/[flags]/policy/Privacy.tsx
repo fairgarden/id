@@ -52,6 +52,7 @@ export function PrivacySections({ privacy }: { privacy: Privacy | undefined }) {
   const { signedInDays, sharedDays, decisionsDays } = privacy ?? USUAL
   // The words themselves, covered: on a phone they may take a line of their own.
   const known = (words: ReactNode) => (privacy ? words : <Skeleton>{words}</Skeleton>)
+  const waits = privacy ? undefined : styles.waits
   return (
     <>
       <Section title={<LocalePolicy.Kept />}>
@@ -81,9 +82,9 @@ export function PrivacySections({ privacy }: { privacy: Privacy | undefined }) {
           <SpecListItem label={<Locale.YourDetails />}>
             <LocalePolicy.HowLongAccount />
           </SpecListItem>
-          <SpecListItem label={<LocalePolicy.SignIns />}>{known(days(signedInDays))}</SpecListItem>
-          <SpecListItem label={<Locale.WhatYouShare />}>{known(<LocalePolicy.HowLongShared time={days(sharedDays)} />)}</SpecListItem>
-          <SpecListItem label={<Locale.Decisions />}>{known(days(decisionsDays))}</SpecListItem>
+          <SpecListItem className={waits} label={<LocalePolicy.SignIns />}>{known(days(signedInDays))}</SpecListItem>
+          <SpecListItem className={waits} label={<Locale.WhatYouShare />}>{known(<LocalePolicy.HowLongShared time={days(sharedDays)} />)}</SpecListItem>
+          <SpecListItem className={waits} label={<Locale.Decisions />}>{known(days(decisionsDays))}</SpecListItem>
         </SpecList>
       </Section>
 
@@ -104,7 +105,7 @@ export function PrivacySections({ privacy }: { privacy: Privacy | undefined }) {
               <LocalePolicy.ChoiceDecisions />
             </TextLink>
           </li>
-          <li>{privacy ? <LocalePolicy.ChoiceRemove keeper={privacy.keeper} /> : <Skeleton width="80%" />}</li>
+          <li className={waits}>{privacy ? <LocalePolicy.ChoiceRemove keeper={privacy.keeper} /> : <Skeleton width="80%" />}</li>
         </ul>
       </Section>
     </>

@@ -10,6 +10,7 @@ import { signInUrl, useSession } from '@fairgarden/id/lib/client/session'
 import { returnPageOf, type AccountPage } from '@fairgarden/id/lib/pages'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
 import { EmailStanding } from './EmailStanding'
+import { NoScripts } from './NoScripts'
 import { NotSignedIn } from './NotSignedIn'
 import { Page } from './Page'
 
@@ -31,6 +32,7 @@ export function SignedIn<T>({
   addressNote,
   load,
   loading,
+  without,
   children,
 }: {
   page: AccountPage
@@ -60,6 +62,8 @@ export function SignedIn<T>({
     update: (change: Partial<T>) => void,
     changes: Partial<T>
   ) => ReactNode
+  /** What there is to do without JavaScript, which the page itself needs. */
+  without?: ReactNode
   children: (loaded: T, update: (change: Partial<T>) => void) => ReactNode
 }) {
   const call = useApi()
@@ -109,7 +113,8 @@ export function SignedIn<T>({
   const account = session?.status.account
   const said = typeof lede !== 'function' ? lede : account ? lede(account) : error ? null : <Skeleton width="22ch" />
   return (
-    <Page title={title} lede={said}>
+    <Page scripted title={title} lede={said}>
+      <NoScripts>{without}</NoScripts>
       {address && (account || !error) ? <EmailStanding note={addressNote} onChanged={(changed) => update(address(changed))} /> : null}
       {error ? (
         <Alert status="danger" statusLabel={<Locale.StatusError />} title={<Locale.LoadFailed />}>

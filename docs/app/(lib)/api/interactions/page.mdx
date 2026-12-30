@@ -35,7 +35,7 @@ fetched as JSON it is the `Interaction`.
   which is worth saying.
 - `ConsentRequired` — `status.consent.scopes` lists each scope asked for, with
   its title, whether it is sensitive or required, which service supplies it,
-  whether policy allows it and why not, and a preview of what would be shared.
+  whether policy allows it and why not, and [what would be shared](#what-would-be-shared).
   `status.consent.legalName` is what becomes of their legal name: the service does not get it
   (`Private`), asks for it here (`Asked`), always gets it (`Required`), or was allowed it
   before (`Allowed`).
@@ -101,3 +101,34 @@ is not registered is `404`, and one removed just now `410`, both with
 `details.kind` `Passkey`. Without that, a `410` is about the challenge, which
 lasts five minutes, or the sign-in, and the passkey is fine: never tell a
 browser to forget one because of it.
+
+## What would be shared
+
+Each of `status.consent.scopes` says what the service would be told:
+
+| | |
+| --- | --- |
+| `preview` | the same as lines of plain text, to show without knowing what is in it: of another service by the names it has for things, and then `Not shared: `, in English, before each reason. `null` where there is nothing to show |
+| `supplied` | what [another service](/overview/claims) says of the person, claim by claim, as it sent it. `null` for what the id service keeps itself |
+| `withheld` | what that service keeps back, each a `claim` or a part of one, and the `reason` it gave, which is `null` where it gave none in words. Empty where that is nothing, and for what the id service keeps itself |
+| `unanswered` | whether that service did not answer in time. What it has is not known then, and the rest of these are empty. Left out for what the id service keeps itself |
+
+```json
+{
+  "name": "membership",
+  "source": "Members",
+  "preview": ["status: active", "since: 2023-04-01", "roles: Secretary", "Not shared: Those stay with the treasurer."],
+  "supplied": { "membership": { "status": "active", "since": "2023-04-01", "roles": ["Secretary"] } },
+  "withheld": [{ "claim": "membership.dues", "reason": "Those stay with the treasurer." }],
+  "unanswered": false
+}
+```
+
+A page that says it in the person’s language goes by `supplied` and `withheld`, as
+[the consent screen](/overview/claims#what-the-person-sees) does. Both are somebody else’s data: look at the
+shape of everything before you show it, and limit how much of it you show. A `reason`, there and in the scope
+itself, is in the language of whoever wrote it.
+
+Never show an `unanswered` scope as an empty one. The service is asked again when the data is given out, so
+all that it has then is shared if the person allows it. Say both, and `GET` the interaction again to have the service
+asked again.

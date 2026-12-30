@@ -33,6 +33,7 @@ const WHY: Record<Extract<Told, { why: string }>['why'], ReactNode> = {
   refused: <LocalePosition.WhyRefused />,
   'signed-out': <LocalePosition.WhySignedOut />,
   unknown: <LocalePositions.UnknownNote />,
+  documents: <LocalePosition.WhyDocuments />,
   failed: <Locale.ErrorUnknown />,
 }
 

@@ -5,6 +5,8 @@ site-description = { $name } میں سائن ان کریں، اور چنیں ک�
 status-error = خرابی
 status-information = معلومات
 load-failed = لوڈ نہیں ہو سکا۔
+no-scripts-title = اس صفحے کے لیے JavaScript ضروری ہے
+no-scripts-note = اس براؤزر میں JavaScript بند ہے۔ براؤزر کی ترتیبات میں اسے آن کریں، پھر یہ صفحہ دوبارہ لوڈ کریں۔
 save-failed = محفوظ نہیں ہو سکا۔
 saving = محفوظ ہو رہا ہے…
 sending = بھیجا جا رہا ہے…
@@ -138,6 +140,7 @@ scope-residential-address = رہائشی پتہ
     .description = جہاں آپ کی رہائش ہے۔
 scope-membership = ممبرشپ اور عہدے
     .description = آپ کی ممبرشپ، جو { $source } رکھتا ہے، اور آپ کے عہدے۔
+scope-supplied = وہ معلومات جو { $source } آپ کے بارے میں رکھتا ہے۔
 scope-offline-access = رابطہ قائم رکھیں
     .description = سروس استعمال میں نہ ہو تب بھی اس کی رسائی باقی رہے گی، جب تک آپ اسے ختم نہ کریں۔
 

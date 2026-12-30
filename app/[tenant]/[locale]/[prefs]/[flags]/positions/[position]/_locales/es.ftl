@@ -118,4 +118,5 @@ why-several = Más de un cargo se llama así. Elíjalo en la lista de cargos.
 all-positions = Todos los cargos
 why-missing = Algo quedó vacío o no es una fecha. Inténtelo de nuevo.
 why-refused = Eso lo anota otra persona.
+why-documents = Los documentos de su organización todavía no han llegado del servicio que los guarda. Inténtelo de nuevo en un rato.
 why-signed-out = Su sesión estaba cerrada. Inicie sesión e inténtelo de nuevo.

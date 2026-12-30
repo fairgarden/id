@@ -58,6 +58,7 @@ another-open = 继续
 
 not-yours-title = 职务由其他人登记
 not-yours-note = 您自己的职务在您的资料中。谁可以登记职务，由您组织的文件决定。
+prove-first = 您需要先验证您的电子邮箱地址，才能查看或更改各职务由谁担任。您是否有此权限，要在验证之后才能确定。
 none-such = 没有这个职务。
 unknown-title = 我们无法得知您可以更改什么
-unknown-note = 掌握会员信息的服务没有回应。请过一会儿再试。
+unknown-note = 此操作所需的服务没有回应。请过一会儿再试。

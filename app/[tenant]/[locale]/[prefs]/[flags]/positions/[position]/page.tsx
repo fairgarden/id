@@ -129,7 +129,7 @@ export default async function PositionPage({ params }: { params: Promise<{ tenan
       )
     }
     return (
-      <Without code={code}>
+      <Without code={code} tenant={tenant}>
         <Became told={told ?? (isTooLong ? { why: 'too-long' } : undefined)} />
       </Without>
     )

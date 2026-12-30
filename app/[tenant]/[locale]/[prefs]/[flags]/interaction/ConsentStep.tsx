@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Button } from '@fairgarden/design/actions/button'
 import { Link as TextLink } from '@fairgarden/design/actions/link'
-import { Tag } from '@fairgarden/design/feedback/tag'
+import { useToastManager } from '@fairgarden/design/feedback/toast'
 import { Checkbox } from '@fairgarden/design/forms/checkbox'
 import { CheckboxGroup } from '@fairgarden/design/forms/checkbox-group'
 import type { Account, Interaction, ScopeRequest } from '@fairgarden/id/lib/api/schemas'
@@ -12,12 +12,10 @@ import { plainDigits } from '@fairgarden/id/lib/client/digits'
 import { useNameCheck } from '@fairgarden/id/lib/client/preferred-name'
 import { nameFrom } from '@fairgarden/id/lib/display-name'
 import { useText } from '@fairgarden/localization/locale'
-import { pronounsOf } from '@fairgarden/id/lib/gender'
-import { languageOf } from '@fairgarden/id/lib/languages'
 import { Link } from '@fairgarden/id/lib/link'
 import { Failure } from '@fairgarden/id/lib/ui/Failure'
 import { Note, Page, Stack } from '@fairgarden/id/lib/ui/Page'
-import { scopeDescription, scopeTitle } from '@fairgarden/id/lib/ui/scopes'
+import { scopeTitle } from '@fairgarden/id/lib/ui/scopes'
 import { NameQuestion } from '@fairgarden/id/lib/ui/NameQuestion'
 import { VerifySection } from '@fairgarden/id/lib/ui/VerifySection'
 import { Locale } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/_locales'
@@ -25,6 +23,8 @@ import { LocaleInteraction } from './_locales'
 import { KeptField, type Typing } from './KeptField'
 import type { GoOn } from './page'
 import { PreferredName } from './PreferredName'
+import { isProfile, ScopeDetails } from './ScopeDetails'
+import { AskAgain, SuppliedRest } from './Supplied'
 import styles from './consent.module.css'
 
 /**
@@ -44,12 +44,15 @@ export function ConsentStep({
   path,
   onDecided,
   onChanged,
+  onAsk,
   goOn,
 }: {
   interaction: Interaction
   path: (sub?: string) => string
   onDecided: (interaction: Interaction) => void
   onChanged: (account: Account) => void
+  /** Ask for the sign-in again, and with it every service that supplies something. */
+  onAsk: () => Promise<Interaction>
   goOn: GoOn
 }) {
   const call = useApi()
@@ -67,11 +70,14 @@ export function ConsentStep({
       .map((scope) => scope.name)
   )
   const [busy, setBusy] = useState<'allow' | 'cancel' | Kept>()
-  const [error, setError] = useState<string>()
+  const [asking, setAsking] = useState<string>()
+  const [error, setError] = useState<{ of: 'saving' | 'asking'; message: string }>()
   const [typed, setTyped] = useState({ preferredName: '', phoneNumber: '' })
   const [wrong, setWrong] = useState<{ field: Kept; message: string }>()
-  const [kept, setKept] = useState<Kept>()
-  const numberBox = useRef<HTMLElement>(null)
+  /** The scope whose box is gone to, once the button under it that they pressed is gone. */
+  const [next, setNext] = useState<string>()
+  const boxes = useRef(new Map<string, HTMLElement>())
+  const toasts = useToastManager()
   const missing = { preferredName: useText(LocaleInteraction.PreferredNameMissing), phoneNumber: useText(LocaleInteraction.PhoneNumberWrong) }
   const use = useText(LocaleInteraction.UseName)
   const allowing = useText(LocaleInteraction.Allow)
@@ -80,10 +86,9 @@ export function ConsentStep({
   const account = interaction.status.account
   const showing = interaction.status.consent?.showing === true
 
-  // The button they pressed is gone: to the box it was for. A name says itself what came of it.
   useEffect(() => {
-    if (kept === 'phoneNumber') numberBox.current?.focus()
-  }, [kept])
+    if (next) boxes.current.get(next)?.focus()
+  }, [next])
 
   const given = { preferredName: nameFrom(typed.preferredName), phoneNumber: plainDigits(typed.phoneNumber).trim() || null }
 
@@ -134,13 +139,35 @@ export function ConsentStep({
       setBusy(field)
       if (!(await keep(field))) return
       setBusy(undefined)
-      setKept(field)
+      // A name says itself what came of it.
+      if (field === 'phoneNumber') setNext('phone_shown')
     },
     error: wrong?.field === field ? wrong : undefined,
     question: field === 'preferredName' && check.asked?.action === use ? <NameQuestion asked={check.asked} /> : undefined,
     saving: busy === field,
-    disabled: busy !== undefined,
+    // What is asked for meanwhile could have been read before this was kept.
+    disabled: busy !== undefined || asking !== undefined,
   })
+
+  /** Ask a service that did not answer once more. What they selected and typed stays as it is. */
+  const askAgain = async ({ name, source }: ScopeRequest) => {
+    setError(undefined)
+    setNext(undefined)
+    setAsking(name)
+    try {
+      const { status } = await onAsk()
+      if (status.consent?.scopes.some((scope) => scope.name === name && scope.unanswered)) toasts.add({ id: 'unanswered', status: 'warning', title: <LocaleInteraction.StillUnanswered source={source ?? ''} /> })
+      else {
+        // It stays until it is closed, and says what is no longer so.
+        toasts.close('unanswered')
+        setNext(name)
+      }
+    } catch (failure) {
+      if (await goOn(failure)) return
+      setError({ of: 'asking', message: messageOf(failure) })
+    }
+    setAsking(undefined)
+  }
 
   const decide = async (allow: boolean) => {
     setError(undefined)
@@ -165,7 +192,7 @@ export function ConsentStep({
       )
     } catch (failure) {
       if (await goOn(failure)) return
-      setError(messageOf(failure))
+      setError({ of: 'saving', message: messageOf(failure) })
       setBusy(undefined)
     }
   }
@@ -179,19 +206,23 @@ export function ConsentStep({
       lede={showing ? <LocaleInteraction.ShowLede client={client.name} /> : <LocaleInteraction.ConsentLede client={client.name} />}
     >
       {error ? (
-        <Failure title={<LocaleInteraction.ConsentFailed />}>{error}</Failure>
+        <Failure title={error.of === 'asking' ? <Locale.LoadFailed /> : <LocaleInteraction.ConsentFailed />}>{error.message}</Failure>
       ) : null}
       <CheckboxGroup className={styles.list} aria-label={showing ? shown : sharing} value={chosen} onValueChange={setChosen}>
         {scopes.map((scope) => (
           <Fragment key={scope.name}>
             <Checkbox
-              ref={scope.name === 'phone_shown' ? numberBox : undefined}
+              ref={(box) => {
+                if (box) boxes.current.set(scope.name, box)
+              }}
               value={scope.name}
               disabled={scope.required || !scope.available || busy !== undefined}
               description={<ScopeDetails scope={scope} client={client} account={account} />}
             >
               {scopeTitle(scope)}
             </Checkbox>
+            {scope.source ? <SuppliedRest scope={scope} /> : null}
+            <AskAgain scope={scope} asking={asking === scope.name} disabled={asking !== undefined || busy !== undefined} onAsk={() => askAgain(scope)} />
             {isProfile(scope) && scope.available && account ? (
               <PreferredName
                 interaction={interaction}
@@ -230,12 +261,12 @@ export function ConsentStep({
           variant="solid"
           size="lg"
           onClick={() => decide(true)}
-          disabled={busy !== undefined}
+          disabled={busy !== undefined || asking !== undefined}
           aria-busy={busy === 'allow' || undefined}
         >
           {busy === 'allow' ? <Locale.Saving /> : showing ? <LocaleInteraction.SaveChoices /> : <LocaleInteraction.Allow />}
         </Button>
-        <Button size="lg" onClick={() => decide(false)} disabled={busy !== undefined}>
+        <Button size="lg" onClick={() => decide(false)} disabled={busy !== undefined || asking !== undefined}>
           <Locale.Cancel />
         </Button>
       </Stack>
@@ -254,100 +285,5 @@ export function ConsentStep({
   )
 }
 
-/** This service's own, which has their name in it. */
-const isProfile = (scope: ScopeRequest) => scope.name === 'profile' && !scope.source
-
-/** What sharing a scope would share, in the page's language where it is ours to say. */
-const previewOf = (scope: ScopeRequest, account: InteractionAccount, gender: string | undefined) => {
-  if (scope.source || !account) return scope.preview
-  // What may have changed since the page was asked for.
-  if (['email', 'email_shown'].includes(scope.name)) return account.emailVerified ? [account.email] : []
-  if (['phone', 'phone_shown'].includes(scope.name)) return account.phoneNumber ? [account.phoneNumber] : []
-  return isProfile(scope)
-    ? [account.displayName, account.username, languageOf(account.locale)?.name, gender, pronounsOf(account)].filter((line) => line != null)
-    : scope.preview
-}
-
-type InteractionAccount = Interaction['status']['account']
-
-/** Whether somebody checked what it would share, which the service is told with it. */
-const isVerified = (scope: string, account: InteractionAccount): boolean =>
-  (scope === 'legal_name' && account?.legalNameVerified) ||
-  (scope === 'address' && account?.mailingAddressVerified) ||
-  (scope === 'residential_address' && account?.residentialAddressVerified) ||
-  false
-
 /** What they can give their account from here. */
 type Kept = 'preferredName' | 'phoneNumber'
-
-function ScopeDetails({
-  scope,
-  client,
-  account,
-}: {
-  scope: ScopeRequest
-  client: Interaction['spec']['client']
-  account: InteractionAccount
-}) {
-  const genders = {
-    male: useText(Locale.GenderMale),
-    female: useText(Locale.GenderFemale),
-    other: useText(Locale.GenderOther),
-  }
-  const preview = previewOf(scope, account, account?.gender ? genders[account.gender] : undefined)
-  const unverified = ['email', 'email_shown'].includes(scope.name) && !scope.source && account && !account.emailVerified
-  return (
-    <span className={styles.details}>
-      <span>{scopeDescription(scope, { client: client.name, usernames: Boolean(account?.username ?? account?.usernameHeld) })}</span>
-      {unverified ? (
-        <span className={styles.missing}>
-          <LocaleInteraction.ScopeUnverified email={account.email} />
-        </span>
-      ) : preview && preview.length > 0 ? (
-        <span className={styles.preview}>
-          {preview.map((line, index) => (
-            <span key={index}>{line}</span>
-          ))}
-        </span>
-      ) : preview ? (
-        <span className={styles.missing}>
-          <LocaleInteraction.ScopeEmpty />
-        </span>
-      ) : null}
-      {/* From the start, not once it is unticked: nothing moves under their hand. */}
-      {client.ours && isProfile(scope) && scope.available && !scope.required && scope.previously === 'granted' ? (
-        <span>
-          <LocaleInteraction.ScopeNameStays />
-        </span>
-      ) : null}
-      {scope.available ? null : <span className={styles.missing}>{scope.reason ?? <LocaleInteraction.ScopeUnexplained />}</span>}
-      <span className={styles.tags}>
-        {scope.required ? (
-          <Tag>
-            <LocaleInteraction.ScopeRequired />
-          </Tag>
-        ) : null}
-        {!scope.source && isVerified(scope.name, account) ? (
-          <Tag>
-            <LocaleInteraction.ScopeVerified />
-          </Tag>
-        ) : null}
-        {scope.sensitive ? (
-          <Tag>
-            <LocaleInteraction.ScopeSensitive />
-          </Tag>
-        ) : null}
-        {scope.source ? (
-          <Tag>
-            <LocaleInteraction.ScopeSource source={scope.source} />
-          </Tag>
-        ) : null}
-        {!scope.available ? (
-          <Tag>
-            <LocaleInteraction.ScopeUnavailable client={client.name} />
-          </Tag>
-        ) : null}
-      </span>
-    </span>
-  )
-}

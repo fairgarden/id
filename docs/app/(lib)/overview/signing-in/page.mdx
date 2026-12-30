@@ -301,6 +301,15 @@ sentence about one person, written when it is needed. The account keeps what som
 domain writes the cookies itself from the claims, as `apps/members` does in
 `lib/remember.ts`.
 
+## Without JavaScript
+
+Signing in needs it, and so do the link that verifies an address and the pages of an account. In a browser
+that has it turned off, each says so in place of what would be on its way, and what to do: turn it on, and load the page
+again. A sign-in goes on from there, and so does a link from an email.
+
+`/login`, `/sign-out`, `/signed-out` and [`/positions`](/overview/positions) do without, and so do the pages that
+[print name tags](/overview/name-tags).
+
 ## Signing out
 
 A service sends someone to `/oidc/session/end`, with its `client_id` or the ID token as `id_token_hint`. They

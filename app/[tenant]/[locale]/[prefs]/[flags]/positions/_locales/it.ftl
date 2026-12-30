@@ -61,6 +61,7 @@ another-open = Continua
 
 not-yours-title = Le cariche le annota qualcun altro
 not-yours-note = Le sue cariche sono tra i suoi dati. I documenti della sua organizzazione stabiliscono chi può annotare le cariche.
+prove-first = Deve confermare il suo indirizzo email prima di poter vedere o cambiare chi ricopre ogni carica. Solo dopo si potrà sapere se può farlo.
 none-such = Questa carica non esiste.
 unknown-title = Non siamo riusciti a sapere che cosa può modificare
-unknown-note = Il servizio che sa chi è membro non ha risposto. Riprovi tra un po’.
+unknown-note = Un servizio necessario per questo non ha risposto. Riprovi tra un po’.

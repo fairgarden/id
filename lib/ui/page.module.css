@@ -10,6 +10,14 @@
   gap: var(--size-px-2-5);
 }
 
+/* What only scripts would go on with: without them it would stand there as if something were on its way. */
+@media (scripting: none) {
+  .waiting,
+  .scripted > :not(.header, noscript) {
+    display: none;
+  }
+}
+
 .section,
 .stack,
 .tight {

@@ -11,16 +11,19 @@ export function Page({
   trail,
   title,
   lede,
+  scripted = false,
   children,
 }: {
   /** The page that this one is under, where there is one: a Breadcrumb. */
   trail?: ReactNode
   title: ReactNode
   lede?: ReactNode
+  /** Whether all that is under its title is made by scripts. Where there are none that is gone, and what `NoScripts` says is there. */
+  scripted?: boolean
   children?: ReactNode
 }) {
   return (
-    <div className={styles.page}>
+    <div className={scripted ? `${styles.page} ${styles.scripted}` : styles.page}>
       <header className={styles.header}>
         {trail}
         <h1 className={type.typeH2}>{title}</h1>

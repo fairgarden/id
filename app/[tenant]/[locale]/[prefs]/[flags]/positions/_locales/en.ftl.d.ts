@@ -363,6 +363,14 @@ export interface Messages {
    */
   NotYoursNote: Message<Record<never, never>>
   /**
+   * Under the title, in place of all of it, to somebody who has yet to prove that their own address is theirs. How to do that comes after it.
+   *
+   * ```ftl
+   * prove-first = Your email address has to be verified before you can see or change who holds a position. Whether you may is found out after that.
+   * ```
+   */
+  ProveFirst: Message<Record<never, never>>
+  /**
    * ```ftl
    * none-such = There is no such position.
    * ```
@@ -376,7 +384,7 @@ export interface Messages {
   UnknownTitle: Message<Record<never, never>>
   /**
    * ```ftl
-   * unknown-note = The service that knows who is a member did not answer. Try again in a while.
+   * unknown-note = A service that this needs did not answer. Try again in a while.
    * ```
    */
   UnknownNote: Message<Record<never, never>>

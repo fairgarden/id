@@ -465,7 +465,23 @@ export const ScopeRequest = define(
       .string()
       .nullable()
       .describe('Why policy keeps it from this service, in words to show the person. Null where it is available, and where the policy does not say'),
-    preview: z.array(z.string()).nullable().describe('What would be shared, where known'),
+    preview: z.array(z.string()).nullable().describe('What would be shared, where known, as lines of plain text. Of another service, by the names it has for things; and then `Not shared: `, for each that was kept back'),
+    supplied: z
+      .record(z.string(), z.unknown())
+      .nullable()
+      .describe('What the service that supplies it says of the person, claim by claim, as the service that asks would be told it: another’s data, in whatever shape it is. Null where this service keeps it'),
+    withheld: z
+      .array(
+        z.object({
+          claim: z.string().describe('What was kept back: a claim, or a part of one, as `membership.roles`'),
+          reason: z.string().nullable().describe('Why, in the words of that service or of the organization’s documents, and in their language. Null where it gives none'),
+        })
+      )
+      .describe('What the service that supplies it keeps back. Empty where that is nothing, and where this service keeps it'),
+    unanswered: z
+      .boolean()
+      .optional()
+      .describe('Whether the service that supplies it did not answer in time, so that what it has is not known: `supplied` and `preview` are empty then. It is asked again when the data is given out, so all that it has is shared if the person allows it. Ask for the interaction again to ask it again. Left out where this service keeps it'),
     previously: z
       .enum(['granted', 'refused'])
       .nullable()

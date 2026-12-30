@@ -129,6 +129,72 @@ signed-in-as = Signed in as { $email }.
 # Of what somebody goes by, which a service was told before, and may be told no more.
 scope-name-stays = Even if you stop sharing this, your name stays on what you did there.
 scope-empty = Nothing added yet.
+# What another service says of somebody, as it would be shared: each a line by itself.
+# Whether they are a member of the organization, and since when. In a language
+# that would have to know their gender for it, of the membership instead.
+member = Member
+# Variables:
+#   $day (DateTime) - When they became one.
+member-since = Member since { DATETIME($day, dateStyle: "long") }
+# Somebody who helps the organization without being one of its members.
+member-advisor = Advisor, not a member
+# Variables:
+#   $day (DateTime) - When they became that.
+member-advisor-since = Advisor since { DATETIME($day, dateStyle: "long") }, not a member
+# For the first while, where the organization has such a time.
+member-probationary = Probationary member
+member-lapsed = Membership lapsed
+member-suspended = Membership suspended
+# Whoever puts the site online for an organization that has no members yet.
+member-organizer = Setting the organization up
+# On a line under one of these four, whose words don’t say since when.
+# Variables:
+#   $day (DateTime) - When they became a member.
+member-joined = Joined { DATETIME($day, dateStyle: "long") }
+# Before the names of them all.
+member-holds = Positions and committees:
+# Between two of those names, with the space after it.
+member-comma = ,{ " " }
+member-holds-none = No positions or committees
+# Of whoever sets the organization up.
+member-as-officer = Counted as an officer until it is set up
+# What goes by the name of each in their profile, before it.
+gender-is = Gender:
+language-is = Language:
+pronouns-are = English pronouns:
+# Before why the service that keeps it doesn’t share it, in its own words.
+not-shared = Not shared:
+# The same, where that service gives no words for it.
+# Variables:
+#   $source (String)
+not-shared-unsaid = Some of this is not shared, and { $source } does not say why.
+# In place of what a service says, where that is empty. After the name the service has for it, and a colon.
+supplied-none = none
+# After the first few things a service says, where there are more.
+# Variables:
+#   $count (Number)
+supplied-more = And { $count } more
+# Buttons that show all that a service says, and only the first of it again.
+# Variables:
+#   $source (String) - The service.
+supplied-all = Show everything from { $source }
+# Variables:
+#   $source (String)
+supplied-less = Show less from { $source }
+# After all that, where a service says more than any page could show.
+supplied-cut = There is more, which this page has no room for.
+# In place of what a service says, where it did not answer in time. It is asked again when the data is given out.
+# Variables:
+#   $source (String)
+supplied-unanswered = { $source } did not answer, so this page can't show what it has about you. That is shared all the same if you allow it.
+# A button under that.
+# Variables:
+#   $source (String)
+ask-again = Ask { $source } Again
+# Once that is pressed, and it did not answer this time either.
+# Variables:
+#   $source (String)
+still-unanswered = { $source } still does not answer. Try again in a while.
 # Variables:
 #   $email (String)
 scope-unverified = Not shared until you open the link we sent to { $email }.

@@ -53,9 +53,11 @@ export interface DelegatedClaims {
   claims: Record<string, unknown>
   /** What each service withheld, and why, keyed by what it withheld. */
   reasons: Record<string, string>
+  /** The scopes whose service did not answer. What it has is not known then, which is another thing than that it has nothing. */
+  unanswered: string[]
 }
 
-const NONE: DelegatedClaims = { claims: {}, reasons: {} }
+const NONE: DelegatedClaims = { claims: {}, reasons: {}, unanswered: [] }
 
 /** Ask one service, and fail where it does not answer. */
 const review = async (
@@ -96,7 +98,9 @@ const review = async (
   })
   if (!response.ok) throw new Error(`${service.claimsEndpoint} answered ${response.status}`)
   const answer = (await response.json()) as ClaimsReview
-  if (answer.kind !== 'ClaimsReview' || answer.response?.uid !== uid) {
+  const said: unknown = answer.response?.claims
+  // Claims that are none at all are no answer either: it would look as if there were nothing.
+  if (answer.kind !== 'ClaimsReview' || answer.response?.uid !== uid || typeof said !== 'object' || said === null || Array.isArray(said)) {
     throw new Error(`${service.claimsEndpoint} did not answer the ClaimsReview it was sent`)
   }
   return {
@@ -105,6 +109,7 @@ const review = async (
       Object.entries(answer.response.claims).filter(([name]) => claims.includes(name))
     ),
     reasons: answer.response.reasons ?? {},
+    unanswered: [],
   }
 }
 
@@ -120,7 +125,7 @@ export const fetchDelegatedClaims = async (request: ClaimsRequest): Promise<Dele
     request.services.map((service) => {
       const scopes = Object.keys(suppliedBy(service)).filter((scope) => request.scopes.has(scope))
       return scopes.length > 0 && service.claimsEndpoint
-        ? review(service, scopes, request).catch(unavailable(service)).then((answer) => answer ?? NONE)
+        ? review(service, scopes, request).catch(unavailable(service)).then((answer) => answer ?? { ...NONE, unanswered: scopes })
         : Promise.resolve(NONE)
     })
   )
@@ -133,6 +138,7 @@ export const fetchDelegatedClaims = async (request: ClaimsRequest): Promise<Dele
   return {
     claims,
     reasons: Object.assign({}, ...answers.map((answer) => answer.reasons)),
+    unanswered: answers.flatMap((answer) => answer.unanswered),
   }
 }
 

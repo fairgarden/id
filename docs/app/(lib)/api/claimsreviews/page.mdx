@@ -25,6 +25,6 @@ Content-Type: application/json
 | --- | --- |
 | `uid` | the request's |
 | `claims` | the claims; anything the scopes do not carry is dropped |
-| `reasons` | optional: what was withheld and why, shown to the person |
+| `reasons` | optional: what was withheld, a claim or a part of one (`membership.roles`), and why, in words [shown to the person](/overview/claims#what-the-person-sees) as they are |
 
-Answer within three seconds, or the claims are left out.
+Answer within three seconds, or the claims are left out. The consent screen [says so](/overview/claims#what-the-person-sees) then: it doesn't take that for having nothing.

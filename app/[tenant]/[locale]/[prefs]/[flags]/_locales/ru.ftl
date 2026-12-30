@@ -5,6 +5,8 @@ site-description = Войдите в { $name } и выберите, какие �
 status-error = Ошибка
 status-information = Информация
 load-failed = Не удалось загрузить.
+no-scripts-title = Этой странице нужен JavaScript
+no-scripts-note = В этом браузере JavaScript выключен. Включите его в настройках браузера и загрузите эту страницу снова.
 save-failed = Не удалось сохранить.
 saving = Сохраняем…
 sending = Отправляем…
@@ -138,6 +140,7 @@ scope-residential-address = Адрес проживания
     .description = Где вы живёте.
 scope-membership = Членство и должности
     .description = Ваше членство, учёт которого ведёт { $source }, и должности, которые вы занимаете.
+scope-supplied = То, что { $source } хранит о вас.
 scope-offline-access = Постоянный доступ
     .description = Доступ сохранится, даже когда вы не пользуетесь сервисом, пока вы сами его не закроете.
 

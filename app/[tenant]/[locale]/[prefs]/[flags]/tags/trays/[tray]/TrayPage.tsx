@@ -16,6 +16,7 @@ import { SignedIn } from '@fairgarden/id/lib/ui/SignedIn'
 import { LocaleTags } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/_locales'
 import { Download } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/Download'
 import { useTrayNames } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/trays'
+import { PrintWithout } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/PrintWithout'
 import { Unknown } from '@fairgarden/id/app/[tenant]/[locale]/[prefs]/[flags]/tags/Unknown'
 import { LocaleTagsTrays as LocaleTray } from './_locales'
 import { Back } from './Back'
@@ -93,6 +94,7 @@ export function TrayPage({ tray, tags }: { tray: string; tags?: string }) {
       page="/tags"
       at={trayPage(tray, tags)}
       title={<LocaleTray.TrayTitle />}
+      without={<PrintWithout to={`${trayPage(tray, tags)}/print`} />}
       load={load}
       loading={() => (
         <Loading>

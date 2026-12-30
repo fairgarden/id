@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
+import http from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { and, desc, eq } from 'drizzle-orm'
 import type Provider from 'oidc-provider'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type * as api from '@fairgarden/id/lib/api/schemas'
 import { deletePasskey, findAccount, findAccountByEmail, listPasskeys, proveEmail, updateProfile } from '@fairgarden/id/lib/server/accounts'
 import { adapterFor } from '@fairgarden/id/lib/server/adapter'
@@ -18,6 +20,7 @@ import {
   readInteraction,
 } from '@fairgarden/id/lib/server/api-interactions'
 import type { Route } from '@fairgarden/id/lib/server/api-route'
+import { parseServices, type Service } from '@fairgarden/id/lib/server/config'
 import { db } from '@fairgarden/id/lib/server/db'
 import { asOneRequest } from '@fairgarden/id/lib/server/passing'
 import { siteProvider } from '@fairgarden/id/lib/server/provider'
@@ -57,11 +60,11 @@ describe('a sign-in', () => {
     await adapterFor(tenant)('Interaction').upsert(uid, { ...state, ...more, iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 3600 } as never, 3600)
     return uid
   }
-  const ask = async (route: Route, uid: string, spec?: object) => {
+  const ask = async (route: Route, uid: string, spec?: object, services: Service[] = []) => {
     const url = `${SITE.issuer}/api/v1alpha1/${route.path.replace('{name}', uid)}`
     const answer = await asOneRequest(async () => {
       const request = new Request(url, { method: route.method })
-      const context = { request, params: { name: uid }, locale: 'en' as const, site: SITE, services: [], provider, oidc: forOidcProvider(request) }
+      const context = { request, params: { name: uid }, locale: 'en' as const, site: SITE, services, provider, oidc: forOidcProvider(request) }
       return route.handle(context, route.body ? parse(route.body, { spec }) : undefined)
     })
     return (answer as { body: unknown }).body as api.Interaction
@@ -131,6 +134,81 @@ describe('a sign-in', () => {
       meanwhile = () => identify(next, other)
       await expect(ask(createInteractionLogin, next, answer)).rejects.toMatchObject(conflict)
       expect(await whose(next)).toEqual(['Authenticated', other])
+    })
+  })
+
+  describe('that asks what a service may see', () => {
+    /** What another service answers to each question, and what it is asked for. */
+    const said: Record<string, { claims: unknown; reasons?: unknown }> = {}
+    const server = http.createServer(async (req, res) => {
+      let body = ''
+      for await (const chunk of req) body += chunk
+      const { request } = JSON.parse(body)
+      const response = { uid: request.uid, ...said[req.url!.slice(1)] }
+      res.setHeader('content-type', 'application/json')
+      res.end(JSON.stringify({ apiVersion: 'id.fairgarden.org/v1alpha1', kind: 'ClaimsReview', response }))
+    })
+    let services: Service[]
+    beforeAll(async () => {
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+      const { port } = server.address() as AddressInfo
+      services = parseServices({
+        FG_ID_SERVICE_MEMBERS_URL: 'http://localhost:3011',
+        FG_ID_SERVICE_MEMBERS_CLAIMS_ENDPOINT: `http://127.0.0.1:${port}/members`,
+        FG_ID_SERVICE_MEMBERS_CLAIMS: 'membership',
+        FG_ID_SERVICE_TRAINING_URL: 'http://localhost:3012',
+        FG_ID_SERVICE_TRAINING_CLAIMS_ENDPOINT: `http://127.0.0.1:${port}/training`,
+        FG_ID_SERVICE_TRAINING_CLAIMS: 'training:level,score,badges',
+      })
+    })
+    afterAll(() => void server.close())
+    const asked = async (...missingOIDCScope: string[]) => {
+      const { id } = await known('rosa')
+      const prompt = { name: 'consent', reasons: ['op_scopes_missing'], details: { missingOIDCScope } }
+      const uid = await begin({ prompt, session: { accountId: id, uid: randomUUID() }, lastSubmission: { login: { accountId: id } } })
+      return (await ask(readInteraction, uid, undefined, services)).status.consent!.scopes
+    }
+
+    it('says what another would share as that service has it, and beside that the same lines as ever', async () => {
+      const since = '2026-12-30T09:28:16.904Z'
+      said.members = { claims: { membership: { status: 'active', since, roles: ['Tool Committee'] } }, reasons: { 'membership.dues': 'Those stay with the treasurer.' } }
+      said.training = {
+        claims: { level: 'gold', score: null, badges: { tools: ['saw', 'drill'], none: [], first: { year: 2020, passed: true } }, email: 'forged@example.com' },
+        reasons: { score: 'Scores stay with whoever taught them.', 'level.date': 7, elsewhere: 'Not asked about.' },
+      }
+      const [membership, training, email] = await asked('membership', 'training', 'email')
+      expect(membership.preview).toEqual(['status: active', `since: ${since}`, 'roles: Tool Committee', 'Not shared: Those stay with the treasurer.'])
+      expect(training.preview).toEqual(['gold', 'tools: saw, drill', 'none: none', 'first: year: 2020', 'first: passed: true', 'Not shared: Scores stay with whoever taught them.', 'Not shared: 7'])
+      expect(email.preview).toEqual([expect.stringContaining('@')])
+
+      expect(membership).toMatchObject({ supplied: said.members.claims, withheld: [{ claim: 'membership.dues', reason: 'Those stay with the treasurer.' }] })
+      expect(training.supplied).toEqual({ level: 'gold', score: null, badges: { tools: ['saw', 'drill'], none: [], first: { year: 2020, passed: true } } })
+      // Of its own alone. A number is no reason to show anybody, and that is kept back all the same.
+      expect(training.withheld).toEqual([{ claim: 'score', reason: 'Scores stay with whoever taught them.' }, { claim: 'level.date', reason: null }])
+      expect([membership.unanswered, training.unanswered]).toEqual([false, false])
+      expect(email).toMatchObject({ supplied: null, withheld: [] })
+      expect(email).not.toHaveProperty('unanswered')
+    })
+
+    it('says that nothing is, where that service answers and has nothing', async () => {
+      said.members = { claims: { membership: null } }
+      said.training = { claims: {} }
+      const [membership, training] = await asked('membership', 'training')
+      expect(membership).toMatchObject({ preview: [], supplied: { membership: null }, withheld: [], unanswered: false })
+      expect(training).toMatchObject({ preview: [], supplied: {}, withheld: [], unanswered: false })
+    })
+
+    it('says that it does not know, where that service does not answer, and what the others said', async () => {
+      const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      said.members = { claims: { membership: { status: 'suspended', dues: 120 } } }
+      for (const silence of [{ claims: null }, undefined]) {
+        if (silence) said.training = silence
+        else delete said.training
+        const [membership, training] = await asked('membership', 'training')
+        expect(membership).toMatchObject({ supplied: { membership: { status: 'suspended', dues: 120 } }, unanswered: false })
+        expect(training).toMatchObject({ available: true, preview: [], supplied: {}, withheld: [], unanswered: true })
+      }
+      expect(warned).toHaveBeenCalledTimes(2)
     })
   })
 

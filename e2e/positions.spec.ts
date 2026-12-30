@@ -45,6 +45,11 @@ const comeIn = async (browser: Browser, name: string, email: string, key?: strin
   await introduce(page, name)
   // Back to the page they came for.
   await expect(page).toHaveURL(`${SITE}/positions`)
+  // Nobody may before their address is verified, whoever they are: that is what it says, and how to.
+  await said(page, 'Your email address has to be verified before you can see or change who holds a position.')
+  await said(page, `Open the link we sent to ${email}.`)
+  await expect(main(page).getByRole('button', { name: 'Send the Link Again' })).toBeVisible()
+  await expect(page.getByText('Positions are written down by somebody else')).toHaveCount(0)
   await verifyEmail(page, page.request, email)
   return page
 }
@@ -331,4 +336,24 @@ test('once a meeting has said who was elected, that changes at a meeting alone',
   const mine = main(ada).locator('#positions').getByRole('listitem')
   await expect(mine.filter({ hasText: 'Secretary' })).toContainText('Since October 12, 2026, until October 11, 2099.Decided at Annual Meeting, October 12, 2026.')
   await expect(mine.filter({ hasText: 'Secretary' })).toContainText('It changes at a meeting.')
+})
+
+test('whoever verifies their address in another tab is told at once whether they may', async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage()
+  await inEnglish(page)
+  const email = 'dov@elm.example'
+  expect((await page.request.post(`${MOCK}/invite`, { data: { to: SITE, email, url: `${MOCK}/members` } })).status()).toBe(201)
+  await page.goto('/positions')
+  await giveEmail(page, email)
+  await skipPasskey(page)
+  await introduce(page, 'Dov Levi')
+  await said(page, `Open the link we sent to ${email}.`)
+  const other = await page.context().newPage()
+  await verifyEmail(other, other.request, email)
+  await other.close()
+  await page.bringToFront()
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.getByRole('heading', { name: 'Positions are written down by somebody else' })).toBeVisible()
+  await expect(page.getByText('Open the link we sent to', { exact: false })).toHaveCount(0)
+  await page.context().close()
 })
