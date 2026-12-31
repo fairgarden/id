@@ -2,6 +2,8 @@
 
 ## 0.1.0-alpha.10
 
+- Where one deployment serves many sites, and not on Vercel, a request that names its site in the path is answered only at `FG_ID_URL`. Before, whoever sent one could say where that site's other services are, and so be told how to reach somebody as if they were its delivery service ([#42](https://github.com/fairgarden/id/pull/42))
+
 ## 0.1.0-alpha.9
 
 - Fixed: once Procedure had delivered the organization's documents, this service could not tell which positions there are or who holds them, nobody could be given one, and Members could invite nobody. It took in only what the documents say about accounts. Now it takes in all that it asks of them. A site that runs already gets the rest by itself after the upgrade, with nothing adopted, and until then it goes by the documents it was given last ([#40](https://github.com/fairgarden/id/pull/40))
